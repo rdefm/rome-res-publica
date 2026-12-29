@@ -6,10 +6,10 @@ import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import { MONEY } from '../../data/terms';
 
 export default function DomesticDirectivesTray() {
-  const {
-    fides,
-    commissionLaudatio, performAdrogatio, arrangeMarriageDomus,
-  } = useGameStore();
+  const fides = useGameStore(s => s.fides);
+  const commissionLaudatio = useGameStore(s => s.commissionLaudatio);
+  const performAdrogatio = useGameStore(s => s.performAdrogatio);
+  const arrangeMarriageDomus = useGameStore(s => s.arrangeMarriageDomus);
 
   return (
     <View style={styles.container}>

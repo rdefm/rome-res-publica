@@ -98,7 +98,9 @@ export default function FamilyHousePanel() {
         {/* Current house */}
         <ParchmentCard>
           <Text style={styles.houseName}>{location.name} <Text style={styles.houseLatin}>({location.latinName})</Text></Text>
-          <Text style={styles.prestige}>{PRESTIGE_LABEL[location.prestige]}{location.biasAlignment ? ` · ${BIAS_LABELS[location.biasAlignment].toUpperCase()} LEANING` : ''}</Text>
+          <InfoTap termId="family-alliances">
+            <Text style={styles.prestige}>{PRESTIGE_LABEL[location.prestige]}{location.biasAlignment ? ` · ${BIAS_LABELS[location.biasAlignment].toUpperCase()} LEANING` : ''}</Text>
+          </InfoTap>
           <Text style={styles.flavor}>{location.flavorText}</Text>
           {location.locationBonus.dignitasPerSeason ? (
             <Text style={styles.locationBonus}>+{location.locationBonus.dignitasPerSeason} Dignitas/season</Text>

@@ -24,6 +24,20 @@ export const BIAS_LABELS: Record<LeaderBias, string> = {
   commerce: 'Commerce',
 };
 
-export function billTypeLabel(type: BillType): string {
-  return type === 'optimates' ? ALLIANCES.optimates : type;
-}
+export const BILL_TYPE_LABELS: Record<BillType, string> = {
+  populist: ALLIANCES.populares,
+  optimates: ALLIANCES.optimates,
+  constitutional: 'Constitutional',
+  emergency: 'Emergency',
+  military: 'Military',
+  economic: 'Economic',
+  neutral: 'Neutral',
+  repeal: 'Repeal',
+};
+
+export const RESOURCE_LABELS = {
+  denarii: MONEY.many,
+  fides: 'Fides',
+  imperium: 'Imperium',
+  lifetimeDignitas: 'Dignitas',
+};

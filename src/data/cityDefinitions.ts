@@ -1,4 +1,5 @@
 import type { CityDefinition } from '../models/city';
+import { MONEY } from './terms';
 
 // ─── Italy City Definitions ───────────────────────────────────────────────────
 // Node positions (nodeX, nodeY) are expressed as fractions (0–1) of the map
@@ -432,7 +433,6 @@ export function getCityDefinition(id: string): CityDefinition | undefined {
 
 // Build initial CityState from definitions
 import type { CityState } from '../models/city';
-import { MONEY } from './terms';
 
 /** Single-definition → CityState builder, extracted in M10 so the treaty
  *  engine (warEngine.ts's applyTreatyEffects) can reuse it when a foreign

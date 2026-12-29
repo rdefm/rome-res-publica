@@ -15,6 +15,7 @@ import { evaluateGates } from '../../engine/officeActionEngine';
 import OfficeTargetPickerModal from './OfficeTargetPickerModal';
 import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/theme';
+import { RESOURCE_LABELS } from '../../data/terms';
 
 export default function ActionButton({
   action,
@@ -66,7 +67,7 @@ export default function ActionButton({
   const blockedReason = !gateResult.allowed
     ? gateResult.blockedReason
     : !canAfford
-      ? `Insufficient ${resource ?? 'resources'}`
+      ? `Insufficient ${resource ? RESOURCE_LABELS[resource] : 'resources'}`
       : undefined;
 
   return (

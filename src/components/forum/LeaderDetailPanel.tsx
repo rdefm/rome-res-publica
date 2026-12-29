@@ -12,6 +12,7 @@ import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import { leaderPortraitSubject } from '../../engine/portraitEngine';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
+import InfoTap from '../shared/InfoTap';
 import { BIAS_LABELS, MONEY } from '../../data/terms';
 
 // ─── Gather Intelligence family-member picker (Phase 4, P4-A) ────────────────
@@ -175,11 +176,22 @@ function LeaderDetailPanel({ leader, clanId }: {
   leader: ClanLeader;
   clanId: string;
 }) {
-  const {
-    fides, denarii, campaigning, campaignVotes, familyReputations, clans, secrets, trials,
-    buyInfluence, inviteToDinner, forgeAlliance, arrangeMarriageForum,
-    gatherIntelligence, canvassLeader, commandElection, canvassForCommand,
-  } = useGameStore();
+  const fides = useGameStore(s => s.fides);
+  const denarii = useGameStore(s => s.denarii);
+  const campaigning = useGameStore(s => s.campaigning);
+  const campaignVotes = useGameStore(s => s.campaignVotes);
+  const familyReputations = useGameStore(s => s.familyReputations);
+  const clans = useGameStore(s => s.clans);
+  const secrets = useGameStore(s => s.secrets);
+  const trials = useGameStore(s => s.trials);
+  const buyInfluence = useGameStore(s => s.buyInfluence);
+  const inviteToDinner = useGameStore(s => s.inviteToDinner);
+  const forgeAlliance = useGameStore(s => s.forgeAlliance);
+  const arrangeMarriageForum = useGameStore(s => s.arrangeMarriageForum);
+  const gatherIntelligence = useGameStore(s => s.gatherIntelligence);
+  const canvassLeader = useGameStore(s => s.canvassLeader);
+  const commandElection = useGameStore(s => s.commandElection);
+  const canvassForCommand = useGameStore(s => s.canvassForCommand);
   const [intelPickerOpen, setIntelPickerOpen] = useState(false);
   const [prosecutionPickerOpen, setProsecutionPickerOpen] = useState(false);
 
@@ -234,7 +246,9 @@ function LeaderDetailPanel({ leader, clanId }: {
 
       <View style={ld.statsGrid}>
         <Text style={ld.stat}>Sphere: <Text style={ld.statVal}>{leader.sphere}</Text></Text>
-        <Text style={ld.stat}>Lean: <Text style={ld.statVal}>{BIAS_LABELS[leader.bias]}</Text></Text>
+        <InfoTap termId="family-alliances">
+          <Text style={ld.stat}>Lean: <Text style={ld.statVal}>{BIAS_LABELS[leader.bias]}</Text></Text>
+        </InfoTap>
         <Text style={ld.stat}>Relationship: <Text style={ld.statVal}>{leader.relationship}</Text></Text>
         <Text style={ld.stat}>Votes: <Text style={ld.statVal}>{leader.votes}</Text></Text>
       </View>

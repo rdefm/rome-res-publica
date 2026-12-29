@@ -37,8 +37,13 @@ import { ALLIANCES } from '../data/terms';
 // Separate from the Cursus ladder — Tribune is a parallel path.
 
 function TribunePanel({ character }: { character: Character }) {
-  const state = useGameStore();
-  const { tribuneHolder, tribuneImmunity, tribuneSeasonsServed, tribuneCandidateId, family, declareTribuneCandidate, currentOffice } = state as any;
+  const tribuneHolder = useGameStore(s => s.tribuneHolder);
+  const tribuneImmunity = useGameStore(s => s.tribuneImmunity);
+  const tribuneSeasonsServed = useGameStore(s => s.tribuneSeasonsServed);
+  const tribuneCandidateId = useGameStore(s => s.tribuneCandidateId);
+  const family = useGameStore(s => s.family);
+  const declareTribuneCandidate = useGameStore(s => s.declareTribuneCandidate);
+  const currentOffice = useGameStore(s => s.currentOffice);
   const [modalOpen, setModalOpen] = useState(false);
   // Mobile QA fix (2026-07) — same measured-size fix as OfficeCard.tsx's
   // iconBoxSize/onIconSlotLayout (see that file's comment for why): a
