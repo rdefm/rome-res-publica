@@ -41,9 +41,16 @@ function shuffled<T>(items: T[], rng: RngFn): T[] {
   return out;
 }
 
-/** One person per role, nobody twice; null when that cannot be done. */
-export function fillCast(roles: CastRole[], state: GameState, rng: RngFn): EventCast | null {
-  const pools = roles.map(role => shuffled(candidates(role, state), rng));
+/** One person per role, nobody twice; null when that cannot be done.
+ *  `pinned` names who must take a role, by id. */
+export function fillCast(
+  roles: CastRole[], state: GameState, rng: RngFn, pinned: Record<string, string> = {},
+): EventCast | null {
+  const pools = roles.map(role => {
+    const all = candidates(role, state);
+    const id = pinned[role.role];
+    return shuffled(id ? all.filter(p => p.id === id) : all, rng);
+  });
   const taken = new Set<string>();
   const cast: EventCast = {};
 
@@ -86,6 +93,11 @@ function isGone(member: CastMember, state: GameState): boolean {
   }
 }
 
+/** Whether everyone in a cast is still there to be shown. */
+export function castIntact(cast: EventCast | undefined, state: GameState): boolean {
+  return !Object.values(cast ?? {}).some(m => isGone(m, state));
+}
+
 /** Splits the schedule into the cards due now and those still waiting. A due
  *  card with a gone cast member shows its fallback, or is dropped. */
 export function dueFollowUps(state: GameState): { due: EventInstance[]; waiting: ScheduledFollowUp[] } {
@@ -96,7 +108,7 @@ export function dueFollowUps(state: GameState): { due: EventInstance[]; waiting:
       waiting.push(f);
       continue;
     }
-    const broken = Object.values(f.cast ?? {}).some(m => isGone(m, state));
+    const broken = !castIntact(f.cast, state);
     const cardId = broken ? f.fallbackCardId : f.cardId;
     if (!cardId) continue;
     due.push({

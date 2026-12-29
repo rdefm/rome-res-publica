@@ -6,8 +6,11 @@ import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'rea
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import {
-  listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, strainForecast, strainText, summonsFor,
+  findOption, listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, strainForecast, strainText,
+  summonsFor,
 } from '../../engine/dayEngine';
+import { guestList } from '../../engine/dinnerEngine';
+import DinnerSheet from './DinnerSheet';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
 import { DAY_BLOCKS } from '../../data/dayBlocks';
@@ -51,9 +54,12 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   useGameStore(s => JSON.stringify([
     s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.seasonIndex, s.year,
     DAY_BLOCKS.map(b => listBlockOptions(s, b.id)), strainForecast(s),
+    s.seasonPlan.evening && findOption(s, 'evening', s.seasonPlan.evening),
   ]));
   const state = useGameStore.getState();
   const [openBlock, setOpenBlock] = useState<BlockId | null>(null);
+
+  const [dining, setDining] = useState(false);
 
   const { plan, cleared } = reconcilePlan(state, state.seasonPlan);
   const notices = { ...state.planNotices, ...cleared };
@@ -71,6 +77,8 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
     state.setBlockChoice(block, option?.choice ?? null);
     setOpenBlock(null);
   }
+
+  if (dining) return <DinnerSheet onClose={() => setDining(false)} />;
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -108,7 +116,10 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
         {DAY_BLOCKS.map(block => {
           const options = listBlockOptions(state, block.id);
           const choice = plan[block.id];
-          const chosen = choice ? options.find(o => sameChoice(o.choice, choice)) : undefined;
+          const chosen = choice ? findOption(state, block.id, choice) : null;
+          // The evening is chosen on its own sheet, guest by guest.
+          const evening = block.id === 'evening';
+          const canChoose = evening ? !away && guestList(state).length > 0 : options.length > 0;
           const tag = !chosen
             ? 'not set'
             : sameChoice(chosen.choice, state.lastSeasonPlan[block.id]) ? 'as last season' : 'changed';
@@ -173,7 +184,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
               {open && options.map(option => (
                 <TouchableOpacity
                   key={`${option.choice.option}-${option.choice.targetId ?? ''}`}
-                  style={[styles.option, chosen === option && styles.optionChosen]}
+                  style={[styles.option, sameChoice(choice, option.choice) && styles.optionChosen]}
                   onPress={() => choose(block.id, option)}
                 >
                   <OptionDetail option={option} />
@@ -186,8 +197,11 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                 </TouchableOpacity>
               )}
 
-              {options.length > 0 && (
-                <TouchableOpacity style={styles.change} onPress={() => setOpenBlock(open ? null : block.id)}>
+              {canChoose && (
+                <TouchableOpacity
+                  style={styles.change}
+                  onPress={() => (evening ? setDining(true) : setOpenBlock(open ? null : block.id))}
+                >
                   <Text style={styles.changeText}>{open ? 'Close' : chosen ? 'Change' : 'Choose'}</Text>
                 </TouchableOpacity>
               )}

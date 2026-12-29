@@ -21,7 +21,7 @@ import { applySuccession, promoteCadetToParterfamilias } from './inheritanceEngi
 import { generateLatentSecret } from './secretEngine';
 import { castFor } from './castEngine';
 import { reduceMisfortune } from './houseEngine';
-import { settleObligation } from './relationshipEngine';
+import { addObligation, settleObligation } from './relationshipEngine';
 import { tokenizeSegment } from './effectTokens';
 import type { EffectToken, TokenForm } from './effectTokens';
 import { BALANCE } from '../data/balance';
@@ -343,21 +343,9 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   createObligation: colon(
     [text('leaderId', 'leader'), oneOf('direction', DIRECTIONS), text('reason')],
     ({ state, patch }, [leaderId, direction, reason]) => {
-      const clan = state.clans.find(c => c.leaders.some(l => l.id === leaderId));
-      const leader = clan?.leaders.find(l => l.id === leaderId);
-      if (!clan || !leader) return;
-      const list = patch.obligations ?? state.obligations;
-      patch.obligations = [...list, {
-        id: `obl-${state.turnNumber}-${list.length}`,
-        personId: leader.id,
-        personName: leader.name,
-        clanId: clan.id,
-        direction: direction as ObligationDirection,
-        reason,
-        madeTurn: state.turnNumber,
-        madeYear: state.year,
-        madeSeasonIndex: state.seasonIndex,
-      }];
+      patch.obligations = addObligation(
+        patch.obligations ?? state.obligations, state, leaderId, direction as ObligationDirection, reason,
+      );
     },
   ),
   spendObligation: settle('spent'),

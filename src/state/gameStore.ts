@@ -788,7 +788,6 @@ export interface GameActions {
   expandClan: (clanId: string) => void;
   selectLeader: (leaderId: string) => void;
   buyInfluence: (leaderId: string) => void;
-  inviteToDinner: (leaderId: string) => void;
   forgeAlliance: (leaderId: string) => void;
   arrangeMarriageForum: (leaderId: string) => void;
   gatherIntelligence: (leaderId: string, agentId: string) => void;
@@ -2403,30 +2402,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       log: [...s.log, mkLog(label, 'Influence purchased with a clan leader.', 'neutral')],
       ...bumpActions(s),
       ...bumpSpend(s, { fides: BALANCE.diplomacy.buyInfluenceFidesCost }),
-    });
-    get().adjustClanReputation(found.clan.id, repDelta, found.clan.name);
-  },
-
-  inviteToDinner: (leaderId) => {
-    const s = get();
-    if (s.denarii < BALANCE.diplomacy.inviteToDinnerDenariiCost) return;
-    const found = findClanAndLeader(s.clans, leaderId);
-    if (!found) return;
-    const label = turnLabel(s);
-    const relationshipDelta = BALANCE.diplomacy.inviteToDinnerRelationshipGain;
-    const clanTotalVotes = found.clan.leaders.reduce((sum, l) => sum + l.votes, 0);
-    const repDelta = computeReputationDelta(relationshipDelta, found.leader.votes, clanTotalVotes);
-    set({
-      denarii: s.denarii - BALANCE.diplomacy.inviteToDinnerDenariiCost,
-      clans: s.clans.map((clan) => ({
-        ...clan,
-        leaders: clan.leaders.map((l) =>
-          l.id === leaderId ? { ...l, relationship: Math.min(100, l.relationship + relationshipDelta) } : l
-        ),
-      })),
-      log: [...s.log, mkLog(label, 'Dinner hosted for a clan leader. Warmth increased.', 'good')],
-      ...bumpActions(s),
-      ...bumpSpend(s, { denarii: BALANCE.diplomacy.inviteToDinnerDenariiCost }),
     });
     get().adjustClanReputation(found.clan.id, repDelta, found.clan.name);
   },

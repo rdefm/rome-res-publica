@@ -14,7 +14,7 @@ import { leaderPortraitSubject } from '../../engine/portraitEngine';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import InfoTap from '../shared/InfoTap';
 import PersonMemory from './PersonMemory';
-import { BIAS_LABELS, MONEY } from '../../data/terms';
+import { BIAS_LABELS } from '../../data/terms';
 
 // ─── Gather Intelligence family-member picker (Phase 4, P4-A) ────────────────
 // Inline modal list, per the plan's "a simple inline list is fine this
@@ -178,7 +178,6 @@ function LeaderDetailPanel({ leader, clanId }: {
   clanId: string;
 }) {
   const fides = useGameStore(s => s.fides);
-  const denarii = useGameStore(s => s.denarii);
   const campaigning = useGameStore(s => s.campaigning);
   const campaignVotes = useGameStore(s => s.campaignVotes);
   const familyReputations = useGameStore(s => s.familyReputations);
@@ -186,7 +185,6 @@ function LeaderDetailPanel({ leader, clanId }: {
   const secrets = useGameStore(s => s.secrets);
   const trials = useGameStore(s => s.trials);
   const buyInfluence = useGameStore(s => s.buyInfluence);
-  const inviteToDinner = useGameStore(s => s.inviteToDinner);
   const forgeAlliance = useGameStore(s => s.forgeAlliance);
   const arrangeMarriageForum = useGameStore(s => s.arrangeMarriageForum);
   const gatherIntelligence = useGameStore(s => s.gatherIntelligence);
@@ -265,13 +263,6 @@ function LeaderDetailPanel({ leader, clanId }: {
           desc={`Relationship +5. Reputation +${repFor(5)}.`}
           disabled={fides < 10}
           onPress={() => buyInfluence(leader.id)}
-        />
-        <ForumActionBtn
-          label="Invite to Dinner"
-          cost={`20 ${MONEY.title}`}
-          desc={`Relationship +8, Favour +. Reputation +${repFor(8)}.`}
-          disabled={denarii < 20}
-          onPress={() => inviteToDinner(leader.id)}
         />
         <ForumActionBtn
           label="Forge Alliance"

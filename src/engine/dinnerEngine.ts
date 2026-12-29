@@ -1,0 +1,218 @@
+/**
+ * dinnerEngine.ts — the evening's guests: who can come, what a favour's chances
+ * are, and what the dinner leads to. Pure.
+ */
+
+import type { GameState } from '../state/gameStore';
+import type { Clan, ClanLeader } from '../models/clan';
+import type { BlockChoice, DayOption } from '../models/day';
+import type { EventPackage } from '../models/eventPackage';
+import type { RngFn } from '../utils/seededRng';
+import { BALANCE } from '../data/balance';
+import { MONEY } from '../data/terms';
+import { EVENT_PACKAGES } from '../data/packages';
+import { evalCondition } from './eventEngine';
+import { fillCast, fillRoles } from './castEngine';
+import { judgementPenalties } from './strainEngine';
+import { addObligation, openObligation, regardFor, wantOf } from './relationshipEngine';
+import { adjustReputation, computeReputationDelta } from './reputationEngine';
+
+export interface Guest {
+  id: string;
+  name: string;
+  title: string;
+  want: string;
+  standing: string;
+  /** The favour open between him and the house, if any. */
+  owed?: string;
+}
+
+export interface FavourOption {
+  id: string;
+  label: string;
+  gains: string;
+  /** Chance of agreement in percent. */
+  odds: number;
+  factors: { label: string; bonus: number }[];
+  /** Why it cannot be asked; absent when it can. */
+  locked?: string;
+}
+
+export const isDinner = (choice: BlockChoice) =>
+  choice.option === 'dinner-tie' || choice.option === 'dinner-favour';
+
+const dinner = () => BALANCE.day.dinner;
+
+function findGuest(clans: Clan[], id: string): { clan: Clan; leader: ClanLeader } | null {
+  for (const clan of clans) {
+    const leader = clan.leaders.find(l => l.id === id && !l.proscribed);
+    if (leader) return { clan, leader };
+  }
+  return null;
+}
+
+export function guestList(state: GameState): Guest[] {
+  return state.clans.flatMap(c => c.leaders).filter(l => !l.proscribed).map(l => ({
+    id: l.id,
+    name: l.name,
+    title: l.title,
+    want: wantOf(l),
+    standing: regardFor(l.relationship),
+    owed: openObligation(state.obligations, l.id, 'youOwe') ? 'You owe him a favour.'
+      : openObligation(state.obligations, l.id, 'theyOwe') ? 'He owes you a favour.'
+      : undefined,
+  }));
+}
+
+export function guestNames(state: GameState, ids: string[] = []): string {
+  return ids.map(id => findGuest(state.clans, id)?.leader.name).filter(Boolean).join(', ');
+}
+
+export function dinnerCost(guests: number): number {
+  return guests * dinner().assesPerGuest;
+}
+
+function oddsFor(state: GameState, leader: ClanLeader, base = dinner().baseOdds) {
+  const factors = [
+    { label: regardFor(leader.relationship), bonus: Math.round(leader.relationship * dinner().oddsPerRegard) },
+    ...judgementPenalties(state.family.find(c => c.isPlayer)),
+  ];
+  const total = factors.reduce((sum, f) => sum + f.bonus, base);
+  return { odds: Math.min(dinner().maxOdds, Math.max(dinner().minOdds, total)), factors };
+}
+
+/** The written favours this guest can be asked. */
+function writtenFavours(state: GameState, guestId: string): EventPackage[] {
+  return EVENT_PACKAGES.filter(p => p.favour
+    && (!p.seasons?.length || p.seasons.includes(state.seasonIndex))
+    && p.conditions.every(c => evalCondition(c, state))
+    && fillCast(p.cast ?? [], state, () => 0, { guest: guestId }) !== null);
+}
+
+/** What `guestId` can be asked for. Votes are listed only during a campaign. */
+export function favourOptions(state: GameState, guestId: string): FavourOption[] {
+  const found = findGuest(state.clans, guestId);
+  if (!found) return [];
+  const { leader } = found;
+  const owing = openObligation(state.obligations, guestId, 'youOwe')
+    ? `You already owe ${leader.name} a favour.`
+    : undefined;
+  const option = (id: string, label: string, gains: string, base?: number, locked?: string): FavourOption =>
+    ({ id, label, gains, ...oddsFor(state, leader, base), locked: owing ?? locked });
+
+  return [
+    ...(state.campaigning ? [option(
+      'votes', 'His votes', `${leader.votes} votes pledged to you`, undefined,
+      state.campaignVotes[guestId] === 'for' ? `${leader.name} is already pledged to you.` : undefined,
+    )] : []),
+    option('loan', 'A loan', `${MONEY.title} +${dinner().loanAsses}`),
+    ...writtenFavours(state, guestId).map(p => {
+      const guest = { guest: { source: 'leader' as const, id: leader.id, name: leader.name } };
+      return option(
+        p.id, fillRoles(p.favour!.label, guest, 'name'), fillRoles(p.favour!.gains, guest, 'name'), p.favour!.base,
+      );
+    }),
+  ];
+}
+
+/** The dinner as a day option, or null if it cannot be held as chosen. */
+export function describeDinner(state: GameState, choice: BlockChoice): Omit<DayOption, 'choice'> | null {
+  const ids = choice.guestIds ?? [];
+  const max = choice.option === 'dinner-favour' ? 1 : dinner().maxGuests;
+  if (!ids.length || ids.length > max || new Set(ids).size !== ids.length) return null;
+  if (!ids.every(id => findGuest(state.clans, id))) return null;
+  const cost = dinnerCost(ids.length);
+  if (cost > state.denarii) return null;
+  const names = guestNames(state, ids);
+  const costs = `Your evening · ${cost} ${MONEY.many}`;
+
+  if (choice.option === 'dinner-tie') {
+    return {
+      title: `Dine with ${names}`,
+      gains: `Regard +${dinner().relationshipGain} with each guest`,
+      costs,
+      risks: 'None',
+    };
+  }
+  const favour = favourOptions(state, ids[0]).find(f => f.id === choice.favourId);
+  if (!favour || favour.locked) return null;
+  return {
+    title: `Ask ${names} a favour: ${favour.label}`,
+    gains: `${favour.gains} (${favour.odds}% chance)`,
+    costs: `${costs} · you will owe him if he agrees`,
+    risks: 'He may refuse',
+  };
+}
+
+function buildTies(state: GameState, ids: string[]): { state: GameState; outcome: string } {
+  let s = state;
+  const notes: string[] = [];
+  for (const id of ids) {
+    const { clan, leader } = findGuest(s.clans, id)!;
+    const gain = dinner().relationshipGain;
+    const clanVotes = clan.leaders.reduce((sum, l) => sum + l.votes, 0);
+    const reputation = adjustReputation(
+      s.familyReputations[clan.id] ?? 0, computeReputationDelta(gain, leader.votes, clanVotes),
+    );
+    if (reputation.crossedThreshold) {
+      notes.push(`${clan.name} now regards the ${s.gensPlural} as "${reputation.crossedThreshold.label}".`);
+    }
+    s = {
+      ...s,
+      familyReputations: { ...s.familyReputations, [clan.id]: reputation.newScore },
+      clans: s.clans.map(c => ({
+        ...c,
+        leaders: c.leaders.map(l =>
+          (l.id === id ? { ...l, relationship: Math.min(100, l.relationship + gain) } : l)),
+      })),
+    };
+  }
+  return { state: s, outcome: [`Regard rose with ${guestNames(s, ids)}.`, ...notes].join(' ') };
+}
+
+/** Hold a dinner that `describeDinner` accepts. `planned` is the state it was
+ *  chosen in, so the odds rolled are the odds shown; `s` is where it lands. */
+export function resolveDinner(
+  planned: GameState, s: GameState, choice: BlockChoice, rng: RngFn,
+): { state: GameState; outcome: string } {
+  const ids = choice.guestIds!;
+  const paid = { ...s, denarii: Math.max(0, s.denarii - dinnerCost(ids.length)) };
+  if (choice.option === 'dinner-tie') return buildTies(paid, ids);
+
+  const id = ids[0];
+  const { name } = findGuest(paid.clans, id)!.leader;
+  const favour = favourOptions(planned, id).find(f => f.id === choice.favourId)!;
+  if (rng() * 100 >= favour.odds) return { state: paid, outcome: `${name} refused.` };
+
+  let next = paid;
+  let reason: string;
+  let outcome: string;
+  if (favour.id === 'votes') {
+    next = { ...next, campaignVotes: { ...next.campaignVotes, [id]: 'for' } };
+    reason = 'He pledged his votes to you over dinner';
+    outcome = `${name} pledged his votes.`;
+  } else if (favour.id === 'loan') {
+    next = { ...next, denarii: next.denarii + dinner().loanAsses };
+    reason = `He lent you ${dinner().loanAsses} ${MONEY.many} over dinner`;
+    outcome = `${name} lent you ${dinner().loanAsses} ${MONEY.many}.`;
+  } else {
+    const pkg = EVENT_PACKAGES.find(p => p.id === favour.id)!;
+    // The card shows what the favour brings, so it is queued like any other.
+    next = {
+      ...next,
+      pendingEvents: [...next.pendingEvents, {
+        defId: pkg.id,
+        firedAtTurn: next.turnNumber,
+        targetCharacterId: next.family.find(c => c.isPlayer)!.id,
+        cast: fillCast(pkg.cast!, planned, rng, { guest: id })!,
+      }],
+    };
+    reason = `He agreed over dinner: ${favour.label}`;
+    outcome = `${name} agreed: ${favour.label}.`;
+  }
+
+  return {
+    state: { ...next, obligations: addObligation(next.obligations, next, id, 'youOwe', reason) },
+    outcome: `${outcome} You owe him a favour.`,
+  };
+}

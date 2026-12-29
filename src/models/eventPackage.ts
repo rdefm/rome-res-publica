@@ -77,11 +77,25 @@ export interface PackageCard {
   privateNotes?: string;
 }
 
+/** How a written favour is listed at dinner. */
+export interface FavourOffer {
+  /** May use {guest}. */
+  label: string;
+  /** What the player is told they stand to get. */
+  gains: string;
+  /** Chance of agreement in percent before regard; absent uses the usual one. */
+  base?: number;
+}
+
 export interface EventPackage {
   id: string;
   /** 'season': enters the season-end draw. 'queued': only reached by a
-   *  nextEvent: effect or code. */
-  trigger: 'season' | 'queued';
+   *  nextEvent: effect or code. 'favour': offered as a favour to ask a dinner
+   *  guest, and shown if he agrees. */
+  trigger: 'season' | 'queued' | 'favour';
+  /** Present exactly when trigger is 'favour'. The cast must hold a leader
+   *  role called 'guest', filled with the man asked. */
+  favour?: FavourOffer;
   conditions: EventCondition[];
   weight: number;
   /** 0=Spring 1=Summer 2=Autumn 3=Winter; absent = season-neutral. */

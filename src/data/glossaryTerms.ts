@@ -64,6 +64,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'dinner',
+    term: 'Dinner',
+    definition: `The evening's guests. Dine with up to three men to build a tie, or ask one of them a favour: he may refuse, and if he agrees you owe him one.`,
+    relatedTab: 'Domus',
+  },
+  {
     id: 'summons',
     term: 'Summons',
     definition: 'A call on one part of the day that replaces what you had planned for it. Some can be refused, at a stated cost; your usual choice returns the next season.',

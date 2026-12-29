@@ -126,7 +126,9 @@ Your **Patron Tier**, driven purely by Lifetime Dignitas, sets your client capac
 **Gens Cornelia** 🦅 (priesthoods and aristocratic seats), **Gens Valeria** 🐺 (populist, the friendliest to start with), **Gens Fabia** 🐗 (old rivals nursing decades-old grudges), and **Gens Claudia** ⚖️ (haughty patricians — and the clan whose leader, Appius Claudius Pulcher, already holds something over your family from turn one; see below). Each has 3–4 named leaders with their own relationship score, political bias, and career. Courting a clan's most powerful leader moves the *whole clan's* opinion of you (its **Family Reputation**) far more than courting a junior member.
 
 ### Winning Leaders Over
-**Buy Influence**, **Invite to Dinner**, **Forge an Alliance**, **Arrange a Marriage**, and — the doorway into the game's shadow side — **Gather Intelligence**.
+**Buy Influence**, **Forge an Alliance**, **Arrange a Marriage**, and — the doorway into the game's shadow side — **Gather Intelligence**.
+
+You invite people to **dinner** from the evening of your season plan: dine with up to three of them to build a tie, or ask one a favour. He may refuse; if he agrees, you owe him.
 
 ### Secrets — the Dossier
 Somewhere in Rome, everyone has something to hide. **Gather Intelligence** (8 Fides) opens a picker of your family members with their success chance shown plainly (driven by Intrigus, and rising the more times you've quietly tried and failed against that leader before). Success generates a **Secret** on the leader — unless they already hold one against *your* family that you haven't discovered yet, in which case you learn about that instead.

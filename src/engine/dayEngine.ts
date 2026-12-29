@@ -15,6 +15,7 @@ import { MONEY } from '../data/terms';
 import { SUMMONSES } from '../data/summonses';
 import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
+import { describeDinner, guestNames, isDinner, resolveDinner } from './dinnerEngine';
 
 const HOME_REGION = 'latium';
 
@@ -114,19 +115,34 @@ export function listBlockOptions(state: GameState, block: BlockId): DayOption[] 
   return [];
 }
 
+const guestKey = (c: BlockChoice) => [...(c.guestIds ?? [])].sort().join();
+
 export function sameChoice(a: BlockChoice | null, b: BlockChoice | null): boolean {
   if (!a || !b) return a === b;
-  return a.option === b.option && a.targetId === b.targetId;
+  return a.option === b.option && a.targetId === b.targetId
+    && a.favourId === b.favourId && guestKey(a) === guestKey(b);
+}
+
+/** The evening's choices are too many to list, so a dinner is described from
+ *  the choice itself (engine/dinnerEngine). */
+function dinnerOption(state: GameState, choice: BlockChoice): DayOption | null {
+  const dinner = paterAtHome(state) && describeDinner(state, choice);
+  return dinner
+    ? { ...dinner, choice, costs: `${dinner.costs} · ${strainText(BALANCE.strain.perChoice[choice.option])}` }
+    : null;
 }
 
 export function findOption(state: GameState, block: BlockId, choice: BlockChoice): DayOption | null {
+  if (isDinner(choice)) return block === 'evening' ? dinnerOption(state, choice) : null;
   return listBlockOptions(state, block).find(o => sameChoice(o.choice, choice)) ?? null;
 }
 
 /** A name for a choice that can no longer be looked up among the options. */
 function lostTitle(state: GameState, choice: BlockChoice): string {
   const son = state.family.find(c => c.id === choice.targetId);
-  return DAY_OPTION_TITLES[choice.option].replace('{son}', son?.name ?? 'your son');
+  return DAY_OPTION_TITLES[choice.option]
+    .replace('{son}', son?.name ?? 'your son')
+    .replace('{guests}', guestNames(state, choice.guestIds) || 'your guest');
 }
 
 /** The plan with every choice that is no longer possible cleared, and why. */
@@ -249,6 +265,10 @@ export function resolveSeasonPlan(
       }
       case 'rest':
         outcome = 'You rested.';
+        break;
+      case 'dinner-tie':
+      case 'dinner-favour':
+        ({ state: s, outcome } = resolveDinner(state, s, choice, rng));
         break;
     }
     results.push({ block: id, title: option.title, outcome });

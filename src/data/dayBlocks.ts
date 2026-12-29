@@ -6,6 +6,8 @@ export const DAY_OPTION_TITLES: Record<DayOptionId, string> = {
   'accounts':        'Go over the accounts',
   'teach-son':       'Teach {son}',
   'rest':            'Rest in the garden',
+  'dinner-tie':      'Dine with {guests}',
+  'dinner-favour':   'Ask {guests} a favour',
 };
 
 export const DAY_BLOCKS: { id: BlockId; label: string; emptyText: string }[] = [

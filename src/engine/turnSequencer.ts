@@ -23,7 +23,7 @@ import { getTierFromLevel } from '../models/crisis';
 import { tickNpcCareers, resolveElection } from './electionEngine';
 import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
 import type { Schedulable } from './eventEngine';
-import { fillCast, dueFollowUps } from './castEngine';
+import { fillCast, dueFollowUps, castIntact } from './castEngine';
 import { EVENT_PACKAGES } from '../data/packages';
 import { applyYearlyRelationshipDecay, ageAndProcessMortality } from './reputationEngine';
 import { genderForCharacter, genderForLeader } from './portraitEngine';
@@ -1879,6 +1879,13 @@ export function processSeason(state: GameState): {
     s = { ...s, bills: [...s.bills, ...newBills] };
     for (const b of newBills) events.push(`New bill introduced: ${b.name}.`);
   }
+
+  // A favour's card is queued at dinner; drop it if its man has since gone.
+  s = {
+    ...s,
+    pendingEvents: s.pendingEvents.filter(e =>
+      !EVENT_PACKAGES.some(p => p.id === e.defId && p.favour) || castIntact(e.cast, s)),
+  };
 
   // 12. Deal the season's events — one or two, counting follow-up cards due.
   // A run with no Carthage war and no Messana resolution also gets

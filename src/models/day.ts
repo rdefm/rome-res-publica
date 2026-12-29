@@ -7,12 +7,17 @@ import type { EventCondition } from './event';
 
 export type BlockId = 'morning' | 'midday' | 'afternoon' | 'evening';
 
-export type DayOptionId = 'receive-clients' | 'accounts' | 'teach-son' | 'rest';
+export type DayOptionId =
+  | 'receive-clients' | 'accounts' | 'teach-son' | 'rest' | 'dinner-tie' | 'dinner-favour';
 
 export interface BlockChoice {
   option: DayOptionId;
   /** The son being taught. */
   targetId?: string;
+  /** Clan leaders invited to dine; one only when a favour is asked. */
+  guestIds?: string[];
+  /** 'votes', 'loan', or the id of a written favour package. */
+  favourId?: string;
 }
 
 /** null = the block is left empty. */

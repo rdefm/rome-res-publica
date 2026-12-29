@@ -60,8 +60,10 @@ const EventInstanceSchema = z.object({
 }).passthrough();
 
 const BlockChoiceSchema = z.object({
-  option: z.enum(['receive-clients', 'accounts', 'teach-son', 'rest']),
+  option: z.enum(['receive-clients', 'accounts', 'teach-son', 'rest', 'dinner-tie', 'dinner-favour']),
   targetId: z.string().optional(),
+  guestIds: z.array(z.string()).optional(),
+  favourId: z.string().optional(),
 }).nullable();
 
 const SeasonPlanSchema = z.object({

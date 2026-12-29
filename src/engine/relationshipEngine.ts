@@ -2,6 +2,7 @@
 // Wants, regard and favours owed. Pure.
 
 import type { ClanLeader } from '../models/clan';
+import type { GameState } from '../state/gameStore';
 import type { Obligation, ObligationDirection } from '../models/relationship';
 import { LEADER_WANTS_BY_BIAS } from '../data/leaderWants';
 import { BALANCE } from '../data/balance';
@@ -29,6 +30,30 @@ export function openObligation(
   obligations: Obligation[], personId: string, direction: ObligationDirection,
 ): Obligation | undefined {
   return obligations.find(o => !o.settled && o.personId === personId && o.direction === direction);
+}
+
+/** `list` with a new open favour; unchanged when there is no such leader. */
+export function addObligation(
+  list: Obligation[],
+  state: Pick<GameState, 'clans' | 'turnNumber' | 'year' | 'seasonIndex'>,
+  leaderId: string,
+  direction: ObligationDirection,
+  reason: string,
+): Obligation[] {
+  const clan = state.clans.find(c => c.leaders.some(l => l.id === leaderId));
+  const leader = clan?.leaders.find(l => l.id === leaderId);
+  if (!clan || !leader) return list;
+  return [...list, {
+    id: `obl-${state.turnNumber}-${list.length}`,
+    personId: leader.id,
+    personName: leader.name,
+    clanId: clan.id,
+    direction,
+    reason,
+    madeTurn: state.turnNumber,
+    madeYear: state.year,
+    madeSeasonIndex: state.seasonIndex,
+  }];
 }
 
 /** Spends or cancels the oldest open favour; unchanged when there is none. */

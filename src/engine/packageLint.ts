@@ -74,7 +74,7 @@ const condition = z.discriminatedUnion('type', [
   obj({
     type: z.literal('dayChoice'),
     block: z.enum(['morning', 'midday', 'afternoon', 'evening']),
-    option: z.enum(['receive-clients', 'accounts', 'teach-son', 'rest']),
+    option: z.enum(['receive-clients', 'accounts', 'teach-son', 'rest', 'dinner-tie', 'dinner-favour']),
   }),
 ]);
 
@@ -116,7 +116,8 @@ const choice = obj({
 
 export const EventPackageSchema = obj({
   id: z.string().min(1),
-  trigger: z.enum(['season', 'queued']),
+  trigger: z.enum(['season', 'queued', 'favour']),
+  favour: obj({ label: z.string().min(1), gains: z.string().min(1), base: z.number().optional() }).optional(),
   conditions: z.array(condition),
   weight: z.number().min(0),
   seasons: z.array(z.number().int().min(0).max(3)).optional(),
@@ -196,6 +197,16 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
       if (!declared.has(id) && !alsoFilled.includes(id)) problems.push(`${where}: unfilled role '${id}'`);
     }
   };
+
+  if ((pkg.trigger === 'favour') !== !!pkg.favour) {
+    problems.push(`${name}: a 'favour' trigger and a favour listing go together`);
+  }
+  if (pkg.favour) {
+    if (!roles.some(r => r.role === 'guest' && r.from === 'leader')) {
+      problems.push(`${name}: a favour needs a leader role called 'guest'`);
+    }
+    unfilled(`${name} › favour`, [pkg.favour.label, pkg.favour.gains]);
+  }
 
   for (const card of pkg.cards) {
     const at = `${name} › ${card.id}`;

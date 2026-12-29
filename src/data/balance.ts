@@ -65,8 +65,6 @@ export const BALANCE = {
   diplomacy: {
     buyInfluenceFidesCost: 10,
     buyInfluenceRelationshipGain: 5,
-    inviteToDinnerDenariiCost: 20,
-    inviteToDinnerRelationshipGain: 8,
     forgeAllianceFidesCost: 20,
     forgeAllianceRelationshipGain: 12,
     arrangeMarriageFidesCost: 20,
@@ -1619,6 +1617,19 @@ export const BALANCE = {
     receiveClients: { fidesPerClient: 1 },
     accounts: { asses: 10 },
     teachSon: { chance: 0.6 },
+    /** The evening's guests. ALL PLACEHOLDERS. */
+    dinner: {
+      maxGuests: 3,
+      assesPerGuest: 20,
+      /** Regard each guest gains from an evening meant to build a tie. */
+      relationshipGain: 8,
+      /** A favour's chance, in percent: base plus regard × oddsPerRegard. */
+      baseOdds: 50,
+      oddsPerRegard: 0.5,
+      minOdds: 5,
+      maxOdds: 95,
+      loanAsses: 100,
+    },
   },
 
   // ─── The pater's strain ─────────────────────────────────────────────────────
@@ -1627,7 +1638,9 @@ export const BALANCE = {
   strain: {
     max: 100,
     /** Change for each block carried out. */
-    perChoice: { 'receive-clients': 6, accounts: 8, 'teach-son': 7, rest: -12 },
+    perChoice: {
+      'receive-clients': 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 5, 'dinner-favour': 5,
+    },
     /** A block taken by a summons or visitor he answers. */
     summons: 8,
     /** A block left empty. */
