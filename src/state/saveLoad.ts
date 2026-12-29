@@ -115,7 +115,7 @@ export const SaveSchema = z.object({
   honouredDead: z.array(z.object({
     id: z.string(),
     name: z.string(),
-    age: z.number(),
+    age: z.number().optional(),
     turnNumber: z.number(),
     rememberedDetail: z.string(),
   })).default([]),

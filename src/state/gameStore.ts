@@ -381,7 +381,7 @@ export interface GameState {
   // null in practice — a starter house is granted at game start (see
   // INITIAL_STATE below) so the player is never "homeless."
   house: OwnedHouse;
-  /** Past heads of the house, oldest first — the ancestor masks in the alae. */
+  /** The family's curule dead, oldest first — the ancestor masks in the alae. */
   honouredDead: HonouredDead[];
 
   // Ambitions (Feature 3)
@@ -4333,13 +4333,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const label = turnLabel(s);
     const playerId = s.family.find(c => c.isPlayer)?.id ?? '';
 
-    let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue } = s;
+    let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = s;
     const fateNotes: string[] = [];
     for (const roll of result.commanderFateRolls) {
       const fate = applyCommanderFate(
         roll.characterId, roll.result,
-        { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue },
-        { turnNumber: s.turnNumber, playerCharacterId: playerId, gensName: s.gensName, rng: actionRng(`fate:${roll.characterId}`) },
+        { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead },
+        { turnNumber: s.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName, rng: actionRng(`fate:${roll.characterId}`) },
       );
       family = fate.slice.family;
       flags = fate.slice.flags;
@@ -4347,6 +4347,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       pendingSuccession = fate.slice.pendingSuccession;
       cadetBranch = fate.slice.cadetBranch;
       pendingEpilogue = fate.slice.pendingEpilogue;
+      honouredDead = fate.slice.honouredDead;
       fateNotes.push(...fate.ledgerNotes);
     }
 
@@ -4372,7 +4373,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     set({
       armies: result.armies,
-      family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue,
+      family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
       pendingEngagements: s.pendingEngagements.filter(e => e.id !== engagementId),
       log: [...s.log, ...[...result.logEntries.map(e => e.text), ...fateNotes].map(text => mkLog(label, text, 'neutral'))],
       wars,
@@ -4498,19 +4499,19 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const romeResult = applyArmyBattleOutcome({
       rng: aftermathRng,
       army: romeArmy, battleState, romeSide: 'attacker', outcome,
-      turnNumber: ctx.turnNumber, playerCharacterId: playerId, gensName: s.gensName,
+      turnNumber: ctx.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName,
       enemyFieldedElephants: ctx.enemyFieldedElephants, activeCommand: s.activeCommand,
       family: s.family, flags: s.flags, pendingEvents: s.pendingEvents,
-      pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue,
+      pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
     });
 
     const enemyResult = enemyArmy ? applyArmyBattleOutcome({
       rng: aftermathRng,
       army: enemyArmy, battleState, romeSide: 'defender', outcome,
-      turnNumber: ctx.turnNumber, playerCharacterId: playerId, gensName: s.gensName,
+      turnNumber: ctx.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName,
       enemyFieldedElephants: false, activeCommand: null,
       family: s.family, flags: s.flags, pendingEvents: s.pendingEvents,
-      pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue,
+      pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
     }) : null;
 
     const romeWon = outcome.victor === 'attacker';
@@ -4572,7 +4573,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({
       armies: continuation.armies,
       family: romeResult.family, flags: romeResult.flags, pendingEvents: romeResult.pendingEvents,
-      pendingSuccession: romeResult.pendingSuccession, cadetBranch: romeResult.cadetBranch, pendingEpilogue: romeResult.pendingEpilogue,
+      pendingSuccession: romeResult.pendingSuccession, cadetBranch: romeResult.cadetBranch, pendingEpilogue: romeResult.pendingEpilogue, honouredDead: romeResult.honouredDead,
       activeCommand: romeResult.activeCommand,
       bills: triumphBills,
       pendingEngagements: s.pendingEngagements.filter(e => e.id !== ctx.engagementId),

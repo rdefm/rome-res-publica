@@ -65,7 +65,7 @@ function makeSlice(overrides: Partial<CommanderFateSlice> = {}): CommanderFateSl
     pendingEvents: [],
     pendingSuccession: null,
     cadetBranch: null,
-    pendingEpilogue: null,
+    pendingEpilogue: null, honouredDead: [],
     ...overrides,
   };
 }
@@ -162,21 +162,21 @@ describe('promotedArmyVeterancy / applyArmyLifecycleUpdates', () => {
 describe('applyCommanderFate', () => {
   test('unharmed is a no-op', () => {
     const slice = makeSlice();
-    const result = applyCommanderFate('pc-1', 'unharmed', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random });
+    const result = applyCommanderFate('pc-1', 'unharmed', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', heldOffices: [], rng: Math.random });
     expect(result.slice).toBe(slice);
     expect(result.ledgerNotes).toEqual([]);
   });
 
   test('an unknown character id is a no-op (Carthage general / rome_rival ClanLeader / no commander)', () => {
     const slice = makeSlice();
-    const result = applyCommanderFate('carthage-general-hanno', 'killed', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random });
+    const result = applyCommanderFate('carthage-general-hanno', 'killed', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', heldOffices: [], rng: Math.random });
     expect(result.slice).toBe(slice);
     expect(result.ledgerNotes).toEqual([]);
   });
 
   test('wounded sets the cooldown flag and queues a notice', () => {
     const slice = makeSlice();
-    const result = applyCommanderFate('pc-1', 'wounded', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random });
+    const result = applyCommanderFate('pc-1', 'wounded', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', heldOffices: [], rng: Math.random });
     expect(result.slice.flags['wounded-cooldown-pc-1']).toBe(BALANCE.battle.wounds.durationTurns);
     expect(result.slice.pendingEvents.length).toBe(1);
     expect(result.ledgerNotes[0]).toContain('wounded');
@@ -184,7 +184,7 @@ describe('applyCommanderFate', () => {
 
   test('captured sets captivity and queues a ransom-demand notice', () => {
     const slice = makeSlice();
-    const result = applyCommanderFate('pc-1', 'captured', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random });
+    const result = applyCommanderFate('pc-1', 'captured', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', heldOffices: [], rng: Math.random });
     const character = result.slice.family.find(c => c.id === 'pc-1')!;
     expect((character as any).captivity).toMatchObject({ status: 'awaiting_ransom', capturedTurn: 5 });
     expect(result.ledgerNotes[0]).toContain('captured');
@@ -193,7 +193,7 @@ describe('applyCommanderFate', () => {
   test('a killed non-paterfamilias is removed with no succession machinery invoked', () => {
     const heir = makeCharacter({ id: 'heir-1', isPlayer: false, role: 'son', age: 20 });
     const slice = makeSlice({ family: [makeCharacter(), heir] });
-    const result = applyCommanderFate('heir-1', 'killed', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random });
+    const result = applyCommanderFate('heir-1', 'killed', slice, { turnNumber: 5, playerCharacterId: 'pc-1', gensName: 'Brutia', heldOffices: [], rng: Math.random });
     expect(result.slice.family.find(c => c.id === 'heir-1')).toBeUndefined();
     expect(result.slice.family.find(c => c.id === 'pc-1')).toBeDefined();
   });
@@ -203,7 +203,7 @@ describe('applyCommanderFate', () => {
   test('a killed paterfamilias goes through succession cleanly, family stays valid', () => {
     const heir = makeCharacter({ id: 'heir-1', isPlayer: false, role: 'son', age: 22 });
     const slice = makeSlice({ family: [makeCharacter({ id: 'pc-1' }), heir] });
-    const result = applyCommanderFate('pc-1', 'killed', slice, { turnNumber: 8, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random });
+    const result = applyCommanderFate('pc-1', 'killed', slice, { turnNumber: 8, playerCharacterId: 'pc-1', gensName: 'Brutia', heldOffices: [], rng: Math.random });
 
     // Either a real successor was named (pendingSuccession set, a coherent
     // notice queued) or — if detectPaterfamiliasDeath found no eligible
@@ -250,9 +250,9 @@ describe('applyArmyBattleOutcome', () => {
 
     const result = applyArmyBattleOutcome({
       army, battleState, romeSide: 'attacker', outcome: battleState.outcome!,
-      turnNumber: 10, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random,
+      turnNumber: 10, playerCharacterId: 'pc-1', heldOffices: [], gensName: 'Brutia', rng: Math.random,
       activeCommand: null,
-      family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null,
+      family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null, honouredDead: [],
     });
 
     expect(result.army).not.toBeNull();
@@ -272,9 +272,9 @@ describe('applyArmyBattleOutcome', () => {
 
     const result = applyArmyBattleOutcome({
       army, battleState, romeSide: 'attacker', outcome: battleState.outcome!,
-      turnNumber: 10, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random,
+      turnNumber: 10, playerCharacterId: 'pc-1', heldOffices: [], gensName: 'Brutia', rng: Math.random,
       activeCommand: command,
-      family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null,
+      family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null, honouredDead: [],
     });
 
     expect(battleState.outcome!.victor).toBe('attacker'); // sanity — Rome really won
@@ -289,9 +289,9 @@ describe('applyArmyBattleOutcome', () => {
 
     const result = applyArmyBattleOutcome({
       army, battleState, romeSide: 'attacker', outcome: battleState.outcome!,
-      turnNumber: 10, playerCharacterId: 'pc-1', gensName: 'Brutia', rng: Math.random,
+      turnNumber: 10, playerCharacterId: 'pc-1', heldOffices: [], gensName: 'Brutia', rng: Math.random,
       activeCommand: command,
-      family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null,
+      family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null, honouredDead: [],
     });
 
     expect(result.activeCommand).toBe(command); // untouched

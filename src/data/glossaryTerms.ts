@@ -253,7 +253,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'imagines',
     term: 'Imagines',
-    definition: 'Wax masks of ancestors, kept in the house and worn in funeral processions. In the game, each head of the house who dies adds a mask.',
+    definition: 'Wax masks of ancestors, kept in the house and worn in funeral processions. Only men who had held a curule office (aedile, praetor, consul, censor or dictator) were given one.',
     relatedTab: 'Domus',
   },
   {

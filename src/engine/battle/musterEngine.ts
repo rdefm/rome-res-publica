@@ -84,7 +84,7 @@ import { BALANCE } from '../../data/balance';
 import { adjustReputation } from '../reputationEngine';
 import { injectNoticeEvent } from '../eventEngine';
 import { LEADER_PRAENOMINA } from '../../data/clientNames';
-import { detectPaterfamiliasDeath } from '../inheritanceEngine';
+import { detectPaterfamiliasDeath, withMask } from '../inheritanceEngine';
 import { resolveDeathNotice } from '../../data/cadetEvents';
 import { MONEY } from '../../data/terms';
 
@@ -496,6 +496,7 @@ export function applyBattleOutcome(
   let pendingSuccession = state.pendingSuccession;
   let cadetBranch = state.cadetBranch;
   let pendingEpilogue = state.pendingEpilogue;
+  let honouredDead = state.honouredDead ?? [];
   let provinces = state.cities;
 
   const playerId = family.find(c => c.isPlayer)?.id ?? ctx.troopOwnerCharacterId;
@@ -574,6 +575,7 @@ export function applyBattleOutcome(
       // the unification rationale) instead of applyCharacterDeath's old
       // silent/immediate reassignment. Non-paterfamilias deaths are
       // unaffected — still the plain battle-death notice below.
+      honouredDead = withMask(honouredDead, character, state.heldOffices, ctx.turnNumber);
       if (character.isPlayer && !pendingSuccession) {
         const result = detectPaterfamiliasDeath(family, character.id, state.heldOffices);
         family = result.family;
@@ -658,7 +660,7 @@ export function applyBattleOutcome(
   ledgerNotes.unshift(battleHeadline(outcome, commanderName));
 
   return {
-    state: { ...state, family, flags, familyReputations, lifetimeDignitas, denarii, fides, pendingEvents, cities: provinces, pendingSuccession, cadetBranch, pendingEpilogue },
+    state: { ...state, family, flags, familyReputations, lifetimeDignitas, denarii, fides, pendingEvents, cities: provinces, pendingSuccession, cadetBranch, honouredDead, pendingEpilogue },
     ledgerNotes,
   };
 }

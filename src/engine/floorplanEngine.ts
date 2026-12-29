@@ -43,6 +43,9 @@ function homeRoom(c: Character): RoomId {
 function alertRoom(item: AgendaItem, roomOf: Map<string, RoomId>): RoomId | null {
   if (item.id === 'agenda-housekeeping-birth') return 'cubiculum-master';
   if (item.category === 'trial') return 'tablinum';
+  // A clan leader's hold on the family is a house matter, though it is
+  // answered in Roma. A stalemate ('info') asks nothing of the player.
+  if (item.id.startsWith('agenda-secret-') && item.severity !== 'info') return 'tablinum';
   const target = item.target;
   if (target?.tab !== 'Familia') return null;
   if (target.section === 'clients') return 'door';

@@ -1,11 +1,17 @@
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
 import { describeHouse, type FloorplanRoom } from '../src/engine/floorplanEngine';
-import { applySuccession } from '../src/engine/inheritanceEngine';
+import { withMask } from '../src/engine/inheritanceEngine';
+import { applyCommanderFate } from '../src/engine/battle/armyBattleBridge';
 import { useGameStore, type GameState } from '../src/state/gameStore';
 
 const INITIAL = useGameStore.getState() as GameState;
 
 function makeState(overrides: Partial<GameState> = {}): GameState {
-  return { ...INITIAL, pendingAmbitionScopes: [], ...overrides };
+  // The opening Claudius secret is cleared so a test starts from a quiet house.
+  return { ...INITIAL, pendingAmbitionScopes: [], secrets: [], ...overrides };
 }
 
 const room = (rooms: FloorplanRoom[], id: string) => rooms.find(r => r.id === id)!;
@@ -98,29 +104,45 @@ describe('describeHouse', () => {
   });
 });
 
-describe('honoured dead', () => {
-  test('succession records the dead head of the house', () => {
-    const state = makeState({
-      family: [member('son', 'son', { age: 25 })],
-      pendingSuccession: {
-        deceasedId: 'old', deceasedName: 'Marcus', deceasedAge: 61,
-        rememberedDetail: 'who served Rome as Consul', eligibleHeirIds: ['son'],
-      },
-      turnNumber: 9,
-    });
-    expect(applySuccession(state, 'son', false).honouredDead).toEqual([
-      { id: 'old', name: 'Marcus', age: 61, turnNumber: 9, rememberedDetail: 'who served Rome as Consul' },
+describe('who gets a mask', () => {
+  const man = (heldOffices: string[], extra: object = {}) => member('uncle', 'brother', { age: 50, heldOffices, ...extra });
+
+  test('anyone who held a curule office, head of the house or not', () => {
+    expect(withMask([], man(['quaestor', 'praetor']), [], 9)).toEqual([
+      { id: 'uncle', name: 'uncle Test', age: 50, turnNumber: 9, rememberedDetail: 'who served Rome as Praetor' },
     ]);
   });
 
-  test('a head of the house removed by a court gets no mask', () => {
-    const state = makeState({
-      family: [member('son', 'son', { age: 25 })],
-      pendingSuccession: {
-        deceasedId: 'old', deceasedName: 'Marcus', deceasedAge: 61,
-        rememberedDetail: 'x', eligibleHeirIds: ['son'], unhonoured: true,
-      },
+  test('not a man whose only offices were lower ones', () => {
+    expect(withMask([], man(['quaestor', 'tribune']), [], 9)).toEqual([]);
+    expect(withMask([], man([]), [], 9)).toEqual([]);
+  });
+
+  test("the player's own offices count, another member's do not borrow them", () => {
+    expect(withMask([], man([], { isPlayer: true }), ['consul'], 9)).toHaveLength(1);
+    expect(withMask([], man([]), ['consul'], 9)).toEqual([]);
+  });
+
+  test('a commander killed in battle gets his mask', () => {
+    const slice = {
+      family: [pater, man(['consul'])], flags: {}, pendingEvents: [], pendingSuccession: null,
+      cadetBranch: null, pendingEpilogue: null, honouredDead: [],
+    };
+    const result = applyCommanderFate('uncle', 'killed', slice, {
+      turnNumber: 5, playerCharacterId: pater.id, heldOffices: [], gensName: 'Junia', rng: () => 0.5,
     });
-    expect(applySuccession(state, 'son', false).honouredDead).toBeUndefined();
+    expect(result.slice.honouredDead.map(d => d.id)).toEqual(['uncle']);
+  });
+
+  test('a house secret or demand marks the tablinum', () => {
+    const rooms = describeHouse(makeState({ pendingSecretDemand: { leaderId: 'x' } as any }));
+    expect(room(rooms, 'tablinum').alerts.map(a => a.id)).toEqual(['agenda-secret-demand-pending']);
+  });
+
+  test('only the Sergii begin with masks', () => {
+    useGameStore.getState().startGame('sergii');
+    expect(useGameStore.getState().honouredDead.length).toBeGreaterThan(0);
+    useGameStore.getState().startGame('standard');
+    expect(useGameStore.getState().honouredDead).toEqual([]);
   });
 });

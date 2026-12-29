@@ -20,7 +20,7 @@ export const HOUSE_PLAN: RoomPlan[] = [
   { id: 'cubiculum-spare', caption: 'spare', name: 'Cubiculum', col: 3, row: 2, colSpan: 1, rowSpan: 1,
     description: 'A spare bedchamber, for a brother or sister of the house.', glossaryTermId: 'cubiculum' },
   { id: 'ala-left', name: 'Ala', col: 0, row: 3, colSpan: 1, rowSpan: 1,
-    description: 'An alcove off the atrium, where the masks of the honoured dead hang.', glossaryTermId: 'ala' },
+    description: 'An alcove off the atrium, where the masks of ancestors who held high office hang.', glossaryTermId: 'ala' },
   { id: 'ala-right', caption: 'bare walls', name: 'Ala', col: 3, row: 3, colSpan: 1, rowSpan: 1,
     description: 'The second alcove off the atrium.', glossaryTermId: 'ala' },
   { id: 'stores', caption: 'grain and oil', name: 'Stores', col: 0, row: 4, colSpan: 1, rowSpan: 1,

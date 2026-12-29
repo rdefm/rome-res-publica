@@ -27,6 +27,12 @@ export const START_DEFINITIONS: StartDefinition[] = [
     power: 'Ancestry and connections.',
     stateOverrides: {
       familyRank: 'patrician',
+      // Real magistrates of the gens (Livy book 4–5 period). Their link to
+      // this household is the game's own.
+      honouredDead: [
+        { id: 'sergius-fidenas-lucius', name: 'Lucius Sergius Fidenas', turnNumber: 0, rememberedDetail: 'twice consul' },
+        { id: 'sergius-fidenas-manius', name: 'Manius Sergius Fidenas', turnNumber: 0, rememberedDetail: 'twice military tribune with consular power' },
+      ],
       gensId: 'sergii',
       gensSurname: 'Sergius',
       gensName: 'Sergia',

@@ -77,11 +77,11 @@ export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProp
         <InfoTap termId="imagines">
           <View style={styles.tapped}>
             {honouredDead.length === 0 && (
-              <Text style={styles.body}>No head of the house has yet died in your time.</Text>
+              <Text style={styles.body}>No one of your family who held high office has died yet.</Text>
             )}
             {honouredDead.map(d => (
               <Text key={d.id} style={styles.body}>
-                🎭 {d.name}, died at {d.age}, {d.rememberedDetail}.
+                🎭 {d.name}{d.age ? `, died at ${d.age}` : ''}, {d.rememberedDetail}.
               </Text>
             ))}
           </View>

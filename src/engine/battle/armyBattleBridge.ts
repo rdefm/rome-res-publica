@@ -40,7 +40,8 @@ import type { Command } from '../../models/command';
 import type { BattleUnit, BattleOutcome, BattleState, BattleSide, LaneId, Veterancy } from '../../models/battle';
 import type { AbstractCommanderFateResult } from './abstractResolver';
 import { BALANCE } from '../../data/balance';
-import { detectPaterfamiliasDeath } from '../inheritanceEngine';
+import { detectPaterfamiliasDeath, withMask } from '../inheritanceEngine';
+import type { HonouredDead } from '../../models/house';
 import { resolveDeathNotice } from '../../data/cadetEvents';
 import {
   buildWoundedNotice, buildRansomDemandNotice, buildBattleDeathNotice, buildCapturedElephantNotice,
@@ -170,12 +171,15 @@ export interface CommanderFateSlice {
   pendingSuccession: PendingSuccession | null;
   cadetBranch: CadetBranch | null;
   pendingEpilogue: EpilogueOutcome | null;
+  honouredDead: HonouredDead[];
 }
 
 export interface CommanderFateContext {
   rng: RngFn;
   turnNumber: number;
   playerCharacterId: string;
+  /** GameState.heldOffices — the player's own offices, for the ancestor mask. */
+  heldOffices: string[];
   gensName: string;
 }
 
@@ -201,7 +205,7 @@ export function applyCommanderFate(
   if (!character || result === 'unharmed') return { slice, ledgerNotes: [] };
 
   const ledgerNotes: string[] = [];
-  let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue } = slice;
+  let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = slice;
 
   if (result === 'wounded') {
     flags = { ...flags, [`wounded-cooldown-${character.id}`]: BALANCE.battle.wounds.durationTurns };
@@ -215,8 +219,9 @@ export function applyCommanderFate(
     pendingEvents = [...pendingEvents, buildRansomDemandNotice(ctx.playerCharacterId, ctx.turnNumber, character.name, demandDenarii)];
     ledgerNotes.push(`${character.name} has been captured.`);
   } else if (result === 'killed') {
+    honouredDead = withMask(honouredDead, character, ctx.heldOffices, ctx.turnNumber);
     if (character.isPlayer && !pendingSuccession) {
-      const succ = detectPaterfamiliasDeath(family, character.id, []);
+      const succ = detectPaterfamiliasDeath(family, character.id, ctx.heldOffices);
       family = succ.family;
       if (succ.pendingSuccession) {
         const p = succ.pendingSuccession;
@@ -238,7 +243,7 @@ export function applyCommanderFate(
     }
   }
 
-  return { slice: { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue }, ledgerNotes };
+  return { slice: { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead }, ledgerNotes };
 }
 
 // ─── Full tactical write-back ───────────────────────────────────────────────
@@ -258,6 +263,8 @@ export interface ArmyBattleOutcomeInput extends CommanderFateSlice {
   outcome: BattleOutcome;
   turnNumber: number;
   playerCharacterId: string;
+  /** GameState.heldOffices — the player's own offices, for the ancestor mask. */
+  heldOffices: string[];
   gensName: string;
   /** Did the ENEMY side field elephants at deployment? Same M8 convention
    *  as BattleBridgeContext.enemyFieldedElephants. */
@@ -276,6 +283,7 @@ export interface ArmyBattleOutcomeResult {
   pendingSuccession: PendingSuccession | null;
   cadetBranch: CadetBranch | null;
   pendingEpilogue: EpilogueOutcome | null;
+  honouredDead: HonouredDead[];
   activeCommand: Command | null;
   /** True when the army's commander IS the current command holder and this
    *  was a crushing win — the caller (gameStore) queues a Triumph bill off
@@ -336,7 +344,7 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
     })
     .filter((u): u is ArmyUnit => u !== null);
 
-  let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue } = input;
+  let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = input;
 
   // 2. Character fates — every captainOutcome that resolves to a real
   // family Character (the army's commander, or a lane captain drawn from
@@ -346,8 +354,8 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
     const fate = applyCommanderFate(
       co.characterId,
       co.result,
-      { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue },
-      { turnNumber, playerCharacterId, gensName, rng: input.rng },
+      { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead },
+      { turnNumber, playerCharacterId, heldOffices: input.heldOffices, gensName, rng: input.rng },
     );
     family = fate.slice.family;
     flags = fate.slice.flags;
@@ -355,6 +363,7 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
     pendingSuccession = fate.slice.pendingSuccession;
     cadetBranch = fate.slice.cadetBranch;
     pendingEpilogue = fate.slice.pendingEpilogue;
+    honouredDead = fate.slice.honouredDead;
     ledgerNotes.push(...fate.ledgerNotes);
   }
 
@@ -400,7 +409,7 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
 
   return {
     army: survivingArmy,
-    family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue,
+    family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
     activeCommand: newActiveCommand,
     crushingWinByCommandHolder,
     ledgerNotes,

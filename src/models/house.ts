@@ -36,11 +36,13 @@ export interface RoomPlan {
   glossaryTermId?: string;
 }
 
-/** A head of the house who has died — one ancestor mask. */
+/** A member of the family who held a curule office and has died — one
+ *  ancestor mask. */
 export interface HonouredDead {
   id: string;
   name: string;
-  age: number;
+  /** Unknown for forebears who died before the game begins. */
+  age?: number;
   turnNumber: number;
   rememberedDetail: string;
 }

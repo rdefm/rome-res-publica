@@ -122,9 +122,6 @@ export interface PendingSuccession {
    *  the cadet-branch continuation offer (or, on a second extinction, the
    *  dark ending) instead of the normal funeral/heir chain. */
   eligibleHeirIds: string[];
-  /** Set when a court removed the head of the house (exile or condemnation):
-   *  he gets no ancestor mask. */
-  unhonoured?: boolean;
 }
 
 /** Set on GameState while the confirmed heir is under

@@ -43,3 +43,9 @@ The location bonuses (Dignitas, leader relationship drift) and taberna income st
 - Room descriptions are from Claude's background knowledge, not checked against sources.
 - A consul killed in a set-piece battle is remembered on the mask by a trait, not by the office (`armyBattleBridge.ts` passes no offices; existing behaviour).
 - Not tried on a device or simulator. Check in particular that opening a person from a room sheet works on iOS (one modal closes as another opens).
+
+### Decided afterwards (design lead)
+- A mask goes to any family member who held aedile, praetor, consul, censor or dictator, head or not.
+- The Sergii start with two forebear masks (L. and M'. Sergius Fidenas); the Junii with none. Offices checked by web search only, against Wikipedia and Smith's Dictionary summaries.
+- A clan leader's secret or demand marks the tablinum, so it is marked from turn one (the Claudius secret).
+- Room furnishings are ticketed from 24.

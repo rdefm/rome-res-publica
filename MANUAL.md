@@ -88,7 +88,7 @@ Long-arc achievement tracks that reward the whole dynasty permanently once reach
 
 ### Your House
 
-The home screen is a floorplan of your atrium house. Rooms have fixed places; each shows who is in it and marks what needs attention, and tapping one opens it. The alae hang a mask for each head of the house who has died.
+The home screen is a floorplan of your atrium house. Rooms have fixed places; each shows who is in it and marks what needs attention, and tapping one opens it. The alae hang a mask for each of your family who held a curule office (aedile, praetor, consul, censor or dictator) and has since died. The Sergii begin with the masks of two forebears.
 
 | Neighbourhood | Shop slots | Leaning | Bonus |
 |---|---|---|---|

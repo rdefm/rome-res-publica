@@ -39,6 +39,7 @@ import {
   generateSpouse,
   rollsDead,
   detectPaterfamiliasDeath,
+  withMask,
   applyChildPassiveGrowth,
 } from './inheritanceEngine';
 import { resolveDeathNotice } from '../data/cadetEvents';
@@ -1725,6 +1726,7 @@ export function processSeason(state: GameState): {
       const mortalityRng = stream('familyMortality');
       const deceased = aged.find(c => rollsDead(c, mortalityRng));
       if (deceased) {
+        s = { ...s, honouredDead: withMask(s.honouredDead ?? [], deceased, s.heldOffices, s.turnNumber) };
         const result = detectPaterfamiliasDeath(aged, deceased.id, s.heldOffices);
         family = result.family;
         if (result.pendingSuccession) {
