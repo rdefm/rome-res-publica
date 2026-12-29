@@ -5,11 +5,15 @@
 
 import type { GameState } from '../state/gameStore';
 import type { Character, CharacterSkills } from '../models/character';
-import type { BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan } from '../models/day';
+import type {
+  BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan, Summons, SummonsDef,
+} from '../models/day';
 import type { RngFn } from '../utils/seededRng';
 import { DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
+import { SUMMONSES } from '../data/summonses';
+import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
 
 const HOME_REGION = 'latium';
@@ -17,9 +21,9 @@ const HOME_REGION = 'latium';
 /** Captives, posted family members and commanders in the field are away. */
 export function isAtHome(state: GameState, c: Character): boolean {
   if (c.captivity) return false;
-  const posted = state.cities.some(city =>
+  const posted = state.cities?.some(city =>
     city.playerGovernor?.characterId === c.id || city.playerAmbassador?.characterId === c.id);
-  return !posted && !state.armies.some(a => a.commanderId === c.id && a.location !== HOME_REGION);
+  return !posted && !state.armies?.some(a => a.commanderId === c.id && a.location !== HOME_REGION);
 }
 
 const SKILL_LABELS: Record<keyof CharacterSkills, string> = {
@@ -132,8 +136,35 @@ export function reconcilePlan(state: GameState, plan: SeasonPlan): { plan: Seaso
   return { plan: next, cleared };
 }
 
-/** Carry out the season's plan. `carriedOut` is the plan less whatever could
- *  not be done. */
+/** What the refusal costs, as the player is told it. */
+export function refusalText(refusal: NonNullable<SummonsDef['refusal']>): string {
+  return `Dignitas −${refusal.dignitas}`;
+}
+
+/** The summonses for the season `state` is in, at most one to a block. */
+export function dealSummonses(state: GameState, rng: RngFn, defs: SummonsDef[] = SUMMONSES): Summons[] {
+  if (!paterAtHome(state)) return [];
+  const dealt: Summons[] = [];
+  for (const def of defs) {
+    if (dealt.some(s => s.block === def.block)) continue;
+    if (!def.conditions.every(c => evalCondition(c, state))) continue;
+    if (rng() < def.chance) dealt.push({ defId: def.id, block: def.block, declined: false });
+  }
+  return dealt;
+}
+
+/** The summons standing over a block, if the pater is in Rome to get it.
+ *  `forced` while he has not chosen to stay away. */
+export function summonsFor(
+  state: GameState, block: BlockId,
+): (Summons & { def: SummonsDef; forced: boolean }) | null {
+  const summons = state.summonses?.find(s => s.block === block);
+  const def = summons && SUMMONSES.find(d => d.id === summons.defId);
+  return def && paterAtHome(state) ? { ...summons, def, forced: !summons.declined } : null;
+}
+
+/** Carry out the season's plan. `carriedOut` is what the pater actually did of
+ *  it: less whatever could not be done, or a summons took the place of. */
 export function resolveSeasonPlan(
   state: GameState, rng: RngFn,
 ): { state: GameState; results: BlockResult[]; carriedOut: SeasonPlan } {
@@ -144,6 +175,18 @@ export function resolveSeasonPlan(
   const day = BALANCE.day;
 
   for (const { id } of DAY_BLOCKS) {
+    const called = summonsFor(s, id);
+    if (called?.forced) {
+      results.push({ block: id, title: called.def.title, outcome: called.def.attended });
+      continue;
+    }
+    if (called?.def.refusal) {
+      // A house cannot lose more standing than it has.
+      const dignitas = Math.min(s.lifetimeDignitas, called.def.refusal.dignitas);
+      s = { ...s, lifetimeDignitas: s.lifetimeDignitas - dignitas };
+      results.push({ block: id, title: called.def.title, outcome: `You stayed away: ${refusalText({ dignitas })}` });
+    }
+
     const choice = plan[id];
     if (!choice) continue;
     const pater = paterAtHome(state);

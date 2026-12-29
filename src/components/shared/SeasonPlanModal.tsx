@@ -5,7 +5,9 @@ import React, { useState } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
-import { listBlockOptions, paterAtHome, reconcilePlan, sameChoice } from '../../engine/dayEngine';
+import {
+  listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, summonsFor,
+} from '../../engine/dayEngine';
 import { DAY_BLOCKS } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
@@ -45,7 +47,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   // The options derive from much of the state, so subscribe to what would be
   // drawn and read the rest when that changes.
   useGameStore(s => JSON.stringify([
-    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.seasonIndex, s.year,
+    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.seasonIndex, s.year,
     DAY_BLOCKS.map(b => listBlockOptions(s, b.id)),
   ]));
   const state = useGameStore.getState();
@@ -88,7 +90,35 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
           const tag = !chosen
             ? 'not set'
             : sameChoice(chosen.choice, state.lastSeasonPlan[block.id]) ? 'as last season' : 'changed';
-          const open = openBlock === block.id;
+          const called = summonsFor(state, block.id);
+          const open = openBlock === block.id && !called?.forced;
+          const calledTag = called?.def.kind === 'visitor' ? 'VISITOR' : 'SUMMONED';
+
+          if (called?.forced) {
+            const { title, reason, refusal } = called.def;
+            return (
+              <View key={block.id} style={[styles.card, styles.cardForced]}>
+                <View style={styles.cardHead}>
+                  <Text style={styles.label}>{block.label}</Text>
+                  <InfoTap termId="summons">
+                    <Text style={[styles.label, styles.forcedTag]}>{calledTag}</Text>
+                  </InfoTap>
+                </View>
+                <Text style={styles.title}>{title}</Text>
+                <Text style={styles.reason}>{reason}</Text>
+                {notices[block.id] && <Text style={styles.notice}>{notices[block.id]}</Text>}
+                {chosen && <Text style={styles.detail}>{chosen.title} returns next season.</Text>}
+                {refusal && (
+                  <>
+                    <Text style={styles.detail}>Staying away costs: {refusalText(refusal)}</Text>
+                    <TouchableOpacity style={styles.change} onPress={() => state.setSummonsDeclined(block.id, true)}>
+                      <Text style={styles.changeText}>Stay away</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
+              </View>
+            );
+          }
 
           return (
             <View key={block.id} style={styles.card}>
@@ -96,6 +126,20 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                 <Text style={styles.label}>{block.label}</Text>
                 <Text style={styles.label}>{tag}</Text>
               </View>
+
+              {called?.def.refusal && (
+                <>
+                  <Text style={styles.notice}>
+                    You will stay away: {called.def.title}. {refusalText(called.def.refusal)}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.change}
+                    onPress={() => { state.setSummonsDeclined(block.id, false); setOpenBlock(null); }}
+                  >
+                    <Text style={styles.changeText}>Answer it after all</Text>
+                  </TouchableOpacity>
+                </>
+              )}
 
               {notices[block.id] && <Text style={styles.notice}>{notices[block.id]}</Text>}
 
@@ -182,6 +226,19 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     padding: SPACING.sm,
     gap: SPACING.xs,
+  },
+  cardForced: {
+    borderWidth: 3,
+    borderColor: COLORS.crimson,
+  },
+  forcedTag: {
+    color: COLORS.crimson,
+  },
+  reason: {
+    fontFamily: FONTS.body,
+    fontStyle: 'italic',
+    fontSize: 12,
+    color: PARCHMENT.body,
   },
   cardHead: {
     flexDirection: 'row',

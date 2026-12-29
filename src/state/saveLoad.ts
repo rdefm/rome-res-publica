@@ -18,7 +18,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 14;
+export const CURRENT_SAVE_VERSION = 15;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -69,6 +69,12 @@ const SeasonPlanSchema = z.object({
   midday: BlockChoiceSchema,
   afternoon: BlockChoiceSchema,
   evening: BlockChoiceSchema,
+});
+
+const SummonsSchema = z.object({
+  defId: z.string(),
+  block: z.enum(['morning', 'midday', 'afternoon', 'evening']),
+  declined: z.boolean(),
 });
 
 // Minimal Zod schema — validates the shape is correct before loading.
@@ -183,6 +189,7 @@ export const SaveSchema = z.object({
   seasonPlan: SeasonPlanSchema.default(EMPTY_SEASON_PLAN),
   lastSeasonPlan: SeasonPlanSchema.default(EMPTY_SEASON_PLAN),
   planNotices: z.record(z.string(), z.string()).default({}),
+  summonses: z.array(SummonsSchema).default([]),
   // P2-F — Munificence. .default()s ensure pre-Phase-2-F saves load cleanly.
   endowments: z.array(z.string()).default([]),
   munificenceUsage: z.record(z.string(), z.object({

@@ -64,6 +64,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'summons',
+    term: 'Summons',
+    definition: 'A call on one part of the day that replaces what you had planned for it. Some can be refused, at a stated cost; your usual choice returns the next season.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'check',
     term: 'Check',
     definition: 'A choice that may succeed or fail. Its odds are shown before you choose, with what raises or lowers them.',

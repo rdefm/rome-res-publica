@@ -174,9 +174,9 @@ import type { WarState } from '../models/war';
 import type { AncestorRecord, EpilogueOutcome } from '../models/epilogue';
 import { applyTreatyEffects, buildTreatyBill, getDesperationTier, phaseForYear, type TreatySide } from '../engine/warEngine';
 import { generateCadet, isGrowingUp, getChildSkillCap } from '../engine/inheritanceEngine';
-import { findOption, reconcilePlan } from '../engine/dayEngine';
+import { findOption, summonsFor, reconcilePlan } from '../engine/dayEngine';
 import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
-import type { BlockChoice, BlockId, PlanNotices, SeasonPlan } from '../models/day';
+import type { BlockChoice, BlockId, PlanNotices, SeasonPlan, Summons } from '../models/day';
 import { genderForCharacter, genderForLeader } from '../engine/portraitEngine';
 import { portraitAssets } from '../utils/portraitAssets';
 // Phase 5, Chunk P5-F — Achievements ("Laurels"). evaluateAchievements is
@@ -261,6 +261,8 @@ export interface GameState {
   lastSeasonPlan: SeasonPlan;
   /** Blocks whose pre-filled choice had to be cleared, and why. */
   planNotices: PlanNotices;
+  /** What has taken a block of this season, at most one to a block. */
+  summonses: Summons[];
 
   // ── Phase 3, Chunk P3-C — Succession & Regency ──────────────────────────
   /** Set when the paterfamilias dies (natural or battle) — see
@@ -762,6 +764,8 @@ export interface GameActions {
   trainCharacter: (characterId: string, skill: keyof Character['skills']) => void;
   /** Set or empty (null) one block of the day. An unavailable choice is ignored. */
   setBlockChoice: (block: BlockId, choice: BlockChoice | null) => void;
+  /** Stay away from a refusable summons, or think better of it. */
+  setSummonsDeclined: (block: BlockId, declined: boolean) => void;
   commissionLaudatio: () => void;
   performAdrogatio: () => void;
   arrangeMarriageDomus: () => void;
@@ -1292,6 +1296,7 @@ export const INITIAL_STATE: GameState = {
   seasonPlan: EMPTY_SEASON_PLAN,
   lastSeasonPlan: EMPTY_SEASON_PLAN,
   planNotices: {},
+  summonses: [],
   pendingSuccession: null,
   regency: null,
   // P3-D — real value assigned by startGame (generateCadet()); null here is
@@ -2042,8 +2047,16 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   setBlockChoice: (block, choice) => {
     const s = get();
     if (choice && !findOption(s, block, choice)) return;
+    // A summoned block is not the pater's to spend; the habit beneath it stays.
+    if (summonsFor(s, block)?.forced) return;
     const { [block]: _seen, ...planNotices } = s.planNotices;
     set({ seasonPlan: { ...s.seasonPlan, [block]: choice }, planNotices });
+  },
+
+  setSummonsDeclined: (block, declined) => {
+    const s = get();
+    if (!summonsFor(s, block)?.def.refusal) return;
+    set({ summonses: s.summonses.map(x => (x.block === block ? { ...x, declined } : x)) });
   },
 
   selectCharacter: (id) => set({ selectedCharacterId: id }),

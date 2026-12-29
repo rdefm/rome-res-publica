@@ -19,6 +19,8 @@ import { isDeterred } from './secretEngine';
 import { BALANCE } from '../data/balance';
 import { REGIONS } from '../data/theatreMap';
 import { MONEY } from '../data/terms';
+import { summonsFor, refusalText } from './dayEngine';
+import { DAY_BLOCKS } from '../data/dayBlocks';
 
 // ─── Crisis tier copy ─────────────────────────────────────────────────────────
 // Labels and penalty strings sourced directly from the tier tables in
@@ -912,10 +914,31 @@ function genRoofLeaking(state: GameState): AgendaItem[] {
   }];
 }
 
+// ─── Generator 31 — summonses and visitors ──────────────────────────────────
+
+function genSummonses(state: GameState): AgendaItem[] {
+  return DAY_BLOCKS.flatMap(({ id }) => {
+    const called = summonsFor(state, id);
+    if (!called) return [];
+    const { title, reason, refusal } = called.def;
+    return [{
+      id: `agenda-summons-${id}`,
+      category: 'office' as const,
+      severity: called.forced ? 'warning' as const : 'info' as const,
+      title,
+      detail: !refusal ? reason
+        : called.forced ? `${reason} Staying away: ${refusalText(refusal)}.`
+        : `You mean to stay away: ${refusalText(refusal)}.`,
+      target: { tab: 'Domus' as const },
+      sortWeight: 0,
+    }];
+  });
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Runs all 30 generators against the current state and returns a sorted list
+ * Runs all 31 generators against the current state and returns a sorted list
  * of agenda items. Sort order: severity (critical first) → sortWeight →
  * category (alpha tiebreak for stable ordering).
  *
@@ -958,6 +981,7 @@ export function generateAgenda(state: GameState): AgendaItem[] {
     ...genCommandAssemblyOrExpiring(state),
     ...genArmyUnpaid(state),
     ...genRoofLeaking(state),
+    ...genSummonses(state),
   ];
 
   return items.sort((a, b) => {

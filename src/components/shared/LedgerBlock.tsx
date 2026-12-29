@@ -71,8 +71,8 @@ export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
 
       {/* The pater's day — what each choice led to */}
       <Section>
-        {ledger.blocks.map(b => (
-          <Text key={b.block} style={[styles.label, styles.blockLine, onParchment && styles.parchmentText]}>
+        {ledger.blocks.map((b, i) => (
+          <Text key={`${b.block}-${i}`} style={[styles.label, styles.blockLine, onParchment && styles.parchmentText]}>
             {b.title} — {b.outcome}
           </Text>
         ))}

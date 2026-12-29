@@ -1,3 +1,5 @@
+import type { EventCondition } from './event';
+
 // ─── The pater's day ──────────────────────────────────────────────────────────
 //
 // A season is told through four blocks of the paterfamilias's day, one choice
@@ -25,6 +27,31 @@ export interface DayOption {
   gains: string;
   costs: string;
   risks: string;
+}
+
+/** Something that can take a block out of the pater's hands. */
+export interface SummonsDef {
+  id: string;
+  block: BlockId;
+  kind: 'summons' | 'visitor';
+  title: string;
+  /** Why the block is taken. */
+  reason: string;
+  /** The season summary's line when the pater answers it. */
+  attended: string;
+  conditions: EventCondition[];
+  /** Chance of coming in any one season, 0–1. */
+  chance: number;
+  /** What staying away costs. Absent means it cannot be refused. */
+  refusal?: { dignitas: number };
+}
+
+/** A summons standing over a block this season. */
+export interface Summons {
+  defId: string;
+  block: BlockId;
+  /** The pater means to stay away. */
+  declined: boolean;
 }
 
 /** One line of the season summary: what a block's choice led to. */

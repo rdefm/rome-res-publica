@@ -105,7 +105,7 @@ import {
   applyCarthageReinforcement,
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
-import { resolveSeasonPlan } from './dayEngine';
+import { resolveSeasonPlan, dealSummonses } from './dayEngine';
 import type { BlockResult } from '../models/day';
 import { MONEY } from '../data/terms';
 
@@ -2345,6 +2345,9 @@ export function processSeason(state: GameState): {
   // Follow-up cards come due last, after every death this season.
   const { due, waiting } = dueFollowUps(s);
   s = { ...s, pendingEvents: [...s.pendingEvents, ...due], scheduledFollowUps: waiting };
+
+  // What will take a block of the coming season, known before it is planned.
+  s = { ...s, summonses: dealSummonses(s, stream('summons')) };
 
   return { nextState: s, events, blockResults: spent.results };
 }
