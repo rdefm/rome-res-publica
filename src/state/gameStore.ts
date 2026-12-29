@@ -42,6 +42,7 @@ import { CANVASSING_EVENTS } from '../data/canvassingEvents';
 import type { CanvassingEvent, CanvassingEventResult } from '../data/canvassingEvents';
 import { STARTING_FAMILY } from '../data/startingFamily';
 import { STARTING_CLANS } from '../data/startingClans';
+import type { Obligation } from '../models/relationship';
 import { STARTING_BILLS } from '../data/billTemplates';
 import { buildInitialCityStates, getCityDefinition } from '../data/cityDefinitions';
 import type { TheatreState, RegionId } from '../models/theatre';
@@ -340,6 +341,8 @@ export interface GameState {
 
   // Forum
   clans: Clan[];
+  /** Favours owed and owing, settled ones included. */
+  obligations: Obligation[];
   expandedClanId: string | null;
   selectedLeaderId: string | null;
   /** portrait-fixes.md Chunk 6 — tracks which portrait archetype variants
@@ -1320,6 +1323,7 @@ export const INITIAL_STATE: GameState = {
   rngDraws: {},
 
   clans: STARTING_CLANS,
+  obligations: [],
   expandedClanId: null,
   selectedLeaderId: null,
   // Real starting values assigned by startGame (assignPortraitVariant per

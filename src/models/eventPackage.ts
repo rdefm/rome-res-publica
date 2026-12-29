@@ -54,7 +54,9 @@ export interface PackageChoice {
   /** What the player is told the choice does. */
   detail?: string;
   /** Paid on choosing, whatever the result. */
-  cost?: { denarii?: number; fides?: number };
+  /** `favour` spends one favour owed to you by that person: a leader id, or
+   *  {role} for a leader role. */
+  cost?: { denarii?: number; fides?: number; favour?: string };
   requires?: Requirement[];
   /** With no check the choice always takes `success`. */
   check?: PackageCheck;

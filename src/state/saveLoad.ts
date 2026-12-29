@@ -18,7 +18,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 15;
+export const CURRENT_SAVE_VERSION = 16;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -105,6 +105,18 @@ export const SaveSchema = z.object({
   })).min(1),
   bills: z.array(z.any()),
   clans: z.array(z.any()),
+  obligations: z.array(z.object({
+    id: z.string(),
+    personId: z.string(),
+    personName: z.string(),
+    clanId: z.string(),
+    direction: z.enum(['theyOwe', 'youOwe']),
+    reason: z.string(),
+    madeTurn: z.number(),
+    madeYear: z.number(),
+    madeSeasonIndex: z.number(),
+    settled: z.object({ how: z.enum(['spent', 'cancelled']), turn: z.number() }).optional(),
+  })).default([]),
   // Phase 4, Chunk P4-A — .default([]) ensures pre-P4-A saves load cleanly.
   secrets: z.array(z.any()).default([]),
   // Player-choice blackmail — .default([]) ensures pre-existing saves load cleanly.

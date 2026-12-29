@@ -105,7 +105,7 @@ const choice = obj({
   id: z.string().min(1),
   label: z.string().min(1),
   detail: z.string().optional(),
-  cost: obj({ denarii: z.number().int().positive().optional(), fides: z.number().int().positive().optional() }).optional(),
+  cost: obj({ denarii: z.number().int().positive().optional(), fides: z.number().int().positive().optional(), favour: z.string().min(1).optional() }).optional(),
   requires: z.array(obj({ condition, reason: z.string().min(1) })).optional(),
   check: obj({ base: z.number(), modifiers: z.array(modifier) }).optional(),
   success: outcome,
@@ -209,7 +209,11 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
         c.label, c.detail, ...(c.requires ?? []).map(r => r.reason),
         ...(c.check?.modifiers ?? []).map(m => (m.type === 'condition' ? m.label : undefined)),
       ]);
-      unfilled(where, [c.success.effects, c.failure?.effects], []);
+      unfilled(where, [c.success.effects, c.failure?.effects, c.cost?.favour], []);
+      if (c.cost?.favour) {
+        // The effect the cost turns into, so it is checked like any other.
+        problems.push(...lintEffectString(`spendObligation:${c.cost.favour}:theyOwe`, refs.effects, `${where}.cost`, roles));
+      }
       if (c.check && !c.failure) problems.push(`${where}: a check needs a failure outcome`);
       if (!c.check && c.failure) problems.push(`${where}: a failure outcome needs a check`);
       for (const key of ['success', 'failure'] as const) {

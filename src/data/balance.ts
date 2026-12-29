@@ -34,6 +34,11 @@ import {
 import type { UnitClass, Veterancy, FormationId, TerrainMod } from '../models/battle';
 
 export const BALANCE = {
+  favours: {
+    /** Seasons before a favour shows as fading. Placeholder. */
+    fadeAfterSeasons: 8,
+  },
+
   // ─── Fides income formula (resourceEngine.calcResourceIncome) ─────────────
   income: {
     /** paterfamilias.rhetoric × this = base Fides income (step 1). */

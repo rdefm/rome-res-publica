@@ -230,6 +230,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'senate',
   },
   {
+    id: 'favours',
+    term: 'Favours',
+    definition: 'What your house and a named man owe each other, with the reason and the season. An old favour fades but is not forgotten.',
+    relatedTab: 'Roma',
+    relatedSection: 'people',
+  },
+  {
     id: 'fides',
     term: 'Fides',
     definition: 'Your family\'s credibility in Roman society, spent on almost every meaningful action — Senate votes, speeches, and diplomatic ties. Income each season depends on your paterfamilias\'s Rhetoric skill, offices held, Patron Tier, clients, and assets.',

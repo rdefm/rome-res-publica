@@ -13,6 +13,7 @@ import PortraitRoundel from '../shared/PortraitRoundel';
 import { leaderPortraitSubject } from '../../engine/portraitEngine';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import InfoTap from '../shared/InfoTap';
+import PersonMemory from './PersonMemory';
 import { BIAS_LABELS, MONEY } from '../../data/terms';
 
 // ─── Gather Intelligence family-member picker (Phase 4, P4-A) ────────────────
@@ -252,6 +253,8 @@ function LeaderDetailPanel({ leader, clanId }: {
         <Text style={ld.stat}>Relationship: <Text style={ld.statVal}>{leader.relationship}</Text></Text>
         <Text style={ld.stat}>Votes: <Text style={ld.statVal}>{leader.votes}</Text></Text>
       </View>
+
+      <PersonMemory leader={leader} clanId={clanId} />
 
       {secretsLine && <Text style={ld.secretsLine}>{secretsLine}</Text>}
 

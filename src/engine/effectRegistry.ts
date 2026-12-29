@@ -14,12 +14,14 @@ import type { Bill } from '../models/bill';
 import type { SecretType } from '../models/secret';
 import type { EpilogueOutcome } from '../models/epilogue';
 import type { Character } from '../models/character';
+import type { ObligationDirection } from '../models/relationship';
 import { buildClient, generateClientName } from './clientEngine';
 import { applyTrackDelta } from './crisisEngine';
 import { applySuccession, promoteCadetToParterfamilias } from './inheritanceEngine';
 import { generateLatentSecret } from './secretEngine';
 import { castFor } from './castEngine';
 import { reduceMisfortune } from './houseEngine';
+import { settleObligation } from './relationshipEngine';
 import { tokenizeSegment } from './effectTokens';
 import type { EffectToken, TokenForm } from './effectTokens';
 import { BALANCE } from '../data/balance';
@@ -80,6 +82,7 @@ const SECRET_TYPES = keysOf<SecretType>({
   provincial_plunder: true, violence: true,
 });
 const WAR_SCALES = keysOf<WarScale>({ major: true, local: true });
+const DIRECTIONS = keysOf<ObligationDirection>({ theyOwe: true, youOwe: true });
 const EPILOGUES = keysOf<EpilogueOutcome>({
   victory: true, exhaustion: true, humbled: true, republic_falls: true, gens_ends: true,
 });
@@ -168,6 +171,17 @@ function updateCity(
   update: (city: GameState['cities'][0]) => GameState['cities'][0],
 ) {
   patch.cities = (patch.cities ?? state.cities).map(c => (c.id === cityId ? update(c) : c));
+}
+
+function settle(how: 'spent' | 'cancelled'): EffectTokenSpec {
+  return colon(
+    [text('leaderId', 'leader'), oneOf('direction', DIRECTIONS)],
+    ({ state, patch }, [leaderId, direction]) => {
+      patch.obligations = settleObligation(
+        patch.obligations ?? state.obligations, leaderId, direction as ObligationDirection, how, state.turnNumber,
+      );
+    },
+  );
 }
 
 // ─── The registry ────────────────────────────────────────────────────────────
@@ -324,6 +338,30 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
       intelGroundwork: Math.max(l.intelGroundwork ?? 0, parseFloat(amount)),
     }))
   ),
+  // createObligation:leaderId:theyOwe|youOwe:reason — the reason is shown to
+  // the player as written, so it can hold no ':' or '|'.
+  createObligation: colon(
+    [text('leaderId', 'leader'), oneOf('direction', DIRECTIONS), text('reason')],
+    ({ state, patch }, [leaderId, direction, reason]) => {
+      const clan = state.clans.find(c => c.leaders.some(l => l.id === leaderId));
+      const leader = clan?.leaders.find(l => l.id === leaderId);
+      if (!clan || !leader) return;
+      const list = patch.obligations ?? state.obligations;
+      patch.obligations = [...list, {
+        id: `obl-${state.turnNumber}-${list.length}`,
+        personId: leader.id,
+        personName: leader.name,
+        clanId: clan.id,
+        direction: direction as ObligationDirection,
+        reason,
+        madeTurn: state.turnNumber,
+        madeYear: state.year,
+        madeSeasonIndex: state.seasonIndex,
+      }];
+    },
+  ),
+  spendObligation: settle('spent'),
+  cancelObligation: settle('cancelled'),
   npcDignitas: {
     ...colon([text('leaderName'), int('amount')], (_ctx, [who, amount]) => {
       console.log(`[npcDignitas] ${who} gains ${amount} Dignitas (no-op)`);

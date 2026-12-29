@@ -12,6 +12,7 @@ import type { RngFn } from '../utils/seededRng';
 import { evalCondition, getEffectiveSkill } from './eventEngine';
 import { fillRoles } from './castEngine';
 import { judgementPenalties } from './strainEngine';
+import { openObligation } from './relationshipEngine';
 import { MONEY } from '../data/terms';
 
 export interface OddsFactor {
@@ -69,16 +70,28 @@ function assess(check: PackageCheck, state: GameState): { odds: number; factors:
   return { odds: Math.round(Math.min(100, Math.max(0, total))), factors };
 }
 
-function costText(cost: PackageChoice['cost']): string | undefined {
+/** The person whose favour a cost spends, with {role} filled. */
+function favourFrom(cost: PackageChoice['cost'], state: GameState, cast?: EventCast) {
+  if (!cost?.favour) return undefined;
+  const id = fillRoles(cost.favour, cast, 'id');
+  const leader = state.clans.flatMap(c => c.leaders).find(l => l.id === id);
+  return { id, name: leader?.name ?? fillRoles(cost.favour, cast, 'name') };
+}
+
+function costText(cost: PackageChoice['cost'], state: GameState, cast?: EventCast): string | undefined {
   const parts: string[] = [];
+  const favour = favourFrom(cost, state, cast);
+  if (favour) parts.push(`A favour from ${favour.name}`);
   if (cost?.denarii) parts.push(`${cost.denarii} ${MONEY.many}`);
   if (cost?.fides) parts.push(`${cost.fides} Fides`);
   return parts.length ? parts.join(', ') : undefined;
 }
 
-function lockReason(choice: PackageChoice, state: GameState): string | undefined {
+function lockReason(choice: PackageChoice, state: GameState, cast?: EventCast): string | undefined {
   const unmet = choice.requires?.find(r => !evalCondition(r.condition, state));
   if (unmet) return unmet.reason;
+  const favour = favourFrom(choice.cost, state, cast);
+  if (favour && !openObligation(state.obligations, favour.id, 'theyOwe')) return `${favour.name} owes you no favour.`;
   if ((choice.cost?.denarii ?? 0) > state.denarii) return `You do not have ${choice.cost!.denarii} ${MONEY.many}.`;
   if ((choice.cost?.fides ?? 0) > state.fides) return `You do not have ${choice.cost!.fides} Fides.`;
   return undefined;
@@ -99,8 +112,8 @@ export function viewCard(
         id: choice.id,
         label: named(choice.label),
         detail: optional(choice.detail),
-        costText: costText(choice.cost),
-        locked: optional(lockReason(choice, state)),
+        costText: costText(choice.cost, state, cast),
+        locked: optional(lockReason(choice, state, cast)),
         odds: assessed?.odds,
         factors: (assessed?.factors ?? []).map(f => ({ ...f, label: named(f.label) })),
       };
@@ -119,12 +132,14 @@ export function resolveChoice(
   cast?: EventCast,
 ): CardResult | null {
   const choice = findCard(pkg, cardId)?.choices.find(c => c.id === choiceId);
-  if (!choice || lockReason(choice, state)) return null;
+  if (!choice || lockReason(choice, state, cast)) return null;
 
   const succeeded = !choice.check || rng() * 100 < assess(choice.check, state).odds;
   const outcome = succeeded ? choice.success : choice.failure ?? {};
-  // Cost keys are effect token names, so a cost is just a negative amount.
-  const paid = Object.entries(choice.cost ?? {}).map(([token, amount]) => `${token}-${amount}`);
+  // The other cost keys are effect token names, so a cost is just a negative amount.
+  const { favour, ...amounts } = choice.cost ?? {};
+  const paid = Object.entries(amounts).map(([token, amount]) => `${token}-${amount}`);
+  if (favour) paid.push(`spendObligation:${fillRoles(favour, cast, 'id')}:theyOwe`);
   const effects = [...paid, fillRoles(outcome.effects ?? '', cast, 'id')].filter(Boolean).join('|');
 
   return { succeeded, effects, nextCardId: outcome.next, followUp: outcome.followUp };
