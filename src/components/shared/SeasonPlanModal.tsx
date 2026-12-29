@@ -6,9 +6,9 @@ import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'rea
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import {
-  listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, strainForecast, summonsFor,
+  listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, strainForecast, strainText, summonsFor,
 } from '../../engine/dayEngine';
-import { harmPossible } from '../../engine/strainEngine';
+import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
 import { DAY_BLOCKS } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
@@ -64,8 +64,8 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
     : 'Choose how to spend each part of the day.';
 
   const strain = strainForecast(state);
-  const harm = !!strain && harmPossible(strain);
-  const weary = !!strain && Math.max(strain.before, strain.after) >= BALANCE.strain.warnAt;
+  const warning = strain && strainWarning(strain);
+  const emptyStrain = strainText(BALANCE.strain.emptyBlock);
 
   function choose(block: BlockId, option: DayOption | null) {
     state.setBlockChoice(block, option?.choice ?? null);
@@ -90,15 +90,15 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
       {strain && (
         <>
           <InfoTap termId="strain">
-            <Text style={[styles.strain, weary && styles.strainHigh]}>
+            <Text style={[styles.strain, warning && styles.strainHigh]}>
               Strain {strain.before} → {strain.after} by season's end
             </Text>
           </InfoTap>
-          {weary && (
+          {warning && (
             <Text style={styles.notice}>
-              {harm
-                ? 'Worn to the bone: you may fall ill or die when this season ends.'
-                : `You are growing weary. From ${BALANCE.strain.dangerAt} it brings illness or death.`}
+              {warning === 'harm'
+                ? 'Worn to the bone: your judgement suffers, and you may fall ill or die when this season ends.'
+                : `You are growing weary. ${dangerText()}`}
             </Text>
           )}
         </>
@@ -168,7 +168,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
 
               {!open && (chosen
                 ? <OptionDetail option={chosen} />
-                : <Text style={styles.empty}>{block.emptyText}</Text>)}
+                : <Text style={styles.empty}>{block.emptyText}{away ? '' : ` ${emptyStrain}`}</Text>)}
 
               {open && options.map(option => (
                 <TouchableOpacity
@@ -182,6 +182,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
               {open && (
                 <TouchableOpacity style={styles.option} onPress={() => choose(block.id, null)}>
                   <Text style={styles.title}>Leave it empty</Text>
+                  <Text style={styles.detail}>{emptyStrain}</Text>
                 </TouchableOpacity>
               )}
 

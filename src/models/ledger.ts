@@ -4,7 +4,7 @@
 // diffing state before and after processSeason() (P1-D wires the capture logic).
 // Displayed in SeasonOverlay and the welcome-back recap (P1-D).
 
-import type { BlockResult } from './day';
+import type { BlockResult, StrainChange } from './day';
 
 export interface ResourceDeltas {
   fides: number;
@@ -44,7 +44,7 @@ export interface SeasonLedger {
    */
   headlines: string[];
   /** The pater's strain over the season; absent if he did not live through it. */
-  strain?: { before: number; after: number };
+  strain?: StrainChange;
   /** What each chosen block of the pater's day led to. */
   blocks: BlockResult[];
   /** Phase 5, Chunk P5-F — Laurel ids newly earned this season (empty unless

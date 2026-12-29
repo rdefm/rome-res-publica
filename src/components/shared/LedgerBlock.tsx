@@ -3,6 +3,7 @@
 // Used by SeasonOverlay (end-of-season) and WelcomeBackModal (return-from-absence).
 
 import React from 'react';
+import InfoTap from './InfoTap';
 import { View, Text, StyleSheet } from 'react-native';
 import type { SeasonLedger } from '../../models/ledger';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
@@ -79,9 +80,11 @@ export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
           </Text>
         ))}
         {strain && (
-          <Text style={[styles.label, styles.blockLine, onParchment && styles.parchmentText]}>
-            Strain {strain.before} → {strain.after}
-          </Text>
+          <InfoTap termId="strain">
+            <Text style={[styles.label, styles.blockLine, onParchment && styles.parchmentText]}>
+              Strain {strain.before} → {strain.after}
+            </Text>
+          </InfoTap>
         )}
       </Section>
 

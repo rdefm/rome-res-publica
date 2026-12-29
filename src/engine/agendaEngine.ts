@@ -20,7 +20,7 @@ import { BALANCE } from '../data/balance';
 import { REGIONS } from '../data/theatreMap';
 import { MONEY } from '../data/terms';
 import { summonsFor, refusalText, strainForecast } from './dayEngine';
-import { harmPossible } from './strainEngine';
+import { strainWarning, dangerText } from './strainEngine';
 import { DAY_BLOCKS } from '../data/dayBlocks';
 
 // ─── Crisis tier copy ─────────────────────────────────────────────────────────
@@ -942,8 +942,9 @@ function genStrain(state: GameState): AgendaItem[] {
   const forecast = strainForecast(state);
   if (!forecast) return [];
   const { before, after } = forecast;
-  const harm = harmPossible(forecast);
-  if (!harm && Math.max(before, after) < BALANCE.strain.warnAt) return [];
+  const warning = strainWarning(forecast);
+  if (!warning) return [];
+  const harm = warning === 'harm';
   return [{
     id: 'agenda-strain',
     category: 'family',
@@ -951,7 +952,7 @@ function genStrain(state: GameState): AgendaItem[] {
     title: harm ? 'You are worn to the bone' : 'You are growing weary',
     detail: harm
       ? `Strain ${before} → ${after}: you may fall ill or die this season. Rest.`
-      : `Strain ${before} → ${after}: from ${BALANCE.strain.dangerAt} it brings illness or death. Rest.`,
+      : `Strain ${before} → ${after}. ${dangerText()} Rest.`,
     target: { tab: 'Domus' },
     sortWeight: 0,
   }];

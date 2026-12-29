@@ -6,7 +6,7 @@
 import type { GameState } from '../state/gameStore';
 import type { Character, CharacterSkills } from '../models/character';
 import type {
-  BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan, Summons, SummonsDef,
+  BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan, StrainChange, Summons, SummonsDef,
 } from '../models/day';
 import type { RngFn } from '../utils/seededRng';
 import { DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN } from '../data/dayBlocks';
@@ -15,7 +15,6 @@ import { MONEY } from '../data/terms';
 import { SUMMONSES } from '../data/summonses';
 import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
-import type { StrainChange } from './strainEngine';
 
 const HOME_REGION = 'latium';
 
@@ -56,7 +55,7 @@ function receptionFides(state: GameState): number {
 }
 
 /** A strain change as the player is told it. */
-function strainText(change: number): string {
+export function strainText(change: number): string {
   return `Strain ${change > 0 ? '+' : '−'}${Math.abs(change)}`;
 }
 

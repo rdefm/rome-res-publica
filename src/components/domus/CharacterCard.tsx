@@ -4,6 +4,7 @@ import type { Character } from '../../models/character';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import PortraitRoundel from '../shared/PortraitRoundel';
+import InfoTap from '../shared/InfoTap';
 import { characterPortraitSubject } from '../../engine/portraitEngine';
 
 const PARCHMENT_IMG = require('../../assets/images/card-parchment-cropped.png');
@@ -51,9 +52,11 @@ export default function CharacterCard({ character, selected, onPress }: Characte
               {character.role.charAt(0).toUpperCase() + character.role.slice(1)} · Age {character.age}
             </Text>
             {character.isPlayer && (
-              <Text style={styles.stats}>
-                Strain {character.strain ?? 0}{character.illSeasons ? ' · Ill' : ''}
-              </Text>
+              <InfoTap termId="strain">
+                <Text style={styles.stats}>
+                  Strain {character.strain ?? 0}{character.illSeasons ? ' · Ill' : ''}
+                </Text>
+              </InfoTap>
             )}
             <View style={styles.traits}>
               {character.traits.map(t => (

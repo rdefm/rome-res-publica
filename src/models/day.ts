@@ -54,6 +54,12 @@ export interface Summons {
   declined: boolean;
 }
 
+/** Where a season takes the pater's strain. */
+export interface StrainChange {
+  before: number;
+  after: number;
+}
+
 /** One line of the season summary: what a block's choice led to. */
 export interface BlockResult {
   block: BlockId;

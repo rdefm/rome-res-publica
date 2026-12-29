@@ -1763,8 +1763,7 @@ export function processSeason(state: GameState): {
         if (toll.dies) {
           deceased = pater;
           wornOut = true;
-        } else if (toll.illSeasons === BALANCE.strain.illnessSeasons) {
-          // Only a fresh illness stands at its full length.
+        } else if (toll.fellIll) {
           events.push(`${pater.name} has fallen ill.`);
           s = {
             ...s,

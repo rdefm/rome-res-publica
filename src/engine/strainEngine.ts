@@ -5,12 +5,8 @@
 
 import type { Character } from '../models/character';
 import type { RngFn } from '../utils/seededRng';
+import type { StrainChange } from '../models/day';
 import { BALANCE } from '../data/balance';
-
-export interface StrainChange {
-  before: number;
-  after: number;
-}
 
 /** Odds points lost to strain and illness, each named for the check card. */
 export function judgementPenalties(pater: Character | undefined): { label: string; bonus: number }[] {
@@ -27,15 +23,27 @@ export function harmPossible({ before, after }: StrainChange): boolean {
   return before >= BALANCE.strain.warnAt && after >= BALANCE.strain.dangerAt;
 }
 
+/** What to warn of while the season is planned: 'harm' if its end can bring
+ *  illness or death, 'weary' if strain is high enough to watch. */
+export function strainWarning(change: StrainChange): 'harm' | 'weary' | null {
+  if (harmPossible(change)) return 'harm';
+  return Math.max(change.before, change.after) >= BALANCE.strain.warnAt ? 'weary' : null;
+}
+
+/** What danger brings, as the player is told it. */
+export function dangerText(): string {
+  return `From ${BALANCE.strain.dangerAt}: poorer judgement, then illness or death.`;
+}
+
 /** One season's end for the living pater: whether it kills him, and the
  *  seasons of illness left to him. */
 export function rollStrain(
   pater: Character, change: StrainChange | null, rng: RngFn,
-): { dies: boolean; illSeasons: number } {
+): { dies: boolean; fellIll: boolean; illSeasons: number } {
   const r = BALANCE.strain;
   const illSeasons = Math.max(0, (pater.illSeasons ?? 0) - 1);
-  if (!change || !harmPossible(change)) return { dies: false, illSeasons };
-  if (rng() < r.deathChance) return { dies: true, illSeasons };
+  if (!change || !harmPossible(change)) return { dies: false, fellIll: false, illSeasons };
+  if (rng() < r.deathChance) return { dies: true, fellIll: false, illSeasons };
   const fallsIll = !illSeasons && rng() < r.illnessChance;
-  return { dies: false, illSeasons: fallsIll ? r.illnessSeasons : illSeasons };
+  return { dies: false, fellIll: fallsIll, illSeasons: fallsIll ? r.illnessSeasons : illSeasons };
 }
