@@ -61,7 +61,7 @@ import { computePatronTier, processFavourCallIns } from './patronEngine';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
 import { BALANCE } from '../data/balance';
 import { computeTotalAssetBonuses } from './assetEngine';
-import { computeHouseBonuses } from './houseEngine';
+import { computeHouseBonuses, tickRoof } from './houseEngine';
 import { tickAllCities } from './cityEngine';
 import { applyTroopAttrition, calcMilitaryImperium } from './troopEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
@@ -966,6 +966,14 @@ export function processSeason(state: GameState): {
         })),
       };
     }
+  }
+
+  // Family House — the roof over the rain basin.
+  if (s.house) {
+    const roof = tickRoof(s.house, stream('roof')());
+    s = { ...s, house: roof.house, lifetimeDignitas: Math.max(0, s.lifetimeDignitas - roof.dignitasLost) };
+    // At the head of the list, so the welcome-back recap's few headlines keep it.
+    if (roof.report) events.unshift(roof.report);
   }
 
   // 7b. NPC consul tick (Chunk 1C) ────────────────────────────────────────────

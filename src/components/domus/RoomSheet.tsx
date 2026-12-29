@@ -12,6 +12,7 @@ import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import InfoTap from '../shared/InfoTap';
 import { domusAssets } from '../../utils/domusAssets';
 import { BIAS_LABELS, MONEY } from '../../data/terms';
+import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 /** Where each room leads. Rooms with nothing to do yet have no entry. */
@@ -40,6 +41,35 @@ function LocationNotes({ locationId }: { locationId: string }) {
           +{factionRelPerSeason} relationship/season with {BIAS_LABELS[location.biasAlignment]} leaders
         </Text>
       )}
+    </View>
+  );
+}
+
+/** The offer to mend the roof, while it leaks. */
+function RoofRepair() {
+  const leaking = useGameStore(s => s.house.roofLeaking);
+  const denarii = useGameStore(s => s.denarii);
+  const mendRoof = useGameStore(s => s.mendRoof);
+  if (!leaking) return null;
+  const cost = BALANCE.house.roofRepairCost;
+  const canMend = denarii >= cost;
+
+  return (
+    <View>
+      <InfoTap termId="roof-leak">
+        <Text style={[styles.rowTitle, styles.heading]}>The roof leaks</Text>
+      </InfoTap>
+      <TouchableOpacity
+        style={[styles.row, styles.alertRow, !canMend && styles.rowDisabled]}
+        disabled={!canMend}
+        onPress={mendRoof}
+      >
+        <Text style={styles.rowTitle}>Mend the roof</Text>
+        <Text style={styles.body}>-{BALANCE.house.roofDignitasPerSeason} Dignitas each season it is left.</Text>
+        <Text style={styles.link}>
+          {canMend ? `Mend for ${cost} ${MONEY.title}` : `${cost} ${MONEY.title} (need ${cost - denarii} more)`}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -131,7 +161,8 @@ export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProp
         <TouchableOpacity
           key={item.id}
           style={[styles.row, styles.alertRow]}
-          disabled={!item.target}
+          // Something that is dealt with here in the house has nowhere to lead.
+          disabled={!item.target || item.target.tab === 'Domus'}
           onPress={() => item.target && go(item.target)}
         >
           <Text style={styles.rowTitle}>❗ {item.title}</Text>
@@ -144,6 +175,8 @@ export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProp
           <Text style={styles.rowTitle}>{c.name}</Text>
         </TouchableOpacity>
       ))}
+
+      {room.id === 'atrium' && <RoofRepair />}
 
       <Furnishings roomId={room.id} />
 

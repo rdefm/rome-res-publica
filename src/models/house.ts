@@ -94,6 +94,8 @@ export interface OwnedHouse {
   turnAcquired: number;
   /** Ids of the furnishings bought for the house (data/houseFurnishings.ts). */
   furnishings: string[];
+  /** The roof over the rain basin has failed and is not yet mended. */
+  roofLeaking: boolean;
 }
 
 /** What a furnishing changes while the house has it. */

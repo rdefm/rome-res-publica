@@ -38,7 +38,7 @@ export type RngStream =
   | 'leaderMortality' | 'city' | 'war' | 'secretGather' | 'latentSecrets'
   | 'extortion' | 'secretBurn' | 'childGrowth' | 'familyMortality' | 'cadet'
   | 'events' | 'trials' | 'trialFiling' | 'leaderCorruption' | 'marriage'
-  | 'births' | 'patron' | 'tribuneElection' | 'portraits' | 'seasonPlan'
+  | 'births' | 'patron' | 'tribuneElection' | 'portraits' | 'seasonPlan' | 'roof'
   /** Mid-season player actions, keyed by what was attempted. */
   | `action:${string}`;
 

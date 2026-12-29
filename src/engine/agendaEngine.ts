@@ -894,10 +894,25 @@ function genArmyUnpaid(state: GameState): AgendaItem[] {
     }));
 }
 
+// ─── Generator 30 — the roof leaks ──────────────────────────────────────────
+
+function genRoofLeaking(state: GameState): AgendaItem[] {
+  if (!state.house?.roofLeaking) return [];
+  return [{
+    id: 'agenda-warning-roof',
+    category: 'family',
+    severity: 'warning',
+    title: 'The roof leaks',
+    detail: `The rain basin's roof needs mending: -${BALANCE.house.roofDignitasPerSeason} Dignitas each season it is left.`,
+    target: { tab: 'Domus' },
+    sortWeight: 0,
+  }];
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Runs all 29 generators against the current state and returns a sorted list
+ * Runs all 30 generators against the current state and returns a sorted list
  * of agenda items. Sort order: severity (critical first) → sortWeight →
  * category (alpha tiebreak for stable ordering).
  *
@@ -939,6 +954,7 @@ export function generateAgenda(state: GameState): AgendaItem[] {
     ...genPendingEngagement(state),
     ...genCommandAssemblyOrExpiring(state),
     ...genArmyUnpaid(state),
+    ...genRoofLeaking(state),
   ];
 
   return items.sort((a, b) => {

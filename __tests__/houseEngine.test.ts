@@ -1,4 +1,5 @@
-import { computeHouseBonuses, rollTraining } from '../src/engine/houseEngine';
+import { computeHouseBonuses, rollTraining, tickRoof } from '../src/engine/houseEngine';
+import { BALANCE } from '../src/data/balance';
 import type { OwnedHouse } from '../src/models/house';
 
 function makeHouse(overrides: Partial<OwnedHouse> = {}): OwnedHouse {
@@ -7,9 +8,34 @@ function makeHouse(overrides: Partial<OwnedHouse> = {}): OwnedHouse {
     shops: [null, null, null, null],
     turnAcquired: 1,
     furnishings: [],
+    roofLeaking: false,
     ...overrides,
   };
 }
+
+// ─── tickRoof ─────────────────────────────────────────────────────────────────
+
+describe('tickRoof', () => {
+  const { roofLeakChancePerSeason: chance, roofDignitasPerSeason: penalty } = BALANCE.house;
+
+  test('a sound roof holds on a roll at or above the leak chance', () => {
+    expect(tickRoof(makeHouse(), chance)).toEqual({ house: makeHouse(), dignitasLost: 0, report: null });
+  });
+
+  test('a low roll damages it, at no cost in the season it fails', () => {
+    const result = tickRoof(makeHouse(), 0);
+    expect(result.house.roofLeaking).toBe(true);
+    expect(result.dignitasLost).toBe(0);
+    expect(result.report).toMatch(/roof/);
+  });
+
+  test('each season left unmended costs Dignitas and is reported', () => {
+    const result = tickRoof(makeHouse({ roofLeaking: true }), 0.99);
+    expect(result.house.roofLeaking).toBe(true);
+    expect(result.dignitasLost).toBe(penalty);
+    expect(result.report).toMatch(/unmended.*Dignitas/);
+  });
+});
 
 // ─── computeHouseBonuses ──────────────────────────────────────────────────────
 

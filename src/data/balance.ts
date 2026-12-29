@@ -181,6 +181,12 @@ export const BALANCE = {
     trainingRollDifficultyPerPoint: 0.06,
     trainingRollFloor: 0.05,
     trainingRollCeiling: 0.95,
+
+    /** The roof over the rain basin (houseEngine.tickRoof). All PLACEHOLDERS
+     *  until balanced. */
+    roofLeakChancePerSeason: 0.08, // PLACEHOLDER — how often a sound roof fails
+    roofRepairCost: 80,            // PLACEHOLDER — denarii to mend it
+    roofDignitasPerSeason: 1,      // PLACEHOLDER — lost each unmended season
   },
 
   // ─── P2-D — Relationship anchors & leader mortality ────────────────────────

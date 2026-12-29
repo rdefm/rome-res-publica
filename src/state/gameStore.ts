@@ -814,6 +814,7 @@ export interface GameActions {
   rentShop: (slotIndex: number, businessType: BusinessType) => void;
   vacateShop: (slotIndex: number) => void;
   buyFurnishing: (furnishingId: string) => void;
+  mendRoof: () => void;
 
   // Cursus — family member campaigns
   declareFamilyCampaign: (characterId: string, officeId: OfficeId) => void;
@@ -1352,6 +1353,7 @@ export const INITIAL_STATE: GameState = {
     shops: Array(getHouseLocationDefinition('subura')?.shopSlots ?? 0).fill(null),
     turnAcquired: 1,
     furnishings: [],
+    roofLeaking: false,
   },
   familyReputations: INITIAL_FAMILY_REPUTATIONS,
   ambitions: [],
@@ -2927,6 +2929,20 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       log: [...s.log, mkLog(turnLabel(s), `${furnishing.name}: the house is fitted out.`, 'good')],
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: furnishing.cost }),
+    });
+  },
+
+  mendRoof: () => {
+    const s = get();
+    const cost = BALANCE.house.roofRepairCost;
+    if (!s.house.roofLeaking || s.denarii < cost) return;
+
+    set({
+      denarii: s.denarii - cost,
+      house: { ...s.house, roofLeaking: false },
+      log: [...s.log, mkLog(turnLabel(s), 'The roof over the rain basin is mended.', 'good')],
+      ...bumpActions(s),
+      ...bumpSpend(s, { denarii: cost }),
     });
   },
 

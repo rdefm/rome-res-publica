@@ -2,7 +2,7 @@
  * houseEngine.ts — Family House.
  *
  * Pure functions: the location and shopfront bonuses, what the furnishings
- * change, and the training roll.
+ * change, the state of the roof, and the training roll.
  * No store access, no React/UI imports.
  */
 
@@ -21,6 +21,31 @@ export function getClientLimit(house: OwnedHouse): number {
     (total, id) => total + (getFurnishingDefinition(id)?.effect.clientSlots ?? 0),
     BALANCE.clients.baseSlots,
   );
+}
+
+// ─── The roof ─────────────────────────────────────────────────────────────────
+
+export interface RoofTick {
+  house: OwnedHouse;
+  dignitasLost: number;
+  /** The season summary's line, if the roof has anything to report. */
+  report: string | null;
+}
+
+/** One season for the roof. A leak already there costs Dignitas; a sound roof
+ *  may fail (roll, 0–1), and costs nothing until a season has been left to
+ *  mend it. */
+export function tickRoof(house: OwnedHouse, roll: number): RoofTick {
+  if (house.roofLeaking) {
+    const lost = BALANCE.house.roofDignitasPerSeason;
+    return { house, dignitasLost: lost, report: `The roof over the rain basin is still unmended: -${lost} Dignitas.` };
+  }
+  if (roll >= BALANCE.house.roofLeakChancePerSeason) return { house, dignitasLost: 0, report: null };
+  return {
+    house: { ...house, roofLeaking: true },
+    dignitasLost: 0,
+    report: 'The roof over the rain basin has failed. Mend it from the atrium before the season ends, or your Dignitas will suffer.',
+  };
 }
 
 // ─── Passive bonus aggregation ────────────────────────────────────────────────

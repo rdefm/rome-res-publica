@@ -245,6 +245,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'roof-leak',
+    term: 'Leaking roof',
+    definition: 'Now and then the roof around the opening over the rain basin fails. Mend it from the atrium. Every season it is left unmended, your house loses Dignitas.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'atrium',
     term: 'Atrium',
     definition: 'The central hall of a Roman house, roofed around an opening over a rain basin. The household shrine and the loom stood here, and visitors were received in it.',
