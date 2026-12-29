@@ -1,0 +1,174 @@
+import React from 'react';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { useGameStore } from '../../state/gameStore';
+import type { FloorplanRoom } from '../../engine/floorplanEngine';
+import { getHouseLocationDefinition } from '../../data/houseLocations';
+import { HOUSE_BUSINESS_DEFINITIONS, getHouseBusinessDefinition } from '../../data/houseBusinesses';
+import type { BusinessDefinition, BusinessType, RoomId } from '../../models/house';
+import type { AgendaTarget } from '../../models/agenda';
+import HousePickerModal from './HousePickerModal';
+import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
+import InfoTap from '../shared/InfoTap';
+import { domusAssets } from '../../utils/domusAssets';
+import { BIAS_LABELS, MONEY } from '../../data/terms';
+import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+
+/** Where each room leads. Rooms with nothing to do yet have no entry. */
+const ROOM_LINKS: Partial<Record<RoomId, { label: string; target: AgendaTarget }[]>> = {
+  door: [{ label: 'See your clients', target: { tab: 'Familia', section: 'clients' } }],
+  atrium: [{ label: 'See the family', target: { tab: 'Familia', section: 'family' } }],
+  tablinum: [
+    { label: 'Your lands and holdings', target: { tab: 'Orbis' } },
+    { label: 'Business in the Senate', target: { tab: 'Roma', section: 'senate' } },
+  ],
+  triclinium: [{ label: 'Choose a guest to invite', target: { tab: 'Roma', section: 'people' } }],
+};
+
+function LocationNotes({ locationId }: { locationId: string }) {
+  const location = getHouseLocationDefinition(locationId);
+  if (!location) return null;
+  const banner = domusAssets.houseBanner(location.id);
+  const { dignitasPerSeason, factionRelPerSeason } = location.locationBonus;
+  return (
+    <View>
+      {banner && <Image source={banner} style={styles.banner} resizeMode="cover" />}
+      <Text style={styles.body}>{location.flavorText}</Text>
+      {!!dignitasPerSeason && <Text style={styles.bonus}>+{dignitasPerSeason} Dignitas/season</Text>}
+      {!!factionRelPerSeason && location.biasAlignment && (
+        <Text style={styles.bonus}>
+          +{factionRelPerSeason} relationship/season with {BIAS_LABELS[location.biasAlignment]} leaders
+        </Text>
+      )}
+    </View>
+  );
+}
+
+interface RoomSheetProps {
+  room: FloorplanRoom;
+  onClose: () => void;
+  onPickPerson: (characterId: string) => void;
+}
+
+/** One room of the house: who is in it, what needs attention, where it leads. */
+export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProps) {
+  const locationId = useGameStore(s => s.house.locationId);
+  const honouredDead = useGameStore(s => s.honouredDead);
+  const requestNavigation = useGameStore(s => s.requestNavigation);
+  const links = ROOM_LINKS[room.id] ?? [];
+
+  function go(target: AgendaTarget) {
+    onClose();
+    requestNavigation(target);
+  }
+
+  return (
+    <ScrollModal visible onClose={onClose} title={room.name} subtitle={room.caption}>
+      {room.glossaryTermId ? (
+        <InfoTap termId={room.glossaryTermId}>
+          <Text style={[styles.body, styles.tapped]}>{room.description}</Text>
+        </InfoTap>
+      ) : (
+        <Text style={styles.body}>{room.description}</Text>
+      )}
+
+      {room.id === 'door' && <LocationNotes locationId={locationId} />}
+
+      {room.id === 'ala-left' && (
+        <InfoTap termId="imagines">
+          <View style={styles.tapped}>
+            {honouredDead.length === 0 && (
+              <Text style={styles.body}>No head of the house has yet died in your time.</Text>
+            )}
+            {honouredDead.map(d => (
+              <Text key={d.id} style={styles.body}>
+                🎭 {d.name}, died at {d.age}, {d.rememberedDetail}.
+              </Text>
+            ))}
+          </View>
+        </InfoTap>
+      )}
+
+      {room.alerts.map(item => (
+        <TouchableOpacity
+          key={item.id}
+          style={[styles.row, styles.alertRow]}
+          disabled={!item.target}
+          onPress={() => item.target && go(item.target)}
+        >
+          <Text style={styles.rowTitle}>❗ {item.title}</Text>
+          <Text style={styles.body}>{item.detail}</Text>
+        </TouchableOpacity>
+      ))}
+
+      {room.occupants.map(c => (
+        <TouchableOpacity key={c.id} style={styles.row} onPress={() => onPickPerson(c.id)}>
+          <Text style={styles.rowTitle}>{c.name}</Text>
+        </TouchableOpacity>
+      ))}
+
+      {links.map(link => (
+        <TouchableOpacity key={link.label} style={styles.row} onPress={() => go(link.target)}>
+          <Text style={styles.link}>{link.label} ›</Text>
+        </TouchableOpacity>
+      ))}
+    </ScrollModal>
+  );
+}
+
+function businessBonusSummary(business: BusinessDefinition): string {
+  const parts: string[] = [];
+  if (business.bonus.gold) parts.push(`+${business.bonus.gold} ${MONEY.title}/season`);
+  if (business.bonus.fides) parts.push(`+${business.bonus.fides} Fides/season`);
+  if (business.bonus.corruptionShield) parts.push(`-${business.bonus.corruptionShield} corruption gain/season`);
+  return parts.join(' · ');
+}
+
+/** One shopfront: rent it to a business, or vacate it. */
+export function TabernaSheet({ slot, onClose }: { slot: number; onClose: () => void }) {
+  const businessType = useGameStore(s => s.house.shops[slot]);
+  const rentShop = useGameStore(s => s.rentShop);
+  const vacateShop = useGameStore(s => s.vacateShop);
+  const business = businessType ? getHouseBusinessDefinition(businessType) : undefined;
+
+  if (!business) {
+    return (
+      <HousePickerModal
+        title="Rent a Taberna"
+        termId="storefront"
+        subtitle="A shop room beside your front door"
+        items={HOUSE_BUSINESS_DEFINITIONS.map(b => ({
+          id: b.type, name: b.name, cost: b.cost, flavorText: b.flavorText, bonusSummary: businessBonusSummary(b),
+        }))}
+        onPick={(type) => { rentShop(slot, type as BusinessType); onClose(); }}
+        onClose={onClose}
+      />
+    );
+  }
+  return (
+    <ScrollModal visible onClose={onClose} title={business.name} subtitle="Taberna">
+      <InfoTap termId="storefront">
+        <Text style={[styles.body, styles.tapped]}>{business.flavorText}</Text>
+      </InfoTap>
+      <Text style={styles.bonus}>{businessBonusSummary(business)}</Text>
+      <TouchableOpacity style={styles.row} onPress={() => { vacateShop(slot); onClose(); }}>
+        <Text style={styles.vacate}>Vacate</Text>
+      </TouchableOpacity>
+    </ScrollModal>
+  );
+}
+
+const styles = StyleSheet.create({
+  // InfoTap lays its children out in a row, so long text must be let shrink.
+  tapped: { flexShrink: 1 },
+  banner: { width: '100%', height: 120, borderRadius: RADIUS.md, marginBottom: SPACING.sm },
+  body: { color: PARCHMENT.body, fontFamily: FONTS.body, fontSize: 13, lineHeight: 19, marginBottom: SPACING.xs },
+  bonus: { color: COLORS.laurel, fontFamily: FONTS.ui, fontSize: 11, marginBottom: SPACING.xs },
+  row: {
+    borderWidth: 1, borderColor: PARCHMENT.border, borderRadius: RADIUS.md,
+    backgroundColor: PARCHMENT.pill, padding: SPACING.sm, marginTop: SPACING.sm,
+  },
+  alertRow: { borderColor: COLORS.crimson },
+  rowTitle: { color: PARCHMENT.heading, fontFamily: FONTS.display, fontSize: 14, fontWeight: '700' },
+  link: { color: PARCHMENT.gold, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },
+  vacate: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },
+});

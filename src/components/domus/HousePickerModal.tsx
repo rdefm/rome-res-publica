@@ -1,13 +1,11 @@
 /**
- * HousePickerModal — generic picker used by FamilyHousePanel for both
- * "build a room" and "rent a storefront": small, single-purchase catalogs
- * (4 entries each), so one parameterized modal covers both rather than two
- * near-duplicate components.
+ * HousePickerModal — single-purchase picker for renting a taberna.
  */
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
+import InfoTap from '../shared/InfoTap';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { MONEY } from '../../data/terms';
 
@@ -17,26 +15,32 @@ export interface HousePickerItem {
   cost: number;
   flavorText: string;
   /** One-line bonus summary, already formatted (caller decides the wording
-   *  per item — rooms and businesses have different RoomBonus/BusinessBonus
-   *  shapes, so formatting lives with the caller, not this generic modal). */
+   *  per item — so formatting lives with the caller, not this generic modal). */
   bonusSummary: string;
 }
 
 interface HousePickerModalProps {
   title: string;
   subtitle?: string;
+  /** Glossary term for what is being picked. */
+  termId?: string;
   items: HousePickerItem[];
   onPick: (id: string) => void;
   onClose: () => void;
 }
 
-export default function HousePickerModal({ title, subtitle, items, onPick, onClose }: HousePickerModalProps) {
+export default function HousePickerModal({ title, subtitle, termId, items, onPick, onClose }: HousePickerModalProps) {
   const denarii = useGameStore(s => s.denarii);
 
   return (
     <ScrollModal visible onClose={onClose} title={title} subtitle={subtitle}>
+      {termId && (
+        <InfoTap termId={termId}>
+          <Text style={styles.emptyText}>What is this?</Text>
+        </InfoTap>
+      )}
       {items.length === 0 && (
-        <Text style={styles.emptyText}>Nothing available — every option here is already built or your slots are full.</Text>
+        <Text style={styles.emptyText}>Nothing available.</Text>
       )}
       {items.map(item => {
         const canAfford = denarii >= item.cost;

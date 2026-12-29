@@ -233,9 +233,45 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'people',
   },
   {
+    id: 'atrium',
+    term: 'Atrium',
+    definition: 'The central hall of a Roman house, roofed around an opening over a rain basin. The household shrine and the loom stood here, and visitors were received in it.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'cubiculum',
+    term: 'Cubiculum',
+    definition: 'A small bedchamber opening off the atrium.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'ala',
+    term: 'Ala',
+    definition: 'One of the two open alcoves at the sides of the atrium.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'imagines',
+    term: 'Imagines',
+    definition: 'Wax masks of ancestors, kept in the house and worn in funeral processions. In the game, each head of the house who dies adds a mask.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'tablinum',
+    term: 'Tablinum',
+    definition: 'The room at the back of the atrium, facing the door, where the head of the house kept records and did business.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'hortus',
+    term: 'Hortus',
+    definition: 'The walled garden at the back of the house, used to grow vegetables and herbs.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'family-house',
     term: 'Family House',
-    definition: `Your household's residence — one house at a time, relocatable to any of Rome's neighborhoods. Each location has its own room slots, storefront slots, and passive bonus (e.g. Palatine grants Dignitas and favor with leaders of the ${ALLIANCES.optimates}; humbler neighborhoods favor the ${ALLIANCES.populares} and offer more storefronts). Relocating sells the old house back for a fraction of what was invested.`,
+    definition: `Your household's home, a house built around an atrium. Its rooms keep fixed places; each shows who is in it and marks what needs attention. Where it stands gives a passive bonus (e.g. the Palatine grants Dignitas and favor with leaders of the ${ALLIANCES.optimates}; humbler neighborhoods favor the ${ALLIANCES.populares} and have shopfronts to rent). A family does not move house lightly.`,
     relatedTab: 'Domus',
   },
   {
@@ -452,16 +488,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'storefront',
-    term: 'Storefront',
-    definition: 'A rentable shop slot on any Family House location except the Palatine. Rent it to one of a fixed catalog of businesses (Tavern, Bakery, Fuller\'s Shop, Moneylender) for a recurring passive bonus; vacate it any time.',
+    term: 'Taberna',
+    definition: 'A shop room opening onto the street, beside the front door. Rent it to a business (Tavern, Bakery, Fuller\'s Shop, Moneylender) for a recurring bonus; vacate it any time. Houses on the Palatine have none.',
     relatedTab: 'Domus',
-  },
-  {
-    id: 'study',
-    term: 'Study (Family House Room)',
-    definition: 'A Family House room that raises the odds a skill-training attempt succeeds. Training is a roll, not a guarantee — the chance drops as the skill being trained gets higher, and the Study offsets some of that.',
-    relatedTab: 'Familia',
-    relatedSection: 'family',
   },
   {
     id: 'succession',

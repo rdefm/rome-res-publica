@@ -8,7 +8,7 @@ import type { Client, ClientType } from '../models/client';
 import type { EventInstance, EventChoice, ScheduledFollowUp } from '../models/event';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
-import type { OwnedHouse, RoomType, BusinessType } from '../models/house';
+import type { OwnedHouse, BusinessType, HonouredDead } from '../models/house';
 import type { ActiveAmbition } from '../models/ambition';
 import type { LegacyObjective } from '../models/legacyObjective';
 import type { PatronTier } from '../models/patronLadder';
@@ -381,6 +381,8 @@ export interface GameState {
   // null in practice — a starter house is granted at game start (see
   // INITIAL_STATE below) so the player is never "homeless."
   house: OwnedHouse;
+  /** Past heads of the house, oldest first — the ancestor masks in the alae. */
+  honouredDead: HonouredDead[];
 
   // Ambitions (Feature 3)
   ambitions: ActiveAmbition[];
@@ -796,8 +798,6 @@ export interface GameActions {
   upgradeAsset: (locationId: string, definitionId: string) => void;
 
   // Family House
-  buyHouse: (locationId: string) => void;
-  buildRoom: (type: RoomType) => void;
   rentShop: (slotIndex: number, businessType: BusinessType) => void;
   vacateShop: (slotIndex: number) => void;
 
@@ -1326,12 +1326,12 @@ export const INITIAL_STATE: GameState = {
   clients: [],
 
   ownedAssets: [],
-  // Family House — a modest starter house in the Subura, free, nothing built
-  // yet (the player is never "homeless"). shopSlots read from the location
+  // Family House — a modest starter house in the Subura, free (the player is
+  // never "homeless"). shopSlots read from the location
   // def itself rather than hardcoded, so it can't drift out of sync.
+  honouredDead: [],
   house: {
     locationId: 'subura',
-    builtRooms: [],
     shops: Array(getHouseLocationDefinition('subura')?.shopSlots ?? 0).fill(null),
     turnAcquired: 1,
   },
@@ -2031,11 +2031,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const cost = calcTrainingCost(currentLevel);
     if (s.fides < cost) return;
 
-    // Family House rework — training now rolls (was 100%-guaranteed):
-    // harder as currentLevel rises, easier with a built Study. Fides is
-    // still spent on the attempt either way — only the +1 is uncertain.
-    const hasStudy = s.house.builtRooms.includes('study');
-    const result = rollTraining(currentLevel, hasStudy, actionRng(`training:${characterId}:${skill}`)());
+    // Training rolls: harder as the skill rises. Fides is spent on the attempt
+    // either way — only the +1 is uncertain.
+    const result = rollTraining(currentLevel, actionRng(`training:${characterId}:${skill}`)());
 
     const label = turnLabel(s);
     set({
@@ -2740,12 +2738,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   addClient: (type, name, flavourTitle, flavourText) => {
     const s = get();
     const { buildClient } = require('../engine/clientEngine');
-    const { getClientSlotCap } = require('../engine/houseEngine');
-    // Family House rework — the Entry Hall raises this cap. Player-initiated
-    // acquisition only; event-driven client grants (_addClient patches,
+    // Player-initiated acquisition only; event-driven client grants (_addClient patches,
     // resolveEvent) are exempt, same as every other narrative-effect-always-
     // lands convention in this codebase.
-    if (s.clients.length >= getClientSlotCap(s.house)) return;
+    if (s.clients.length >= BALANCE.clients.baseSlots) return;
     const newClient = buildClient(
       `client-${Date.now()}`,
       name,
@@ -2871,72 +2867,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   },
 
   // ─── Family House ───────────────────────────────────────────────────────────
-
-  buyHouse: (locationId) => {
-    const s = get();
-    const { getHouseLocationDefinition } = require('../data/houseLocations');
-    const { sellBackValue } = require('../engine/houseEngine');
-
-    if (s.house.locationId === locationId) return; // already here
-    const location = getHouseLocationDefinition(locationId);
-    if (!location) return;
-
-    const refund = sellBackValue(s.house);
-    const netCost = location.cost - refund;
-    if (netCost > 0 && s.denarii < netCost) return;
-
-    const label = turnLabel(s);
-    const newHouse = {
-      locationId,
-      builtRooms: [] as RoomType[],
-      shops: Array(location.shopSlots).fill(null) as (BusinessType | null)[],
-      turnAcquired: s.turnNumber,
-    };
-    set({
-      denarii: s.denarii - netCost,
-      house: newHouse,
-      log: [...s.log, mkLog(
-        label,
-        `The family relocates to ${location.name}. The old house sells for ${refund} ${MONEY.title}; the move costs ${Math.max(0, netCost)} net.`,
-        'neutral'
-      )],
-      ...bumpActions(s),
-      ...bumpSpend(s, { denarii: Math.max(0, netCost) }),
-    });
-  },
-
-  buildRoom: (type) => {
-    const s = get();
-    const { getHouseLocationDefinition } = require('../data/houseLocations');
-    const { getHouseRoomDefinition } = require('../data/houseRooms');
-    const { hasFreeRoomSlot } = require('../engine/houseEngine');
-
-    if (s.house.builtRooms.includes(type)) return;
-    if (!hasFreeRoomSlot(s.house)) return;
-    const room = getHouseRoomDefinition(type);
-    if (!room) return;
-    if (s.denarii < room.cost) return;
-
-    const label = turnLabel(s);
-    // Library's rhetoricGrant is a ONE-TIME permanent stat grant, applied the
-    // moment the room is built — not folded into the recurring per-season
-    // bonus total (houseEngine.computeHouseBonuses deliberately excludes it).
-    const rhetoricGrant = room.bonus.rhetoricGrant ?? 0;
-    const family = rhetoricGrant > 0
-      ? s.family.map(c => c.isPlayer
-          ? { ...c, skills: { ...c.skills, rhetoric: c.skills.rhetoric + rhetoricGrant } }
-          : c)
-      : s.family;
-
-    set({
-      denarii: s.denarii - room.cost,
-      house: { ...s.house, builtRooms: [...s.house.builtRooms, type] },
-      family,
-      log: [...s.log, mkLog(label, `${room.name} built. (${room.flavorText})`, 'good')],
-      ...bumpActions(s),
-      ...bumpSpend(s, { denarii: room.cost }),
-    });
-  },
 
   rentShop: (slotIndex, businessType) => {
     const s = get();
@@ -3854,24 +3784,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       session: t.session ?? null,
       status: (t.status === 'in_session' && !t.session) ? 'preparing' : t.status,
     })),
-    // Family House rework — `library` was a personal asset (data/assetDefinitions.ts)
-    // before this rework and is now a house room instead; a save written
-    // before this feature existed has no `house` key at all (backfilled from
-    // INITIAL_STATE.house by the top-level spread above, same mechanic every
-    // other per-field migration in this function relies on) and may still
-    // carry a `library` OwnedAsset — migrated onto the (possibly fresh
-    // starter) house as a built room rather than silently dropped, so no
-    // invested progress is lost. Every other relocated asset (vineyard/
-    // gladiator_school/urban_insulae/baths) needs no migration at all — they
-    // keep their exact OwnedAsset shape, just bought from Latium now.
-    ownedAssets: (savedState.ownedAssets ?? []).filter(a => a.definitionId !== 'library'),
-    house: (() => {
-      const baseHouse = savedState.house ?? INITIAL_STATE.house;
-      const hadLibraryAsset = (savedState.ownedAssets ?? []).some(a => a.definitionId === 'library');
-      return (hadLibraryAsset && !baseHouse.builtRooms.includes('library'))
-        ? { ...baseHouse, builtRooms: [...baseHouse.builtRooms, 'library' as const] }
-        : baseHouse;
-    })(),
     // Always reset transient UI state — these must not be loaded from disk
     gameStarted:   true,
     debugMode:     false,
@@ -4095,8 +4007,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     if (s.fides < 20) return;
 
-    const { getClientSlotCap } = require('../engine/houseEngine');
-    if (s.clients.length >= getClientSlotCap(s.house)) return;
+    if (s.clients.length >= BALANCE.clients.baseSlots) return;
 
     const label = turnLabel(s);
     // July 2026 fixes, Chunk D — resourceBonus/skillBonus used to be

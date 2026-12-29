@@ -3,8 +3,7 @@ import { calcTrainingCost } from '../src/engine/resourceEngine';
 import { BALANCE } from '../src/data/balance';
 import * as seededRng from '../src/utils/seededRng';
 
-// ─── trainCharacter store action (P2-C, roll mechanic added by the Family
-// House rework) ────────────────────────────────────────────────────────────
+// ─── trainCharacter store action (P2-C) ─────────────────────────────────────
 // Escalating-cost, once-per-season training that now rolls for success
 // (houseEngine.rollTraining — tested directly in houseEngine.test.ts).
 // The roll is pinned here by replacing the store's seeded RNG, since
@@ -58,20 +57,6 @@ describe('trainCharacter', () => {
     expect(after.family[0].skills.rhetoric).toBe(beforeSkill); // unchanged
     expect(before.fides - after.fides).toBe(expectedCost);     // spent regardless
     expect(after.trainedThisSeason).toContain('pc-1');          // the attempt still counts
-  });
-
-  test('a built Study room raises the success chance (fails without one, succeeds with one, same roll)', () => {
-    const marginalRoll = BALANCE.house.studyRollBaseChance
-      - 6 * BALANCE.house.studyRollDifficultyPerPoint // rhetoric starts at 6 in this fixture
-      + 0.01; // just above the no-Study chance, just below the with-Study chance
-    pinRoll(marginalRoll);
-
-    useGameStore.getState().trainCharacter('pc-1', 'rhetoric');
-    expect(useGameStore.getState().family[0].skills.rhetoric).toBe(6); // failed, no Study
-
-    resetStore({ house: { ...INITIAL_STATE.house, builtRooms: ['study'] } } as any);
-    useGameStore.getState().trainCharacter('pc-1', 'rhetoric');
-    expect(useGameStore.getState().family[0].skills.rhetoric).toBe(7); // succeeded, with Study
   });
 
   test('cost is deducted per calcTrainingCost(currentLevel), regardless of roll outcome', () => {

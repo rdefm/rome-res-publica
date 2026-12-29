@@ -2,10 +2,8 @@ import type { HouseLocationDefinition } from '../models/house';
 
 // ─── Family House — neighborhoods ────────────────────────────────────────────
 // 4 locations, low → high prestige. Palatine is the only one with
-// shopSlots: 0 ("all except Palatine have storefronts"). sellBackFraction is
-// currently the same everywhere (BALANCE.house.sellBackFraction, 0.5) — kept
-// per-location for future tuning rather than a shared constant, matching
-// data/provinceAssets.ts's convention of inlining its own numbers.
+// shopSlots: 0 ("all except Palatine have storefronts"). The player cannot
+// move; the other locations are kept for story-driven moves.
 
 export const HOUSE_LOCATION_DEFINITIONS: HouseLocationDefinition[] = [
   {
@@ -13,9 +11,6 @@ export const HOUSE_LOCATION_DEFINITIONS: HouseLocationDefinition[] = [
     name: 'Subura',
     latinName: 'Subura',
     prestige: 'low',
-    cost: 100,
-    sellBackFraction: 0.5,
-    roomSlots: 2,
     shopSlots: 2,
     biasAlignment: 'populares',
     locationBonus: { factionRelPerSeason: 2 },
@@ -26,9 +21,6 @@ export const HOUSE_LOCATION_DEFINITIONS: HouseLocationDefinition[] = [
     name: 'Aventine Hill',
     latinName: 'Aventinus',
     prestige: 'low',
-    cost: 150,
-    sellBackFraction: 0.5,
-    roomSlots: 2,
     shopSlots: 3,
     biasAlignment: 'populares',
     locationBonus: { factionRelPerSeason: 1 },
@@ -39,9 +31,6 @@ export const HOUSE_LOCATION_DEFINITIONS: HouseLocationDefinition[] = [
     name: 'Caelian Hill',
     latinName: 'Caelius',
     prestige: 'mid',
-    cost: 220,
-    sellBackFraction: 0.5,
-    roomSlots: 3,
     shopSlots: 2,
     biasAlignment: null,
     locationBonus: {},
@@ -52,9 +41,6 @@ export const HOUSE_LOCATION_DEFINITIONS: HouseLocationDefinition[] = [
     name: 'Palatine Hill',
     latinName: 'Palatium',
     prestige: 'high',
-    cost: 400,
-    sellBackFraction: 0.5,
-    roomSlots: 4,
     shopSlots: 0,
     biasAlignment: 'optimates',
     locationBonus: { dignitasPerSeason: 2, factionRelPerSeason: 2 },

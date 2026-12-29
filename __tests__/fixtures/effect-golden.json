@@ -6928,6 +6928,15 @@
   "pendingSuccession": null,
   "regency": null,
   "cadetBranchUsed": true,
+  "honouredDead": [
+   {
+    "id": "pc-1",
+    "name": "Marcus Brutus",
+    "age": 60,
+    "turnNumber": 10,
+    "rememberedDetail": ""
+   }
+  ],
   "legacyPenaltyMult": 0.5,
   "currentOffice": null,
   "officeSeasons": 0,
@@ -24142,6 +24151,15 @@
    }
   ],
   "pendingSuccession": null,
+  "honouredDead": [
+   {
+    "id": "pc-1",
+    "name": "Marcus Brutus",
+    "age": 60,
+    "turnNumber": 10,
+    "rememberedDetail": ""
+   }
+  ],
   "currentOffice": null,
   "officeSeasons": 0,
   "heldOffices": [],
@@ -24321,6 +24339,15 @@
    }
   ],
   "pendingSuccession": null,
+  "honouredDead": [
+   {
+    "id": "pc-1",
+    "name": "Marcus Brutus",
+    "age": 60,
+    "turnNumber": 10,
+    "rememberedDetail": ""
+   }
+  ],
   "currentOffice": null,
   "officeSeasons": 0,
   "heldOffices": [],

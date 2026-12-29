@@ -17,7 +17,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 11;
+export const CURRENT_SAVE_VERSION = 12;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -112,6 +112,13 @@ export const SaveSchema = z.object({
   // pattern as `wars`/`cadetBranch`'s per-field migrations there), not this
   // schema. z.any() loose-validation, same treatment as `secrets`/`clans`.
   house: z.any().optional(),
+  honouredDead: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    age: z.number(),
+    turnNumber: z.number(),
+    rememberedDetail: z.string(),
+  })).default([]),
   familyReputations: z.record(z.string(), z.number()).default({}),
   // portrait-fixes.md Chunk 6 — .default({}) ensures pre-Chunk-6 saves load
   // cleanly; a group (key `${lineage}-${gender}`) absent from this map reads

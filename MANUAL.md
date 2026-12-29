@@ -70,7 +70,7 @@ Domus is your family: who's in it, where it lives, what it's worth, and — now,
 ### Your Family
 Every family member has an age, a role, the three skills above, personality traits, and an ambition. Traits come in a simple ever-present **temperament** (aggressive/content/ambitious/cautious) plus rarer **heritable traits** (Sharp Mind, Soldier Born, Silver Tongue, and others) with real skill bonuses, passed to children.
 
-**Training** a family member's skill costs Fides, rising with the skill's current level — but it's no longer guaranteed to succeed. The higher the skill already is, the harder the next point is to land; building a **Study** in your house (see below) meaningfully improves your odds.
+**Training** a family member's skill costs Fides, rising with the skill's current level — but it's no longer guaranteed to succeed. The higher the skill already is, the harder the next point is to land.
 
 ### Births
 A married couple of childbearing age has a chance each season of a new arrival, better odds with fewer young children underfoot. You review the child's inherited traits and either accept them under a name of your choosing, or set the matter aside.
@@ -96,37 +96,31 @@ Three standing options: **Commission a Laudatio** (raise Lifetime Dignitas), **A
 Long-arc achievement tracks that reward the whole dynasty permanently once reached, never regressing: **The Consular Line** (consulships won), **The Midas Dynasty** (lifetime Asses earned), **Voice of the Senate** (votes/speeches/bills), and **Endurance of the Gens** (seasons survived) — plus two courtroom-specific honours: **The Accuser**, earned the first time you win a prosecution you brought, and **Vox Populi**, earned the first time you convict a sitting magistrate.
 
 ### Your House
-Your family's residence is no longer a simple list of estates — it's an actual home in one of four Roman neighbourhoods, and where you live says something about you.
 
-| Neighbourhood | Cost | Prestige | Room slots | Shop slots | Leaning | Bonus |
-|---|---|---|---|---|---|---|
-| Subura | 100 Asses | Low | 2 | 2 | Plebeian Houses | +2 relationship/season with Plebeian Houses leaders |
-| Aventine Hill | 150 Asses | Low | 2 | 3 | Plebeian Houses | +1 relationship/season with Plebeian Houses leaders |
-| Caelian Hill | 220 Asses | Mid | 3 | 2 | None | — |
-| Palatine Hill | 400 Asses | High | 4 | **0** | Old Houses | +2 Lifetime Dignitas/season **and** +2 relationship/season with Old Houses leaders |
+The home screen is a floorplan of your atrium house. Rooms have fixed places; each shows who is in it and marks what needs attention, and tapping one opens it. The alae hang a mask for each head of the house who has died.
 
-Every house has **room slots** you build into, one of four kinds:
+| Neighbourhood | Shop slots | Leaning | Bonus |
+|---|---|---|---|
+| Subura | 2 | Plebeian Houses | +2 relationship/season with Plebeian Houses leaders |
+| Aventine Hill | 3 | Plebeian Houses | +1 relationship/season with Plebeian Houses leaders |
+| Caelian Hill | 2 | None | — |
+| Palatine Hill | **0** | Old Houses | +2 Lifetime Dignitas/season **and** +2 relationship/season with Old Houses leaders |
 
-| Room | Cost | Bonus |
-|---|---|---|
-| Study | 90 Asses | +20% training success chance |
-| Larger Entry Hall | 100 Asses | +3 client slots |
-| Kitchen & Dining Room | 110 Asses | ×1.5 relationship gain from Invite to Dinner |
-| Library | 150 Asses | +3 Fides/season, plus a one-time +1 Rhetoric the moment it's built |
+Your family starts in the Subura and cannot move house by choice.
 
-Every house except a Palatine residence also has **shop slots** — storefronts you can rent out:
+Every house except a Palatine residence also has **tabernae**, shop rooms beside the front door that you can rent out:
 
-| Storefront | Cost | Bonus |
+| Taberna | Cost | Bonus |
 |---|---|---|
 | Tavern | 50 Asses | +6 Asses/season |
 | Bakery | 40 Asses | +2 Fides/season |
 | Fuller's Shop | 60 Asses | shields 5 corruption/season |
 | Moneylender's Table | 80 Asses | +12 Asses/season (the most profitable, and the least respectable) |
 
-You can **relocate** to any other neighbourhood at any time. Doing so sells your current house back (half its own cost, plus half the cost of everything you built into it) against the new location's price — but every room and business you built is lost; you start the new house bare. (Your four older personal estates — Vineyard, Gladiator School, Insulae, and Baths — didn't move into this system; they're bought and upgraded from **Provinciae → Latium** instead, unchanged. See §8.)
+(Your four older personal estates — Vineyard, Gladiator School, Insulae, and Baths — are bought and upgraded from **Provinciae → Latium**. See §8.)
 
 ### Clientela — Your Network
-Clients — **Muscle**, **Public Support**, **Voting Sway**, and **Provincial** — each bring a passive bonus. You don't recruit them directly; they arrive as the fruit of random events. How many you can support is set by your Patron Tier plus your house's Entry Hall, if built.
+Clients — **Muscle**, **Public Support**, **Voting Sway**, and **Provincial** — each bring a passive bonus. You don't recruit them directly; they arrive as the fruit of random events. How many you can support is set by your Patron Tier.
 
 ---
 

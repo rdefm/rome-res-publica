@@ -4,10 +4,8 @@ import type { AssetDefinition } from '../models/asset';
 // Latium (components/provinciae/LatiumSheet.tsx) instead of Domus's old
 // Patrimonium panel, but are otherwise UNCHANGED: same OwnedAsset/tier shape,
 // same engine/assetEngine.ts functions, same income-calc wiring in
-// resourceEngine.ts. `library` (the 5th former Patrimonium asset) was
-// removed entirely — it's reborn as a Family House room (data/houseRooms.ts);
-// state/gameStore.ts's loadGame migrates any pre-rework save's `library`
-// OwnedAsset into that room so no investment is lost.
+// resourceEngine.ts. `library` (the 5th
+// former Patrimonium asset) was removed.
 // July 2026 fixes, Chunk E — each definition gained a `scope` field.
 // Vineyard/Gladiator School/Insulae stay 'latium' (redundant with province
 // equivalents, or too Rome-specific to generalize without inventing flavor

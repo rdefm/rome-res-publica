@@ -376,7 +376,7 @@ export function resolveTrialOutcome(
       if (accused?.isPlayer && !s.pendingSuccession) {
         const result = detectPaterfamiliasDeath(s.family, defendant.characterId, s.heldOffices);
         if (result.pendingSuccession) {
-          const p = result.pendingSuccession;
+          const p = { ...result.pendingSuccession, unhonoured: true };
           const resolution = resolveDeathNotice(p, s.cadetBranch, s.cadetBranchUsed, s.turnNumber, s.gensName, rng);
           s = {
             ...s,

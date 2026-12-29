@@ -340,6 +340,22 @@ export function detectPaterfamiliasDeath(
   };
 }
 
+/** Adds the head of the house who is being succeeded to the honoured dead
+ *  (the ancestor masks in the alae). Empty if nobody is awaiting succession. */
+function recordHonouredDead(state: GameState): Partial<GameState> {
+  const p = state.pendingSuccession;
+  if (!p || p.unhonoured) return {};
+  return {
+    honouredDead: [...(state.honouredDead ?? []), {
+      id: p.deceasedId,
+      name: p.deceasedName,
+      age: p.deceasedAge,
+      turnNumber: state.turnNumber,
+      rememberedDetail: p.rememberedDetail,
+    }],
+  };
+}
+
 /** Reassigns `isPlayer`/role to `heirId`, clears the deceased's cursus
  *  history (a fresh reign starts with a clean Cursus Honorum — see
  *  gameStore.ts's `succeedPaterfamilias:` effect-string token, this
@@ -363,6 +379,7 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
   const patch: Partial<GameState> = {
     family,
     pendingSuccession: null,
+    ...recordHonouredDead(state),
     // A fresh reign starts a fresh cursus — the offices/campaign state on
     // GameState belonged to the deceased (this codebase tracks "the
     // player's" career at the GameState level, not per-Character — see
@@ -504,6 +521,7 @@ export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameStat
     pendingSuccession: null,
     regency: null,
     cadetBranchUsed: true,
+    ...recordHonouredDead(state),
     legacyPenaltyMult: BALANCE.cadet.legacyPenaltyMult,
     // Same cursus-clearing as applySuccession — a fresh line, fresh Cursus.
     currentOffice: null,

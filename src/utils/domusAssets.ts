@@ -5,7 +5,7 @@
 // utils/cursusAssets.ts / utils/curiaAssets.ts: Metro resolves require() at
 // BUNDLE time, so every line below ships commented out until the file exists
 // in assets/domus/houses/. A missing/commented entry resolves to `undefined`
-// — the consumer (components/domus/FamilyHousePanel.tsx) renders a
+// — the consumer (components/domus/RoomSheet.tsx) renders a
 // placeholder banner for that case.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

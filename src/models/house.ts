@@ -1,38 +1,48 @@
 // ─── Family House ─────────────────────────────────────────────────────────────
-// Types only, no logic (see engine/houseEngine.ts for bonus/roll/sell-back math
-// and data/houseLocations.ts, data/houseRooms.ts, data/houseBusinesses.ts for
-// content). Replaces the old Patrimonium-as-flat-asset-list model for the
-// player's own residence — the 4 relocated assets (vineyard, gladiator_school,
-// urban_insulae, baths) stay on models/asset.ts's OwnedAsset/AssetDefinition
-// shape unchanged, just bought from Provinciae → Latium now instead of here.
+// Types only, no logic. The house has a fixed floor plan (data/houseRooms.ts);
+// occupants and attention marks are derived by engine/floorplanEngine.ts.
+// Location and shopfront bonuses are summed by engine/houseEngine.ts.
 
 import type { LeaderBias } from './clan';
 
-export type RoomType = 'study' | 'hall' | 'kitchen' | 'library';
+export type RoomId =
+  | 'door'
+  | 'cubiculum-master'
+  | 'atrium'
+  | 'cubiculum-daughters'
+  | 'cubiculum-sons'
+  | 'cubiculum-spare'
+  | 'ala-left'
+  | 'ala-right'
+  | 'stores'
+  | 'tablinum'
+  | 'triclinium'
+  | 'kitchen'
+  | 'hortus';
 
-/** Per-room passive/mechanical effect payload. Every field is optional —
- *  each RoomDefinition only sets the ones relevant to it. */
-export interface RoomBonus {
-  /** Study — added to the success chance in houseEngine.rollTraining. */
-  trainingRollBonus?: number;
-  /** Entry Hall — added to BALANCE.clients.baseSlots by houseEngine.getClientSlotCap. */
-  clientSlotBonus?: number;
-  /** Kitchen & Dining — multiplies inviteToDinner's relationship gain. */
-  dinnerRelationshipMult?: number;
-  /** Library — recurring per-season Fides, folded into calcResourceIncome
-   *  alongside the personal/province asset bonuses. */
-  fidesPerSeason?: number;
-  /** Library — one-time permanent rhetoric grant, applied directly to
-   *  character.skills.rhetoric the moment the room is built (not recurring). */
-  rhetoricGrant?: number;
+/** One room of the plan, placed on a four-column grid. */
+export interface RoomPlan {
+  id: RoomId;
+  name: string;
+  /** Grid column (0–3) and row, and how far the room spans from there. */
+  col: number;
+  row: number;
+  colSpan: number;
+  rowSpan: number;
+  /** What the room is, shown when it is opened. */
+  description: string;
+  /** The line under the room's name, where it does not depend on game state. */
+  caption?: string;
+  glossaryTermId?: string;
 }
 
-export interface RoomDefinition {
-  type: RoomType;
+/** A head of the house who has died — one ancestor mask. */
+export interface HonouredDead {
+  id: string;
   name: string;
-  cost: number;
-  flavorText: string;
-  bonus: RoomBonus;
+  age: number;
+  turnNumber: number;
+  rememberedDetail: string;
 }
 
 export type BusinessType = 'tavern' | 'bakery' | 'fullers_shop' | 'moneylender';
@@ -58,17 +68,11 @@ export interface HouseLocationDefinition {
   name: string;
   latinName: string;
   prestige: 'low' | 'mid' | 'high';
-  cost: number;
-  /** Fraction of total invested (location + built rooms + rented businesses)
-   *  refunded when relocating away from this house. */
-  sellBackFraction: number;
-  roomSlots: number;
   shopSlots: number;
   /** Which faction this neighborhood leans toward, if any. */
   biasAlignment: LeaderBias | null;
   locationBonus: {
-    /** Palatine — flat Dignitas every season, folded into the same
-     *  season-end step that applies Library's fidesPerSeason. */
+    /** Palatine — flat Dignitas every season. */
     dignitasPerSeason?: number;
     /** Less-prestigious neighborhoods — a small per-season relationship
      *  drift toward leaders sharing biasAlignment (mirrors the sign/shape
@@ -78,14 +82,12 @@ export interface HouseLocationDefinition {
   flavorText: string;
 }
 
-/** The player's single house — relocatable, never absent (a starter house is
- *  granted for free at game start, see state/gameStore.ts's INITIAL_STATE). */
+/** The player's single house. It is never absent (a starter house is granted
+ *  free at game start) and the player cannot move it: a move is a story event. */
 export interface OwnedHouse {
   locationId: string;
-  builtRooms: RoomType[];
   /** Fixed-length, sized to the location's shopSlots at purchase time — each
-   *  slot independently empty (null) or rented to one BusinessType. Resized
-   *  (truncated/padded with null) by gameStore.buyHouse on relocation. */
+   *  slot independently empty (null) or rented to one BusinessType. */
   shops: (BusinessType | null)[];
   turnAcquired: number;
 }
