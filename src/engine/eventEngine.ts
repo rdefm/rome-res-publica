@@ -6,6 +6,7 @@ import type { EventPackage } from '../models/eventPackage';
 import { computeTotalClientBonuses } from './clientEngine';
 import { computeTotalAssetBonuses } from './assetEngine';
 import { fillCast } from './castEngine';
+import { BALANCE } from '../data/balance';
 
 // ─── Effective skill (July 2026 fixes, Chunk D) ──────────────────────────────
 // clientEngine's rolled rhetoricalBonus/martialBonus and assetEngine's
@@ -119,6 +120,9 @@ export function evalCondition(cond: EventCondition, state: GameState): boolean {
     case 'governing': {
       return state.cities.some(p => p.playerGovernor !== null);
     }
+    case 'dayChoice': {
+      return state.seasonPlan?.[cond.block]?.option === cond.option;
+    }
   }
 }
 
@@ -170,6 +174,41 @@ export function pickRandomEvent<T extends Schedulable>(
   }
 
   return eligible[eligible.length - 1];
+}
+
+// ─── The season's events ──────────────────────────────────────────────────────
+
+/** Opened by what the pater did with his day. These are dealt only through
+ *  their own slot, so the size of the general pool does not bury them. */
+const isDayEvent = (def: Schedulable) => def.conditions.some(c => c.type === 'dayChoice');
+
+/**
+ * The new events to deal this season, aiming for one or two in all. `forced`
+ * is dealt whatever the count; `due` is how many follow-up cards arrive anyway.
+ * `state.seasonPlan` must hold only what the pater actually did.
+ */
+export function scheduleSeasonEvents<T extends Schedulable>(
+  defs: T[],
+  state: GameState,
+  rng: RngFn,
+  { forced, due }: { forced?: T; due: number },
+): T[] {
+  const chosen: T[] = forced ? [forced] : [];
+  const target = rng() < BALANCE.events.secondEventChance ? 2 : 1;
+  const room = () => chosen.length + due < target;
+  const pick = (pool: T[]) => {
+    const def = pickRandomEvent(pool.filter(d => !chosen.includes(d)), state, rng);
+    if (def) chosen.push(def);
+    return def;
+  };
+
+  const opened = defs.filter(d => isDayEvent(d) && isEventEligible(d, state));
+  if (room() && opened.length > 0 && rng() < BALANCE.events.dayEventChance) pick(opened);
+
+  const general = defs.filter(d => !isDayEvent(d));
+  while (room() && pick(general)) { /* until full or nothing is eligible */ }
+
+  return chosen;
 }
 
 // ─── Choice resolution ────────────────────────────────────────────────────────

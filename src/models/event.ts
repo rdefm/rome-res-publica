@@ -1,5 +1,6 @@
 import type { ClientType } from './client';
 import type { CrisisTrackId } from './crisis';
+import type { BlockId, DayOptionId } from './day';
 
 // ─── Condition operators ─────────────────────────────────────────────────────
 
@@ -20,7 +21,9 @@ export type EventCondition =
   | { type: 'flag'; key: string; equals: boolean }
   | { type: 'asset'; definitionId: string }
   | { type: 'campaigning' }
-  | { type: 'governing' };
+  | { type: 'governing' }
+  /** The pater spent this block of the season on this. */
+  | { type: 'dayChoice'; block: BlockId; option: DayOptionId };
 
 // ─── Skill check ─────────────────────────────────────────────────────────────
 

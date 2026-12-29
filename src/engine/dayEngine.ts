@@ -132,10 +132,14 @@ export function reconcilePlan(state: GameState, plan: SeasonPlan): { plan: Seaso
   return { plan: next, cleared };
 }
 
-/** Carry out the season's plan. */
-export function resolveSeasonPlan(state: GameState, rng: RngFn): { state: GameState; results: BlockResult[] } {
+/** Carry out the season's plan. `carriedOut` is the plan less whatever could
+ *  not be done. */
+export function resolveSeasonPlan(
+  state: GameState, rng: RngFn,
+): { state: GameState; results: BlockResult[]; carriedOut: SeasonPlan } {
   let s = state;
   const results: BlockResult[] = [];
+  const carriedOut: SeasonPlan = { ...EMPTY_SEASON_PLAN };
   const plan = state.seasonPlan ?? EMPTY_SEASON_PLAN;
   const day = BALANCE.day;
 
@@ -179,7 +183,8 @@ export function resolveSeasonPlan(state: GameState, rng: RngFn): { state: GameSt
         break;
     }
     results.push({ block: id, title: option.title, outcome });
+    carriedOut[id] = choice;
   }
 
-  return { state: s, results };
+  return { state: s, results, carriedOut };
 }

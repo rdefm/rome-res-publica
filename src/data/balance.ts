@@ -1615,6 +1615,17 @@ export const BALANCE = {
     accounts: { asses: 10 },
     teachSon: { chance: 0.6 },
   },
+
+  // ─── The season's events ────────────────────────────────────────────────────
+  // PLACEHOLDERS. The scheduler aims for one or two events a season; cards
+  // that come due from earlier choices count toward that.
+  events: {
+    /** Chance the season aims for two events rather than one. */
+    secondEventChance: 0.5,
+    /** Chance one of them is an event the day's block choices opened, when
+     *  there is one. */
+    dayEventChance: 0.6,
+  },
 };
 
 // ─── Known un-extracted tunables ───────────────────────────────────────────

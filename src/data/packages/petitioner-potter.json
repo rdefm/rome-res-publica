@@ -1,0 +1,94 @@
+{
+  "id": "pkg-petitioner-potter",
+  "trigger": "season",
+  "conditions": [
+    { "type": "dayChoice", "block": "morning", "option": "receive-clients" },
+    { "type": "flag", "key": "potterPetitionHeard", "equals": false }
+  ],
+  "weight": 5,
+  "start": "door",
+  "privateNotes": "The first petitioner at the door. Numbers are placeholders.",
+  "cards": [
+    {
+      "id": "door",
+      "title": "The cold kiln",
+      "body": "When your clients have had their word, a stranger is still standing by the door. Numerius Afranius is a potter, and the clay dust is still in the creases of his hands. His kiln cracked in the last firing, and he has nothing to build another with.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "lend",
+          "label": "Lend him the price of a new kiln",
+          "detail": "He promises to repay it",
+          "cost": { "denarii": 40 },
+          "success": {
+            "effects": "fides+3|setFlag:potterPetitionHeard:true",
+            "followUp": { "card": "repaid", "after": 3 }
+          }
+        },
+        {
+          "id": "credit",
+          "label": "Ask your neighbours to trust him",
+          "detail": "Put your word behind him",
+          "check": {
+            "base": 30,
+            "modifiers": [{ "type": "skill", "skill": "rhetoric", "perPoint": 5 }]
+          },
+          "success": {
+            "effects": "fides+4|setFlag:potterPetitionHeard:true",
+            "followUp": { "card": "working", "after": 3 }
+          },
+          "failure": { "effects": "fides-2|setFlag:potterPetitionHeard:true" },
+          "checkNotes": "An even chance for an average speaker."
+        },
+        {
+          "id": "refuse",
+          "label": "Send him to find help elsewhere",
+          "detail": "Your callers hear you say it",
+          "success": {
+            "effects": "fides-1|setFlag:potterPetitionHeard:true",
+            "followUp": { "card": "elsewhere", "after": 4 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "repaid",
+      "title": "The potter returns",
+      "body": "Numerius Afranius, whose kiln you paid for, waits in the atrium with a boy carrying two new storage jars. He counts your silver out on the table, coin by coin, without being asked. Then he says he would like to go on calling at your door.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "take-him-on",
+          "label": "Count him among your clients",
+          "success": { "effects": "denarii+45|addClient:publicSupport:Potter:Numerius Afranius" }
+        },
+        {
+          "id": "settle",
+          "label": "Take the silver and wish him well",
+          "success": { "effects": "denarii+45" }
+        }
+      ]
+    },
+    {
+      "id": "working",
+      "title": "Smoke from the kiln",
+      "body": "Numerius Afranius, the potter whose kiln cracked, is at your door again with fresh clay under his nails. The neighbours you spoke to gave him brick and time, and the new kiln is firing. He has been telling the whole street whose word got it for him.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "take-him-on",
+          "label": "Count him among your clients",
+          "success": { "effects": "addClient:publicSupport:Potter:Numerius Afranius" }
+        },
+        { "id": "thank", "label": "Thank him for the report", "success": { "effects": "fides+2" } }
+      ]
+    },
+    {
+      "id": "elsewhere",
+      "title": "Another man's door",
+      "body": "You see Numerius Afranius, the potter you turned away, walking to the Forum behind another senator. He has found his help from someone else. He does not look your way.",
+      "image": "portrait-paterfamilias",
+      "choices": [{ "id": "done", "label": "Let him pass", "success": { "effects": "fides-2" } }]
+    }
+  ]
+}

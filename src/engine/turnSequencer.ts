@@ -21,7 +21,7 @@ import {
 } from './crisisEngine';
 import { getTierFromLevel } from '../models/crisis';
 import { tickNpcCareers, resolveElection } from './electionEngine';
-import { pickRandomEvent, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
+import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
 import type { Schedulable } from './eventEngine';
 import { fillCast, dueFollowUps } from './castEngine';
 import { EVENT_PACKAGES } from '../data/packages';
@@ -1858,11 +1858,11 @@ export function processSeason(state: GameState): {
     for (const b of newBills) events.push(`New bill introduced: ${b.name}.`);
   }
 
-  // 12. Pick and inject one end-of-season event
-  // A run with no Carthage war and no Messana resolution gets
-  // evt-messana-appeal forced; otherwise pickRandomEvent as normal.
+  // 12. Deal the season's events — one or two, counting follow-up cards due.
+  // A run with no Carthage war and no Messana resolution also gets
+  // evt-messana-appeal forced.
   {
-    let chosenDef: Schedulable | undefined;
+    let forced: Schedulable | undefined;
 
     if (
       !(s.wars ?? []).some(w => w.enemyId === 'carthage') &&
@@ -1884,17 +1884,18 @@ export function processSeason(state: GameState): {
       // season thereafter. messanaResolved is set the instant either choice
       // fires, so it closes the gate immediately regardless of which way
       // the 'refuse' bill eventually resolves.
-      chosenDef = getEventDef('evt-messana-appeal');
-    } else {
-      // Normal random event
-      const seasonPackages = EVENT_PACKAGES.filter(p => p.trigger === 'season');
-      chosenDef = pickRandomEvent<Schedulable>(
-        [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...CADET_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS, ...seasonPackages],
-        s, stream('events'),
-      );
+      forced = getEventDef('evt-messana-appeal');
     }
 
-    if (chosenDef) {
+    const seasonPackages = EVENT_PACKAGES.filter(p => p.trigger === 'season');
+    const chosen = scheduleSeasonEvents<Schedulable>(
+      [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...CADET_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS, ...seasonPackages],
+      { ...s, seasonPlan: spent.carriedOut },
+      stream('events'),
+      { forced, due: dueFollowUps(s).due.length },
+    );
+
+    for (const chosenDef of chosen) {
       const clientCondition = chosenDef.conditions.find(
         c => c.type === 'hasClient'
       ) as { type: 'hasClient'; clientType: ClientType } | undefined;

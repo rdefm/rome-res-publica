@@ -9,6 +9,7 @@ import type { CardView, ChoiceView } from '../../engine/cardRunner';
 import type { EventPackage } from '../../models/eventPackage';
 import type { EventInstance } from '../../models/event';
 import { EVENT_IMAGES } from '../../data/eventImages';
+import { DAY_BLOCKS } from '../../data/dayBlocks';
 import { fillEventText } from '../../utils/eventText';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import InfoTap from './InfoTap';
@@ -36,8 +37,14 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
     gensName, gensSurname, gensPlural,
   });
 
+  // An event opened by a block of the day says which.
+  const dayCondition = pkg.conditions.find(c => c.type === 'dayChoice');
+  const block = DAY_BLOCKS.find(b => dayCondition?.type === 'dayChoice' && b.id === dayCondition.block);
+  const isFirstCard = (instance.cardId ?? pkg.start) === pkg.start;
+
   return (
     <View style={styles.card}>
+      {block && isFirstCard && <Text style={styles.block}>{block.label}</Text>}
       <Image source={EVENT_IMAGES[view.card.image]} style={styles.art} />
       <Text style={styles.title}>{text(view.card.title)}</Text>
       <Text style={styles.body}>{text(view.card.body)}</Text>
@@ -87,6 +94,12 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.md,
     marginBottom: SPACING.md,
     gap: SPACING.sm,
+  },
+  block: {
+    color: COLORS.gold,
+    fontFamily: FONTS.display,
+    fontSize: 11,
+    fontWeight: '700',
   },
   art: {
     width: '100%',

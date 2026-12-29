@@ -13,3 +13,13 @@
 - [ ] At least one petitioner event with a delayed follow-up
 - [ ] Driven end to end through the store with a fixed seed
 - [ ] New prose is flagged for review under Comments
+
+## Comments
+
+**New prose for review** — all of `src/data/packages/petitioner-potter.json`: the cards "The cold kiln", "The potter returns", "Smoke from the kiln" and "Another man's door", with their choice labels and details. The petitioner, Numerius Afranius, is invented.
+
+**Numbers, all placeholders:** `BALANCE.events` (a second event half the time; a block-choice event 60% of the time when one is eligible) and the package's costs, odds, effects and delays.
+
+**Behaviour change:** a season used to deal exactly one random event. It now deals one or two, and follow-up cards that come due count toward that.
+
+**Still to do (beyond this slice):** only events with a `dayChoice` condition come from the day's blocks; the rest are still the old weighted draw over one pool. Block-choice events have their own slot, one a season at most.

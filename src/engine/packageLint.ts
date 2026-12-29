@@ -71,6 +71,11 @@ const condition = z.discriminatedUnion('type', [
   obj({ type: z.literal('asset'), definitionId: z.string() }),
   obj({ type: z.literal('campaigning') }),
   obj({ type: z.literal('governing') }),
+  obj({
+    type: z.literal('dayChoice'),
+    block: z.enum(['morning', 'midday', 'afternoon', 'evening']),
+    option: z.enum(['receive-clients', 'accounts', 'teach-son', 'rest']),
+  }),
 ]);
 
 const skill = z.enum(['rhetoric', 'martial', 'intrigus']);
