@@ -96,12 +96,29 @@ export interface OwnedHouse {
   furnishings: string[];
   /** The roof over the rain basin has failed and is not yet mended. */
   roofLeaking: boolean;
+  /** War spoils fixed up in the house, oldest first. Won, never bought, and
+   *  never taken down. */
+  spoils: WarSpoils[];
+}
+
+/** The arms brought home from one victory a family member led. */
+export interface WarSpoils {
+  id: string;
+  /** The place the battle is named for. */
+  battleName: string;
+  /** Who led the army. */
+  wonBy: string;
+  /** The season it was won; its bonuses fade from here. */
+  turnNumber: number;
 }
 
 /** What a furnishing changes while the house has it. */
 export interface FurnishingEffect {
   /** Extra clients the house can hold. */
   clientSlots?: number;
+  /** Share (0–1) of money taken from the house by others that is kept back:
+   *  extortion now, debt and fraud as events introduce them. */
+  lossReduction?: number;
 }
 
 export interface FurnishingDefinition {

@@ -167,7 +167,7 @@ export function calcResourceIncome(state: GameState): {
   // Step 6a: Family House bonuses (Library's recurring Fides, rented businesses'
   // Fides/gold — dignitas/season and faction relationship drift are NOT part of
   // this Fides/Denarii income calc; turnSequencer applies those directly).
-  const houseBonuses = computeHouseBonuses(state.house);
+  const houseBonuses = computeHouseBonuses(state.house, state.turnNumber);
 
   // Step 6b: City asset Fides bonus (former Gratia/Dignitas asset bonuses, now Fides)
   const provinceFidesBonus = state.cities.reduce(

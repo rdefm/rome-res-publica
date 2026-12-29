@@ -187,6 +187,18 @@ export const BALANCE = {
     roofLeakChancePerSeason: 0.08, // PLACEHOLDER — how often a sound roof fails
     roofRepairCost: 80,            // PLACEHOLDER — denarii to mend it
     roofDignitasPerSeason: 1,      // PLACEHOLDER — lost each unmended season
+    /** War spoils. A clear or crushing win under a family member's command
+     *  earns a set: Dignitas once, then Fides each season and election votes
+     *  that fade from Start to Floor over fadeSeasons. Sets stack without
+     *  limit. ALL values are PLACEHOLDERS. */
+    spoils: {
+      dignitasOnVictory: 10,
+      fidesStart: 3,
+      fidesFloor: 1,
+      votesStart: 3,
+      votesFloor: 1,
+      fadeSeasons: 40,
+    },
   },
 
   // ─── P2-D — Relationship anchors & leader mortality ────────────────────────

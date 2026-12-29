@@ -4,6 +4,7 @@ import {
   Modal, ImageBackground, Dimensions, ViewStyle, TextStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { getSpoilsBonus } from '../engine/houseEngine';
 import { useGameStore } from '../state/gameStore';
 import type { GameState } from '../state/gameStore';
 import ClanGridTile from '../components/forum/ClanGridTile';
@@ -162,12 +163,15 @@ function CanvassingPanel() {
   const fides = useGameStore(s => s.fides);
   const family = useGameStore(s => s.family);
   const canvassLeader = useGameStore(s => s.canvassLeader);
+  const house = useGameStore(s => s.house);
+  const turnNumber = useGameStore(s => s.turnNumber);
 
   if (!campaigning) return null;
 
   const office   = OFFICES.find(o => o.id === campaigning);
   const threshold = calcOfficeThreshold(campaigning);
-  const playerScore = calcPlayerElectionScore({ clients, clans, campaignVotes } as unknown as GameState);
+  const playerScore = calcPlayerElectionScore({ clients, clans, campaignVotes, house, turnNumber } as unknown as GameState);
+  const spoilsVotes = getSpoilsBonus(house, turnNumber).votes;
   const playerChar  = family.find(c => c.isPlayer);
   const rhetoric    = playerChar?.skills.rhetoric ?? 0;
 
@@ -185,6 +189,7 @@ function CanvassingPanel() {
         <Text style={cp.stat}>Roll needed: <Text style={cp.statVal}>{threshold}</Text></Text>
         <Text style={cp.stat}>Rhetoric: <Text style={cp.statVal}>{rhetoric}</Text></Text>
       </View>
+      {spoilsVotes > 0 && <Text style={cp.hint}>Your score includes +{spoilsVotes} from war spoils.</Text>}
       <Text style={cp.hint}>
         Each canvass costs {CANVASS_FIDES_COST} Fides. Minimum standing with a senator: {CANVASS_MIN_RELATIONSHIP}.
         Senators whose gens fields a rival candidate require double the roll.

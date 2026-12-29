@@ -61,7 +61,7 @@ import { computePatronTier, processFavourCallIns } from './patronEngine';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
 import { BALANCE } from '../data/balance';
 import { computeTotalAssetBonuses } from './assetEngine';
-import { computeHouseBonuses, tickRoof } from './houseEngine';
+import { computeHouseBonuses, tickRoof, getSpoilsBonus, reduceHouseLoss } from './houseEngine';
 import { tickAllCities } from './cityEngine';
 import { applyTroopAttrition, calcMilitaryImperium } from './troopEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
@@ -325,7 +325,9 @@ export function processSeason(state: GameState): {
     const votingSwayBonus = s.clients
       .filter(c => c.type === 'votingSway')
       .reduce((sum, c) => sum + (c.bonus.votingSwayBonus ?? 1), 0);
-    const result = resolveCommandElection(election, s.clans, votingSwayBonus, stream('command'));
+    const result = resolveCommandElection(
+      election, s.clans, votingSwayBonus + getSpoilsBonus(s.house, s.turnNumber).votes, stream('command'),
+    );
 
     const unitRng = stream('command');
     const buildGrantUnits = (count: number): Army['units'] => {
@@ -1537,6 +1539,8 @@ export function processSeason(state: GameState): {
         extortDrain += computeExtortionDrain(secret);
       }
     }
+
+    extortDrain = reduceHouseLoss(s.house, extortDrain);
 
     s = {
       ...s,

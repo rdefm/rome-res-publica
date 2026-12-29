@@ -13,6 +13,7 @@ import InfoTap from '../shared/InfoTap';
 import { domusAssets } from '../../utils/domusAssets';
 import { BIAS_LABELS, MONEY } from '../../data/terms';
 import { BALANCE } from '../../data/balance';
+import { getSpoilsValue } from '../../engine/houseEngine';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 /** Where each room leads. Rooms with nothing to do yet have no entry. */
@@ -70,6 +71,32 @@ function RoofRepair() {
           {canMend ? `Mend for ${cost} ${MONEY.title}` : `${cost} ${MONEY.title} (need ${cost - denarii} more)`}
         </Text>
       </TouchableOpacity>
+    </View>
+  );
+}
+
+/** The arms fixed up by the door and in the right ala. Nothing here is for
+ *  sale, and nothing can be taken down. */
+function Spoils() {
+  const spoils = useGameStore(s => s.house.spoils);
+  const turnNumber = useGameStore(s => s.turnNumber);
+  if (spoils.length === 0) return null;
+
+  return (
+    <View>
+      <InfoTap termId="war-spoils">
+        <Text style={[styles.rowTitle, styles.heading]}>War spoils</Text>
+      </InfoTap>
+      {spoils.map(s => {
+        const { fides, votes } = getSpoilsValue(s, turnNumber);
+        return (
+          <View key={s.id} style={styles.row}>
+            <Text style={styles.rowTitle}>Spoils of {s.battleName}</Text>
+            <Text style={styles.body}>Won by {s.wonBy}.</Text>
+            <Text style={styles.bonus}>+{fides} Fides/season · +{votes} election votes</Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -177,6 +204,8 @@ export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProp
       ))}
 
       {room.id === 'atrium' && <RoofRepair />}
+
+      {(room.id === 'door' || room.id === 'ala-right') && <Spoils />}
 
       <Furnishings roomId={room.id} />
 

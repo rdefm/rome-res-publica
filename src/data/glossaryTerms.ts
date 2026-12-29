@@ -251,6 +251,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'war-spoils',
+    term: 'War spoils',
+    definition: 'Arms taken from a beaten enemy and fixed up at the victor’s house for every caller to see, an honour Romans remembered. A clear or crushing victory with a family member in command brings them home. They add Dignitas when won, then Fides each season and votes at elections, which fade over about ten years to a small lasting share. They cannot be bought, and they pass to your heir with the house.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'atrium',
     term: 'Atrium',
     definition: 'The central hall of a Roman house, roofed around an opening over a rain basin. The household shrine and the loom stood here, and visitors were received in it.',

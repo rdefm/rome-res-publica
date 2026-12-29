@@ -231,6 +231,7 @@ export function calcPlayerCommandScore(
   election: CommandElectionState,
   clans: Clan[],
   clients: Client[],
+  spoilsVotes = 0,
 ): number | null {
   if (!election.candidateCharacterId) return null;
 
@@ -245,7 +246,7 @@ export function calcPlayerCommandScore(
 
   const incumbentBonusForPlayer = election.incumbentIsPlayerCandidate ? election.incumbentWinLossModifier : 0;
 
-  return PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + incumbentBonusForPlayer;
+  return PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + incumbentBonusForPlayer + spoilsVotes;
 }
 
 /** Rival's displayed estimate — rival.strength plus their own deterministic
@@ -262,8 +263,9 @@ export function calcCommandStandings(
   clans: Clan[],
   clients: Client[],
   playerCandidateName: string | null,
+  spoilsVotes = 0,
 ): CommandStanding[] {
-  const playerScore = calcPlayerCommandScore(election, clans, clients);
+  const playerScore = calcPlayerCommandScore(election, clans, clients, spoilsVotes);
   const standings: CommandStanding[] = [];
 
   if (playerScore !== null && playerCandidateName) {

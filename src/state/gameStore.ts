@@ -126,7 +126,7 @@ import {
 } from '../engine/cityEngine';
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getFurnishingDefinition } from '../data/houseFurnishings';
-import { getClientLimit } from '../engine/houseEngine';
+import { getClientLimit, awardSpoils, earnsSpoils } from '../engine/houseEngine';
 import { getCityClientDef } from '../data/cityClients';
 import { getEventsForContext, getCityEventDef } from '../data/cityEvents';
 import { BALANCE } from '../data/balance';
@@ -1353,6 +1353,7 @@ export const INITIAL_STATE: GameState = {
     shops: Array(getHouseLocationDefinition('subura')?.shopSlots ?? 0).fill(null),
     turnAcquired: 1,
     furnishings: [],
+    spoils: [],
     roofLeaking: false,
   },
   familyReputations: INITIAL_FAMILY_REPUTATIONS,
@@ -1610,6 +1611,9 @@ function recomputeComputedFlags(s: GameState): Partial<GameState> {
     npcConsulExists: s.npcConsul !== null,
   };
 }
+
+/** The name a battle in this region is known by. */
+const regionName = (id: string) => REGIONS.find(r => r.id === id)?.name ?? id;
 
 export const useGameStore = create<GameState & GameActions>()((set, get) => {
   /** Seeded RNG for a chance outcome of a player action: reloading a save gives
@@ -4428,6 +4432,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // without it. Feed this battle's result in now, at the moment it actually
     // resolves.
     let wars = s.wars;
+    let award: ReturnType<typeof awardSpoils> | null = null;
     const battleEntry = result.logEntries.find(
       (e): e is Extract<CampaignLogEntry, { type: 'battle' }> => e.type === 'battle',
     );
@@ -4435,6 +4440,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       const attackerArmy = s.armies.find(a => a.id === engagement.attackerArmyId);
       const defenderArmy = s.armies.find(a => a.id === engagement.defenderArmyId);
       const winnerArmy = battleEntry.winnerArmyId === attackerArmy?.id ? attackerArmy : defenderArmy;
+      const commander = s.family.find(c => c.id === winnerArmy?.commanderId);
+      if (commander && earnsSpoils(battleEntry.tier)) {
+        award = awardSpoils(s.house, regionName(engagement.regionId), commander.name, s.turnNumber);
+        fateNotes.push(award.report);
+      }
       if (winnerArmy) {
         wars = applyDeferredBattleToWarStanding(
           s.wars, result.armies, s.cities, armyPowerOf(winnerArmy.owner), battleEntry.tier,
@@ -4443,6 +4453,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     }
 
     set({
+      ...(award && { house: award.house, lifetimeDignitas: s.lifetimeDignitas + award.dignitasGained }),
       armies: result.armies,
       family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
       pendingEngagements: s.pendingEngagements.filter(e => e.id !== engagementId),
@@ -4641,14 +4652,20 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const winnerPower = romeWon ? 'rome' : 'carthage';
     const wars = applyDeferredBattleToWarStanding(s.wars, continuation.armies, s.cities, winnerPower, outcome.tier);
 
+    const commander = s.family.find(c => c.id === romeArmy.commanderId);
+    const award = romeWon && commander && earnsSpoils(outcome.tier)
+      ? awardSpoils(s.house, regionName(ctx.regionId), commander.name, s.turnNumber)
+      : null;
+
     set({
+      ...(award && { house: award.house, lifetimeDignitas: s.lifetimeDignitas + award.dignitasGained }),
       armies: continuation.armies,
       family: romeResult.family, flags: romeResult.flags, pendingEvents: romeResult.pendingEvents,
       pendingSuccession: romeResult.pendingSuccession, cadetBranch: romeResult.cadetBranch, pendingEpilogue: romeResult.pendingEpilogue, honouredDead: romeResult.honouredDead,
       activeCommand: romeResult.activeCommand,
       bills: triumphBills,
       pendingEngagements: s.pendingEngagements.filter(e => e.id !== ctx.engagementId),
-      log: [...s.log, ...[...romeResult.ledgerNotes, ...continuation.logEntries.map(e => e.text), ...triumphNotes].map(text => mkLog(label, text, 'neutral'))],
+      log: [...s.log, ...[...romeResult.ledgerNotes, ...continuation.logEntries.map(e => e.text), ...triumphNotes, ...(award ? [award.report] : [])].map(text => mkLog(label, text, 'neutral'))],
       wars,
     });
   },

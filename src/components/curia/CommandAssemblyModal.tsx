@@ -7,6 +7,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+import { getSpoilsBonus } from '../../engine/houseEngine';
 import { useGameStore } from '../../state/gameStore';
 import { isEligibleForCommand, commandMinAge, calcCommandStandings } from '../../engine/commandEngine';
 import { BALANCE } from '../../data/balance';
@@ -20,6 +21,8 @@ export default function CommandAssemblyModal({ visible, onClose }: { visible: bo
   const fides = useGameStore(s => s.fides);
   const declareCommandCandidate = useGameStore(s => s.declareCommandCandidate);
   const canvassForCommand = useGameStore(s => s.canvassForCommand);
+  const house = useGameStore(s => s.house);
+  const turnNumber = useGameStore(s => s.turnNumber);
   if (!commandElection?.active) return null;
 
   const candidate = commandElection.candidateCharacterId
@@ -34,7 +37,9 @@ export default function CommandAssemblyModal({ visible, onClose }: { visible: bo
   // ElectionPanel's "Live Polling Standings" — see calcCommandStandings'
   // own comment for why it's an honest estimate, not the final resolved
   // score.
-  const standings = calcCommandStandings(commandElection, clans, clients, candidate?.name ?? null);
+  const standings = calcCommandStandings(
+    commandElection, clans, clients, candidate?.name ?? null, getSpoilsBonus(house, turnNumber).votes,
+  );
   const maxStandingScore = Math.max(...standings.map(s => s.score), 1);
   const playerRank = candidate ? standings.findIndex(s => s.isPlayer) + 1 : 0;
 

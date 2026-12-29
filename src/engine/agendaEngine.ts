@@ -4,6 +4,8 @@
 // Each generator is a private function; the public API is at the bottom.
 
 import type { GameState } from '../state/gameStore';
+import { reduceHouseLoss } from './houseEngine';
+import { computeExtortionDrain } from './secretEngine';
 import type { AgendaItem, AgendaSeverity } from '../models/agenda';
 import type { CrisisTrackId } from '../models/crisis';
 import { SEVERITY_ORDER } from '../models/agenda';
@@ -776,9 +778,10 @@ function genExtortionActive(state: GameState): AgendaItem[] {
     if (secret.holder === 'player' && secret.subject.kind === 'leader') {
       income += BALANCE.secrets.extortIncomePerPotency * secret.potency;
     } else if (secret.subject.kind === 'family' && secret.holder !== 'player') {
-      drain += BALANCE.secrets.extortIncomePerPotency * secret.potency;
+      drain += computeExtortionDrain(secret);
     }
   }
+  drain = reduceHouseLoss(state.house, drain);
   if (income === 0 && drain === 0) return [];
 
   const parts: string[] = [];

@@ -56,7 +56,12 @@ function plural(n: number, noun: string): string {
 /** Captions that depend on the game; the rest come from the plan. */
 function caption(room: RoomPlan, state: GameState): string {
   const masks = state.honouredDead.length;
-  if (room.id === 'door') return state.clients.length ? plural(state.clients.length, 'client') : 'no clients';
+  const spoils = state.house.spoils.length;
+  if (room.id === 'door') {
+    const clients = state.clients.length ? plural(state.clients.length, 'client') : 'no clients';
+    return spoils ? `${clients} · spoils` : clients;
+  }
+  if (room.id === 'ala-right' && spoils) return plural(spoils, 'set') + ' of spoils';
   if (room.id === 'ala-left') return masks ? plural(masks, 'ancestor mask') : 'no masks yet';
   return room.caption ?? '';
 }

@@ -6,7 +6,7 @@
  * No store access, no React/UI imports.
  */
 
-import type { OwnedHouse } from '../models/house';
+import type { OwnedHouse, WarSpoils } from '../models/house';
 import type { LeaderBias } from '../models/clan';
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getHouseBusinessDefinition } from '../data/houseBusinesses';
@@ -21,6 +21,63 @@ export function getClientLimit(house: OwnedHouse): number {
     (total, id) => total + (getFurnishingDefinition(id)?.effect.clientSlots ?? 0),
     BALANCE.clients.baseSlots,
   );
+}
+
+/** What is actually taken when others help themselves to the house's money.
+ *  Not for money the player chooses to spend. */
+export function reduceHouseLoss(house: OwnedHouse | null | undefined, amount: number): number {
+  const kept = (house?.furnishings ?? []).reduce(
+    (total, id) => total + (getFurnishingDefinition(id)?.effect.lossReduction ?? 0),
+    0,
+  );
+  return Math.round(amount * Math.max(0, 1 - kept));
+}
+
+// ─── War spoils ───────────────────────────────────────────────────────────────
+// The custom: enemy arms fixed up at the victor's house were a lasting honour
+// (Livy 10.7.9), counted even for men who had held no office when the senate
+// was filled up (Livy 23.23.6).
+
+/** Which victories are great enough to bring spoils home. */
+export function earnsSpoils(tier: 'crushing' | 'clear' | 'marginal'): boolean {
+  return tier !== 'marginal';
+}
+
+/** What one set of spoils still gives, by its age. */
+export function getSpoilsValue(spoils: WarSpoils, turnNumber: number): { fides: number; votes: number } {
+  const cfg = BALANCE.house.spoils;
+  const faded = Math.min(1, Math.max(0, turnNumber - spoils.turnNumber) / cfg.fadeSeasons);
+  const value = (start: number, floor: number) => Math.round(start - (start - floor) * faded);
+  return { fides: value(cfg.fidesStart, cfg.fidesFloor), votes: value(cfg.votesStart, cfg.votesFloor) };
+}
+
+/** All the house's spoils together. */
+export function getSpoilsBonus(house: OwnedHouse | null | undefined, turnNumber: number): { fides: number; votes: number } {
+  return (house?.spoils ?? []).reduce(
+    (total, s) => {
+      const v = getSpoilsValue(s, turnNumber);
+      return { fides: total.fides + v.fides, votes: total.votes + v.votes };
+    },
+    { fides: 0, votes: 0 },
+  );
+}
+
+export interface SpoilsAward {
+  house: OwnedHouse;
+  dignitasGained: number;
+  report: string;
+}
+
+/** Fixes up the spoils of one great victory. The caller has already checked
+ *  earnsSpoils and that a family member led the army. */
+export function awardSpoils(house: OwnedHouse, battleName: string, wonBy: string, turnNumber: number): SpoilsAward {
+  const gained = BALANCE.house.spoils.dignitasOnVictory;
+  const spoils: WarSpoils = { id: `spoils-${turnNumber}-${house.spoils.length}`, battleName, wonBy, turnNumber };
+  return {
+    house: { ...house, spoils: [...house.spoils, spoils] },
+    dignitasGained: gained,
+    report: `${wonBy} brings home the spoils of ${battleName}: +${gained} Dignitas.`,
+  };
 }
 
 // ─── The roof ─────────────────────────────────────────────────────────────────
@@ -65,13 +122,16 @@ export interface HouseBonuses {
   factionBias: LeaderBias | null;
 }
 
-/** Aggregates the house's location bonus and every rented business's bonus. */
-export function computeHouseBonuses(house: OwnedHouse | null | undefined): HouseBonuses {
+/** Aggregates the house's location bonus, every rented business's bonus and
+ *  the Fides of its war spoils (which needs the season, as they fade). */
+export function computeHouseBonuses(house: OwnedHouse | null | undefined, turnNumber = 0): HouseBonuses {
   const total: HouseBonuses = {
     fides: 0, gold: 0, dignitas: 0, corruptionShield: 0,
     factionRelPerSeason: 0, factionBias: null,
   };
   if (!house) return total;
+
+  total.fides += getSpoilsBonus(house, turnNumber).fides;
 
   const location = getHouseLocationDefinition(house.locationId);
   if (location) {

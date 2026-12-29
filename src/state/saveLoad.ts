@@ -127,6 +127,12 @@ export const SaveSchema = z.object({
     turnAcquired: z.number(),
     furnishings: z.array(z.string()).default([]),
     roofLeaking: z.boolean().default(false),
+    spoils: z.array(z.object({
+      id: z.string(),
+      battleName: z.string(),
+      wonBy: z.string(),
+      turnNumber: z.number(),
+    })).default([]),
   }).optional(),
   honouredDead: z.array(z.object({
     id: z.string(),

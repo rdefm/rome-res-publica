@@ -3,6 +3,7 @@ import {
   View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Modal, Pressable, LayoutChangeEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { getSpoilsBonus } from '../engine/houseEngine';
 import { useGameStore } from '../state/gameStore';
 import type { GameState } from '../state/gameStore';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
@@ -281,20 +282,24 @@ function ElectionPanel({ character }: { character: Character }) {
   const clans = useGameStore(s => s.clans);
   const clients = useGameStore(s => s.clients);
   const campaignVotes = useGameStore(s => s.campaignVotes);
+  const house = useGameStore(s => s.house);
+  const turnNumber = useGameStore(s => s.turnNumber);
 
   if (!campaigning || campaigningCharacterId !== character.id) return null;
 
   const office          = OFFICES.find((o) => o.id === campaigning);
   const seats           = office?.seats ?? 1;
   const seasonsToWinter = (3 - seasonIndex + 4) % 4;
-  const playerScore     = calcPlayerElectionScore({ clients, clans, campaignVotes } as unknown as GameState);
+  const playerScore     = calcPlayerElectionScore({ clients, clans, campaignVotes, house, turnNumber } as unknown as GameState);
+  const spoilsVotes     = getSpoilsBonus(house, turnNumber).votes;
 
   const leaderById = new Map(clans.flatMap(c => c.leaders.map(l => [l.id, l] as const)));
 
   const candidates = [
     {
       name:     character.name,
-      subtitle: `Base ${PLAYER_BASE_SCORE} + clients + canvassed`,
+      subtitle: `Base ${PLAYER_BASE_SCORE} + clients + canvassed${
+        spoilsVotes ? ` + ${spoilsVotes} war spoils` : ''}`,
       votes:    playerScore,
       isPlayer: true,
       subject:  characterPortraitSubject(character),
