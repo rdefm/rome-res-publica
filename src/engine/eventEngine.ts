@@ -5,6 +5,7 @@ import type { ClientType } from '../models/client';
 import type { EventPackage } from '../models/eventPackage';
 import { computeTotalClientBonuses } from './clientEngine';
 import { computeTotalAssetBonuses } from './assetEngine';
+import { fillCast } from './castEngine';
 
 // ─── Effective skill (July 2026 fixes, Chunk D) ──────────────────────────────
 // clientEngine's rolled rhetoricalBonus/martialBonus and assetEngine's
@@ -124,12 +125,15 @@ export function evalCondition(cond: EventCondition, state: GameState): boolean {
 // ─── Full event eligibility check ────────────────────────────────────────────
 
 /** What the season draw needs to know; EventDefs and season packages both fit. */
-export type Schedulable = Pick<EventDef, 'id' | 'conditions' | 'weight' | 'seasons'>;
+export type Schedulable = Pick<EventDef, 'id' | 'conditions' | 'weight' | 'seasons'>
+  & Pick<EventPackage, 'cast'>;
 
 export function isEventEligible(def: Schedulable, state: GameState): boolean {
   // weight: 0 events fire only via injection — never through random selection.
   if (def.weight === 0) return false;
-  return def.conditions.every(cond => evalCondition(cond, state));
+  if (!def.conditions.every(cond => evalCondition(cond, state))) return false;
+  // Whether the roles can be filled does not depend on the roll.
+  return !def.cast || fillCast(def.cast, state, () => 0) !== null;
 }
 
 // ─── Seasonal weighting ───────────────────────────────────────────────────────

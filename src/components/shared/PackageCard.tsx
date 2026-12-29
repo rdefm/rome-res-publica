@@ -22,7 +22,7 @@ interface PackageCardProps {
 export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCardProps) {
   // A condition can read almost any field, so subscribe to the view itself:
   // this re-renders only when something on the card changes.
-  const viewJson = useGameStore(s => JSON.stringify(viewCard(pkg, instance.cardId, s)));
+  const viewJson = useGameStore(s => JSON.stringify(viewCard(pkg, instance.cardId, s, instance.cast)));
   const gensName = useGameStore(s => s.gensName);
   const gensSurname = useGameStore(s => s.gensSurname);
   const gensPlural = useGameStore(s => s.gensPlural);

@@ -17,7 +17,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 9;
+export const CURRENT_SAVE_VERSION = 10;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -35,7 +35,23 @@ function parseSave(raw: string): GameState {
   return parsed as GameState;
 }
 
+const EventCastSchema = z.record(z.string(), z.object({
+  source: z.enum(['family', 'client', 'leader']),
+  id: z.string(),
+  name: z.string(),
+}));
+
+const ScheduledFollowUpSchema = z.object({
+  defId: z.string(),
+  cardId: z.string(),
+  fallbackCardId: z.string().optional(),
+  dueTurn: z.number(),
+  cast: EventCastSchema.optional(),
+  targetCharacterId: z.string(),
+});
+
 const EventInstanceSchema = z.object({
+  cast: EventCastSchema.optional(),
   defId: z.string(),
   cardId: z.string().optional(),
   firedAtTurn: z.number(),
@@ -58,6 +74,7 @@ export const SaveSchema = z.object({
   rngDraws: z.record(z.string(), z.number()).default({}),
   activeEvent: EventInstanceSchema.nullable().default(null),
   pendingEvents: z.array(EventInstanceSchema).default([]),
+  scheduledFollowUps: z.array(ScheduledFollowUpSchema).default([]),
   fides: z.number(),
   denarii: z.number(),
   crisisLevel: z.number().min(0).max(100),

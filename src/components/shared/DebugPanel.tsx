@@ -38,6 +38,7 @@ import { assignCarthaginianOrders, assignNpcRomanOrders } from '../../engine/cam
 import { simulateWar, type RomanPolicy, type WarSimAggregate } from '../../engine/campaignSim';
 import { MONEY } from '../../data/terms';
 import { EVENT_PACKAGES } from '../../data/packages';
+import { castFor } from '../../engine/castEngine';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -236,9 +237,13 @@ function EventsSection() {
   );
 
   function fire(defId: string) {
+    const state = useGameStore.getState();
+    const cast = castFor(defId, state, Math.random);
+    if (cast === null) return; // nobody to play the parts
     const instance = {
       defId,
-      firedAtTurn: useGameStore.getState().turnNumber,
+      cast,
+      firedAtTurn: state.turnNumber,
       targetCharacterId: 'pc-1',
     };
     useGameStore.setState({ activeEvent: instance });

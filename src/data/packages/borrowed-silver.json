@@ -1,0 +1,70 @@
+{
+  "id": "pkg-borrowed-silver",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "borrowedSilverAsked", "equals": false }],
+  "weight": 2,
+  "cast": [
+    { "role": "friend", "from": "client" },
+    { "role": "creditor", "from": "leader" }
+  ],
+  "start": "ask",
+  "privateNotes": "Proof event for cast roles and follow-ups. Numbers are placeholders.",
+  "cards": [
+    {
+      "id": "ask",
+      "title": "Borrowed silver",
+      "body": "{friend} waits until the atrium has emptied. He owes silver to {creditor}, the day for it has passed, and {creditor} is not known for patience.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "lend",
+          "label": "Lend {friend} the silver",
+          "detail": "He will repay you when he can",
+          "cost": { "denarii": 50 },
+          "success": {
+            "effects": "fides+2|setFlag:borrowedSilverAsked:true",
+            "followUp": { "card": "repaid", "after": 4, "fallback": "lapsed" }
+          }
+        },
+        {
+          "id": "speak",
+          "label": "Ask {creditor} to wait",
+          "detail": "Spend your good name on it",
+          "check": {
+            "base": 35,
+            "modifiers": [{ "type": "skill", "skill": "rhetoric", "perPoint": 5 }]
+          },
+          "success": { "effects": "fides+3|leaderRel:{creditor}:-2|setFlag:borrowedSilverAsked:true" },
+          "failure": { "effects": "fides-2|leaderRel:{creditor}:-6|setFlag:borrowedSilverAsked:true" }
+        },
+        {
+          "id": "refuse",
+          "label": "Tell {friend} you cannot help",
+          "detail": "He will look for another patron",
+          "success": { "effects": "loseClient:{friend}|setFlag:borrowedSilverAsked:true" }
+        }
+      ]
+    },
+    {
+      "id": "repaid",
+      "title": "The silver comes back",
+      "body": "{friend} sets a bag on the table and will not sit until you have counted it. He says in front of your callers who stood by him.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        { "id": "take", "label": "Take the silver", "success": { "effects": "denarii+60|fides+2" } },
+        {
+          "id": "forgive",
+          "label": "Tell him to keep it",
+          "success": { "effects": "fides+6|lifetimeDignitas+2" }
+        }
+      ]
+    },
+    {
+      "id": "lapsed",
+      "title": "A debt left open",
+      "body": "The loan to {friend} will not be repaid as agreed. Things have changed since the day {creditor} came calling for the money, and only a few coins reach your door.",
+      "image": "portrait-paterfamilias",
+      "choices": [{ "id": "done", "label": "Write off the rest", "success": { "effects": "denarii+15" } }]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import type { Bill, ActiveLaw } from '../models/bill';
 import type { Clan } from '../models/clan';
 import type { OfficeId, ElectionRival } from '../models/office';
 import type { Client, ClientType } from '../models/client';
-import type { EventInstance, EventChoice } from '../models/event';
+import type { EventInstance, EventChoice, ScheduledFollowUp } from '../models/event';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
 import type { OwnedHouse, RoomType, BusinessType } from '../models/house';
@@ -429,6 +429,8 @@ export interface GameState {
   // Event queue
   pendingEvents: EventInstance[];
   activeEvent: EventInstance | null;
+  /** Package follow-up cards waiting for their season. */
+  scheduledFollowUps: ScheduledFollowUp[];
 
   // July 2026 fixes, Chunk D — governor/ambassador city event (data/cityEvents.ts's
   // CITY_EVENTS pool). Kept separate from pendingEvents/activeEvent above since
@@ -1338,6 +1340,7 @@ export const INITIAL_STATE: GameState = {
 
   pendingEvents: [],
   activeEvent: null,
+  scheduledFollowUps: [],
   activeCityEvent: null,
   pendingBirthNaming: null,
 
@@ -1882,7 +1885,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         const active = get().activeEvent!;
         const pkg = getEventPackage(active.defId);
         if (pkg) {
-          const card = viewCard(pkg, active.cardId, get());
+          const card = viewCard(pkg, active.cardId, get(), active.cast);
           const open = card?.choices.filter((c: ChoiceView) => !c.locked) ?? [];
           const pick = open.find((c: ChoiceView) => c.odds === undefined) ?? open[0];
           if (!pick) {
@@ -3359,7 +3362,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       // The check's roll comes from what is being decided and nothing else, so
       // a reload, or doing something else first, cannot reroll it.
       const result = resolveChoice(pkg, cardId, choiceId, s,
-        deriveRng(s.rngSeed, instance.firedAtTurn, `action:check:${pkg.id}:${cardId}:${choiceId}`));
+        deriveRng(s.rngSeed, instance.firedAtTurn, `action:check:${pkg.id}:${cardId}:${choiceId}`),
+        instance.cast);
       if (!result) return; // locked
 
       const { _addClient, _removeClient, ...statePatch } = result.effects
@@ -3373,6 +3377,16 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         ...statePatch,
         activeEvent: result.nextCardId ? { ...instance, cardId: result.nextCardId } : queue[0] ?? null,
         pendingEvents: result.nextCardId ? queue : queue.slice(1),
+        scheduledFollowUps: result.followUp
+          ? [...s.scheduledFollowUps, {
+              defId: pkg.id,
+              cardId: result.followUp.card,
+              fallbackCardId: result.followUp.fallback,
+              dueTurn: s.turnNumber + result.followUp.after,
+              cast: instance.cast,
+              targetCharacterId: instance.targetCharacterId,
+            }]
+          : s.scheduledFollowUps,
       });
       if (_addClient) set(s2 => ({ clients: [...s2.clients, _addClient] }));
       if (_removeClient) get().removeClient(_removeClient);
@@ -3415,7 +3429,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     // Branching path — push follow-up event rather than applying effects
     if (result.nextEventId) {
+      const { castFor } = require('../engine/castEngine') as typeof import('../engine/castEngine');
+      const cast = castFor(result.nextEventId, s, actionRng(`cast:${result.nextEventId}`));
+      if (cast === null) { // nobody to play the parts
+        set({ activeEvent: s.pendingEvents[0] ?? null, pendingEvents: s.pendingEvents.slice(1) });
+        return;
+      }
       const followUp = {
+        cast,
         defId: result.nextEventId,
         firedAtTurn: s.turnNumber,
         targetCharacterId: s.activeEvent?.targetCharacterId ?? 'pc-1',

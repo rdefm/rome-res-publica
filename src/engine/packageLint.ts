@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { parseSegment } from './effectRegistry';
 import type { EffectRef } from './effectRegistry';
 import { splitEffect } from './effectTokens';
-import type { EventPackage, PackageCard } from '../models/eventPackage';
+import { TEXT_PLACEHOLDERS } from '../utils/eventText';
+import type { CastRole, EventPackage, Outcome, PackageCard } from '../models/eventPackage';
 
 export interface LintRefs {
   /** What each kind of effect argument may name. */
@@ -15,8 +16,15 @@ export interface LintRefs {
   images: Set<string>;
 }
 
-/** Unknown tokens, bad arguments and references to things that don't exist. */
-export function lintEffectString(effect: string, refs: LintRefs['effects'], where: string): string[] {
+const PLACEHOLDER = /\{(\w+)\}/g;
+/** Which kind of effect argument each kind of cast member can stand in for. */
+const ROLE_REF: Record<CastRole['from'], EffectRef> = { family: 'character', client: 'client', leader: 'leader' };
+
+/** Unknown tokens, bad arguments and references to things that don't exist.
+ *  `roles` are the cast a package may name as {role}. */
+export function lintEffectString(
+  effect: string, refs: LintRefs['effects'], where: string, roles: CastRole[] = [],
+): string[] {
   const problems: string[] = [];
   for (const segment of splitEffect(effect)) {
     const parsed = parseSegment(segment);
@@ -26,8 +34,16 @@ export function lintEffectString(effect: string, refs: LintRefs['effects'], wher
     }
     parsed.spec.params.forEach((param, i) => {
       const value = parsed.token.args[i];
-      if (param.ref && value !== undefined && !refs[param.ref].has(value)) {
-        problems.push(`${where}: '${segment}': no such ${param.ref} '${value}'`);
+      if (!param.ref || value === undefined) return;
+      const role = value.match(/^\{(\w+)\}$/)?.[1];
+      if (role === undefined) {
+        if (!refs[param.ref].has(value)) problems.push(`${where}: '${segment}': no such ${param.ref} '${value}'`);
+        return;
+      }
+      // An undeclared role is reported with the other unfilled roles.
+      const from = roles.find(r => r.role === role)?.from;
+      if (from && ROLE_REF[from] !== param.ref) {
+        problems.push(`${where}: '${segment}': '${role}' is a ${from} role, not a ${param.ref}`);
       }
     });
   }
@@ -63,7 +79,22 @@ const modifier = z.discriminatedUnion('type', [
   obj({ type: z.literal('condition'), condition, label: z.string().min(1), bonus: z.number() }),
 ]);
 
-const outcome = obj({ effects: z.string().optional(), next: z.string().optional() });
+const outcome = obj({
+  effects: z.string().optional(),
+  next: z.string().optional(),
+  followUp: obj({ card: z.string(), after: z.number().int().min(1), fallback: z.string().optional() }).optional(),
+});
+
+const role = z.string().regex(/^\w+$/);
+const castRole = z.discriminatedUnion('from', [
+  obj({
+    role, from: z.literal('family'),
+    relation: z.array(z.enum(['paterfamilias', 'spouse', 'son', 'daughter', 'brother', 'sister'])).optional(),
+    minAge: z.number().optional(), maxAge: z.number().optional(),
+  }),
+  obj({ role, from: z.literal('client'), clientType: clientType.optional() }),
+  obj({ role, from: z.literal('leader'), minRelationship: z.number().optional(), maxRelationship: z.number().optional() }),
+]);
 
 const choice = obj({
   id: z.string().min(1),
@@ -84,6 +115,7 @@ export const EventPackageSchema = obj({
   conditions: z.array(condition),
   weight: z.number().min(0),
   seasons: z.array(z.number().int().min(0).max(3)).optional(),
+  cast: z.array(castRole).optional(),
   start: z.string().min(1),
   cards: z.array(obj({
     id: z.string().min(1),
@@ -101,9 +133,13 @@ export const EventPackageSchema = obj({
 
 const duplicates = (ids: string[]) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 
+const followUpCards = (out: Outcome | undefined) =>
+  [out?.followUp?.card, out?.followUp?.fallback].filter((id): id is string => id !== undefined);
+
 function links(card: PackageCard): string[] {
   return card.choices
-    .flatMap(c => [c.success.next, c.failure?.next])
+    .flatMap(c => [c.success, c.failure])
+    .flatMap(o => [o?.next, ...followUpCards(o)])
     .filter((next): next is string => next !== undefined);
 }
 
@@ -143,13 +179,32 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
   for (const id of duplicates(pkg.cards.map(c => c.id))) problems.push(`${name}: two cards called '${id}'`);
   if (!cardIds.has(pkg.start)) problems.push(`${name}: broken link: start card '${pkg.start}' does not exist`);
 
+  const roles = pkg.cast ?? [];
+  const declared = new Set(roles.map(r => r.role));
+  for (const id of duplicates(roles.map(r => r.role))) problems.push(`${name}: two roles called '${id}'`);
+  for (const id of declared) {
+    if (TEXT_PLACEHOLDERS.includes(id)) problems.push(`${name}: role '${id}' is a reserved placeholder`);
+  }
+  // `alsoFilled`: text placeholders are filled on screen, never in effects.
+  const unfilled = (where: string, texts: Array<string | undefined>, alsoFilled = TEXT_PLACEHOLDERS) => {
+    for (const [, id] of texts.join(' ').matchAll(PLACEHOLDER)) {
+      if (!declared.has(id) && !alsoFilled.includes(id)) problems.push(`${where}: unfilled role '${id}'`);
+    }
+  };
+
   for (const card of pkg.cards) {
     const at = `${name} › ${card.id}`;
+    unfilled(at, [card.title, card.body]);
     if (!refs.images.has(card.image)) problems.push(`${at}: missing image '${card.image}'`);
     for (const id of duplicates(card.choices.map(c => c.id))) problems.push(`${at}: two choices called '${id}'`);
 
     for (const c of card.choices) {
       const where = `${at} › ${c.id}`;
+      unfilled(where, [
+        c.label, c.detail, ...(c.requires ?? []).map(r => r.reason),
+        ...(c.check?.modifiers ?? []).map(m => (m.type === 'condition' ? m.label : undefined)),
+      ]);
+      unfilled(where, [c.success.effects, c.failure?.effects], []);
       if (c.check && !c.failure) problems.push(`${where}: a check needs a failure outcome`);
       if (!c.check && c.failure) problems.push(`${where}: a failure outcome needs a check`);
       for (const key of ['success', 'failure'] as const) {
@@ -157,8 +212,13 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
         if (out?.next !== undefined && !cardIds.has(out.next)) {
           problems.push(`${where}.${key}: broken link: no card '${out.next}'`);
         }
+        for (const id of followUpCards(out)) {
+          if (!cardIds.has(id)) {
+            problems.push(`${where}.${key}: broken link: no card '${id}'`);
+          }
+        }
         if (out?.effects) {
-          problems.push(...lintEffectString(out.effects, refs.effects, `${where}.${key}`));
+          problems.push(...lintEffectString(out.effects, refs.effects, `${where}.${key}`, roles));
           if (splitEffect(out.effects).includes(`nextEvent:${pkg.id}`)) {
             problems.push(`${where}.${key}: loop: the event queues itself`);
           }

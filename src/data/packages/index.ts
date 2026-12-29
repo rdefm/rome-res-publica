@@ -3,7 +3,8 @@
 
 import type { EventPackage } from '../../models/eventPackage';
 import tenantsSeedCorn from './tenants-seed-corn.json';
+import borrowedSilver from './borrowed-silver.json';
 
 // JSON imports widen string unions, so the cast goes through unknown;
 // __tests__/contentLint.test.ts validates every file against the schema.
-export const EVENT_PACKAGES = [tenantsSeedCorn] as unknown as EventPackage[];
+export const EVENT_PACKAGES = [tenantsSeedCorn, borrowedSilver] as unknown as EventPackage[];

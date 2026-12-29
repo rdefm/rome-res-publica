@@ -23,6 +23,7 @@ import { getTierFromLevel } from '../models/crisis';
 import { tickNpcCareers, resolveElection } from './electionEngine';
 import { pickRandomEvent, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
 import type { Schedulable } from './eventEngine';
+import { fillCast, dueFollowUps } from './castEngine';
 import { EVENT_PACKAGES } from '../data/packages';
 import { applyYearlyRelationshipDecay, ageAndProcessMortality } from './reputationEngine';
 import { genderForCharacter, genderForLeader } from './portraitEngine';
@@ -1888,6 +1889,8 @@ export function processSeason(state: GameState): {
         clientName: involvedClient?.name,
         clientType: involvedClient?.type,
         bodyText: messanaAppealBody,
+        // Eligibility already established that the roles can be filled.
+        cast: chosenDef.cast ? fillCast(chosenDef.cast, s, stream('events'))! : undefined,
       };
 
       s = { ...s, pendingEvents: [...s.pendingEvents, instance] };
@@ -2307,6 +2310,10 @@ export function processSeason(state: GameState): {
       events.push('A conspiracy against the Dictator has been set in motion.');
     }
   }
+
+  // Follow-up cards come due last, after every death this season.
+  const { due, waiting } = dueFollowUps(s);
+  s = { ...s, pendingEvents: [...s.pendingEvents, ...due], scheduledFollowUps: waiting };
 
   return { nextState: s, events };
 }

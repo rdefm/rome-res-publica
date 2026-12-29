@@ -63,6 +63,30 @@ export interface EventDef {
   seasons?: number[];   // 0=Spring 1=Summer 2=Autumn 3=Winter; absent = season-neutral
 }
 
+// ─── Cast and follow-ups (v2) ────────────────────────────────────────────────
+
+/** A real person filling a package role. The name is kept so a card can still
+ *  speak of someone who has since gone. */
+export interface CastMember {
+  source: 'family' | 'client' | 'leader';
+  id: string;
+  name: string;
+}
+
+/** Role name → who fills it. */
+export type EventCast = Record<string, CastMember>;
+
+/** A package card waiting for its season. */
+export interface ScheduledFollowUp {
+  defId: string;
+  cardId: string;
+  /** Shown instead if anyone in the cast has gone; absent drops the card. */
+  fallbackCardId?: string;
+  dueTurn: number;
+  cast?: EventCast;
+  targetCharacterId: string;
+}
+
 // ─── Event instance ──────────────────────────────────────────────────────────
 
 export interface EventInstance {
@@ -70,6 +94,8 @@ export interface EventInstance {
   firedAtTurn: number;
   /** Package events only: the card being shown. Absent means the first. */
   cardId?: string;
+  /** Package events with roles only. */
+  cast?: EventCast;
   targetCharacterId: string;
   clientName?: string;
   clientType?: ClientType;

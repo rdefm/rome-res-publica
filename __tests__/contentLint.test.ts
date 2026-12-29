@@ -29,6 +29,9 @@ const EVENT_IDS = new Set([...DEF_IDS, ...EVENT_PACKAGES.map(p => p.id)]);
 
 const KNOWN_REFS: Record<EffectRef, Set<string>> = {
   event: EVENT_IDS,
+  // Ids made during play: content can only name these through a cast role.
+  client: new Set(),
+  character: new Set(),
   leader: new Set(STARTING_CLANS.flatMap(c => c.leaders.map(l => l.id))),
   city: new Set(ALL_CITIES.map(c => c.id)),
   enemy: new Set(['carthage', ...ALL_CITIES.map(getForeignWarTargetEnemyId)]),
@@ -156,6 +159,41 @@ describe('content lint — event packages', () => {
     }));
     const selfRefs = { ...refs, effects: { ...refs.effects, event: new Set(['pkg-x']) } };
     expect(lintPackage(content, selfRefs)).toEqual(['pkg-x › a › go.success: loop: the event queues itself']);
+  });
+
+  const casting = (body: string, effects?: string) => ({
+    ...pkg(card('a', undefined, { body, choices: [{ id: 'go', label: 'Go', success: effects ? { effects } : {} }] })),
+    cast: [{ role: 'friend', from: 'client' }],
+  });
+
+  test('accepts a filled role in text and effects', () => {
+    expect(lintPackage(casting('{friend} of the {gensPlural}', 'loseClient:{friend}'), refs)).toEqual([]);
+  });
+
+  test.each([
+    ['in text', casting('{stranger} waits'), "pkg-x › a: unfilled role 'stranger'"],
+    ['in an effect', casting('b', 'leaderRel:{rival}:+1'), "pkg-x › a › go: unfilled role 'rival'"],
+    ['by a text placeholder in an effect', casting('b', 'setFlag:{gensName}:true'), "pkg-x › a › go: unfilled role 'gensName'"],
+    ['in a modifier label', pkg(card('a', undefined, {
+      choices: [{
+        id: 'go', label: 'Go', success: {}, failure: {},
+        check: { base: 50, modifiers: [{ type: 'condition', condition: { type: 'campaigning' }, label: '{ally} helps', bonus: 5 }] },
+      }],
+    })), "pkg-x › a › go: unfilled role 'ally'"],
+  ])('reports an unfilled role %s', (_name, content, problem) => {
+    expect(lintPackage(content, refs)).toEqual([problem]);
+  });
+
+  test('reports a role used as the wrong kind of person', () => {
+    expect(lintPackage(casting('b', 'leaderRel:{friend}:+1'), refs))
+      .toEqual(["pkg-x › a › go.success: 'leaderRel:{friend}:+1': 'friend' is a client role, not a leader"]);
+  });
+
+  test('reports a follow-up to a card that is not there', () => {
+    const content = pkg(card('a', undefined, {
+      choices: [{ id: 'go', label: 'Go', success: { followUp: { card: 'gone', after: 2 } } }],
+    }));
+    expect(lintPackage(content, refs)).toEqual(["pkg-x › a › go.success: broken link: no card 'gone'"]);
   });
 
   test('reports a misspelt field', () => {

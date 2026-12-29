@@ -5,10 +5,12 @@
 
 import type { GameState } from '../state/gameStore';
 import type {
-  CheckModifier, EventPackage, PackageCard, PackageCheck, PackageChoice,
+  CheckModifier, EventPackage, FollowUp, PackageCard, PackageCheck, PackageChoice,
 } from '../models/eventPackage';
+import type { EventCast } from '../models/event';
 import type { RngFn } from '../utils/seededRng';
 import { evalCondition, getEffectiveSkill } from './eventEngine';
+import { fillRoles } from './castEngine';
 import { MONEY } from '../data/terms';
 
 export interface OddsFactor {
@@ -38,6 +40,7 @@ export interface CardResult {
   /** The cost and the outcome's effects, as one effect string. */
   effects: string;
   nextCardId?: string;
+  followUp?: FollowUp;
 }
 
 const SKILL_LABELS = { rhetoric: 'Rhetoric', martial: 'Martial', intrigus: 'Intrigus' };
@@ -79,21 +82,25 @@ function lockReason(choice: PackageChoice, state: GameState): string | undefined
   return undefined;
 }
 
-export function viewCard(pkg: EventPackage, cardId: string | undefined, state: GameState): CardView | null {
+export function viewCard(
+  pkg: EventPackage, cardId: string | undefined, state: GameState, cast?: EventCast,
+): CardView | null {
   const card = findCard(pkg, cardId);
   if (!card) return null;
+  const named = (text: string) => fillRoles(text, cast, 'name');
+  const optional = (text: string | undefined) => (text === undefined ? undefined : named(text));
   return {
-    card,
+    card: { ...card, title: named(card.title), body: named(card.body) },
     choices: card.choices.map(choice => {
       const assessed = choice.check ? assess(choice.check, state) : undefined;
       return {
         id: choice.id,
-        label: choice.label,
-        detail: choice.detail,
+        label: named(choice.label),
+        detail: optional(choice.detail),
         costText: costText(choice.cost),
-        locked: lockReason(choice, state),
+        locked: optional(lockReason(choice, state)),
         odds: assessed?.odds,
-        factors: assessed?.factors ?? [],
+        factors: (assessed?.factors ?? []).map(f => ({ ...f, label: named(f.label) })),
       };
     }),
   };
@@ -107,6 +114,7 @@ export function resolveChoice(
   choiceId: string,
   state: GameState,
   rng: RngFn,
+  cast?: EventCast,
 ): CardResult | null {
   const choice = findCard(pkg, cardId)?.choices.find(c => c.id === choiceId);
   if (!choice || lockReason(choice, state)) return null;
@@ -115,7 +123,7 @@ export function resolveChoice(
   const outcome = succeeded ? choice.success : choice.failure ?? {};
   // Cost keys are effect token names, so a cost is just a negative amount.
   const paid = Object.entries(choice.cost ?? {}).map(([token, amount]) => `${token}-${amount}`);
-  const effects = [...paid, outcome.effects ?? ''].filter(Boolean).join('|');
+  const effects = [...paid, fillRoles(outcome.effects ?? '', cast, 'id')].filter(Boolean).join('|');
 
-  return { succeeded, effects, nextCardId: outcome.next };
+  return { succeeded, effects, nextCardId: outcome.next, followUp: outcome.followUp };
 }

@@ -18,6 +18,7 @@ import { buildClient, generateClientName } from './clientEngine';
 import { applyTrackDelta } from './crisisEngine';
 import { applySuccession, promoteCadetToParterfamilias } from './inheritanceEngine';
 import { generateLatentSecret } from './secretEngine';
+import { castFor } from './castEngine';
 import { tokenizeSegment } from './effectTokens';
 import type { EffectToken, TokenForm } from './effectTokens';
 import { BALANCE } from '../data/balance';
@@ -40,7 +41,7 @@ interface EffectContext extends ApplyEffectOptions {
 
 /** What an argument names, for the content lint to resolve. Not checked at
  *  runtime: successor leaders and the like have generated ids. */
-export type EffectRef = 'event' | 'leader' | 'city' | 'enemy';
+export type EffectRef = 'event' | 'leader' | 'city' | 'enemy' | 'client' | 'character';
 
 export interface ParamSpec {
   name: string;
@@ -242,8 +243,13 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   }),
   // Queues a follow-up event. Exists because EventChoice.nextEventId discards
   // the choice's effect string; this applies effects AND chains.
-  nextEvent: colon([text('eventId', 'event')], ({ state, patch, instance }, [defId]) => {
+  nextEvent: colon([text('eventId', 'event')], ({ state, patch, instance, rng }, [defId]) => {
+    // A client lost earlier in this effect string is not yet out of the list.
+    const clients = state.clients.filter(c => c.id !== patch._removeClient);
+    const cast = castFor(defId, { ...state, ...patch, clients } as GameState, rng);
+    if (cast === null) return; // nobody to play the parts
     const queued: EventInstance = {
+      cast,
       defId,
       firedAtTurn: state.turnNumber,
       targetCharacterId: instance?.targetCharacterId ?? 'pc-1',
@@ -277,6 +283,17 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
       ? state.clients.find(c => c.name === instance.clientName && c.type === type)
       : state.clients.filter(c => c.type === type).sort((a, b) => a.acquiredTurn - b.acquiredTurn)[0];
     if (target) patch._removeClient = target.id;
+  }),
+
+  // The client a package cast in a role; removeClient goes by type instead.
+  loseClient: colon([text('clientId', 'client')], ({ patch }, [clientId]) => {
+    patch._removeClient = clientId;
+  }),
+  // familyTrust:characterId:delta — clamped to [0, 100].
+  familyTrust: colon([text('characterId', 'character'), int('delta')], ({ state, patch }, [id, amount]) => {
+    patch.family = (patch.family ?? state.family).map(c =>
+      c.id === id ? { ...c, familyTrust: clamp(c.familyTrust + parseInt(amount, 10), 0, 100) } : c
+    );
   }),
 
   // ── Clan leaders ──────────────────────────────────────────────────────────
