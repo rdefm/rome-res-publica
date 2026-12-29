@@ -9,7 +9,7 @@ export const DAY_OPTION_TITLES: Record<DayOptionId, string> = {
 };
 
 export const DAY_BLOCKS: { id: BlockId; label: string; emptyText: string }[] = [
-  { id: 'morning',   label: 'MORNING · ATRIUM', emptyText: 'The door stays shut this morning.' },
+  { id: 'morning',   label: 'MORNING · ATRIUM', emptyText: 'No clients wait at your door.' },
   { id: 'midday',    label: 'MIDDAY · FORUM',   emptyText: 'Nothing calls you to the Forum yet.' },
   { id: 'afternoon', label: 'AFTERNOON',        emptyText: 'The afternoon is unspoken for.' },
   { id: 'evening',   label: 'EVENING',          emptyText: 'A quiet evening.' },

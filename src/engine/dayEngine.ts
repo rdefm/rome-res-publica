@@ -46,6 +46,10 @@ export function paterAtHome(state: GameState): Character | null {
   return pater && isAtHome(state, pater) ? pater : null;
 }
 
+function receptionFides(state: GameState): number {
+  return state.clients.length * BALANCE.day.receiveClients.fidesPerClient;
+}
+
 export function listBlockOptions(state: GameState, block: BlockId): DayOption[] {
   const pater = paterAtHome(state);
   if (!pater) return [];
@@ -53,10 +57,12 @@ export function listBlockOptions(state: GameState, block: BlockId): DayOption[] 
 
   if (block === 'morning') {
     const waiting = state.clients.length;
+    // With no clients nobody calls.
+    if (!waiting) return [];
     return [{
       choice: { option: 'receive-clients' },
       title: DAY_OPTION_TITLES['receive-clients'],
-      gains: `Fides +${day.receiveClients.fides}` + (waiting ? ` · ${waiting} waiting` : ''),
+      gains: `Fides +${receptionFides(state)} · ${waiting} waiting`,
       costs: 'Your morning',
       risks: 'None',
     }];
@@ -146,8 +152,8 @@ export function resolveSeasonPlan(state: GameState, rng: RngFn): { state: GameSt
     let outcome: string;
     switch (choice.option) {
       case 'receive-clients':
-        s = { ...s, fides: s.fides + day.receiveClients.fides };
-        outcome = `Fides +${day.receiveClients.fides}`;
+        s = { ...s, fides: s.fides + receptionFides(s) };
+        outcome = `Fides +${receptionFides(s)}`;
         break;
       case 'accounts':
         s = { ...s, denarii: s.denarii + day.accounts.asses };

@@ -10,6 +10,7 @@ import { listBlockOptions, reconcilePlan } from '../src/engine/dayEngine';
 import { BALANCE } from '../src/data/balance';
 import { getChildSkillCap } from '../src/engine/inheritanceEngine';
 import type { Character } from '../src/models/character';
+import type { Client } from '../src/models/client';
 
 const store = () => useGameStore.getState();
 
@@ -26,8 +27,13 @@ beforeEach(() => {
   useGameStore.setState({
     rngSeed: 1,
     family: [...store().family.filter(c => c.role !== 'son'), SON],
+    clients: clients(3),
   });
 });
+
+const clients = (n: number) => Array.from({ length: n }, (_, i): Client => ({
+  id: `c${i}`, name: `Client ${i}`, type: 'muscle', flavourTitle: '', flavourText: '', bonus: {}, acquiredTurn: 0,
+}));
 
 const lessonChoice = { option: 'teach-son', targetId: SON.id } as const;
 
@@ -55,13 +61,29 @@ describe('choosing blocks', () => {
   });
 });
 
+describe('receiving clients', () => {
+  test('gains more the more clients there are', () => {
+    const gain = () => listBlockOptions(store(), 'morning')[0].gains;
+    expect(gain()).toContain(`Fides +${3 * BALANCE.day.receiveClients.fidesPerClient}`);
+    useGameStore.setState({ clients: clients(5) });
+    expect(gain()).toContain(`Fides +${5 * BALANCE.day.receiveClients.fidesPerClient}`);
+  });
+
+  test('is not an option without clients, and a carried choice is cleared', () => {
+    store().setBlockChoice('morning', { option: 'receive-clients' });
+    useGameStore.setState({ clients: [] });
+    expect(listBlockOptions(store(), 'morning')).toEqual([]);
+    expect(reconcilePlan(store(), store().seasonPlan).cleared.morning).toBeTruthy();
+  });
+});
+
 describe('ending the season', () => {
   test('block results appear in the ledger', () => {
     store().setBlockChoice('morning', { option: 'receive-clients' });
     store().setBlockChoice('afternoon', { option: 'accounts' });
     store().endSeason();
     expect(store().lastSeasonLedger!.blocks).toEqual([
-      { block: 'morning', title: 'Receive your clients', outcome: `Fides +${BALANCE.day.receiveClients.fides}` },
+      { block: 'morning', title: 'Receive your clients', outcome: `Fides +${3 * BALANCE.day.receiveClients.fidesPerClient}` },
       expect.objectContaining({ block: 'afternoon', title: 'Go over the accounts' }),
     ]);
   });

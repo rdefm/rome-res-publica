@@ -1583,7 +1583,7 @@ export const BALANCE = {
   // PLACEHOLDERS — what each block choice gains, until the design lead sets
   // real numbers.
   day: {
-    receiveClients: { fides: 6 },
+    receiveClients: { fidesPerClient: 1 },
     accounts: { asses: 10 },
     teachSon: { chance: 0.6 },
   },
