@@ -15,12 +15,13 @@
 // consumes, not a resource cost.
 
 import type { TreatyTerm } from '../models/war';
+import { MONEY } from './terms';
 
 export const TREATY_TERMS: TreatyTerm[] = [
   {
     id: 'indemnity_minor',
     label: 'Indemnity (Minor)',
-    description: 'A modest cash payment to the victor — 100 Denarii.',
+    description: `A modest cash payment to the victor — 100 ${MONEY.title}.`,
     warScorePrice: 5,
     effectsAsWinner: 'denarii+100',
     effectsAsLoser: 'denarii-100',
@@ -29,7 +30,7 @@ export const TREATY_TERMS: TreatyTerm[] = [
   {
     id: 'indemnity_major',
     label: 'Indemnity (Major)',
-    description: 'A crippling war indemnity — 300 Denarii, paid over the life of the treaty.',
+    description: `A crippling war indemnity — 300 ${MONEY.title}, paid over the life of the treaty.`,
     warScorePrice: 12,
     effectsAsWinner: 'denarii+300',
     effectsAsLoser: 'denarii-300',

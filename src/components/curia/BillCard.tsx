@@ -13,6 +13,7 @@ import VoteBar from './VoteBar';
 import ActionCluster from './ActionCluster';
 import BillDetailModal from './BillDetailModal';
 import type { Bill } from '../../models/bill';
+import { billTypeLabel } from '../../data/terms';
 
 export default function BillCard({ bill }: { bill: Bill }) {
   const rome = useGameStore(s => s.rome);
@@ -27,7 +28,7 @@ export default function BillCard({ bill }: { bill: Bill }) {
         <View style={styles.topRow}>
           <View style={styles.nameWrap}>
             <Text style={styles.name}>{bill.name}</Text>
-            {bill.type && <Text style={styles.type}>{bill.type.toUpperCase()}</Text>}
+            {bill.type && <Text style={styles.type}>{billTypeLabel(bill.type).toUpperCase()}</Text>}
           </View>
           <WaxVerdictSeal effectiveSupport={effectiveSupport} />
         </View>

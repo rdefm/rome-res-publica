@@ -9,13 +9,14 @@ import type { AmbitionDefinition } from '../../models/ambition';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from './ScrollModal';
 import InfoTap from './InfoTap';
+import { MONEY } from '../../data/terms';
 
 // ─── Reward summary line ──────────────────────────────────────────────────────
 
 function rewardSummary(def: AmbitionDefinition): string {
   const r = def.reward;
   const parts: string[] = [];
-  if (r.gold)             parts.push(`+${r.gold} Denarii`);
+  if (r.gold)             parts.push(`+${r.gold} ${MONEY.title}`);
   if (r.lifetimeDignitas) parts.push(`+${r.lifetimeDignitas} Dignitas`);
   if (r.fides)            parts.push(`+${r.fides} Fides`);
   if (r.imperium)         parts.push(`+${r.imperium} Imperium`);

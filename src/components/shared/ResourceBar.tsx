@@ -109,7 +109,7 @@ export default function ResourceBar() {
               tintColor={RESOURCE_TINTS.fides}
             />
           </InfoTap>
-          <InfoTap termId="denarii">
+          <InfoTap termId="asses">
             <ResourceItem
               value={denarii}
               projectedIncome={denariiIncome}

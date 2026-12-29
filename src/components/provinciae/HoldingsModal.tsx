@@ -12,6 +12,7 @@ import type { AssetDefinition, AssetBonus } from '../../models/asset';
 import { useGameStore } from '../../state/gameStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
+import { ALLIANCES, MONEY } from '../../data/terms';
 
 const { height } = Dimensions.get('window');
 
@@ -36,7 +37,7 @@ const ASSET_IMAGES: Record<string, ReturnType<typeof require> | null> = {
 // ─── Bonus label map ──────────────────────────────────────────────────────────
 
 const BONUS_LABELS: Record<keyof AssetBonus, string> = {
-  gold:             '+{n} Denarii/season',
+  gold:             `+{n} ${MONEY.title}/season`,
   lifetimeDignitas: '+{n} Dignitas/season',
   fides:            '+{n} Fides/season',
   imperium:         '+{n} Imperium/season',
@@ -52,7 +53,7 @@ const BONUS_LABELS: Record<keyof AssetBonus, string> = {
   // sign rather than a hardcoded '+' — see formatBonus below.
   relationshipPerTurn: '{n} Relationship/season',
   plebsPerTurn:        '+{n} Plebs mood/season',
-  optimatesRelPerTurn: '+{n} Optimates relation/season',
+  optimatesRelPerTurn: `+{n} ${ALLIANCES.optimates} relation/season`,
 };
 
 function formatBonus(key: keyof AssetBonus, value: number): string {
@@ -110,8 +111,8 @@ function TierRow({
       <View style={styles.tierCost}>
         <Text style={styles.tierCostText}>
           {tierIndex === 0
-            ? `Purchase: ${tier.goldCost} Denarii`
-            : `Upgrade: ${tier.upgradeCost} Denarii`}
+            ? `Purchase: ${tier.goldCost} ${MONEY.title}`
+            : `Upgrade: ${tier.upgradeCost} ${MONEY.title}`}
         </Text>
       </View>
       <BonusList bonus={tier.passiveBonus} />
@@ -220,11 +221,11 @@ export default function HoldingsModal({ def, locationId = 'latium', onClose }: H
               disabled={!canPurchase}
             >
               <Text style={styles.actionBtnText}>
-                Purchase — {purchaseCost} Denarii
+                Purchase — {purchaseCost} {MONEY.title}
               </Text>
               {!canPurchase && (
                 <Text style={styles.actionBtnSub}>
-                  Need {purchaseCost - denarii} more Denarii
+                  Need {purchaseCost - denarii} more {MONEY.title}
                 </Text>
               )}
             </TouchableOpacity>
@@ -235,11 +236,11 @@ export default function HoldingsModal({ def, locationId = 'latium', onClose }: H
               disabled={!canUpgrade}
             >
               <Text style={styles.actionBtnText}>
-                Upgrade to Tier {(currentTier ?? 1) + 1} — {upgradeCost} Denarii
+                Upgrade to Tier {(currentTier ?? 1) + 1} — {upgradeCost} {MONEY.title}
               </Text>
               {!canUpgrade && upgradeCost !== null && (
                 <Text style={styles.actionBtnSub}>
-                  Need {upgradeCost - denarii} more Denarii
+                  Need {upgradeCost - denarii} more {MONEY.title}
                 </Text>
               )}
             </TouchableOpacity>

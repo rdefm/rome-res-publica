@@ -1,4 +1,5 @@
 import type { AmbitionDefinition } from '../models/ambition';
+import { MONEY } from './terms';
 
 export const AMBITION_DEFINITIONS: AmbitionDefinition[] = [
 
@@ -30,8 +31,8 @@ export const AMBITION_DEFINITIONS: AmbitionDefinition[] = [
     id: 'wealthy_house',
     scope: 'family',
     title: 'The Golden House',
-    description: 'Accumulate 500 Denarii in your family treasury.',
-    flavourText: '"A senator without gold is merely a man with opinions."',
+    description: `Accumulate 500 ${MONEY.title} in your family treasury.`,
+    flavourText: '"A senator without coin is merely a man with opinions."',
     completionCondition: { type: 'accumulate_resource', resource: 'gold', amount: 500 },
     reward: { fides: 20, lifetimeDignitas: 10, chainAmbitionId: 'grand_estate' },
   },

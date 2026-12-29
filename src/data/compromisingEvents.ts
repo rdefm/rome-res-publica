@@ -16,6 +16,7 @@
 // eventEngine.ts's getEventDef for wiring.
 
 import type { EventDef } from '../models/event';
+import { MONEY } from './terms';
 
 export const COMPROMISING_EVENT_DEFS: EventDef[] = [
   {
@@ -107,7 +108,7 @@ export const COMPROMISING_EVENT_DEFS: EventDef[] = [
         successEffect: 'lifetimeDignitas+4',
         failureEffect: '',
         successText:
-          'You forward every denarius owed. The procurator seems almost disappointed — but the province\'s tax farmers ' +
+          `You forward every ${MONEY.one} owed. The procurator seems almost disappointed — but the province's tax farmers ` +
           'will remember an honest governor, if nothing else.',
       },
     ],

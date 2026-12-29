@@ -1,4 +1,5 @@
 import type { TabName } from '../models/agenda';
+import { ALLIANCES, MONEY } from './terms';
 
 // ─── Glossary term ────────────────────────────────────────────────────────────
 
@@ -44,6 +45,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Approach',
     definition: "A trial's free, adjustable stance — Ferocity, Procedure, or Sympathy — re-weighting how Logos/Pathos/Ethos preparation counts and which beats the trial-day session draws. Changeable any time until the trial begins, then locked.",
     relatedTab: 'Curia',
+  },
+  {
+    id: 'asses',
+    term: MONEY.title,
+    definition: `Bronze coins, Rome's money, used for buying assets, diplomatic dinners, provincial development, and raising troops. Income comes from owned assets and provincial output each season.`,
+    relatedTab: 'Domus',
   },
   {
     id: 'basilica',
@@ -102,7 +109,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'crisis-economy',
     term: 'Crisis — Economy',
-    definition: 'Rising from low Treasury and sustained debt. At tier 2 and above, all action costs rise 10% and Denarii income suffers a penalty each season.',
+    definition: `Rising from low Treasury and sustained debt. At tier 2 and above, all action costs rise 10% and ${MONEY.title} income suffers a penalty each season.`,
     relatedTab: 'Curia',
   },
   {
@@ -130,15 +137,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Cursus',
   },
   {
-    id: 'denarii',
-    term: 'Denarii',
-    definition: 'Hard cash used for purchasing assets, diplomatic dinners, provincial development, and raising troops. Income comes from owned assets and province gold output each season.',
-    relatedTab: 'Domus',
-  },
-  {
     id: 'development',
     term: 'Development (Governor Policy)',
-    definition: 'A governor policy axis controlling infrastructure investment. Higher settings improve provincial relationships over time but provide no short-term gold return.',
+    definition: `A governor policy axis controlling infrastructure investment. Higher settings improve provincial relationships over time but provide no short-term return in ${MONEY.many}.`,
     relatedTab: 'Provinciae',
   },
   {
@@ -155,7 +156,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'donative',
     term: 'Donative',
-    definition: "A cash payment to an army's own troops, once per year, that raises their loyalty. Costs Denarii per unit and applies to every unit a commander fields, wherever they're stationed.",
+    definition: `A cash payment to an army's own troops, once per year, that raises their loyalty. Costs ${MONEY.title} per unit and applies to every unit a commander fields, wherever they're stationed.`,
     relatedTab: 'Provinciae',
   },
   {
@@ -195,15 +196,21 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Forum',
   },
   {
+    id: 'family-alliances',
+    term: 'Family Alliances',
+    definition: `Senate politics runs on alliances of great families: the ${ALLIANCES.optimates}, who guard custom, and the ${ALLIANCES.populares}, who court the people. Your standing with each shapes votes and bills, and you cannot fully please both.`,
+    relatedTab: 'Forum',
+  },
+  {
     id: 'family-house',
     term: 'Family House',
-    definition: 'Your household\'s residence — one house at a time, relocatable to any of Rome\'s neighborhoods. Each location has its own room slots, storefront slots, and passive bonus (e.g. Palatine grants Dignitas and favor with Optimates leaders; humbler neighborhoods favor Populares and offer more storefronts). Relocating sells the old house back for a fraction of what was invested.',
+    definition: `Your household's residence — one house at a time, relocatable to any of Rome's neighborhoods. Each location has its own room slots, storefront slots, and passive bonus (e.g. Palatine grants Dignitas and favor with leaders of the ${ALLIANCES.optimates}; humbler neighborhoods favor the ${ALLIANCES.populares} and offer more storefronts). Relocating sells the old house back for a fraction of what was invested.`,
     relatedTab: 'Domus',
   },
   {
     id: 'governor-policy',
     term: 'Governor Policy',
-    definition: 'Three axes — Taxation, Security, Development — set once per season by a province\'s governor. Each axis controls gold extraction, Imperium generation, or infrastructure growth; changes take effect at the next season end.',
+    definition: 'Three axes — Taxation, Security, Development — set once per season by a province\'s governor. Each axis controls tax extraction, Imperium generation, or infrastructure growth; changes take effect at the next season end.',
     relatedTab: 'Provinciae',
   },
   {
@@ -274,7 +281,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'munificence',
     term: 'Munificence',
-    definition: 'Public acts of wealth-to-standing conversion — feasts, games, temple restorations, endowments — available from the Curia screen. Costs Denarii (and sometimes Fides) for Lifetime Dignitas, plebs goodwill, and crisis relief; grander acts require a minimum Patron Tier.',
+    definition: `Public acts of wealth-to-standing conversion — feasts, games, temple restorations, endowments — available from the Curia screen. Costs ${MONEY.title} (and sometimes Fides) for Lifetime Dignitas, plebs goodwill, and crisis relief; grander acts require a minimum Patron Tier.`,
     relatedTab: 'Curia',
   },
   {
@@ -282,12 +289,6 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Negotia',
     definition: "The Senate's non-legislative business, gathered in one sub-tab: peace negotiations, extraordinary military commands, and criminal trials.",
     relatedTab: 'Curia',
-  },
-  {
-    id: 'optimates',
-    term: 'Optimates',
-    definition: 'The conservative senatorial aristocracy. Your Optimates relationship affects legislation support and NPC decision-making; you cannot fully please both factions simultaneously.',
-    relatedTab: 'Forum',
   },
   {
     id: 'patron-actions',
@@ -316,7 +317,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'treaty-terms',
     term: 'Treaty Terms',
-    definition: 'Individual clauses — indemnities, prisoner return, ceded territory, fleet limits, or a face-saving clause — assembled into a package within the negotiating side\'s War Score budget. Optimates and Populares react differently to each term, seeding the ratification bill\'s starting support.',
+    definition: `Individual clauses — indemnities, prisoner return, ceded territory, fleet limits, or a face-saving clause — assembled into a package within the negotiating side's War Score budget. The ${ALLIANCES.optimates} and the ${ALLIANCES.populares} react differently to each term, seeding the ratification bill's starting support.`,
     relatedTab: 'Curia',
   },
   {
@@ -329,12 +330,6 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'leader-succession',
     term: 'Leader Succession',
     definition: 'Clan leaders age and, rarely, die — at most one per year. A procedurally generated heir takes their place with reduced votes and relationship, and does not inherit marriage or alliance bonds, blackmail, or held offices.',
-    relatedTab: 'Forum',
-  },
-  {
-    id: 'populares',
-    term: 'Populares',
-    definition: 'The popular faction — champions of the plebs, tribal assembly, and reform. Your Populares relationship improves uncanvassed vote probability in elections and bill support for populist legislation.',
     relatedTab: 'Forum',
   },
   {
@@ -422,13 +417,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'taxation',
     term: 'Taxation (Governor Policy)',
-    definition: 'A governor policy axis controlling gold extraction from a province. Higher settings multiply gold income but damage provincial relationships and add corruption to the governor each season.',
+    definition: 'A governor policy axis controlling tax extraction from a province. Higher settings multiply income but damage provincial relationships and add corruption to the governor each season.',
     relatedTab: 'Provinciae',
   },
   {
     id: 'treasury',
     term: 'Treasury',
-    definition: 'The state treasury, shown as a 0–100 health index rather than a coin balance. Below 10 it becomes Bankrupt, imposing −3 Denarii per season and triggering automatic crisis legislation.',
+    definition: `The state treasury, shown as a 0–100 health index rather than a coin balance. Below 10 it becomes Bankrupt, imposing −3 ${MONEY.title} per season and triggering automatic crisis legislation.`,
     relatedTab: 'Curia',
   },
   {
@@ -482,7 +477,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'sue-for-peace',
     term: 'Sue for Peace',
-    definition: 'A Senate motion, available once a war\'s weariness clears a threshold, to end it now on a negotiated peace rather than ride War Score to a decisive edge. Populares tend to favour it; Optimates tend to resist.',
+    definition: `A Senate motion, available once a war's weariness clears a threshold, to end it now on a negotiated peace rather than ride War Score to a decisive edge. The ${ALLIANCES.populares} tend to favour it; the ${ALLIANCES.optimates} tend to resist.`,
     relatedTab: 'Curia',
   },
   {
@@ -506,7 +501,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'extortion',
     term: 'Extortion',
-    definition: 'Spending a Secret for recurring Denarii instead of a one-time use. Runs every season until you stop it or it is discovered — discovery ends the income and turns the target against you. A leader can extort your family the same way, in reverse.',
+    definition: `Spending a Secret for recurring ${MONEY.title} instead of a one-time use. Runs every season until you stop it or it is discovered — discovery ends the income and turns the target against you. A leader can extort your family the same way, in reverse.`,
     relatedTab: 'Forum',
   },
   {
@@ -554,7 +549,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'the-command',
     term: 'The Command',
-    definition: 'A proconsular command, won in a same-season extraordinary assembly. Winning grants imperium, a state legion at Rome, and a war chest — spendable on muster/upkeep, never mixed with personal denarii. Sanctions musters exactly like a formal office. Rivals can win it too; if they do, their army joins the enemy AI. It coexists with magistracies and holding no office.',
+    definition: `A proconsular command, won in a same-season extraordinary assembly. Winning grants imperium, a state legion at Rome, and a war chest — spendable on muster/upkeep, never mixed with personal ${MONEY.many}. Sanctions musters exactly like a formal office. Rivals can win it too; if they do, their army joins the enemy AI. It coexists with magistracies and holding no office.`,
     relatedTab: 'Curia',
   },
   {

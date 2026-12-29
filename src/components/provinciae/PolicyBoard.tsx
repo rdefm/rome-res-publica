@@ -17,6 +17,7 @@ import {
   DEVELOPMENT_INFRA_DELTA,
   DEVELOPMENT_REL_PER_YEAR,
 } from '../../models/city';
+import { MONEY } from '../../data/terms';
 
 // ─── Data tables ─────────────────────────────────────────────────────────────
 
@@ -152,7 +153,7 @@ export default function PolicyBoard({
     const goldPct = Math.round((TAXATION_GOLD_MULT[val] - 1) * 100);
     const rel = TAXATION_REL_PER_YEAR[val];
     const corr = TAXATION_CORRUPTION_PER_TURN[val];
-    const goldStr = goldPct === 0 ? 'Base Gold' : goldPct > 0 ? `+${goldPct}% Gold` : `${goldPct}% Gold`;
+    const goldStr = goldPct === 0 ? `Base ${MONEY.title}` : goldPct > 0 ? `+${goldPct}% ${MONEY.title}` : `${goldPct}% ${MONEY.title}`;
     const relStr = rel === 0 ? '' : rel > 0 ? ` · Rel +${rel}/yr` : ` · Rel ${rel}/yr`;
     const corrStr = corr > 0 ? ` · +${corr} Corruption` : '';
     return `${goldStr}${relStr}${corrStr}`;

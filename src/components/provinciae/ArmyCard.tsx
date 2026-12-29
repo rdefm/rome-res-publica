@@ -18,6 +18,7 @@ import type { CityState } from '../../models/city';
 import { armyStrength, upkeepFor } from '../../engine/armyEngine';
 import { trueIntentFor, type CampaignIntent } from '../../engine/campaignAi';
 import InfoTap from '../shared/InfoTap';
+import { MONEY } from '../../data/terms';
 
 const VET_TIER_INDEX: Record<ArmyUnit['veterancy'], number> = { raw: 1, trained: 2, veteran: 3, legendary: 4 };
 
@@ -143,7 +144,7 @@ export default function ArmyCard({
       {/* Upkeep */}
       <View style={styles.upkeepRow}>
         <Text style={styles.upkeepLabel}>Upkeep</Text>
-        <Text style={styles.upkeepValue}>{upkeep} denarii / season</Text>
+        <Text style={styles.upkeepValue}>{upkeep} {MONEY.many} / season</Text>
       </View>
 
       {/* Stance toggle — player-manageable armies only */}

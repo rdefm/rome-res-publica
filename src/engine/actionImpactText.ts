@@ -13,9 +13,10 @@
 // already narrate the meaningful outcome.
 
 import type { OfficeAction } from '../models/office';
+import { MONEY } from '../data/terms';
 
 const RESOURCE_LABELS: Record<string, string> = {
-  gold: 'Gold',
+  gold: MONEY.title,
   corruption: 'Corruption',
   fides: 'Fides',
   plebs: 'Plebs',

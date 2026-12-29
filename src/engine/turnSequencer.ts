@@ -101,6 +101,7 @@ import {
   applyCarthageReinforcement,
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
+import { MONEY } from '../data/terms';
 
 // ─── Client helpers ──────────────────────────────────────────────────────────
 
@@ -391,7 +392,7 @@ export function processSeason(state: GameState): {
         imperium: s.imperium + cmd.grantImperium,
         commandElection: null,
       };
-      events.push(`${s.family.find(c => c.id === result.winnerCharacterId)?.name ?? 'A general'} is granted the theatre command! (+${cmd.grantImperium} Imperium, a state legion, and a ${cmd.grantWarChest}-denarii war chest)`);
+      events.push(`${s.family.find(c => c.id === result.winnerCharacterId)?.name ?? 'A general'} is granted the theatre command! (+${cmd.grantImperium} Imperium, a state legion, and a ${cmd.grantWarChest}-${MONEY.many} war chest)`);
     } else if (result.winnerRivalId) {
       // Fresh grant to a rival — this army becomes C6's NPC-Roman AI to command.
       const newCommand: Command = {
@@ -926,7 +927,7 @@ export function processSeason(state: GameState): {
     }
   }
 
-  events.push(`Income: +${finalFides} Fides${finalDenarii > 0 ? `, +${finalDenarii} Denarii` : ''}`);
+  events.push(`Income: +${finalFides} Fides${finalDenarii > 0 ? `, +${finalDenarii} ${MONEY.title}` : ''}`);
 
   // 7b. Family House — location bonuses NOT part of calcResourceIncome's
   // Fides/Denarii shape: Palatine's flat Dignitas/season, and less-prestigious
@@ -1154,7 +1155,7 @@ export function processSeason(state: GameState): {
     for (const msg of cityEvents) events.push(msg);
 
     if (totalGoldDelta > 0 || totalImperiumDelta > 0) {
-      events.push(`Provincial income: +${totalGoldDelta} Gold, +${totalImperiumDelta} Imperium.`);
+      events.push(`Provincial income: +${totalGoldDelta} ${MONEY.title}, +${totalImperiumDelta} Imperium.`);
     }
 
     // ── 9c-iii: Lex de Viis — city infrastructure boost ──────────────────────
@@ -1522,8 +1523,8 @@ export function processSeason(state: GameState): {
       secrets: secretsAfterExtort,
       denarii: Math.max(0, s.denarii + extortIncome - extortDrain),
     };
-    if (extortIncome > 0) events.push(`Extortion income: +${extortIncome} Denarii.`);
-    if (extortDrain > 0) events.push(`Extortion drain: −${extortDrain} Denarii, quietly paid.`);
+    if (extortIncome > 0) events.push(`Extortion income: +${extortIncome} ${MONEY.title}.`);
+    if (extortDrain > 0) events.push(`Extortion drain: −${extortDrain} ${MONEY.title}, quietly paid.`);
     events.push(...extortLogs);
 
     // ── P4-B: NPC decisions — burns apply immediately (unilateral, no

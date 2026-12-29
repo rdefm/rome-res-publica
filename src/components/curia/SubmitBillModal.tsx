@@ -7,6 +7,7 @@ import { useGameStore } from '../../state/gameStore';
 import { ALL_BILL_TEMPLATES, calcRomeStatVoteModifier } from '../../data/billTemplates';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import type { Bill } from '../../models/bill';
+import { billTypeLabel } from '../../data/terms';
 
 export default function SubmitBillModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const bills = useGameStore(s => s.bills);
@@ -45,7 +46,7 @@ export default function SubmitBillModal({ visible, onClose }: { visible: boolean
           >
             <View style={styles.itemHeader}>
               <Text style={styles.itemName}>{t.name}</Text>
-              {t.type && <Text style={styles.itemType}>{t.type.toUpperCase()}</Text>}
+              {t.type && <Text style={styles.itemType}>{billTypeLabel(t.type).toUpperCase()}</Text>}
             </View>
             <Text style={styles.itemDesc}>{t.desc}</Text>
             <View style={styles.itemMeta}>

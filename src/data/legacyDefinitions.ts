@@ -1,4 +1,5 @@
 import type { LegacyObjectiveDefinition } from '../models/legacyObjective';
+import { MONEY } from './terms';
 
 export const LEGACY_DEFINITIONS: LegacyObjectiveDefinition[] = [
   {
@@ -27,8 +28,8 @@ export const LEGACY_DEFINITIONS: LegacyObjectiveDefinition[] = [
   {
     id: 'treasury_legacy',
     title: 'The Midas Dynasty',
-    description: 'Total Denarii earned across all turns — not current holdings.',
-    trackingUnit: 'Lifetime Denarii earned',
+    description: `Total ${MONEY.title} earned across all turns — not current holdings.`,
+    trackingUnit: `Lifetime ${MONEY.title} earned`,
     milestones: [
       {
         threshold: 500,

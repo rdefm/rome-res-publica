@@ -8,6 +8,7 @@ import { calcRomeStatVoteModifier } from '../../data/billTemplates';
 import { formatEffectString } from '../../utils/billEffectText';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import type { Bill } from '../../models/bill';
+import { billTypeLabel } from '../../data/terms';
 
 export default function BillDetailModal({ bill, visible, onClose }: { bill: Bill; visible: boolean; onClose: () => void }) {
   const rome = useGameStore(s => s.rome);
@@ -23,7 +24,7 @@ export default function BillDetailModal({ bill, visible, onClose }: { bill: Bill
       visible={visible}
       onClose={onClose}
       title={bill.name}
-      subtitle={bill.type ? bill.type.toUpperCase() : undefined}
+      subtitle={bill.type ? billTypeLabel(bill.type).toUpperCase() : undefined}
     >
       <Text style={styles.desc}>{bill.desc}</Text>
 

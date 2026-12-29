@@ -132,9 +132,9 @@ export const ITALY_CITIES: CityDefinition[] = [
     map: 'italy',
     status: 'incorporated',
     owner: 'rome',
-    profile: 'Wealthy agricultural plain. High Gold output, sensitive to over-taxation.',
+    profile: `Wealthy agricultural plain. High ${MONEY.title} output, sensitive to over-taxation.`,
     flavorDescription:
-      'The richest farmland in Italy — volcanic soil, abundant harvests, and prosperous cities on the Tyrrhenian coast. Capua is sophisticated, commercially minded, and quick to compare its treatment to that of its neighbours. A benevolent hand here fills the treasury with grain and Gold alike.',
+      `The richest farmland in Italy — volcanic soil, abundant harvests, and prosperous cities on the Tyrrhenian coast. Capua is sophisticated, commercially minded, and quick to compare its treatment to that of its neighbours. A benevolent hand here fills the treasury with grain and coin alike.`,
     startingRelationship: 68,
     startingInfrastructure: 60,
     startingLocalSupport: 0,
@@ -432,6 +432,7 @@ export function getCityDefinition(id: string): CityDefinition | undefined {
 
 // Build initial CityState from definitions
 import type { CityState } from '../models/city';
+import { MONEY } from './terms';
 
 /** Single-definition → CityState builder, extracted in M10 so the treaty
  *  engine (warEngine.ts's applyTreatyEffects) can reuse it when a foreign

@@ -4,6 +4,7 @@ import { COLORS, FONTS, SPACING } from '../../utils/theme';
 import InfoTap from '../shared/InfoTap';
 import type { CityState, AmbassadorState } from '../../models/city';
 import type { AmbassadorActionId } from '../../engine/cityEngine';
+import { MONEY } from '../../data/terms';
 
 // ─── Action Definitions ───────────────────────────────────────────────────────
 
@@ -29,7 +30,7 @@ const AMBASSADOR_ACTIONS: ActionDef[] = [
   {
     id: 'grain_dole',
     label: 'Grain Dole to Local Poor',
-    cost: '25 Gold',
+    cost: `25 ${MONEY.title}`,
     costResource: 'denarii',
     costAmount: 25,
     description: '+6 Relationship · +8 Local Support (one-time bonus)',
@@ -158,7 +159,7 @@ export default function DiplomatDesk({
                 {!supported
                   ? `Requires ${action.requiresSupport} Local Support (have ${province.localSupport})`
                   : !affordable && !used
-                  ? `Insufficient ${action.costResource === 'fides' ? 'Fides' : 'Gold'}`
+                  ? `Insufficient ${action.costResource === 'fides' ? 'Fides' : MONEY.title}`
                   : used
                   ? 'Used this season'
                   : action.description

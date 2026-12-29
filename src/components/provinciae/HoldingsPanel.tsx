@@ -11,6 +11,7 @@ import type { AssetDefinition, OwnedAsset } from '../../models/asset';
 import HoldingsModal from './HoldingsModal';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
+import { MONEY } from '../../data/terms';
 
 // ─── Asset image map ──────────────────────────────────────────────────────────
 // July 2026 fixes, Chunk E — still Latium-only art; province assets have no
@@ -78,10 +79,10 @@ function AssetCard({
   const tierLabel = currentTier ? def.tiers[currentTier - 1].label : null;
 
   const actionLabel = !owned
-    ? `Purchase — ${def.tiers[0].goldCost} Denarii`
+    ? `Purchase — ${def.tiers[0].goldCost} ${MONEY.title}`
     : isMaxTier
     ? 'Max tier reached'
-    : `Upgrade — ${def.tiers[currentTier!].upgradeCost} Denarii`;
+    : `Upgrade — ${def.tiers[currentTier!].upgradeCost} ${MONEY.title}`;
 
   const canAct = !owned
     ? denarii >= def.tiers[0].goldCost

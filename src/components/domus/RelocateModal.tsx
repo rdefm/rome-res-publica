@@ -12,6 +12,7 @@ import { sellBackValue } from '../../engine/houseEngine';
 import type { HouseLocationDefinition, OwnedHouse } from '../../models/house';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+import { BIAS_LABELS, MONEY } from '../../data/terms';
 
 const PRESTIGE_LABEL: Record<string, string> = { low: 'LOW PRESTIGE', mid: 'MID PRESTIGE', high: 'HIGH PRESTIGE' };
 
@@ -33,7 +34,7 @@ export default function RelocateModal({ location, currentHouse, onConfirm, onClo
       visible
       onClose={onClose}
       title={location.name}
-      subtitle={`${location.latinName} · ${PRESTIGE_LABEL[location.prestige]}${location.biasAlignment ? ` · ${location.biasAlignment.toUpperCase()} LEANING` : ''}`}
+      subtitle={`${location.latinName} · ${PRESTIGE_LABEL[location.prestige]}${location.biasAlignment ? ` · ${BIAS_LABELS[location.biasAlignment].toUpperCase()} LEANING` : ''}`}
     >
       <Text style={styles.flavor}>{location.flavorText}</Text>
 
@@ -54,7 +55,7 @@ export default function RelocateModal({ location, currentHouse, onConfirm, onClo
       {location.locationBonus.factionRelPerSeason ? (
         <View style={styles.statRow}>
           <Text style={styles.statLabel}>Location bonus</Text>
-          <Text style={styles.statValue}>+{location.locationBonus.factionRelPerSeason} relationship/season with {location.biasAlignment} leaders</Text>
+          <Text style={styles.statValue}>+{location.locationBonus.factionRelPerSeason} relationship/season with {location.biasAlignment && BIAS_LABELS[location.biasAlignment]} leaders</Text>
         </View>
       ) : null}
 
@@ -62,15 +63,15 @@ export default function RelocateModal({ location, currentHouse, onConfirm, onClo
 
       <View style={styles.statRow}>
         <Text style={styles.statLabel}>{location.name} costs</Text>
-        <Text style={styles.statValue}>{location.cost} Denarii</Text>
+        <Text style={styles.statValue}>{location.cost} {MONEY.title}</Text>
       </View>
       <View style={styles.statRow}>
         <Text style={styles.statLabel}>Current house sells back for</Text>
-        <Text style={styles.statValue}>{refund} Denarii</Text>
+        <Text style={styles.statValue}>{refund} {MONEY.title}</Text>
       </View>
       <View style={styles.statRow}>
         <Text style={styles.statLabelStrong}>Net cost</Text>
-        <Text style={styles.statValueStrong}>{net} Denarii</Text>
+        <Text style={styles.statValueStrong}>{net} {MONEY.title}</Text>
       </View>
       <Text style={styles.note}>Rooms and storefronts built in your current house do not carry over.</Text>
 
@@ -81,7 +82,7 @@ export default function RelocateModal({ location, currentHouse, onConfirm, onClo
         onPress={onConfirm}
       >
         <Text style={styles.confirmBtnText}>
-          {canAfford ? `Relocate — ${net} Denarii net` : `Need ${net - denarii} more Denarii`}
+          {canAfford ? `Relocate — ${net} ${MONEY.title} net` : `Need ${net - denarii} more ${MONEY.title}`}
         </Text>
       </TouchableOpacity>
     </ScrollModal>

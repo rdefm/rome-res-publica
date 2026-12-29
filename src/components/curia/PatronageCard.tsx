@@ -21,6 +21,7 @@ import { useGameStore } from '../../state/gameStore';
 import type { GameState } from '../../state/gameStore';
 import { checkMunificenceRequirements, getMunificenceCost, getMunificenceEffects } from '../../engine/munificenceEngine';
 import type { MunificenceAct } from '../../data/munificence';
+import { MONEY } from '../../data/terms';
 
 export default function PatronageCard({ act }: { act: MunificenceAct }) {
   const currentOffice = useGameStore(s => s.currentOffice);
@@ -50,7 +51,7 @@ export default function PatronageCard({ act }: { act: MunificenceAct }) {
   if (effects.grantsEndowment)                   effectParts.push('+1 Fides/season, permanently');
   if (effects.electionVoteBonus !== undefined)   effectParts.push(`+${effects.electionVoteBonus} votes, fading over years`);
 
-  const costParts = [`${cost.denarii} Denarii`];
+  const costParts = [`${cost.denarii} ${MONEY.title}`];
   if (cost.fides > 0) costParts.push(`${cost.fides} Fides`);
 
   const locked = !check.ok && !!check.reason && check.reason.startsWith('Requires');

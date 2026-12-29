@@ -12,6 +12,7 @@ import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import { leaderPortraitSubject } from '../../engine/portraitEngine';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
+import { BIAS_LABELS, MONEY } from '../../data/terms';
 
 // ─── Gather Intelligence family-member picker (Phase 4, P4-A) ────────────────
 // Inline modal list, per the plan's "a simple inline list is fine this
@@ -233,7 +234,7 @@ function LeaderDetailPanel({ leader, clanId }: {
 
       <View style={ld.statsGrid}>
         <Text style={ld.stat}>Sphere: <Text style={ld.statVal}>{leader.sphere}</Text></Text>
-        <Text style={ld.stat}>Lean: <Text style={ld.statVal}>{leader.bias}</Text></Text>
+        <Text style={ld.stat}>Lean: <Text style={ld.statVal}>{BIAS_LABELS[leader.bias]}</Text></Text>
         <Text style={ld.stat}>Relationship: <Text style={ld.statVal}>{leader.relationship}</Text></Text>
         <Text style={ld.stat}>Votes: <Text style={ld.statVal}>{leader.votes}</Text></Text>
       </View>
@@ -250,7 +251,7 @@ function LeaderDetailPanel({ leader, clanId }: {
         />
         <ForumActionBtn
           label="Invite to Dinner"
-          cost="20 Denarii"
+          cost={`20 ${MONEY.title}`}
           desc={`Relationship +8, Favour +. Reputation +${repFor(8)}.`}
           disabled={denarii < 20}
           onPress={() => inviteToDinner(leader.id)}

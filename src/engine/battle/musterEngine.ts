@@ -86,6 +86,7 @@ import { injectNoticeEvent } from '../eventEngine';
 import { LEADER_PRAENOMINA } from '../../data/clientNames';
 import { detectPaterfamiliasDeath } from '../inheritanceEngine';
 import { resolveDeathNotice } from '../../data/cadetEvents';
+import { MONEY } from '../../data/terms';
 
 const LANES: LaneId[] = ['left', 'centre', 'right'];
 
@@ -354,7 +355,7 @@ export function resolveRansomChoice(
     return {
       family: family.map(c => c.id === characterId ? { ...c, captivity: null } : c),
       denariiDelta: -demand, fidesDelta: 0, lifetimeDignitasDelta: 0,
-      logMessage: `${character.name} is ransomed home for ${demand} Denarii.`,
+      logMessage: `${character.name} is ransomed home for ${demand} ${MONEY.title}.`,
     };
   }
 
@@ -365,8 +366,8 @@ export function resolveRansomChoice(
       family: family.map(c => c.id === characterId ? { ...c, captivity: null } : c),
       denariiDelta: -paidDenarii, fidesDelta: -r.negotiateFidesCost, lifetimeDignitasDelta: 0,
       logMessage: succeeded
-        ? `Skilled negotiation halves the ransom — ${character.name} comes home for ${paidDenarii} Denarii.`
-        : `The negotiation fails to move them — ${character.name} is ransomed home at the full ${paidDenarii} Denarii.`,
+        ? `Skilled negotiation halves the ransom — ${character.name} comes home for ${paidDenarii} ${MONEY.title}.`
+        : `The negotiation fails to move them — ${character.name} is ransomed home at the full ${paidDenarii} ${MONEY.title}.`,
     };
   }
 
@@ -409,7 +410,7 @@ export function buildRansomDemandNotice(
   return injectNoticeEvent('evt-ransom-demand-notice', turnNumber, playerCharacterId, {
     title: `${capturedName} is Captured`,
     bodyText: `Word reaches Rome: ${capturedName} lives, but is held. Carthage names a price of ` +
-      `${demandDenarii} Denarii for his return.`,
+      `${demandDenarii} ${MONEY.title} for his return.`,
   });
 }
 

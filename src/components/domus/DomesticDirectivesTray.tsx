@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
+import { MONEY } from '../../data/terms';
 
 export default function DomesticDirectivesTray() {
   const {
@@ -24,7 +25,7 @@ export default function DomesticDirectivesTray() {
 
       <DirectiveButton
         label="Adrogatio — Adopt Talent"
-        cost="50 Denarii"
+        cost={`50 ${MONEY.title}`}
         desc="Adopt a high-skill commoner. Family trust suffers."
         disabled={fides < 0} // cost is denarii — guard handled in store; never disabled by fides
         onPress={performAdrogatio}

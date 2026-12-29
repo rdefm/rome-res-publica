@@ -10,6 +10,7 @@ import type { LegacyObjective } from '../../models/legacyObjective';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import InfoTap from '../shared/InfoTap';
+import { MONEY } from '../../data/terms';
 
 const { height } = Dimensions.get('window');
 
@@ -27,7 +28,7 @@ function bonusLines(bonus: {
 }): string[] {
   const lines: string[] = [];
   const keyLabel: Record<string, string> = {
-    gold: 'Denarii', lifetimeDignitas: 'Dignitas (Legacy)', fides: 'Fides', imperium: 'Imperium',
+    gold: MONEY.title, lifetimeDignitas: 'Dignitas (Legacy)', fides: 'Fides', imperium: 'Imperium',
   };
   if (bonus.flatBonus) {
     for (const [k, v] of Object.entries(bonus.flatBonus)) {

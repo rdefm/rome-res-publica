@@ -27,6 +27,7 @@ import { COLORS, FONTS, SPACING } from '../../utils/theme';
 import { useGameStore } from '../../state/gameStore';
 import { calcLevyCost } from '../../engine/troopEngine';
 import type { CityState } from '../../models/city';
+import { MONEY } from '../../data/terms';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -219,7 +220,7 @@ export default function MusterPickerModal({
             <Text style={styles.headerSub}>Choose a muster province</Text>
             <View style={styles.costRow}>
               <Text style={styles.costLabel}>Cost</Text>
-              <Text style={styles.costValue}>{levyCost} Denarii</Text>
+              <Text style={styles.costValue}>{levyCost} {MONEY.title}</Text>
               {!senateAuthorised && (
                 <Text style={styles.costWarning}> (unsanctioned +50%)</Text>
               )}

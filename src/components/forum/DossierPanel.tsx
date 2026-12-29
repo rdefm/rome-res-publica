@@ -7,6 +7,7 @@ import { SECRET_TYPE_DEFS, SECRET_CLASS_BY_TYPE } from '../../data/secretDefinit
 import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import InfoTap from '../shared/InfoTap';
+import { MONEY } from '../../data/terms';
 
 // ─── Phase 4, Chunk P4-B — Dossier ────────────────────────────────────────────
 // Held-by-you (Leverage/Extort/Burn) and held-against-you (Pay Off/Discredit)
@@ -297,7 +298,7 @@ function HeldAgainstYouRow({ secret }: { secret: Secret }) {
           disabled={denarii < cost}
           onPress={() => payOffSecret(secret.id)}
         >
-          <Text style={row.actionBtnText}>Pay Off ({cost} Denarii)</Text>
+          <Text style={row.actionBtnText}>Pay Off ({cost} {MONEY.title})</Text>
         </TouchableOpacity>
         <TouchableOpacity style={row.actionBtn} onPress={() => setDiscreditPickerOpen(true)}>
           <Text style={row.actionBtnText}>Discredit</Text>

@@ -48,7 +48,7 @@ Difficulty touches exactly two things: how generous your season income is, and h
 
 ### Resources
 - **Fides** — your political capital: trust, favours, and standing, spent on nearly every social and political action. Refills each season based mainly on your best speakers' **Rhetoric**, your standing with clans, your office, and your household.
-- **Denarii** — plain money. Comes from your estates, your provinces, your businesses, and your clients; spent on property, banquets, bribes, and hard costs.
+- **Asses** — bronze coins, plain money. Comes from your estates, your provinces, your businesses, and your clients; spent on property, banquets, bribes, and hard costs.
 - **Lifetime Dignitas** — a permanent, never-spent score of your family's historical prestige. It drives your **Patron Tier**, and it's the number an ended run's "Legacy" score is built from.
 - **Imperium** — military-legal authority, from formally held office or personal legions raised, determining what you're allowed to do militarily without provoking the Senate.
 
@@ -79,7 +79,7 @@ A married couple of childbearing age has a chance each season of a new arrival, 
 Every family member — including you — ages, and every year each one is quietly checked against the toll of time: negligible under 50, then rising through the decades to a real risk past 80. When someone other than the paterfamilias dies of age, they're simply gone. When the **paterfamilias** dies, a short scripted sequence follows:
 
 1. **A death in the house** — a notice naming the deceased, their age, and what they'll be remembered for.
-2. **The funeral** — a **Lavish** send-off (40 Denarii) buys +15 Lifetime Dignitas and goodwill with both Optimates and Populares leaders; **Modest rites** (3 Fides) buy nothing, and the Forum notices the thrift.
+2. **The funeral** — a **Lavish** send-off (40 Asses) buys +15 Lifetime Dignitas and goodwill with leaders of both the Old Houses and the Plebeian Houses; **Modest rites** (3 Fides) buy nothing, and the Forum notices the thrift.
 3. **The new master of the house** — confirm the natural heir (eldest son, then eldest daughter, then eldest spouse, then the next closest relative) or name someone else instead. Overriding the natural order costs the new head of house some family trust.
 
 The new paterfamilias starts their own cursus honorum from a clean slate — no offices carried over, no ongoing campaign. If the heir is still a minor, a **Regency** takes over (the heir's other parent, or the eldest adult relative) — your Fides income drops to three-quarters while a regency lasts, ending automatically the moment the heir comes of age.
@@ -93,35 +93,35 @@ From the very start of the game, a distant cousin exists out on the edges of the
 Three standing options: **Commission a Laudatio** (raise Lifetime Dignitas), **Adrogatio** (adopt talent into the family), and a domestic **Arrange a Marriage** (distinct from the Forum's clan-marriage system, §5).
 
 ### Legatum — Your Dynasty's Legacy
-Long-arc achievement tracks that reward the whole dynasty permanently once reached, never regressing: **The Consular Line** (consulships won), **The Midas Dynasty** (lifetime Denarii earned), **Voice of the Senate** (votes/speeches/bills), and **Endurance of the Gens** (seasons survived) — plus two courtroom-specific honours: **The Accuser**, earned the first time you win a prosecution you brought, and **Vox Populi**, earned the first time you convict a sitting magistrate.
+Long-arc achievement tracks that reward the whole dynasty permanently once reached, never regressing: **The Consular Line** (consulships won), **The Midas Dynasty** (lifetime Asses earned), **Voice of the Senate** (votes/speeches/bills), and **Endurance of the Gens** (seasons survived) — plus two courtroom-specific honours: **The Accuser**, earned the first time you win a prosecution you brought, and **Vox Populi**, earned the first time you convict a sitting magistrate.
 
 ### Your House
 Your family's residence is no longer a simple list of estates — it's an actual home in one of four Roman neighbourhoods, and where you live says something about you.
 
 | Neighbourhood | Cost | Prestige | Room slots | Shop slots | Leaning | Bonus |
 |---|---|---|---|---|---|---|
-| Subura | 100 Denarii | Low | 2 | 2 | Populares | +2 relationship/season with Populares leaders |
-| Aventine Hill | 150 Denarii | Low | 2 | 3 | Populares | +1 relationship/season with Populares leaders |
-| Caelian Hill | 220 Denarii | Mid | 3 | 2 | None | — |
-| Palatine Hill | 400 Denarii | High | 4 | **0** | Optimates | +2 Lifetime Dignitas/season **and** +2 relationship/season with Optimates leaders |
+| Subura | 100 Asses | Low | 2 | 2 | Plebeian Houses | +2 relationship/season with Plebeian Houses leaders |
+| Aventine Hill | 150 Asses | Low | 2 | 3 | Plebeian Houses | +1 relationship/season with Plebeian Houses leaders |
+| Caelian Hill | 220 Asses | Mid | 3 | 2 | None | — |
+| Palatine Hill | 400 Asses | High | 4 | **0** | Old Houses | +2 Lifetime Dignitas/season **and** +2 relationship/season with Old Houses leaders |
 
 Every house has **room slots** you build into, one of four kinds:
 
 | Room | Cost | Bonus |
 |---|---|---|
-| Study | 90 Denarii | +20% training success chance |
-| Larger Entry Hall | 100 Denarii | +3 client slots |
-| Kitchen & Dining Room | 110 Denarii | ×1.5 relationship gain from Invite to Dinner |
-| Library | 150 Denarii | +3 Fides/season, plus a one-time +1 Rhetoric the moment it's built |
+| Study | 90 Asses | +20% training success chance |
+| Larger Entry Hall | 100 Asses | +3 client slots |
+| Kitchen & Dining Room | 110 Asses | ×1.5 relationship gain from Invite to Dinner |
+| Library | 150 Asses | +3 Fides/season, plus a one-time +1 Rhetoric the moment it's built |
 
 Every house except a Palatine residence also has **shop slots** — storefronts you can rent out:
 
 | Storefront | Cost | Bonus |
 |---|---|---|
-| Tavern | 50 Denarii | +6 Denarii/season |
-| Bakery | 40 Denarii | +2 Fides/season |
-| Fuller's Shop | 60 Denarii | shields 5 corruption/season |
-| Moneylender's Table | 80 Denarii | +12 Denarii/season (the most profitable, and the least respectable) |
+| Tavern | 50 Asses | +6 Asses/season |
+| Bakery | 40 Asses | +2 Fides/season |
+| Fuller's Shop | 60 Asses | shields 5 corruption/season |
+| Moneylender's Table | 80 Asses | +12 Asses/season (the most profitable, and the least respectable) |
 
 You can **relocate** to any other neighbourhood at any time. Doing so sells your current house back (half its own cost, plus half the cost of everything you built into it) against the new location's price — but every room and business you built is lost; you start the new house bare. (Your four older personal estates — Vineyard, Gladiator School, Insulae, and Baths — didn't move into this system; they're bought and upgraded from **Provinciae → Latium** instead, unchanged. See §8.)
 
@@ -150,9 +150,9 @@ Secrets come in six flavours, split into two classes that behave very differentl
 - **Social** secrets — an *Affair*, an act of *Impiety*, or an act of *Violence*. Exposing one costs Dignitas and relationship, pure scandal, but it never leads to a courtroom.
 - **Criminal** secrets — *Embezzlement*, *Electoral Fraud*, or *Provincial Plunder* (the last only against someone who's actually governed). These are the ones worth holding onto, because they can send someone to trial.
 
-Once you hold a Secret, the **Dossier** panel opens under that leader with real options: **Leverage** it for a one-time forced outcome (locking their vote in an election, or swinging a live bill); **Extort** it instead for ongoing income (Denarii per season scaled to how damaging the secret is, with a real chance each season it's exposed and lost); **Burn** it outright to permanently cost that leader half their Senate votes, no roll involved; or, for a criminal secret, **File a Prosecution** (see §6). If a leader holds something on you too, and you hold something on them, you're in a mutual standoff — neither of you can safely act, and the game tells you so plainly.
+Once you hold a Secret, the **Dossier** panel opens under that leader with real options: **Leverage** it for a one-time forced outcome (locking their vote in an election, or swinging a live bill); **Extort** it instead for ongoing income (Asses per season scaled to how damaging the secret is, with a real chance each season it's exposed and lost); **Burn** it outright to permanently cost that leader half their Senate votes, no roll involved; or, for a criminal secret, **File a Prosecution** (see §6). If a leader holds something on you too, and you hold something on them, you're in a mutual standoff — neither of you can safely act, and the game tells you so plainly.
 
-If a Secret is ever held **against** your family and gets discovered, the Dossier's other half appears: **Pay It Off** (an outright, escalating Denarii cost) or **Discredit** it (send an agent to publicly undermine the story — a real chance of success, but a botched attempt only makes the secret worse).
+If a Secret is ever held **against** your family and gets discovered, the Dossier's other half appears: **Pay It Off** (an outright, escalating Asses cost) or **Discredit** it (send an agent to publicly undermine the story — a real chance of success, but a botched attempt only makes the secret worse).
 
 Occasionally an NPC who holds something on you will actually use it — a demand event with a comply-or-defy choice, the real stakes computed on the spot depending on what they're holding. And occasionally you'll be offered the other side of that coin yourself: a **compromising event** letting you bribe the tribes, skim public funds, or squeeze a governed province for extra gain — at the price of planting a dormant secret about your own conduct that may, someday, surface against you.
 
@@ -181,7 +181,7 @@ This is Rome's ladder of public office — and, since your family can now be hau
 **Tribune of the Plebs** runs alongside the ladder rather than on it — sacrosanct, immune to trial for the length of the term.
 
 ### Standing for Office and Governing
-Declare a candidacy, canvass and campaign, and let the Election Panel track your projected standing until Winter's automatic resolution. In office, spend Fides or Denarii on a menu of unique actions — from modest income boosts to genuinely risky "Extreme" moves with real political fallout. Holding the Consulship pairs you with an NPC co-Consul whose antagonism toward you depends on your standing and your politics.
+Declare a candidacy, canvass and campaign, and let the Election Panel track your projected standing until Winter's automatic resolution. In office, spend Fides or Asses on a menu of unique actions — from modest income boosts to genuinely risky "Extreme" moves with real political fallout. Holding the Consulship pairs you with an NPC co-Consul whose antagonism toward you depends on your standing and your politics.
 
 ### The Basilica — Trial Preparation
 Trials no longer resolve behind the scenes. When one is filed — against your family, or by you against a rival — a countdown of several seasons opens before the **Basilica**, a dedicated trial-prep screen reached from Cursus (Curia's own trial card is now just a status line pointing you there).
@@ -195,7 +195,7 @@ Pick your **Approach** — free to change any time before the trial starts:
 
 Pick a **speaker** (any adult family member — their Rhetoric matters), then build your case across three fronts:
 - **Logos (evidence)** — *Gather Evidence* (send an agent digging, rising Fides cost each use, capped uses); *Present a Secret as Evidence*, if you hold a matching criminal Secret on your opponent — free, but it consumes the Secret for a large one-time boost.
-- **Pathos (witnesses and appeal)** — *Secure a Witness* (up to two, Denarii); *Prepare an Oration* (Fides, repeatable, scaled to your speaker's Rhetoric); *Intimidate a Key Witness* (a large, one-time Denarii spend requiring your Gladiator School, that weakens the opponent directly instead of strengthening you).
+- **Pathos (witnesses and appeal)** — *Secure a Witness* (up to two, Asses); *Prepare an Oration* (Fides, repeatable, scaled to your speaker's Rhetoric); *Intimidate a Key Witness* (a large, one-time Asses spend requiring your Gladiator School, that weakens the opponent directly instead of strengthening you).
 - **Ethos (character and reputation)** — *Invoke the Ancestors* (free, scaled to your Lifetime Dignitas); *Bribe the Jurors*, per clan bloc; *Bribe the Praetor* — both carry a real, hidden chance of being caught, which voids the bonus and forces a nasty complication on trial day if it happens.
 
 ### Trial Day and the Verdict
@@ -235,13 +235,13 @@ Once Rome's war with Carthage has run long enough to reach a real breaking point
 The province map shows your holdings and Rome's: the heartland of **Latium** (which cannot revolt or be taxed and needs no governor) plus the incorporated Italian provinces of **Cisalpine Gaul, Etruria, Samnium**, and **Campania** — joined, once the war with Carthage ends favourably, by whichever pieces of Sicily you've won at the peace table.
 
 ### Governing a Province
-Three policy dials — **Taxation**, **Security**, and **Development** — each trading gold against relationship, military strength, or infrastructure. A well-run province produces steady gold and Imperium; a mismanaged one produces nothing and risks revolt.
+Three policy dials — **Taxation**, **Security**, and **Development** — each trading asses against relationship, military strength, or infrastructure. A well-run province produces steady asses and Imperium; a mismanaged one produces nothing and risks revolt.
 
 ### Holdings, Assets, and Clients
 Your family's older personal estates — Vineyard, Gladiator School, Insulae, and the Baths — are bought and upgraded here now, under Latium's **Holdings** tab, unchanged in every other respect (three tiers each, same costs and bonuses as always). Each province separately offers up to seven kinds of purchasable assets and, once Local Support is high enough, named **Provincial Clients** recruited through your **Ambassador**.
 
 ### The Legions
-Every province where you have troops stationed shows a **Legion Roster** — grouped by owning family member, each unit showing its class, a four-pip **veterancy** indicator (raw through legendary, earned by surviving campaigns and battles, never downgraded), and a **Loyalty** bar. A **Donative** — a Denarii payment scaled to army size, once a year — instantly raises that whole army's loyalty; letting loyalty sag risks desertion in a hard fight. Units can be disbanded, but doing so throws away everything they've earned.
+Every province where you have troops stationed shows a **Legion Roster** — grouped by owning family member, each unit showing its class, a four-pip **veterancy** indicator (raw through legendary, earned by surviving campaigns and battles, never downgraded), and a **Loyalty** bar. A **Donative** — a Asses payment scaled to army size, once a year — instantly raises that whole army's loyalty; letting loyalty sag risks desertion in a hard fight. Units can be disbanded, but doing so throws away everything they've earned.
 
 **Provincial revolts** are handled the old way: raise a legion or volunteer a family member as an officer under whoever the Senate appoints, then weather a handful of pivotal moments as the suppression plays out. **Rome's actual war**, against Carthage, is a different animal entirely — fought on a real theatre map, with a real tactical battlefield underneath it. See §9.
 
@@ -255,7 +255,7 @@ Within your first year or two, without any warning and without any way to preven
 The war is fought across **eight regions**: Cisalpine Gaul, Etruria, Latium, Samnium, and Campania on the Italian mainland, plus Sicily, Sardinia & Corsica, and Africa overseas — Latium itself can never be lost. Each region shows who currently holds it — Rome, Carthage, or nobody yet — and the Provinciae map shows every army in play as a token, exactly where it stands. Adjacency between regions tells you what's reachable and gives you intel on what's there before you commit to anything.
 
 ### Commands and the Legions
-Someone has to lead Rome's war effort, and that someone is decided by an **Extraordinary Assembly** — a Senate election, called and resolved the same season, using the same machinery as any other office race. Win it and you become **Proconsul**: you gain Imperium, a state legion mustered at Latium, and a war chest kept entirely separate from your personal denarii, spendable only on musters and upkeep. Holding the Command sanctions your musters exactly like a formal office would. A rival can win the Command instead of you — if they do, their army fights the war under Carthage's own AI, and it's their record, not yours, on the line at the next vote.
+Someone has to lead Rome's war effort, and that someone is decided by an **Extraordinary Assembly** — a Senate election, called and resolved the same season, using the same machinery as any other office race. Win it and you become **Proconsul**: you gain Imperium, a state legion mustered at Latium, and a war chest kept entirely separate from your personal asses, spendable only on musters and upkeep. Holding the Command sanctions your musters exactly like a formal office would. A rival can win the Command instead of you — if they do, their army fights the war under Carthage's own AI, and it's their record, not yours, on the line at the next vote.
 
 A Command runs for one year. At its end comes **Prorogation** — an automatic re-election where your record in battle swings your support up or down; win it and your term extends with the war chest topped up, no fresh grant. Lose it, or stand unopposed by nobody at all, and the Command lapses: its armies hold in place, leaderless, until somebody wins it again.
 

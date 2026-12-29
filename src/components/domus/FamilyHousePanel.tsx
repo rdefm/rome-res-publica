@@ -12,6 +12,7 @@ import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import InfoTap from '../shared/InfoTap';
 import { domusAssets } from '../../utils/domusAssets';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+import { BIAS_LABELS, MONEY } from '../../data/terms';
 
 // Explicit pixel dimensions, not `aspectRatio` + `width: '100%'` — that
 // combination rendered ForumScreen.tsx's header banner far taller than
@@ -38,7 +39,7 @@ function roomBonusSummary(room: RoomDefinition): string {
 
 function businessBonusSummary(business: BusinessDefinition): string {
   const parts: string[] = [];
-  if (business.bonus.gold) parts.push(`+${business.bonus.gold} Denarii/season`);
+  if (business.bonus.gold) parts.push(`+${business.bonus.gold} ${MONEY.title}/season`);
   if (business.bonus.fides) parts.push(`+${business.bonus.fides} Fides/season`);
   if (business.bonus.corruptionShield) parts.push(`-${business.bonus.corruptionShield} corruption gain/season`);
   return parts.join(' · ');
@@ -97,13 +98,13 @@ export default function FamilyHousePanel() {
         {/* Current house */}
         <ParchmentCard>
           <Text style={styles.houseName}>{location.name} <Text style={styles.houseLatin}>({location.latinName})</Text></Text>
-          <Text style={styles.prestige}>{PRESTIGE_LABEL[location.prestige]}{location.biasAlignment ? ` · ${location.biasAlignment.toUpperCase()} LEANING` : ''}</Text>
+          <Text style={styles.prestige}>{PRESTIGE_LABEL[location.prestige]}{location.biasAlignment ? ` · ${BIAS_LABELS[location.biasAlignment].toUpperCase()} LEANING` : ''}</Text>
           <Text style={styles.flavor}>{location.flavorText}</Text>
           {location.locationBonus.dignitasPerSeason ? (
             <Text style={styles.locationBonus}>+{location.locationBonus.dignitasPerSeason} Dignitas/season</Text>
           ) : null}
           {location.locationBonus.factionRelPerSeason ? (
-            <Text style={styles.locationBonus}>+{location.locationBonus.factionRelPerSeason} relationship/season with {location.biasAlignment} leaders</Text>
+            <Text style={styles.locationBonus}>+{location.locationBonus.factionRelPerSeason} relationship/season with {location.biasAlignment && BIAS_LABELS[location.biasAlignment]} leaders</Text>
           ) : null}
         </ParchmentCard>
 
@@ -165,7 +166,7 @@ export default function FamilyHousePanel() {
               <Text style={styles.houseName}>{loc.name} <Text style={styles.houseLatin}>({loc.latinName})</Text></Text>
               <Text style={styles.prestige}>{PRESTIGE_LABEL[loc.prestige]} · {loc.roomSlots} rooms · {loc.shopSlots} shops</Text>
               <Text style={styles.flavor} numberOfLines={2}>{loc.flavorText}</Text>
-              <Text style={[styles.cost, denarii < loc.cost && styles.costDisabled]}>{loc.cost} Denarii</Text>
+              <Text style={[styles.cost, denarii < loc.cost && styles.costDisabled]}>{loc.cost} {MONEY.title}</Text>
             </ParchmentCard>
           </TouchableOpacity>
         ))}

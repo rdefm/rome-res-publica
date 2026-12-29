@@ -36,6 +36,7 @@ import type { Clan } from '../../models/clan';
 import { assignCarthaginianOrders, assignNpcRomanOrders } from '../../engine/campaignAi';
 // Campaign Map plan, Chunk C10 — headless full-war harness.
 import { simulateWar, type RomanPolicy, type WarSimAggregate } from '../../engine/campaignSim';
+import { MONEY } from '../../data/terms';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -44,7 +45,7 @@ type Resource = 'fides' | 'lifetimeDignitas' | 'denarii' | 'crisisLevel';
 const RESOURCES: { key: Resource; label: string; color: string }[] = [
   { key: 'fides',            label: 'Fides',              color: COLORS.fidesColor        },
   { key: 'lifetimeDignitas', label: 'Dignitas (Legacy)',  color: COLORS.lifetimeDignColor },
-  { key: 'denarii',          label: 'Denarii',            color: COLORS.denariiColor      },
+  { key: 'denarii',          label: MONEY.title,            color: COLORS.denariiColor      },
   { key: 'crisisLevel',      label: 'Crisis',             color: COLORS.crimson           },
 ];
 
@@ -951,7 +952,7 @@ function StagePaceCard({ summary }: { summary: StagePaceSummary }) {
         </Text>
       </View>
       <View style={paceStyles.row}>
-        <Text style={paceStyles.rowLabel}>Denarii income / spent</Text>
+        <Text style={paceStyles.rowLabel}>{MONEY.title} income / spent</Text>
         <Text style={paceStyles.rowValue}>
           {summary.avgDenariiIncome.toFixed(1)} / {summary.avgDenariiSpent.toFixed(1)}
         </Text>

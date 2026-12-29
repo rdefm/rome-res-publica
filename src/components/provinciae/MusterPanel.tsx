@@ -15,6 +15,7 @@ import type { CityState } from '../../models/city';
 import { quoteMuster } from '../../engine/musterEngine';
 import type { MusterTier } from '../../engine/musterEngine';
 import InfoTap from '../shared/InfoTap';
+import { MONEY } from '../../data/terms';
 
 const TIER_LABEL: Record<MusterTier, string> = {
   emergency: 'Emergency Levy',
@@ -113,7 +114,7 @@ export default function MusterPanel({
             )}
             {pending && (
               <Text style={styles.modalHint}>
-                {pending.quote.costDenarii} denarii · {pending.quote.baseVeterancy} quality · loyalty {pending.quote.loyaltySeed}
+                {pending.quote.costDenarii} {MONEY.many} · {pending.quote.baseVeterancy} quality · loyalty {pending.quote.loyaltySeed}
               </Text>
             )}
             <TouchableOpacity style={styles.modalBtnPrimary} onPress={() => confirm(null)} activeOpacity={0.75}>

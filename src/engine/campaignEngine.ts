@@ -18,6 +18,7 @@ import type { GameState } from '../state/gameStore';
 import type { Character } from '../models/character';
 import type { TroopUnit } from '../models/troop';
 import { calcEffectiveForce, promoteVeterans } from './troopEngine';
+import { MONEY } from '../data/terms';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -172,7 +173,7 @@ export function resolveCampaignSeason(
   const eventCardId = rng() < 0.30 ? pickCampaignEventId(campaign.type, rng) : null;
 
   const logParts: string[] = [];
-  if (goldCost > 0) logParts.push(`−${goldCost} Gold`);
+  if (goldCost > 0) logParts.push(`−${goldCost} ${MONEY.title}`);
   if (fidesCost > 0) logParts.push(`−${fidesCost} Fides`);
   logParts.push(`Progress +${progressDelta}`);
   if (enemyDelta < 0) logParts.push(`Enemy −${Math.abs(enemyDelta)}`);

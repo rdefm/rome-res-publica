@@ -1,3 +1,5 @@
+import { MONEY } from './terms';
+
 // ─── Canvassing Events ────────────────────────────────────────────────────────
 // Events that can fire during vote canvassing. Each option either costs a
 // resource, makes a skill roll (adjusting the pending canvass roll), or grants
@@ -46,7 +48,7 @@ export const CANVASSING_EVENTS: CanvassingEvent[] = [
     options: [
       {
         id: 'pay',
-        label: 'Pay his price (−40 Denarii)',
+        label: `Pay his price (−40 ${MONEY.title})`,
         cost: { resource: 'denarii', amount: 40 },
         flavorSuccess:
           'You settle his immediate demand. He steps aside without another word.',

@@ -11,6 +11,7 @@ import type { ClientType, Client, ClientBonus } from '../../models/client';
 import { getCityClientDef } from '../../data/cityClients';
 import { getCityDefinition } from '../../data/cityDefinitions';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+import { MONEY } from '../../data/terms';
 
 // ─── Asset map ───────────────────────────────────────────────────────────────
 
@@ -54,7 +55,7 @@ function getProvincialClientProvinceName(client: Client): string | null {
 // ─── Bonus pill labels ────────────────────────────────────────────────────────
 
 const BONUS_LABELS: Record<keyof ClientBonus, string> = {
-  gold:               '🪙 Gold',
+  gold:               `🪙 ${MONEY.title}`,
   fides:              '🤝 Fides',
   lifetimeDignitas:   '⭐ Dignitas',
   trialDefenseBonus:  '🛡 Defence',

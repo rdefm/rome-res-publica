@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { SeasonLedger } from '../../models/ledger';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
+import { MONEY } from '../../data/terms';
 
 // ─── Sign formatting ──────────────────────────────────────────────────────────
 
@@ -68,7 +69,7 @@ export default function LedgerBlock({ ledger }: LedgerBlockProps) {
       {/* Resources */}
       <Section>
         <DeltaRow label="Fides"    value={r.fides} />
-        <DeltaRow label="Denarii"  value={r.denarii} />
+        <DeltaRow label={MONEY.title}  value={r.denarii} />
         <DeltaRow label="Imperium" value={r.imperium} />
         <DeltaRow label="Dignitas" value={r.lifetimeDignitas} />
       </Section>

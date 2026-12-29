@@ -27,6 +27,7 @@
 // equal to swing.success on those and never actually read.
 
 import type { TrialBeat } from '../models/trial';
+import { MONEY } from './terms';
 
 export const TRIAL_BEATS: TrialBeat[] = [
   // ── Financial (repetundae + peculatus share this pool via 'financial') ───
@@ -114,7 +115,7 @@ export const TRIAL_BEATS: TrialBeat[] = [
   {
     id: 'b-ambitus-centurion',
     tags: ['ambitus', 'electoral'],
-    complication: 'A voting-tribe centurion admits, haltingly, that denarii changed hands before the tribal vote.',
+    complication: `A voting-tribe centurion admits, haltingly, that ${MONEY.many} changed hands before the tribal vote.`,
     responses: [
       { id: 'r1', label: 'Establish the payment was for a feast, not a vote', kind: 'stat', skill: 'rhetoric', difficulty: 6,
         swing: { success: 8, failure: -6 },

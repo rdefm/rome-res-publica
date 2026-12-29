@@ -1,4 +1,5 @@
 import type { EventDef } from '../models/event';
+import { MONEY } from './terms';
 
 export const EVENT_DEFS: EventDef[] = [
 
@@ -95,7 +96,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'distribute-grain',
-        label: 'Open your own stores to the crowd immediately (−25 Gold)',
+        label: `Open your own stores to the crowd immediately (−25 ${MONEY.title})`,
         successEffect: 'gold-25|crisis-unrest-6|plebs+8',
         failureEffect: '',
       },
@@ -120,20 +121,20 @@ export const EVENT_DEFS: EventDef[] = [
     id: 'evt-creditors-demand',
     title: 'The Creditors Arrive',
     bodyText:
-      'Three men from different banking houses arrive on the same morning — separately, but they know each other. They do not ask for payment. They ask, with the patience of men who have other options, for "clarity regarding the Republic\'s intentions with respect to outstanding obligations." What they mean is: the coin is running out, they know it, and they would like something in writing before the situation becomes unmanageable. The meeting lasts an hour. You leave it poorer in spirit if not yet in money. A loss of twenty denarii follows by the end of the week regardless.',
+      `Three men from different banking houses arrive on the same morning — separately, but they know each other. They do not ask for payment. They ask, with the patience of men who have other options, for "clarity regarding the Republic's intentions with respect to outstanding obligations." What they mean is: the coin is running out, they know it, and they would like something in writing before the situation becomes unmanageable. The meeting lasts an hour. You leave it poorer in spirit if not yet in money. A loss of twenty ${MONEY.many} follows by the end of the week regardless.`,
     imageKey: 'portrait-paterfamilias',
     conditions: [],
     weight: 0,
     choices: [
       {
         id: 'pay-quietly',
-        label: 'Pay the twenty denarii with as much dignity as possible',
+        label: `Pay the twenty ${MONEY.many} with as much dignity as possible`,
         successEffect: 'denarii-20|crisis-economy-3',
         failureEffect: '',
       },
       {
         id: 'negotiate',
-        label: 'Negotiate a structured repayment arrangement (−20 Denarii, buy time)',
+        label: `Negotiate a structured repayment arrangement (−20 ${MONEY.title}, buy time)`,
         skillCheck: { characterId: 'player', skill: 'intrigus', difficulty: 6 },
         successEffect: 'denarii-20|fides+3|crisis-economy-5',
         failureEffect: 'denarii-20|crisis-economy+5',
@@ -177,7 +178,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'negotiate',
-        label: 'Offer a private concession (−15 Denarii)',
+        label: `Offer a private concession (−15 ${MONEY.title})`,
         successEffect: 'gold-15|fides+4',
         failureEffect: '',
       },
@@ -438,7 +439,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'pay-to-settle',
-        label: 'Quietly compensate the challengers and make them go away (−30 Denarii)',
+        label: `Quietly compensate the challengers and make them go away (−30 ${MONEY.title})`,
         successEffect: 'gold-30|fides+2',
         failureEffect: '',
       },
@@ -597,7 +598,7 @@ export const EVENT_DEFS: EventDef[] = [
     bodyText:
       'Three of your rural clients arrive together — Titus Capito, Decimus Maro, and a freedman ' +
       'whose name you never quite caught — with their hats in their hands and a story about poor ' +
-      'reserves after last winter. They are asking, circuitously, for a loan of thirty denarii to ' +
+      `reserves after last winter. They are asking, circuitously, for a loan of thirty ${MONEY.many} to ` +
       'cover their seed purchase for the planting season. ' +
       'They will repay in autumn, they say, with interest, on their honour as your clients.',
     imageKey: 'portrait-paterfamilias',
@@ -754,7 +755,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'send-help',
-        label: 'Send household men and denarii to move their stock to higher ground',
+        label: `Send household men and ${MONEY.many} to move their stock to higher ground`,
         successEffect: 'denarii-20|fides+5',
         failureEffect: '',
         successText:
@@ -1012,7 +1013,7 @@ export const EVENT_DEFS: EventDef[] = [
         successEffect: 'denarii-30|plebs+6',
         failureEffect: '',
         successText:
-          'The purchase costs thirty denarii and the grain sells at a loss — but the line outside ' +
+          `The purchase costs thirty ${MONEY.many} and the grain sells at a loss — but the line outside ` +
           'the family warehouse is a visible thing, visible to the people who vote in tribal ' +
           'assemblies and to the senators who live on adjacent streets.',
       },
@@ -1022,7 +1023,7 @@ export const EVENT_DEFS: EventDef[] = [
         successEffect: 'denarii+25|plebs-3',
         failureEffect: '',
         successText:
-          'The factor is satisfied. The denarii arrive before the prices settle. ' +
+          `The factor is satisfied. The ${MONEY.many} arrive before the prices settle. ` +
           'The clients who were expecting a discount from their patron will find other arrangements this year.',
       },
     ],
@@ -1159,7 +1160,7 @@ export const EVENT_DEFS: EventDef[] = [
         successEffect: 'denarii+30|fides+6',
         failureEffect: '',
         successText:
-          'Forty denarii — thirty returned and ten in interest, as promised. ' +
+          `Forty ${MONEY.many} — thirty returned and ten in interest, as promised. ` +
           'Capito\'s face when you count it without comment is worth the winter you waited.',
       },
       {
@@ -1521,7 +1522,7 @@ export const EVENT_DEFS: EventDef[] = [
         failureEffect: '',
         successText:
           'He accepts what is offered with the careful gratitude of a man who expected less. ' +
-          'It is enough. It is also, both of you understand without saying so, not really about the denarii.',
+          `It is enough. It is also, both of you understand without saying so, not really about the ${MONEY.many}.`,
       },
     ],
   },
@@ -1691,7 +1692,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'address-grievances',
-        label: 'Send a commissioner to address pay and supply grievances (−20 Denarii)',
+        label: `Send a commissioner to address pay and supply grievances (−20 ${MONEY.title})`,
         successEffect: 'gold-20|crisis-war-5',
         failureEffect: '',
       },
@@ -1718,7 +1719,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'bribe',
-        label: 'Ensure his continued discretion (−25 Denarii)',
+        label: `Ensure his continued discretion (−25 ${MONEY.title})`,
         successEffect: 'gold-25|setFlag:desertion-coverup-bribed:true',
         failureEffect: '',
       },
@@ -1781,7 +1782,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'tighten-security',
-        label: 'Tighten household security and limit sensitive discussion (−10 Denarii)',
+        label: `Tighten household security and limit sensitive discussion (−10 ${MONEY.title})`,
         successEffect: 'gold-10|setFlag:household-security-tightened:true',
         failureEffect: '',
       },
@@ -2053,7 +2054,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'denarii-dole',
-        label: 'Open your stores to the queue (−25 Denarii)',
+        label: `Open your stores to the queue (−25 ${MONEY.title})`,
         successEffect: 'denarii-25|plebs+5|crisis-unrest-3',
         failureEffect: '',
         successText:
@@ -2136,7 +2137,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'cover-losses',
-        label: 'Cover his losses yourself (−35 Denarii)',
+        label: `Cover his losses yourself (−35 ${MONEY.title})`,
         successEffect: 'denarii-35|fides+5',
         failureEffect: '',
         successText:
@@ -2182,7 +2183,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'fund-personally',
-        label: 'Advance the labourers\' pay from your own purse (−30 Denarii)',
+        label: `Advance the labourers' pay from your own purse (−30 ${MONEY.title})`,
         successEffect: 'denarii-30|stability+4',
         failureEffect: '',
         successText:
@@ -2323,7 +2324,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'personal-stipend',
-        label: 'Grant them a stipend from your own household (−30 Denarii)',
+        label: `Grant them a stipend from your own household (−30 ${MONEY.title})`,
         successEffect: 'denarii-30|fides+6|plebs+4',
         failureEffect: '',
         successText:
@@ -2365,7 +2366,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'take-as-clients',
-        label: 'Take the family in as clients (−15 Denarii)',
+        label: `Take the family in as clients (−15 ${MONEY.title})`,
         successEffect: 'denarii-15|addClient:publicSupport:Refugee of Agrigentum:Klytia',
         failureEffect: '',
         successText:
@@ -2374,7 +2375,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'alms-and-send-on',
-        label: 'Give what alms you can and point her toward the grain dole (−10 Denarii)',
+        label: `Give what alms you can and point her toward the grain dole (−10 ${MONEY.title})`,
         successEffect: 'denarii-10|fides+1',
         failureEffect: '',
         successText:
@@ -2442,7 +2443,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'pay-repairs',
-        label: 'Pay for the repairs out of your own purse (−20 Denarii)',
+        label: `Pay for the repairs out of your own purse (−20 ${MONEY.title})`,
         successEffect: 'denarii-20|plebs+4',
         failureEffect: '',
         successText:
@@ -2487,7 +2488,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'pay-patriotically',
-        label: 'Pay the full assessment without complaint (−40 Denarii)',
+        label: `Pay the full assessment without complaint (−40 ${MONEY.title})`,
         successEffect: 'denarii-40|fides+8',
         failureEffect: '',
         successText:
@@ -2537,7 +2538,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'spend-quietly',
-        label: 'Spend the quiet morning settling his matter (−10 Denarii)',
+        label: `Spend the quiet morning settling his matter (−10 ${MONEY.title})`,
         successEffect: 'denarii-10|lifetimeDignitas+4',
         failureEffect: '',
         successText:
@@ -2639,7 +2640,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'look-away',
-        label: 'Accept his private apology and let the matter drop (+20 Denarii)',
+        label: `Accept his private apology and let the matter drop (+20 ${MONEY.title})`,
         successEffect: 'denarii+20|corruption+6',
         failureEffect: '',
         successText:
@@ -2709,7 +2710,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'hear-them-all',
-        label: 'Hear every petitioner yourself, however long it takes (−10 Denarii, small gifts as you go)',
+        label: `Hear every petitioner yourself, however long it takes (−10 ${MONEY.title}, small gifts as you go)`,
         successEffect: 'denarii-10|fides+6|plebs+5',
         failureEffect: '',
         successText:
@@ -2764,7 +2765,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'sell-exemptions',
-        label: 'Grant exemptions for a discreet consideration (+30 Denarii)',
+        label: `Grant exemptions for a discreet consideration (+30 ${MONEY.title})`,
         successEffect: 'denarii+30|corruption+6',
         failureEffect: '',
         successText:
@@ -2798,7 +2799,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'indulge-generously',
-        label: 'Indulge the whole crowd generously (−15 Denarii)',
+        label: `Indulge the whole crowd generously (−15 ${MONEY.title})`,
         successEffect: 'denarii-15|fides+4|plebs+2',
         failureEffect: '',
         successText:
@@ -2844,7 +2845,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'honor-fully',
-        label: 'Honor the debt in full, whatever it costs (−20 Denarii)',
+        label: `Honor the debt in full, whatever it costs (−20 ${MONEY.title})`,
         successEffect: 'denarii-20|fides+5',
         failureEffect: '',
         successText:
@@ -3143,7 +3144,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'take-him-on',
-        label: 'Take Stichus on as a client (−15 Denarii)',
+        label: `Take Stichus on as a client (−15 ${MONEY.title})`,
         successEffect: 'denarii-15|addClient:publicSupport:Casualty of the Scandal:Stichus|setFlag:secret-burned-recently:false',
         failureEffect: '',
         successText:
@@ -3152,7 +3153,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'alms-and-part-ways',
-        label: 'Give him alms and send him on his way (−10 Denarii)',
+        label: `Give him alms and send him on his way (−10 ${MONEY.title})`,
         successEffect: 'denarii-10|setFlag:secret-burned-recently:false',
         failureEffect: '',
         successText:
@@ -3390,7 +3391,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'grant-pension',
-        label: 'Grant him a small pension from your own purse (−15 Denarii)',
+        label: `Grant him a small pension from your own purse (−15 ${MONEY.title})`,
         successEffect: 'denarii-15|fides+3|plebs+2',
         failureEffect: '',
         successText:
@@ -3408,7 +3409,7 @@ export const EVENT_DEFS: EventDef[] = [
       },
       {
         id: 'hire-as-client',
-        label: 'Take him on as a client — a man like that has uses (−10 Denarii)',
+        label: `Take him on as a client — a man like that has uses (−10 ${MONEY.title})`,
         successEffect: 'denarii-10|addClient:muscle:The Old Campaigner:Vibius',
         failureEffect: '',
         successText:
@@ -3635,7 +3636,7 @@ export const EVENT_DEFS: EventDef[] = [
     choices: [
       {
         id: 'buy-personally',
-        label: 'Buy grain personally to ease the market (−25 Denarii)',
+        label: `Buy grain personally to ease the market (−25 ${MONEY.title})`,
         successEffect: 'denarii-25|plebs+4|setFlag:grain-fleet-pressure:true',
         failureEffect: '',
         successText:

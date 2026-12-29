@@ -4,6 +4,7 @@
 
 import type { SecretType, SecretClass } from '../models/secret';
 import type { PersonalityTrait } from '../models/character';
+import { MONEY } from './terms';
 
 export interface SecretTypeDefinition {
   type: SecretType;
@@ -81,7 +82,7 @@ export const SECRET_TYPE_DEFS: Record<SecretType, SecretTypeDefinition> = {
       "{subject} paid a century's worth of votes in coin, and the paymaster kept receipts.",
       "Ballots for {subject} were cast by men who had died the previous winter.",
       "{subject} bribed a tribune to delay a rival's candidacy past the filing date.",
-      "A client of {subject}'s openly boasted of the denarii paid per vote in the Forum.",
+      `A client of {subject}'s openly boasted of the ${MONEY.many} paid per vote in the Forum.`,
       "{subject} packed a tribal assembly with hired men bused in from the countryside.",
       "The censor who certified {subject}'s election was their own brother-in-law.",
     ],

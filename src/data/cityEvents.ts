@@ -1,4 +1,5 @@
 import type { CityEventDefinition } from '../models/city';
+import { MONEY } from './terms';
 
 // ─── Generic City Event Definitions ──────────────────────────────────────────
 // These fire across all cities (Italy-focused for v1). Region-specific
@@ -24,7 +25,7 @@ export const CITY_EVENTS: CityEventDefinition[] = [
         id: 'cover_up',
         label: 'Cover it up',
         successEffect: 'corruption:+10,gold:+15',
-        successText: 'The matter is quietly buried. The denarii disappear into the accounts.',
+        successText: `The matter is quietly buried. The ${MONEY.many} disappear into the accounts.`,
       },
       {
         id: 'investigate',
@@ -46,14 +47,14 @@ export const CITY_EVENTS: CityEventDefinition[] = [
     options: [
       {
         id: 'fund_fully',
-        label: 'Fund it fully (40 Gold)',
+        label: `Fund it fully (40 ${MONEY.title})`,
         cost: { resource: 'denarii', amount: 40 },
         successEffect: 'rel:+10,infra:+8',
         successText: 'The roads are built. Trade flows; loyalty deepens.',
       },
       {
         id: 'fund_partially',
-        label: 'Partial funding (15 Gold)',
+        label: `Partial funding (15 ${MONEY.title})`,
         cost: { resource: 'denarii', amount: 15 },
         successEffect: 'rel:+4,infra:+3',
         successText: 'A modest contribution. Better than nothing.',
@@ -82,7 +83,7 @@ export const CITY_EVENTS: CityEventDefinition[] = [
       },
       {
         id: 'offer_bounty',
-        label: 'Post a bounty (30 Gold)',
+        label: `Post a bounty (30 ${MONEY.title})`,
         cost: { resource: 'denarii', amount: 30 },
         successEffect: 'rel:+5',
         successText: 'The bounty works. Locals deal with the problem themselves.',
@@ -159,7 +160,7 @@ export const CITY_EVENTS: CityEventDefinition[] = [
     options: [
       {
         id: 'pay_them',
-        label: 'Pay them in full (30 Gold)',
+        label: `Pay them in full (30 ${MONEY.title})`,
         cost: { resource: 'denarii', amount: 30 },
         successEffect: 'imperium:+3,rel:+4',
         successText: 'Order restored. Loyalty bought.',
@@ -224,7 +225,7 @@ export const CITY_EVENTS: CityEventDefinition[] = [
     options: [
       {
         id: 'sponsor_games',
-        label: 'Sponsor the games (40 Gold)',
+        label: `Sponsor the games (40 ${MONEY.title})`,
         cost: { resource: 'denarii', amount: 40 },
         successEffect: 'rel:+8,localSupport:+10',
         successText: 'The crowd cheers the Roman eagle. An investment that pays in goodwill.',

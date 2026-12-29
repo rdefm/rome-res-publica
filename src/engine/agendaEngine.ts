@@ -16,6 +16,7 @@ import { isSlotUsedThisYear, getMunificenceCost } from './munificenceEngine';
 import { isDeterred } from './secretEngine';
 import { BALANCE } from '../data/balance';
 import { REGIONS } from '../data/theatreMap';
+import { MONEY } from '../data/terms';
 
 // ─── Crisis tier copy ─────────────────────────────────────────────────────────
 // Labels and penalty strings sourced directly from the tier tables in
@@ -34,8 +35,8 @@ const CRISIS_TIER_LABELS: Record<CrisisTrackId, Record<number, string>> = {
 const CRISIS_TIER_PENALTIES: Record<CrisisTrackId, Record<number, string>> = {
   war: {
     2: '−2 Fides per season. Military funding bills are now required.',
-    3: '−3 Fides and −5 Denarii per season. Mandatory military funding demanded.',
-    4: '−5 Fides and −10 Denarii per season. Rome is at the edge of catastrophe.',
+    3: `−3 Fides and −5 ${MONEY.title} per season. Mandatory military funding demanded.`,
+    4: `−5 Fides and −10 ${MONEY.title} per season. Rome is at the edge of catastrophe.`,
   },
   unrest: {
     2: '−2 Fides per season. Plebs mood decays further each season.',
@@ -48,9 +49,9 @@ const CRISIS_TIER_PENALTIES: Record<CrisisTrackId, Record<number, string>> = {
     4: '−2 Fides per season. Legislation near-impossible; the Republic itself is at stake.',
   },
   economy: {
-    2: '−5 Denarii per season. All action costs rise 10%.',
-    3: '−8 Denarii per season. All action costs rise 20%; austerity constrains spending.',
-    4: '−3 Fides and −12 Denarii per season. All action costs rise 30%; creditors demand payment.',
+    2: `−5 ${MONEY.title} per season. All action costs rise 10%.`,
+    3: `−8 ${MONEY.title} per season. All action costs rise 20%; austerity constrains spending.`,
+    4: `−3 Fides and −12 ${MONEY.title} per season. All action costs rise 30%; creditors demand payment.`,
   },
 };
 
@@ -406,7 +407,7 @@ function genRomeStatEmergency(state: GameState): AgendaItem[] {
       category: 'economy' as const,
       severity: 'critical',
       title: 'Treasury is bankrupt',
-      detail: 'Economy crisis escalates and Denarii income suffers while treasury remains below 10.',
+      detail: `Economy crisis escalates and ${MONEY.title} income suffers while treasury remains below 10.`,
       target: { tab: 'Curia' as const },
       sortWeight: 0,
     });
@@ -781,8 +782,8 @@ function genExtortionActive(state: GameState): AgendaItem[] {
   if (income === 0 && drain === 0) return [];
 
   const parts: string[] = [];
-  if (income > 0) parts.push(`+${income} Denarii/season from what you hold`);
-  if (drain > 0) parts.push(`−${drain} Denarii/season to what they hold`);
+  if (income > 0) parts.push(`+${income} ${MONEY.title}/season from what you hold`);
+  if (drain > 0) parts.push(`−${drain} ${MONEY.title}/season to what they hold`);
 
   return [{
     id: 'agenda-extortion-active',

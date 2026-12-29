@@ -1,6 +1,7 @@
 import type { Office, OfficeAction } from '../models/office';
 import { BALANCE } from './balance';
 import { attemptAudit, calcAuditChance } from '../engine/secretEngine';
+import { ALLIANCES, MONEY } from './terms';
 
 export const OFFICES: Office[] = [
   // ─── VIGINTIVIRATE ──────────────────────────────────────────────────────────
@@ -24,7 +25,7 @@ export const OFFICES: Office[] = [
         cost: 'Free',
         costVal: 0,
         resource: null,
-        desc: 'Manage coin quality to generate a small gold yield. Profitable but leaves a faint trail.',
+        desc: 'Manage coin quality to generate a small yield. Profitable but leaves a faint trail.',
         spend: {},
         successEffect: 'gold+15|corruption+2',
         isExtreme: false,
@@ -134,7 +135,7 @@ export const OFFICES: Office[] = [
       {
         id: 'host-banquet',
         name: 'Host a Private Banquet',
-        cost: '40 Denarii',
+        cost: `40 ${MONEY.title}`,
         costVal: 40,
         resource: 'denarii',
         desc: 'Wine and conversation. All leaders warm slightly to your family.',
@@ -149,7 +150,7 @@ export const OFFICES: Office[] = [
           return {
             clans,
             popularesRel: Math.min(100, state.popularesRel + 3),
-            logMsg: 'Your banquet draws praise. All relationships +2, Populares +3.',
+            logMsg: `Your banquet draws praise. All relationships +2, ${ALLIANCES.populares} +3.`,
           };
         },
       },
@@ -166,14 +167,14 @@ export const OFFICES: Office[] = [
         gate: [{ type: 'flag', key: 'activeCampaignExists', op: 'eq', value: true }],
         successEffect: 'martialBonus+1',
         consequences: [
-          { type: 'provinceRelationship', targetId: 'ACTIVE_CAMPAIGN_PROVINCE', delta: 0, description: '+20% gold output this season from the campaign province' },
+          { type: 'provinceRelationship', targetId: 'ACTIVE_CAMPAIGN_PROVINCE', delta: 0, description: `+20% ${MONEY.many} output this season from the campaign province` },
         ],
         isExtreme: false,
       },
       {
         id: 'fund-grain-dole',
-        name: 'Fund the Grain Dole (−25 Denarii)',
-        cost: '25 Denarii',
+        name: `Fund the Grain Dole (−25 ${MONEY.title})`,
+        cost: `25 ${MONEY.title}`,
         costVal: 25,
         resource: 'denarii',
         desc: 'Direct public funds to subsidised grain distribution. Expensive but the plebs remember.',
@@ -230,7 +231,7 @@ export const OFFICES: Office[] = [
     prerequisite: 'quaestor',
     seats: 4,
     desc: 'Overseer of public buildings, games, and grain supply. A path to popular glory.',
-    flavor: 'Rome watches as you stage the games. Every denarius spent is a vote purchased.',
+    flavor: `Rome watches as you stage the games. Every ${MONEY.one} spent is a vote purchased.`,
     active: true,
     inOfficeActions: [
       // ── Existing actions ──────────────────────────────────────────────────
@@ -246,7 +247,7 @@ export const OFFICES: Office[] = [
         costVal: 5,
         resource: 'fides',
         desc: 'Personally supervise the grain dole. The hungry remember your face.',
-        effect: (state) => ({ popularesRel: Math.min(100, state.popularesRel + 5), lifetimeDignitas: state.lifetimeDignitas + 3, logMsg: 'Your oversight of grain distribution earns quiet respect. Populares +5, Lifetime Dignitas +3.' }),
+        effect: (state) => ({ popularesRel: Math.min(100, state.popularesRel + 5), lifetimeDignitas: state.lifetimeDignitas + 3, logMsg: `Your oversight of grain distribution earns quiet respect. ${ALLIANCES.populares} +5, Lifetime Dignitas +3.` }),
       },
       {
         id: 'inspect-market',
@@ -304,7 +305,7 @@ export const OFFICES: Office[] = [
         cost: 'Free',
         costVal: 0,
         resource: null,
-        desc: 'Direct grain contracts to family clients. Large immediate gold gain. Requires 2+ clients and no hostile intelligence on the player.',
+        desc: 'Direct grain contracts to family clients. Large immediate gain. Requires 2+ clients and no hostile intelligence on the player.',
         spend: {},
         gate: [
           { type: 'client', key: 'any', op: 'gte', value: 2 },
@@ -449,7 +450,7 @@ export const OFFICES: Office[] = [
         costVal: 0,
         resource: null,
         desc: 'A formal speech to the assembled senators.',
-        effect: (state) => ({ optimatesRel: Math.min(100, state.optimatesRel + 5), fides: state.fides + 6, logMsg: 'Your address is received with dignified approval. Optimates +5, Fides +6.' }),
+        effect: (state) => ({ optimatesRel: Math.min(100, state.optimatesRel + 5), fides: state.fides + 6, logMsg: `Your address is received with dignified approval. ${ALLIANCES.optimates} +5, Fides +6.` }),
       },
       {
         id: 'appoint-legate',
@@ -466,13 +467,13 @@ export const OFFICES: Office[] = [
       {
         id: 'fund-triumph',
         name: 'Fund a Triumph Parade',
-        cost: '300 Denarii',
+        cost: `300 ${MONEY.title}`,
         costVal: 300,
         resource: 'denarii',
         desc: 'A magnificent procession through Rome. Unmatched in prestige.',
         effect: (state) => {
           const clans = state.clans.map((c) => ({ ...c, leaders: c.leaders.map((l) => ({ ...l, relationship: Math.min(100, l.relationship + 10) })) }));
-          return { clans, popularesRel: Math.min(100, state.popularesRel + 20), lifetimeDignitas: state.lifetimeDignitas + 12, logMsg: 'Rome celebrates your triumph. Populares +20, Lifetime Dignitas +12, all relations +10.' };
+          return { clans, popularesRel: Math.min(100, state.popularesRel + 20), lifetimeDignitas: state.lifetimeDignitas + 12, logMsg: `Rome celebrates your triumph. ${ALLIANCES.populares} +20, Lifetime Dignitas +12, all relations +10.` };
         },
       },
 
@@ -625,8 +626,8 @@ export const OFFICES: Office[] = [
       },
       {
         id: 'major-works',
-        name: 'Commission Major Works (−60 Denarii)',
-        cost: '60 Denarii',
+        name: `Commission Major Works (−60 ${MONEY.title})`,
+        cost: `60 ${MONEY.title}`,
         costVal: 60,
         resource: 'denarii',
         desc: 'Fund a lasting infrastructure project — a road, an aqueduct, a basilica. Rome will remember.',
@@ -796,7 +797,7 @@ export const OFFICES: Office[] = [
         spend: { fides: 20 },
         successEffect: 'lifetimeDignitas+20|setFlag:institutional-reform-used:true',
         consequences: [
-          { type: 'crisisTrack', targetId: 'unrest', delta: 20, description: 'Populares and citizens outraged' },
+          { type: 'crisisTrack', targetId: 'unrest', delta: 20, description: `${ALLIANCES.populares} and citizens outraged` },
           { type: 'crisisTrack', targetId: 'constitution', delta: 15, description: 'Institutions permanently altered' },
         ],
         isExtreme: true,
@@ -857,7 +858,7 @@ export const TRIBUNE_OFFICE: Office = {
       cost: '12 Fides',
       costVal: 12,
       resource: 'fides',
-      desc: 'Bypass the Senate entirely. If Plebs mood is above 50 at season end, the bill passes automatically. Optimates leaders penalised.',
+      desc: `Bypass the Senate entirely. If Plebs mood is above 50 at season end, the bill passes automatically. Leaders of the ${ALLIANCES.optimates} penalised.`,
       spend: { fides: 12 },
       successEffect: '',
       isExtreme: false,
@@ -888,7 +889,7 @@ export const TRIBUNE_OFFICE: Office = {
       spend: { fides: 8 },
       successEffect: 'plebs+15|treasury-8',
       consequences: [
-        { type: 'clanRelationship', targetId: 'ALL_OPTIMATES_LEADERS', delta: -6, description: 'Optimates resent the populist grain law' },
+        { type: 'clanRelationship', targetId: 'ALL_OPTIMATES_LEADERS', delta: -6, description: `${ALLIANCES.optimates} resent the populist grain law` },
       ],
       isExtreme: false,
     },
@@ -918,7 +919,7 @@ export const TRIBUNE_OFFICE: Office = {
       ],
       successEffect: 'setFlag:npcTribuneActive:false|setFlag:depose-tribune-consequence:true',
       consequences: [
-        { type: 'clanRelationship', targetId: 'ALL_OPTIMATES_LEADERS', delta: -15, description: 'Optimates outraged by unconstitutional deposition' },
+        { type: 'clanRelationship', targetId: 'ALL_OPTIMATES_LEADERS', delta: -15, description: `${ALLIANCES.optimates} outraged by unconstitutional deposition` },
         { type: 'crisisTrack', targetId: 'constitution', delta: 8, description: 'Constitutional precedent shattered' },
       ],
       isExtreme: true,
@@ -934,7 +935,7 @@ export const TRIBUNE_OFFICE: Office = {
       gate: [{ type: 'resource', key: 'rome.plebs', op: 'gte', value: 80 }],
       successEffect: 'setFlag:legislative-blitz-used:true',
       consequences: [
-        { type: 'clanRelationship', targetId: 'ALL_OPTIMATES_LEADERS', delta: -20, description: 'Optimates hostility cascade' },
+        { type: 'clanRelationship', targetId: 'ALL_OPTIMATES_LEADERS', delta: -20, description: `${ALLIANCES.optimates} hostility cascade` },
         { type: 'crisisTrack', targetId: 'constitution', delta: 12, description: 'Senate authority openly flouted' },
       ],
       isExtreme: true,

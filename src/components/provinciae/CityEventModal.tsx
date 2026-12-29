@@ -14,6 +14,7 @@ import { getCityEventDef } from '../../data/cityEvents';
 import type { CityEventOption } from '../../models/city';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
+import { MONEY } from '../../data/terms';
 
 export default function CityEventModal() {
   const activeCityEvent = useGameStore(s => s.activeCityEvent);
@@ -71,7 +72,7 @@ export default function CityEventModal() {
                 )}
                 {!affordable && option.cost && (
                   <Text style={styles.hint}>
-                    Requires {option.cost.amount} {option.cost.resource === 'denarii' ? 'Gold' : option.cost.resource === 'fides' ? 'Fides' : 'Imperium'}
+                    Requires {option.cost.amount} {option.cost.resource === 'denarii' ? MONEY.title : option.cost.resource === 'fides' ? 'Fides' : 'Imperium'}
                   </Text>
                 )}
               </TouchableOpacity>

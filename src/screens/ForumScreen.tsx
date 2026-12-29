@@ -21,6 +21,7 @@ import {
 import { leaderPortraitSubject } from '../engine/portraitEngine';
 import PortraitRoundel from '../components/shared/PortraitRoundel';
 import type { CanvassingEvent } from '../data/canvassingEvents';
+import { MONEY } from '../data/terms';
 
 // Forum redesign, Chunk C1 (revised) — explicit pixel height computed once
 // from screen width, not `aspectRatio` + `width: '100%'`. That combination
@@ -63,7 +64,7 @@ function CanvassingEventModal({ event }: { event: CanvassingEvent }) {
               (opt.cost?.resource === 'denarii' && denarii < opt.cost.amount);
 
             let tagLine = '';
-            if (opt.cost?.resource === 'denarii') tagLine = `−${opt.cost.amount} Denarii`;
+            if (opt.cost?.resource === 'denarii') tagLine = `−${opt.cost.amount} ${MONEY.title}`;
             else if (opt.cost?.resource === 'fides') tagLine = `−${opt.cost.amount} Fides`;
             else if (opt.skillCheck) tagLine = 'Rhetoric check';
             if (opt.immediateSuccess) tagLine += tagLine ? ' · Immediate success' : 'Immediate success';

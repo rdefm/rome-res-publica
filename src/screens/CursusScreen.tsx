@@ -23,6 +23,7 @@ import { characterPortraitSubject, leaderPortraitSubject } from '../engine/portr
 import { COLORS, FONTS, SPACING, RADIUS, CONTENT_PADDING_BOTTOM, RESOURCE_BAR_HEIGHT } from '../utils/theme';
 import { cursusAssets } from '../utils/cursusAssets';
 import InfoTap from '../components/shared/InfoTap';
+import { ALLIANCES } from '../data/terms';
 
 // ─── Action button + Office card ───────────────────────────────────────────────
 // Chunk C4 of cursus-visual-redesign-plan.md — both extracted to
@@ -180,7 +181,7 @@ function TribunePanel({ character }: { character: Character }) {
                     ⏳ Candidacy declared — the Concilium Plebis votes at next season end.
                   </Text>
                   <Text style={tp.pendingSub}>
-                    Success chance increases with Plebs mood and Populares standing.
+                    Success chance increases with Plebs mood and {ALLIANCES.populares} standing.
                   </Text>
                 </View>
               )}

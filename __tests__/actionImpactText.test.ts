@@ -13,7 +13,7 @@ describe('describeActionImpact', () => {
   test('parses a simple two-token successEffect string', () => {
     // vigintivirate/mint-oversight: successEffect 'gold+15|corruption+2'
     const action = findAction('vigintivirate', 'mint-oversight');
-    expect(describeActionImpact(action)).toEqual(['+15 Gold', '+2 Corruption']);
+    expect(describeActionImpact(action)).toEqual(['+15 Asses', '+2 Corruption']);
   });
 
   test('renders a negative delta with its sign', () => {
@@ -33,7 +33,7 @@ describe('describeActionImpact', () => {
   test('skips setFlag: and other colon-delimited tokens — not a player-facing delta', () => {
     // quaestor/embezzle-treasury: 'gold+60|corruption+8|setFlag:quaestor-embezzled:true'
     const action = findAction('quaestor', 'embezzle-treasury');
-    expect(describeActionImpact(action)).toEqual(['+60 Gold', '+8 Corruption']);
+    expect(describeActionImpact(action)).toEqual(['+60 Asses', '+8 Corruption']);
   });
 
   test('appends consequences[].description verbatim after successEffect lines', () => {

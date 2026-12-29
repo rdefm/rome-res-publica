@@ -9,6 +9,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+import { MONEY } from '../../data/terms';
 
 export interface HousePickerItem {
   id: string;
@@ -51,7 +52,7 @@ export default function HousePickerModal({ title, subtitle, items, onPick, onClo
             <Text style={styles.flavor}>{item.flavorText}</Text>
             <Text style={styles.bonus}>{item.bonusSummary}</Text>
             <Text style={[styles.cost, !canAfford && styles.costDisabled]}>
-              {canAfford ? `${item.cost} Denarii` : `Need ${item.cost - denarii} more Denarii`}
+              {canAfford ? `${item.cost} ${MONEY.title}` : `Need ${item.cost - denarii} more ${MONEY.title}`}
             </Text>
           </TouchableOpacity>
         );

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import type { CrisisTrackId, CrisisTrack, CrisisState, CrisisTier } from '../../models/crisis';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from './ScrollModal';
+import { MONEY } from '../../data/terms';
 
 // ─── Track colour ─────────────────────────────────────────────────────────────
 
@@ -60,11 +61,11 @@ const TRACK_CONTENT: Record<CrisisTrackId, TrackContent> = {
       },
       {
         range: '60–79',
-        effects: 'War crisis. Fides −3/season · Denarii −5/season. Mandatory military funding is enforced. Senate response capability degraded.',
+        effects: `War crisis. Fides −3/season · ${MONEY.title} −5/season. Mandatory military funding is enforced. Senate response capability degraded.`,
       },
       {
         range: '80–100',
-        effects: 'Existential threat. Fides −5/season · Denarii −10/season. Emergency levy costs are reduced — all resources turn to survival.',
+        effects: `Existential threat. Fides −5/season · ${MONEY.title} −10/season. Emergency levy costs are reduced — all resources turn to survival.`,
       },
     ],
   },
@@ -112,7 +113,7 @@ const TRACK_CONTENT: Record<CrisisTrackId, TrackContent> = {
   constitution: {
     raises:
       'Prolonged Senate deadlock without legislation, deep faction polarisation between ' +
-      'Optimates and Populares, extreme political actions, sustained opposition from a hostile ' +
+      'the great family alliances, extreme political actions, sustained opposition from a hostile ' +
       'co-consul, and elections left contested and unresolved.',
     lowers:
       'Consistent legislation passed each season, constitutional reform bills, broad ' +
@@ -176,19 +177,19 @@ const TRACK_CONTENT: Record<CrisisTrackId, TrackContent> = {
       },
       {
         range: '20–39',
-        effects: 'Tightening budgets. Denarii −2/season.',
+        effects: `Tightening budgets. ${MONEY.title} −2/season.`,
       },
       {
         range: '40–59',
-        effects: 'Economic strain. Denarii −5/season. Action costs increase. Tax reform bills are automatically triggered.',
+        effects: `Economic strain. ${MONEY.title} −5/season. Action costs increase. Tax reform bills are automatically triggered.`,
       },
       {
         range: '60–79',
-        effects: 'Scarcity crisis. Denarii −8/season. Action costs rise further. Spending bills face additional resistance in the Senate.',
+        effects: `Scarcity crisis. ${MONEY.title} −8/season. Action costs rise further. Spending bills face additional resistance in the Senate.`,
       },
       {
         range: '80–100',
-        effects: 'Economic collapse. Denarii −12/season · Fides −3/season. Creditors demand payment once each year.',
+        effects: `Economic collapse. ${MONEY.title} −12/season · Fides −3/season. Creditors demand payment once each year.`,
       },
     ],
   },

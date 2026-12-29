@@ -180,6 +180,7 @@ import { portraitAssets } from '../utils/portraitAssets';
 // module at gameStore.ts load time, breaking every test file that imports
 // gameStore.ts without first mocking @react-native-async-storage/async-storage.
 import { evaluateAchievements } from '../engine/achievementEngine';
+import { MONEY } from '../data/terms';
 
 export interface LogEntry {
   id: string;
@@ -2555,7 +2556,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({
       denarii: s.denarii - cost,
       secrets: s.secrets.map(sec => sec.id === secretId ? { ...sec, status: 'neutralized' as const } : sec),
-      log: [...s.log, mkLog(label, 'Denarii change hands quietly. The matter is buried — for good.', 'neutral')],
+      log: [...s.log, mkLog(label, `${MONEY.title} change hands quietly. The matter is buried — for good.`, 'neutral')],
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: cost }),
     });
@@ -2871,7 +2872,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       house: newHouse,
       log: [...s.log, mkLog(
         label,
-        `The family relocates to ${location.name}. The old house sells for ${refund} Denarii; the move costs ${Math.max(0, netCost)} net.`,
+        `The family relocates to ${location.name}. The old house sells for ${refund} ${MONEY.title}; the move costs ${Math.max(0, netCost)} net.`,
         'neutral'
       )],
       ...bumpActions(s),
@@ -4202,8 +4203,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const label = turnLabel(s);
     const costNote = warChestSpend > 0
-      ? ` (−${warChestSpend} from the war chest${denariiSpend > 0 ? `, −${denariiSpend} Denarii` : ''})`
-      : ` (−${denariiSpend} Denarii)`;
+      ? ` (−${warChestSpend} from the war chest${denariiSpend > 0 ? `, −${denariiSpend} ${MONEY.title}` : ''})`
+      : ` (−${denariiSpend} ${MONEY.title})`;
     set({
       denarii: s.denarii - denariiSpend,
       activeCommand: warChestSpend > 0 && s.activeCommand
@@ -4659,7 +4660,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       denarii:        s.denarii - cost,
       family:         updatedFamily,
       senateResponse,
-      log: [...s.log, mkLog(label, `${character.name} raises a legion in ${musterProvinceId}. (−${cost} Denarii)`, 'neutral')],
+      log: [...s.log, mkLog(label, `${character.name} raises a legion in ${musterProvinceId}. (−${cost} ${MONEY.title})`, 'neutral')],
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: cost }),
     });
@@ -4684,7 +4685,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({
       denarii: s.denarii - cost,
       family:  updatedFamily,
-      log: [...s.log, mkLog(label, `${character.name} musters veterans back to service. (−${cost} Denarii)`, 'neutral')],
+      log: [...s.log, mkLog(label, `${character.name} musters veterans back to service. (−${cost} ${MONEY.title})`, 'neutral')],
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: cost }),
     });
@@ -4743,7 +4744,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       denarii: s.denarii - cost,
       family: updatedFamily,
       flags: { ...s.flags, [cooldownKey]: lc.donativeCooldownSeasons },
-      log: [...s.log, mkLog(label, `${character.name} pays a donative to the army. (+${lc.donativeLoyaltyGain} loyalty, −${cost} Denarii)`, 'good')],
+      log: [...s.log, mkLog(label, `${character.name} pays a donative to the army. (+${lc.donativeLoyaltyGain} loyalty, −${cost} ${MONEY.title})`, 'good')],
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: cost }),
     });

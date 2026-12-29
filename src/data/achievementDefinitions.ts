@@ -6,6 +6,7 @@
 // transient 'secret-burned-recently' P5-D reads and clears).
 
 import type { AchievementDef } from '../models/achievement';
+import { MONEY } from './terms';
 
 export const ACHIEVEMENT_DEFINITIONS: AchievementDef[] = [
   {
@@ -82,7 +83,7 @@ export const ACHIEVEMENT_DEFINITIONS: AchievementDef[] = [
     id: 'midas',
     name: 'Midas',
     latin: 'Midas',
-    description: 'Earn 2,000 lifetime Denarii.',
+    description: `Earn 2,000 lifetime ${MONEY.title}.`,
     icon: '💰',
   },
   {

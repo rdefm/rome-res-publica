@@ -9,19 +9,20 @@
 // colon tokens (setFlag, addClient, etc.) are internal bookkeeping and skipped.
 
 import type { CrisisTrackId } from '../models/crisis';
+import { ALLIANCES, MONEY } from '../data/terms';
 
 const EFFECT_LABELS: Record<string, string> = {
   fides: 'Fides',
-  denarii: 'Denarii',
-  gold: 'Denarii',
+  denarii: MONEY.title,
+  gold: MONEY.title,
   lifetimeDignitas: 'Dignitas',
   stability: 'Stability',
   plebs: 'Plebs Mood',
   treasury: 'Treasury',
   imperium: 'Imperium',
   corruption: 'Corruption',
-  popularesRel: 'Populares Standing',
-  optimatesRel: 'Optimates Standing',
+  popularesRel: `${ALLIANCES.populares} Standing`,
+  optimatesRel: `${ALLIANCES.optimates} Standing`,
 };
 
 const CRISIS_EFFECT_LABELS: Record<CrisisTrackId, string> = {

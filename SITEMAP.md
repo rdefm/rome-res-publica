@@ -4,6 +4,8 @@ React Native / Expo mobile grand-strategy game. Zustand single-store state, five
 
 ---
 
+**Player-facing period names (`src/data/terms.ts`):** `MONEY` (as / asses), `ALLIANCES` (Old Houses / Plebeian Houses, shown for the internal `optimates` / `populares` identifiers), `BIAS_LABELS`, `billTypeLabel`. Never type these names into a string by hand, and never show a raw `bias` or bill `type`. Guarded by `__tests__/periodTerms.test.ts`.
+
 ## 1. Domus (Family / Dignitas tab)
 
 Family tree, character actions, aging/birth, clientela (patron-client network), the Family House (residence — rooms/storefronts), legacy objectives.
