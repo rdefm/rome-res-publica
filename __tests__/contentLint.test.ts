@@ -13,16 +13,19 @@ import { ALL_EVENT_POOLS } from '../src/data/eventPools';
 import { ALL_CITIES } from '../src/data/cityDefinitions';
 import { CITY_EVENTS } from '../src/data/cityEvents';
 import { STARTING_CLANS } from '../src/data/startingClans';
-import { parseSegment } from '../src/engine/effectRegistry';
 import type { EffectRef } from '../src/engine/effectRegistry';
-import { splitEffect } from '../src/engine/effectTokens';
+import { lintEffectString, lintPackage } from '../src/engine/packageLint';
+import type { LintRefs } from '../src/engine/packageLint';
+import { EVENT_PACKAGES } from '../src/data/packages';
+import { EVENT_IMAGES } from '../src/data/eventImages';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { CITY_EVENT_TOKEN, getForeignWarTargetEnemyId } from '../src/engine/cityEngine';
 import { INITIAL_STATE } from '../src/state/gameStore';
 
 const ROOT = path.join(__dirname, '..');
 
-const EVENT_IDS = new Set(ALL_EVENT_POOLS.flatMap(p => p.defs.map(d => d.id)));
+const DEF_IDS = ALL_EVENT_POOLS.flatMap(p => p.defs.map(d => d.id));
+const EVENT_IDS = new Set([...DEF_IDS, ...EVENT_PACKAGES.map(p => p.id)]);
 
 const KNOWN_REFS: Record<EffectRef, Set<string>> = {
   event: EVENT_IDS,
@@ -32,23 +35,7 @@ const KNOWN_REFS: Record<EffectRef, Set<string>> = {
 };
 
 function lintEffects(sources: EffectSource[]): string[] {
-  const problems: string[] = [];
-  for (const { where, effect } of sources) {
-    for (const segment of splitEffect(effect)) {
-      const parsed = parseSegment(segment);
-      if (!parsed.ok) {
-        problems.push(`${where}: ${parsed.reason}`);
-        continue;
-      }
-      parsed.spec.params.forEach((param, i) => {
-        const value = parsed.token.args[i];
-        if (param.ref && value !== undefined && !KNOWN_REFS[param.ref].has(value)) {
-          problems.push(`${where}: '${segment}': no such ${param.ref} '${value}'`);
-        }
-      });
-    }
-  }
-  return problems;
+  return sources.flatMap(({ where, effect }) => lintEffectString(effect, KNOWN_REFS, where));
 }
 
 function sourceFiles(dir: string): string[] {
@@ -125,6 +112,54 @@ describe('content lint — event references', () => {
         .map(m => `${file}: no event id starts with '${m[1]}'`)
       );
     expect(problems).toEqual([]);
+  });
+});
+
+describe('content lint — event packages', () => {
+  const refs: LintRefs = { effects: KNOWN_REFS, images: new Set(Object.keys(EVENT_IMAGES)) };
+
+  test('every shipped package is clean', () => {
+    expect(EVENT_PACKAGES.flatMap(pkg => lintPackage(pkg, refs))).toEqual([]);
+  });
+
+  test('every .json file is listed, and no id is used twice', () => {
+    const files = fs.readdirSync(path.join(ROOT, 'src/data/packages')).filter(f => f.endsWith('.json'));
+    const listed = files.map(f => JSON.parse(read(`src/data/packages/${f}`)).id);
+    expect(listed.sort()).toEqual(EVENT_PACKAGES.map(p => p.id).sort());
+    const all = [...DEF_IDS, ...EVENT_PACKAGES.map(p => p.id)];
+    expect(all.length).toBe(EVENT_IDS.size);
+  });
+
+  const card = (id: string, next?: string, extra: object = {}) => ({
+    id, title: 't', body: 'b', image: 'marius-plumber',
+    choices: [{ id: 'go', label: 'Go', success: next ? { next } : {} }],
+    ...extra,
+  });
+  const pkg = (...cards: object[]) =>
+    ({ id: 'pkg-x', trigger: 'queued', conditions: [], weight: 1, start: 'a', cards });
+
+  test.each([
+    ['a broken link', pkg(card('a', 'gone')), "pkg-x › a › go.success: broken link: no card 'gone'"],
+    ['an unknown token', pkg(card('a', undefined, {
+      choices: [{ id: 'go', label: 'Go', success: { effects: 'denari-15' } }],
+    })), "pkg-x › a › go.success: unknown effect token 'denari-15'"],
+    ['an unreachable card', pkg(card('a'), card('b')), 'pkg-x › b: unreachable card'],
+    ['a loop', pkg(card('a', 'b'), card('b', 'a')), 'pkg-x › a: loop back to this card'],
+    ['a missing image', pkg(card('a', undefined, { image: 'nope' })), "pkg-x › a: missing image 'nope'"],
+  ])('reports %s', (_name, content, problem) => {
+    expect(lintPackage(content, refs)).toEqual([problem]);
+  });
+
+  test('reports an event that queues itself', () => {
+    const content = pkg(card('a', undefined, {
+      choices: [{ id: 'go', label: 'Go', success: { effects: 'nextEvent:pkg-x' } }],
+    }));
+    const selfRefs = { ...refs, effects: { ...refs.effects, event: new Set(['pkg-x']) } };
+    expect(lintPackage(content, selfRefs)).toEqual(['pkg-x › a › go.success: loop: the event queues itself']);
+  });
+
+  test('reports a misspelt field', () => {
+    expect(lintPackage(pkg(card('a', undefined, { bodyy: 'x' })), refs)).toHaveLength(1);
   });
 });
 

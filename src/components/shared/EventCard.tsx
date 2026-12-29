@@ -6,23 +6,14 @@ import {
   StyleSheet,
   Image,
 } from 'react-native';
+import { EVENT_IMAGES } from '../../data/eventImages';
+import { fillEventText } from '../../utils/eventText';
 import { useGameStore } from '../../state/gameStore';
 import type { EventDef, EventInstance, EventChoice } from '../../models/event';
 import type { ClientType } from '../../models/client';
 import { generateClientName } from '../../engine/clientEngine';
 import { deriveRng } from '../../utils/seededRng';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
-
-// ─── Asset map ───────────────────────────────────────────────────────────────
-
-const EVENT_IMAGES: Record<string, ReturnType<typeof require> | null> = {
-  'portrait-paterfamilias': (() => {
-    try { return require('../../assets/images/portrait-paterfamilias.png'); } catch { return null; }
-  })(),
-  'marius-plumber': (() => {
-    try { return require('../../assets/images/marius-plumber.png'); } catch { return null; }
-  })(),
-};
 
 // ─── Client type label map ────────────────────────────────────────────────────
 
@@ -82,12 +73,11 @@ export default function EventCard({ def, instance, onChoiceMade }: EventCardProp
   // tier-up, P2-D leader death, P2-F grand acts) overrides the static def body.
   // Previously this field was set by npcConsulEngine but never read here — fixed
   // in P2-B so dynamic interpolation actually reaches the player.
-  const resolvedBody = (instance.bodyText ?? def.bodyText)
-    .replace('{clientName}', instance.clientName ?? previewClientName ?? 'a stranger')
-    .replace('{clientType}', instance.clientType ?? 'client')
-    .replace('{gensName}', gensName)
-    .replace('{gensSurname}', gensSurname)
-    .replace('{gensPlural}', gensPlural);
+  const resolvedBody = fillEventText(instance.bodyText ?? def.bodyText, {
+    clientName: instance.clientName ?? previewClientName ?? undefined,
+    clientType: instance.clientType,
+    gensName, gensSurname, gensPlural,
+  });
 
   const imageSource = EVENT_IMAGES[def.imageKey] ?? null;
 

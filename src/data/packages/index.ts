@@ -1,0 +1,9 @@
+// Every event package the game ships. A new .json file in this folder must be
+// listed here (the content lint fails otherwise).
+
+import type { EventPackage } from '../../models/eventPackage';
+import tenantsSeedCorn from './tenants-seed-corn.json';
+
+// JSON imports widen string unions, so the cast goes through unknown;
+// __tests__/contentLint.test.ts validates every file against the schema.
+export const EVENT_PACKAGES = [tenantsSeedCorn] as unknown as EventPackage[];

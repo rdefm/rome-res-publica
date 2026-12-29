@@ -2,6 +2,7 @@ import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { EventCondition, ConditionOperator, EventDef, EventChoice, EventInstance } from '../models/event';
 import type { ClientType } from '../models/client';
+import type { EventPackage } from '../models/eventPackage';
 import { computeTotalClientBonuses } from './clientEngine';
 import { computeTotalAssetBonuses } from './assetEngine';
 
@@ -122,7 +123,10 @@ export function evalCondition(cond: EventCondition, state: GameState): boolean {
 
 // ─── Full event eligibility check ────────────────────────────────────────────
 
-export function isEventEligible(def: EventDef, state: GameState): boolean {
+/** What the season draw needs to know; EventDefs and season packages both fit. */
+export type Schedulable = Pick<EventDef, 'id' | 'conditions' | 'weight' | 'seasons'>;
+
+export function isEventEligible(def: Schedulable, state: GameState): boolean {
   // weight: 0 events fire only via injection — never through random selection.
   if (def.weight === 0) return false;
   return def.conditions.every(cond => evalCondition(cond, state));
@@ -135,7 +139,7 @@ const SEASONAL_BOOST      = 2.5;  // event tagged for the current season
 const SEASONAL_SUPPRESSED = 0.4;  // event tagged for a different season
 // No seasons field → weight × 1.0 (neutral)
 
-function effectiveWeight(def: EventDef, seasonIndex: number): number {
+function effectiveWeight(def: Schedulable, seasonIndex: number): number {
   if (!def.seasons || def.seasons.length === 0) return def.weight;
   if (def.seasons.includes(seasonIndex)) return def.weight * SEASONAL_BOOST;
   return def.weight * SEASONAL_SUPPRESSED;
@@ -143,11 +147,11 @@ function effectiveWeight(def: EventDef, seasonIndex: number): number {
 
 // ─── Weighted random selection ────────────────────────────────────────────────
 
-export function pickRandomEvent(
-  defs: EventDef[],
+export function pickRandomEvent<T extends Schedulable>(
+  defs: T[],
   state: GameState,
   rng: RngFn,
-): EventDef | undefined {
+): T | undefined {
   const eligible = defs.filter(def => isEventEligible(def, state));
   if (eligible.length === 0) return undefined;
 
@@ -198,6 +202,11 @@ export function resolveEventChoice(
 
   const effectStr = succeeded ? choice.successEffect : choice.failureEffect;
   return { effectStr, succeeded };
+}
+
+export function getEventPackage(id: string): EventPackage | undefined {
+  const { EVENT_PACKAGES } = require('../data/packages');
+  return (EVENT_PACKAGES as EventPackage[]).find(p => p.id === id);
 }
 
 // ─── P1-G: Unified event definition lookup ───────────────────────────────────

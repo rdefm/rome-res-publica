@@ -22,6 +22,8 @@ import {
 import { getTierFromLevel } from '../models/crisis';
 import { tickNpcCareers, resolveElection } from './electionEngine';
 import { pickRandomEvent, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
+import type { Schedulable } from './eventEngine';
+import { EVENT_PACKAGES } from '../data/packages';
 import { applyYearlyRelationshipDecay, ageAndProcessMortality } from './reputationEngine';
 import { genderForCharacter, genderForLeader } from './portraitEngine';
 import { portraitAssets } from '../utils/portraitAssets';
@@ -1829,7 +1831,7 @@ export function processSeason(state: GameState): {
   // A run with no Carthage war and no Messana resolution gets
   // evt-messana-appeal forced; otherwise pickRandomEvent as normal.
   {
-    let chosenDef: import('../models/event').EventDef | undefined;
+    let chosenDef: Schedulable | undefined;
 
     if (
       !(s.wars ?? []).some(w => w.enemyId === 'carthage') &&
@@ -1851,10 +1853,14 @@ export function processSeason(state: GameState): {
       // season thereafter. messanaResolved is set the instant either choice
       // fires, so it closes the gate immediately regardless of which way
       // the 'refuse' bill eventually resolves.
-      chosenDef = getEventDef('evt-messana-appeal') as typeof chosenDef;
+      chosenDef = getEventDef('evt-messana-appeal');
     } else {
       // Normal random event
-      chosenDef = pickRandomEvent([...EVENT_DEFS, ...WAR_EVENT_DEFS, ...CADET_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS], s, stream('events'));
+      const seasonPackages = EVENT_PACKAGES.filter(p => p.trigger === 'season');
+      chosenDef = pickRandomEvent<Schedulable>(
+        [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...CADET_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS, ...seasonPackages],
+        s, stream('events'),
+      );
     }
 
     if (chosenDef) {

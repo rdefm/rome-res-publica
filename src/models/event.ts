@@ -26,9 +26,11 @@ export type EventCondition =
 
 export interface SkillCheck {
   characterId: string;
-  skill: 'rhetoric' | 'martial' | 'intrigus';
+  skill: SkillName;
   difficulty: number;
 }
+
+export type SkillName = 'rhetoric' | 'martial' | 'intrigus';
 
 // ─── Event choice ─────────────────────────────────────────────────────────────
 
@@ -66,6 +68,8 @@ export interface EventDef {
 export interface EventInstance {
   defId: string;
   firedAtTurn: number;
+  /** Package events only: the card being shown. Absent means the first. */
+  cardId?: string;
   targetCharacterId: string;
   clientName?: string;
   clientType?: ClientType;

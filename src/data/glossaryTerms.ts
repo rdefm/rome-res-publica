@@ -53,6 +53,11 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'check',
+    term: 'Check',
+    definition: 'A choice that may succeed or fail. Its odds are shown before you choose, with what raises or lowers them.',
+  },
+  {
     id: 'basilica',
     term: 'The Basilica',
     definition: "The screen where you prepare either side of a trial — Logos, Pathos, and Ethos sections, an Approach selector, and a speaker picker — opened from an active trial's card or an agenda item.",

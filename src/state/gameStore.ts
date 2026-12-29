@@ -6,6 +6,7 @@ import type { Clan } from '../models/clan';
 import type { OfficeId, ElectionRival } from '../models/office';
 import type { Client, ClientType } from '../models/client';
 import type { EventInstance, EventChoice } from '../models/event';
+import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
 import type { OwnedHouse, RoomType, BusinessType } from '../models/house';
 import type { ActiveAmbition } from '../models/ambition';
@@ -1858,7 +1859,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   dismissSeasonOverlay: () => set({ seasonOverlayVisible: false, seasonOverlayEvents: [] }),
 
   runIdleSeasons: (n) => {
-    const { getEventDef } = require('../engine/eventEngine');
+    const { getEventDef, getEventPackage } = require('../engine/eventEngine');
+    const { viewCard } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
     const notes: string[] = [];
     let seasonsCompleted = 0;
 
@@ -1878,6 +1880,18 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       while (get().activeEvent && guard < 20) {
         guard++;
         const active = get().activeEvent!;
+        const pkg = getEventPackage(active.defId);
+        if (pkg) {
+          const card = viewCard(pkg, active.cardId, get());
+          const open = card?.choices.filter((c: ChoiceView) => !c.locked) ?? [];
+          const pick = open.find((c: ChoiceView) => c.odds === undefined) ?? open[0];
+          if (!pick) {
+            set({ activeEvent: null });
+            break;
+          }
+          get().resolveEvent(pick.id);
+          continue;
+        }
         const def = getEventDef(active.defId);
         if (!def || def.choices.length === 0) {
           set({ activeEvent: null });
@@ -3335,6 +3349,36 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const s = get();
     if (!s.activeEvent) return;
 
+    const pkg = (require('../engine/eventEngine') as typeof import('../engine/eventEngine'))
+      .getEventPackage(s.activeEvent.defId);
+    if (pkg) {
+      const { resolveChoice } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
+      const { applyEffectString } = require('../engine/resourceEngine') as typeof import('../engine/resourceEngine');
+      const instance = s.activeEvent;
+      const cardId = instance.cardId ?? pkg.start;
+      // The check's roll comes from what is being decided and nothing else, so
+      // a reload, or doing something else first, cannot reroll it.
+      const result = resolveChoice(pkg, cardId, choiceId, s,
+        deriveRng(s.rngSeed, instance.firedAtTurn, `action:check:${pkg.id}:${cardId}:${choiceId}`));
+      if (!result) return; // locked
+
+      const { _addClient, _removeClient, ...statePatch } = result.effects
+        ? applyEffectString(result.effects, s, {
+            rng: actionRng(`event:${pkg.id}`), previewClientName, instance,
+          })
+        : {} as import('../engine/effectRegistry').EffectPatch;
+      // A nextEvent: patch already holds the whole queue.
+      const queue = statePatch.pendingEvents ?? s.pendingEvents;
+      set({
+        ...statePatch,
+        activeEvent: result.nextCardId ? { ...instance, cardId: result.nextCardId } : queue[0] ?? null,
+        pendingEvents: result.nextCardId ? queue : queue.slice(1),
+      });
+      if (_addClient) set(s2 => ({ clients: [...s2.clients, _addClient] }));
+      if (_removeClient) get().removeClient(_removeClient);
+      return;
+    }
+
     const { EVENT_DEFS }          = require('../data/events');
     const { WAR_EVENT_DEFS }      = require('../data/warEvents');
     const { SUCCESSION_EVENT_DEFS } = require('../data/successionEvents');
@@ -3801,7 +3845,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     selectedTrialId: null,
     curiaSubTabRequest: null,
     curiaBillTargetRequest: null,
-    activeEvent:   null,
+    // The open event survives a reload, so it shows the same card again.
+    activeEvent:   savedState.activeEvent ?? null,
     });
   },
 

@@ -37,6 +37,7 @@ import { assignCarthaginianOrders, assignNpcRomanOrders } from '../../engine/cam
 // Campaign Map plan, Chunk C10 — headless full-war harness.
 import { simulateWar, type RomanPolicy, type WarSimAggregate } from '../../engine/campaignSim';
 import { MONEY } from '../../data/terms';
+import { EVENT_PACKAGES } from '../../data/packages';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -225,7 +226,11 @@ function EventsSection() {
   // Phase 5, P5-A — extended to full pool coverage (was missing
   // CLAUDIUS_ARC_EVENT_DEFS/COMPROMISING_EVENT_DEFS),
   // matching eventEngine.getEventDef's combined lookup exactly.
-  const filtered = [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...SECRET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS].filter(e =>
+  const listed: Array<{ id: string; title: string; weight: number }> = [
+    ...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...SECRET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS,
+    ...EVENT_PACKAGES.map(p => ({ id: p.id, title: p.cards[0].title, weight: p.weight })),
+  ];
+  const filtered = listed.filter(e =>
     e.title.toLowerCase().includes(search.toLowerCase()) ||
     e.id.toLowerCase().includes(search.toLowerCase())
   );

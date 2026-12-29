@@ -17,9 +17,9 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 8;
+export const CURRENT_SAVE_VERSION = 9;
 
-// v2 is a new game: saves from before the run seed (version 8) are not
+// v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
 export class IncompatibleSaveError extends Error {
   constructor() {
@@ -35,6 +35,13 @@ function parseSave(raw: string): GameState {
   return parsed as GameState;
 }
 
+const EventInstanceSchema = z.object({
+  defId: z.string(),
+  cardId: z.string().optional(),
+  firedAtTurn: z.number(),
+  targetCharacterId: z.string(),
+}).passthrough();
+
 // Minimal Zod schema — validates the shape is correct before loading.
 // Exported (Phase 5, Chunk P5-I) so migration-fixture tests can validate
 // directly against it, catching schema drift precisely rather than only
@@ -49,6 +56,8 @@ export const SaveSchema = z.object({
   seasonIndex: z.number().min(0).max(3),
   rngSeed: z.number(),
   rngDraws: z.record(z.string(), z.number()).default({}),
+  activeEvent: EventInstanceSchema.nullable().default(null),
+  pendingEvents: z.array(EventInstanceSchema).default([]),
   fides: z.number(),
   denarii: z.number(),
   crisisLevel: z.number().min(0).max(100),

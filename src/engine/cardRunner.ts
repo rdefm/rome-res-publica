@@ -1,0 +1,121 @@
+// ─── Card runner (v2 ticket 06) ──────────────────────────────────────────────
+// Turns an event package and the game state into the card to show, and a
+// chosen option into effects and the next card. Pure: no React or React Native
+// imports, so the event tool can bundle and run the same code.
+
+import type { GameState } from '../state/gameStore';
+import type {
+  CheckModifier, EventPackage, PackageCard, PackageCheck, PackageChoice,
+} from '../models/eventPackage';
+import type { RngFn } from '../utils/seededRng';
+import { evalCondition, getEffectiveSkill } from './eventEngine';
+import { MONEY } from '../data/terms';
+
+export interface OddsFactor {
+  label: string;
+  bonus: number;
+}
+
+export interface ChoiceView {
+  id: string;
+  label: string;
+  detail?: string;
+  costText?: string;
+  /** Why the choice cannot be taken; absent when it can. */
+  locked?: string;
+  /** Chance of success in percent; absent when there is no check. */
+  odds?: number;
+  factors: OddsFactor[];
+}
+
+export interface CardView {
+  card: PackageCard;
+  choices: ChoiceView[];
+}
+
+export interface CardResult {
+  succeeded: boolean;
+  /** The cost and the outcome's effects, as one effect string. */
+  effects: string;
+  nextCardId?: string;
+}
+
+const SKILL_LABELS = { rhetoric: 'Rhetoric', martial: 'Martial', intrigus: 'Intrigus' };
+
+function findCard(pkg: EventPackage, cardId: string | undefined): PackageCard | undefined {
+  const id = cardId ?? pkg.start;
+  return pkg.cards.find(c => c.id === id);
+}
+
+function factor(mod: CheckModifier, state: GameState): OddsFactor | null {
+  if (mod.type === 'condition') {
+    return evalCondition(mod.condition, state) ? { label: mod.label, bonus: mod.bonus } : null;
+  }
+  const player = state.family.find(c => c.isPlayer);
+  const value = getEffectiveSkill(player?.skills[mod.skill] ?? 0, mod.skill, state);
+  return { label: `${SKILL_LABELS[mod.skill]} ${value}`, bonus: value * mod.perPoint };
+}
+
+function assess(check: PackageCheck, state: GameState): { odds: number; factors: OddsFactor[] } {
+  const factors = check.modifiers
+    .map(m => factor(m, state))
+    .filter((f): f is OddsFactor => f !== null);
+  const total = factors.reduce((sum, f) => sum + f.bonus, check.base);
+  return { odds: Math.round(Math.min(100, Math.max(0, total))), factors };
+}
+
+function costText(cost: PackageChoice['cost']): string | undefined {
+  const parts: string[] = [];
+  if (cost?.denarii) parts.push(`${cost.denarii} ${MONEY.many}`);
+  if (cost?.fides) parts.push(`${cost.fides} Fides`);
+  return parts.length ? parts.join(', ') : undefined;
+}
+
+function lockReason(choice: PackageChoice, state: GameState): string | undefined {
+  const unmet = choice.requires?.find(r => !evalCondition(r.condition, state));
+  if (unmet) return unmet.reason;
+  if ((choice.cost?.denarii ?? 0) > state.denarii) return `You do not have ${choice.cost!.denarii} ${MONEY.many}.`;
+  if ((choice.cost?.fides ?? 0) > state.fides) return `You do not have ${choice.cost!.fides} Fides.`;
+  return undefined;
+}
+
+export function viewCard(pkg: EventPackage, cardId: string | undefined, state: GameState): CardView | null {
+  const card = findCard(pkg, cardId);
+  if (!card) return null;
+  return {
+    card,
+    choices: card.choices.map(choice => {
+      const assessed = choice.check ? assess(choice.check, state) : undefined;
+      return {
+        id: choice.id,
+        label: choice.label,
+        detail: choice.detail,
+        costText: costText(choice.cost),
+        locked: lockReason(choice, state),
+        odds: assessed?.odds,
+        factors: assessed?.factors ?? [],
+      };
+    }),
+  };
+}
+
+/** Null when there is no such card or choice, or the choice is locked. `rng` is
+ *  drawn from only when the choice has a check. */
+export function resolveChoice(
+  pkg: EventPackage,
+  cardId: string | undefined,
+  choiceId: string,
+  state: GameState,
+  rng: RngFn,
+): CardResult | null {
+  const choice = findCard(pkg, cardId)?.choices.find(c => c.id === choiceId);
+  if (!choice || lockReason(choice, state)) return null;
+
+  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state).odds;
+  const outcome = succeeded ? choice.success : choice.failure ?? {};
+  // Cost keys are effect token names, so a cost is just a negative amount.
+  const paid = Object.entries(choice.cost ?? {}).map(([token, amount]) => `${token}-${amount}`);
+  const effects = [...paid, outcome.effects ?? ''].filter(Boolean).join('|');
+
+  return { succeeded, effects, nextCardId: outcome.next };
+}
