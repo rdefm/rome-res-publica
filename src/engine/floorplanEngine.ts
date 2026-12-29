@@ -6,8 +6,9 @@
 import type { GameState } from '../state/gameStore';
 import type { Character } from '../models/character';
 import type { AgendaItem } from '../models/agenda';
-import type { RoomId, RoomPlan } from '../models/house';
+import type { FurnishingDefinition, RoomId, RoomPlan } from '../models/house';
 import { HOUSE_PLAN } from '../data/houseRooms';
+import { HOUSE_FURNISHINGS } from '../data/houseFurnishings';
 import { generateAgenda } from './agendaEngine';
 import { isAtHome } from './dayEngine';
 
@@ -17,6 +18,8 @@ export interface FloorplanRoom extends RoomPlan {
   occupants: Character[];
   /** Agenda items that belong to this room. */
   alerts: AgendaItem[];
+  /** The furnishings the room has been fitted with. */
+  furnishings: FurnishingDefinition[];
 }
 
 function homeRoom(c: Character): RoomId {
@@ -67,5 +70,6 @@ export function describeHouse(state: GameState): FloorplanRoom[] {
     caption: caption(plan, state),
     occupants: home.filter(c => roomOf.get(c.id) === plan.id),
     alerts: alerts.filter(a => a.room === plan.id).map(a => a.item),
+    furnishings: HOUSE_FURNISHINGS.filter(x => x.roomId === plan.id && state.house.furnishings.includes(x.id)),
   }));
 }

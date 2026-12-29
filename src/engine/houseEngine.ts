@@ -1,7 +1,8 @@
 /**
  * houseEngine.ts — Family House.
  *
- * Pure functions: the location and shopfront bonuses, and the training roll.
+ * Pure functions: the location and shopfront bonuses, what the furnishings
+ * change, and the training roll.
  * No store access, no React/UI imports.
  */
 
@@ -9,7 +10,18 @@ import type { OwnedHouse } from '../models/house';
 import type { LeaderBias } from '../models/clan';
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getHouseBusinessDefinition } from '../data/houseBusinesses';
+import { getFurnishingDefinition } from '../data/houseFurnishings';
 import { BALANCE } from '../data/balance';
+
+// ─── Furnishings ──────────────────────────────────────────────────────────────
+
+/** How many clients the house can hold: the base plus what its furnishings add. */
+export function getClientLimit(house: OwnedHouse): number {
+  return house.furnishings.reduce(
+    (total, id) => total + (getFurnishingDefinition(id)?.effect.clientSlots ?? 0),
+    BALANCE.clients.baseSlots,
+  );
+}
 
 // ─── Passive bonus aggregation ────────────────────────────────────────────────
 

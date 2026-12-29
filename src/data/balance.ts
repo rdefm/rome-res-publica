@@ -162,7 +162,8 @@ export const BALANCE = {
   // ─── Household ──────────────────────────────────────────────────────────────
   // FIRST-PASS/UNVERIFIED, same treatment as every other constant group here.
   clients: {
-    /** Cap on player-initiated client acquisition (gameStore.addClient and the
+    /** Cap on player-initiated client acquisition before house furnishings
+     *  raise it (houseEngine.getClientLimit; gameStore.addClient and the
      *  canvassing/patronage recruit flows). Generous by design so this isn't a
      *  nerf for existing playstyles; event-granted clients (_addClient patches)
      *  are exempt, matching this codebase's existing narrative-effects-always-

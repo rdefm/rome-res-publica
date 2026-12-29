@@ -62,6 +62,7 @@ export default function Floorplan() {
     r.caption,
     r.occupants.map(o => [o.id, o.name]),
     r.alerts,
+    r.furnishings.map(f => f.id),
   ])));
   const rooms = useMemo(() => describeHouse(useGameStore.getState()), [drawn]);
   const family = useGameStore(s => s.family);
@@ -115,6 +116,11 @@ export default function Floorplan() {
             <View style={[styles.room, r.alerts.length > 0 && styles.roomAlert]}>
               <Text style={styles.name}>{r.name}</Text>
               <Text style={styles.caption} numberOfLines={2}>{r.caption}</Text>
+              {r.furnishings.length > 0 && (
+                <Text style={styles.furnishings} numberOfLines={1}>
+                  {r.furnishings.map(f => f.planLabel).join(' · ')}
+                </Text>
+              )}
               {r.alerts.length > 0 && (
                 <Text style={styles.alert} numberOfLines={r.rowSpan > 1 ? 3 : 1}>
                   ❗ {r.alerts[0].detail}
@@ -168,6 +174,7 @@ const styles = StyleSheet.create({
   caption: {
     color: PARCHMENT_TEXT.body, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 10, textAlign: 'center',
   },
+  furnishings: { color: PARCHMENT_TEXT.heading, fontFamily: FONTS.ui, fontSize: 9, textAlign: 'center' },
   alert: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 9, textAlign: 'center' },
   occupants: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACING.xs, marginTop: SPACING.xs },
   roundel: {

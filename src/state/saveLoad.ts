@@ -18,7 +18,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 13;
+export const CURRENT_SAVE_VERSION = 14;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -119,12 +119,14 @@ export const SaveSchema = z.object({
     assignedCharacterId: z.string().optional(),
     turnAcquired: z.number(),
   })).default([]),
-  // Family House rework — optional (not .default()): a missing key means a
-  // pre-rework save, and gameStore.loadGame's `savedState.house ??
-  // INITIAL_STATE.house` fallback is what actually backfills it (same
-  // pattern as `wars`/`cadetBranch`'s per-field migrations there), not this
-  // schema. z.any() loose-validation, same treatment as `secrets`/`clans`.
-  house: z.any().optional(),
+  // The house and what it has been fitted with. Optional because the state
+  // need not carry it: gameStore.loadGame starts from INITIAL_STATE.
+  house: z.object({
+    locationId: z.string(),
+    shops: z.array(z.string().nullable()),
+    turnAcquired: z.number(),
+    furnishings: z.array(z.string()).default([]),
+  }).optional(),
   honouredDead: z.array(z.object({
     id: z.string(),
     name: z.string(),

@@ -7,6 +7,7 @@ import { HOUSE_BUSINESS_DEFINITIONS, getHouseBusinessDefinition } from '../../da
 import type { BusinessDefinition, BusinessType, RoomId } from '../../models/house';
 import type { AgendaTarget } from '../../models/agenda';
 import HousePickerModal from './HousePickerModal';
+import { HOUSE_FURNISHINGS } from '../../data/houseFurnishings';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import InfoTap from '../shared/InfoTap';
 import { domusAssets } from '../../utils/domusAssets';
@@ -39,6 +40,44 @@ function LocationNotes({ locationId }: { locationId: string }) {
           +{factionRelPerSeason} relationship/season with {BIAS_LABELS[location.biasAlignment]} leaders
         </Text>
       )}
+    </View>
+  );
+}
+
+/** What the room can be fitted with, bought or not. */
+function Furnishings({ roomId }: { roomId: RoomId }) {
+  const owned = useGameStore(s => s.house.furnishings);
+  const denarii = useGameStore(s => s.denarii);
+  const buyFurnishing = useGameStore(s => s.buyFurnishing);
+  const offered = HOUSE_FURNISHINGS.filter(f => f.roomId === roomId);
+  if (offered.length === 0) return null;
+
+  return (
+    <View>
+      <InfoTap termId="furnishing">
+        <Text style={[styles.rowTitle, styles.heading]}>Furnishings</Text>
+      </InfoTap>
+      {offered.map(f => {
+        const bought = owned.includes(f.id);
+        const canBuy = !bought && denarii >= f.cost;
+        return (
+          <TouchableOpacity
+            key={f.id}
+            style={[styles.row, !bought && !canBuy && styles.rowDisabled]}
+            disabled={!canBuy}
+            onPress={() => buyFurnishing(f.id)}
+          >
+            <Text style={styles.rowTitle}>{f.name}</Text>
+            <Text style={styles.body}>{f.description}</Text>
+            <Text style={styles.bonus}>{f.effectText}</Text>
+            <Text style={styles.link}>
+              {bought ? 'Bought'
+                : canBuy ? `Buy for ${f.cost} ${MONEY.title}`
+                : `${f.cost} ${MONEY.title} (need ${f.cost - denarii} more)`}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
@@ -106,6 +145,8 @@ export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProp
         </TouchableOpacity>
       ))}
 
+      <Furnishings roomId={room.id} />
+
       {links.map(link => (
         <TouchableOpacity key={link.label} style={styles.row} onPress={() => go(link.target)}>
           <Text style={styles.link}>{link.label} ›</Text>
@@ -168,6 +209,8 @@ const styles = StyleSheet.create({
     backgroundColor: PARCHMENT.pill, padding: SPACING.sm, marginTop: SPACING.sm,
   },
   alertRow: { borderColor: COLORS.crimson },
+  rowDisabled: { opacity: 0.5 },
+  heading: { marginTop: SPACING.md },
   rowTitle: { color: PARCHMENT.heading, fontFamily: FONTS.display, fontSize: 14, fontWeight: '700' },
   link: { color: PARCHMENT.gold, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },
   vacate: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },

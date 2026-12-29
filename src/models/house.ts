@@ -92,4 +92,25 @@ export interface OwnedHouse {
    *  slot independently empty (null) or rented to one BusinessType. */
   shops: (BusinessType | null)[];
   turnAcquired: number;
+  /** Ids of the furnishings bought for the house (data/houseFurnishings.ts). */
+  furnishings: string[];
+}
+
+/** What a furnishing changes while the house has it. */
+export interface FurnishingEffect {
+  /** Extra clients the house can hold. */
+  clientSlots?: number;
+}
+
+export interface FurnishingDefinition {
+  id: string;
+  roomId: RoomId;
+  name: string;
+  /** Short name shown on the floorplan once bought. */
+  planLabel: string;
+  cost: number;
+  description: string;
+  /** The effect in words, shown in the room sheet. */
+  effectText: string;
+  effect: FurnishingEffect;
 }

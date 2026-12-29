@@ -125,6 +125,8 @@ import {
   resolveCityEventEffect,
 } from '../engine/cityEngine';
 import { getHouseLocationDefinition } from '../data/houseLocations';
+import { getFurnishingDefinition } from '../data/houseFurnishings';
+import { getClientLimit } from '../engine/houseEngine';
 import { getCityClientDef } from '../data/cityClients';
 import { getEventsForContext, getCityEventDef } from '../data/cityEvents';
 import { BALANCE } from '../data/balance';
@@ -811,6 +813,7 @@ export interface GameActions {
   // Family House
   rentShop: (slotIndex: number, businessType: BusinessType) => void;
   vacateShop: (slotIndex: number) => void;
+  buyFurnishing: (furnishingId: string) => void;
 
   // Cursus — family member campaigns
   declareFamilyCampaign: (characterId: string, officeId: OfficeId) => void;
@@ -1348,6 +1351,7 @@ export const INITIAL_STATE: GameState = {
     locationId: 'subura',
     shops: Array(getHouseLocationDefinition('subura')?.shopSlots ?? 0).fill(null),
     turnAcquired: 1,
+    furnishings: [],
   },
   familyReputations: INITIAL_FAMILY_REPUTATIONS,
   ambitions: [],
@@ -2760,7 +2764,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // Player-initiated acquisition only; event-driven client grants (_addClient patches,
     // resolveEvent) are exempt, same as every other narrative-effect-always-
     // lands convention in this codebase.
-    if (s.clients.length >= BALANCE.clients.baseSlots) return;
+    if (s.clients.length >= getClientLimit(s.house)) return;
     const newClient = buildClient(
       `client-${Date.now()}`,
       name,
@@ -2768,6 +2772,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       flavourTitle,
       flavourText,
       s.turnNumber,
+      actionRng(`client:${name}`),
     );
     set({ clients: [...s.clients, newClient] });
   },
@@ -2906,6 +2911,22 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       log: [...s.log, mkLog(label, `${business.name} opens its doors. (${business.flavorText})`, 'good')],
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: business.cost }),
+    });
+  },
+
+  buyFurnishing: (furnishingId) => {
+    const s = get();
+    const furnishing = getFurnishingDefinition(furnishingId);
+    if (!furnishing) return;
+    if (s.house.furnishings.includes(furnishingId)) return;
+    if (s.denarii < furnishing.cost) return;
+
+    set({
+      denarii: s.denarii - furnishing.cost,
+      house: { ...s.house, furnishings: [...s.house.furnishings, furnishingId] },
+      log: [...s.log, mkLog(turnLabel(s), `${furnishing.name}: the house is fitted out.`, 'good')],
+      ...bumpActions(s),
+      ...bumpSpend(s, { denarii: furnishing.cost }),
     });
   },
 
@@ -4026,7 +4047,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     if (s.fides < 20) return;
 
-    if (s.clients.length >= BALANCE.clients.baseSlots) return;
+    if (s.clients.length >= getClientLimit(s.house)) return;
 
     const label = turnLabel(s);
     // July 2026 fixes, Chunk D — resourceBonus/skillBonus used to be

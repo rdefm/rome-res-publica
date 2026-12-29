@@ -239,6 +239,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'people',
   },
   {
+    id: 'furnishing',
+    term: 'Furnishing',
+    definition: 'Something a room of your house is fitted with, such as benches by the door for waiting clients. It is bought once, shows on the floorplan, and passes to your heir with the house.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'atrium',
     term: 'Atrium',
     definition: 'The central hall of a Roman house, roofed around an opening over a rain basin. The household shrine and the loom stood here, and visitors were received in it.',

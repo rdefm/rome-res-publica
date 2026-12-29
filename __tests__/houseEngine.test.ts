@@ -6,6 +6,7 @@ function makeHouse(overrides: Partial<OwnedHouse> = {}): OwnedHouse {
     locationId: 'subura',
     shops: [null, null, null, null],
     turnAcquired: 1,
+    furnishings: [],
     ...overrides,
   };
 }
