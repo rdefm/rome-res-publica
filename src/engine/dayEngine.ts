@@ -15,6 +15,7 @@ import { MONEY } from '../data/terms';
 import { SUMMONSES } from '../data/summonses';
 import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
+import type { StrainChange } from './strainEngine';
 
 const HOME_REGION = 'latium';
 
@@ -54,10 +55,16 @@ function receptionFides(state: GameState): number {
   return state.clients.length * BALANCE.day.receiveClients.fidesPerClient;
 }
 
+/** A strain change as the player is told it. */
+function strainText(change: number): string {
+  return `Strain ${change > 0 ? '+' : '−'}${Math.abs(change)}`;
+}
+
 export function listBlockOptions(state: GameState, block: BlockId): DayOption[] {
   const pater = paterAtHome(state);
   if (!pater) return [];
   const day = BALANCE.day;
+  const strain = BALANCE.strain.perChoice;
 
   if (block === 'morning') {
     const waiting = state.clients.length;
@@ -67,7 +74,7 @@ export function listBlockOptions(state: GameState, block: BlockId): DayOption[] 
       choice: { option: 'receive-clients' },
       title: DAY_OPTION_TITLES['receive-clients'],
       gains: `Fides +${receptionFides(state)} · ${waiting} waiting`,
-      costs: 'Your morning',
+      costs: `Your morning · ${strainText(strain['receive-clients'])}`,
       risks: 'None',
     }];
   }
@@ -82,7 +89,7 @@ export function listBlockOptions(state: GameState, block: BlockId): DayOption[] 
         choice: { option: 'teach-son', targetId: son.id },
         title: DAY_OPTION_TITLES['teach-son'].replace('{son}', son.name),
         gains: `${SKILL_LABELS[skill]} +1 (${Math.round(day.teachSon.chance * 100)}% chance)`,
-        costs: 'Your afternoon',
+        costs: `Your afternoon · ${strainText(strain['teach-son'])}`,
         risks: 'The lesson may not take',
       });
     }
@@ -91,14 +98,14 @@ export function listBlockOptions(state: GameState, block: BlockId): DayOption[] 
         choice: { option: 'accounts' },
         title: DAY_OPTION_TITLES.accounts,
         gains: `${MONEY.title} +${day.accounts.asses}`,
-        costs: 'Your afternoon',
+        costs: `Your afternoon · ${strainText(strain.accounts)}`,
         risks: 'None',
       },
       ...lessons,
       {
         choice: { option: 'rest' },
         title: DAY_OPTION_TITLES.rest,
-        gains: 'A quiet afternoon',
+        gains: `A quiet afternoon · ${strainText(strain.rest)}`,
         costs: 'Your afternoon',
         risks: 'None',
       },
@@ -161,6 +168,26 @@ export function summonsFor(
   const summons = state.summonses?.find(s => s.block === block);
   const def = summons && SUMMONSES.find(d => d.id === summons.defId);
   return def && paterAtHome(state) ? { ...summons, def, forced: !summons.declined } : null;
+}
+
+/** Where the season's plan will take the pater's strain; null while he is away
+ *  from home, when it does not move. */
+export function strainForecast(state: GameState): StrainChange | null {
+  const pater = paterAtHome(state);
+  if (!pater) return null;
+  const r = BALANCE.strain;
+  const before = pater.strain ?? 0;
+  let after = before;
+  for (const { id } of DAY_BLOCKS) {
+    // Under a forced block the stored choice is only the habit.
+    if (summonsFor(state, id)?.forced) {
+      after += r.summons;
+      continue;
+    }
+    const choice = state.seasonPlan?.[id];
+    after += choice && findOption(state, id, choice) ? r.perChoice[choice.option] : r.emptyBlock;
+  }
+  return { before, after: Math.min(r.max, Math.max(0, after)) };
 }
 
 /** Carry out the season's plan. `carriedOut` is what the pater actually did of
@@ -227,6 +254,11 @@ export function resolveSeasonPlan(
     }
     results.push({ block: id, title: option.title, outcome });
     carriedOut[id] = choice;
+  }
+
+  const strain = strainForecast(state);
+  if (strain) {
+    s = { ...s, family: s.family.map(c => (c.isPlayer ? { ...c, strain: strain.after } : c)) };
   }
 
   return { state: s, results, carriedOut };

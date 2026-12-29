@@ -70,6 +70,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'strain',
+    term: 'Strain',
+    definition: 'The toll of a busy season on the paterfamilias. Rest and empty blocks ease it. Worn down, he judges worse, and may fall ill or die.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'check',
     term: 'Check',
     definition: 'A choice that may succeed or fail. Its odds are shown before you choose, with what raises or lowers them.',

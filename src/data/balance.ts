@@ -1616,6 +1616,30 @@ export const BALANCE = {
     teachSon: { chance: 0.6 },
   },
 
+  // ─── The pater's strain ─────────────────────────────────────────────────────
+  // ALL PLACEHOLDERS. Consequences need the pater to have been warned when the
+  // season was planned, so keep a season's likely rise under dangerAt − warnAt.
+  strain: {
+    max: 100,
+    /** Change for each block carried out. */
+    perChoice: { 'receive-clients': 6, accounts: 8, 'teach-son': 7, rest: -12 },
+    /** A block taken by a summons or visitor he answers. */
+    summons: 8,
+    /** A block left empty. */
+    emptyBlock: -3,
+    /** The player is warned from here. */
+    warnAt: 50,
+    /** Illness, death and poorer judgement are possible from here. */
+    dangerAt: 75,
+    /** Chances per season, while in danger. */
+    illnessChance: 0.2,
+    deathChance: 0.05,
+    illnessSeasons: 3,
+    /** Points taken off the odds of a check; the two stack. */
+    strainPenalty: 10,
+    illnessPenalty: 10,
+  },
+
   // ─── The season's events ────────────────────────────────────────────────────
   // PLACEHOLDERS. The scheduler aims for one or two events a season; cards
   // that come due from earlier choices count toward that.

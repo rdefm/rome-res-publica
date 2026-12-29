@@ -13,3 +13,9 @@
 - [ ] Judgement penalty shows in the displayed odds once checks exist
 - [ ] Death by strain goes through normal succession
 - [ ] All numbers are constants marked as placeholders
+
+## Comments
+
+**From ticket 12:**
+- A summons or visitor can take a block (`summonsFor` in `engine/dayEngine.ts`). An attended one is not in `seasonPlan` or `carriedOut`, so strain must count it separately or deliberately not at all.
+- The `seasonPlan` entry under a forced block is the stored habit, not what the *pater* will do. A pre-season strain preview must skip it.

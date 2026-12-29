@@ -90,6 +90,12 @@ export interface Character {
   // case, so this is safe to add without a migration.
   portraitVariant?: number;
 
+  // Carried only while this character is the pater. Absent = 0.
+  /** 0–100, built by busy seasons (dayEngine.strainForecast). */
+  strain?: number;
+  /** Seasons of illness still to pass. */
+  illSeasons?: number;
+
   // Child growth curve (2026-07) — set once at birth for a NEW-system child;
   // absent for every character that predates this feature (the player,
   // starting family, any child already born before this shipped) — those

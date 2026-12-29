@@ -90,6 +90,19 @@ export const SUCCESSION_EVENT_DEFS: EventDef[] = [
     ],
   },
 
+  // Fired by turnSequencer step 10 when strain makes the pater ill.
+  {
+    id: 'evt-strain-illness',
+    title: 'A Fever in the House',
+    bodyText: 'You have driven yourself too hard, and now you lie sick. Until it passes, your judgement in any doubtful matter will be the worse for it.',
+    imageKey: 'portrait-paterfamilias',
+    conditions: [],
+    weight: 0,
+    choices: [
+      { id: 'continue', label: 'Continue', successEffect: '', failureEffect: '' },
+    ],
+  },
+
   // Injected instead of evt-succession-death when PendingSuccession.
   // eligibleHeirIds is empty — TODO(P3-D): the cadet-branch continuation
   // offer belongs here once that chunk exists. Until then this is a

@@ -11,6 +11,7 @@ import type { EventCast } from '../models/event';
 import type { RngFn } from '../utils/seededRng';
 import { evalCondition, getEffectiveSkill } from './eventEngine';
 import { fillRoles } from './castEngine';
+import { judgementPenalties } from './strainEngine';
 import { MONEY } from '../data/terms';
 
 export interface OddsFactor {
@@ -60,9 +61,10 @@ function factor(mod: CheckModifier, state: GameState): OddsFactor | null {
 }
 
 function assess(check: PackageCheck, state: GameState): { odds: number; factors: OddsFactor[] } {
-  const factors = check.modifiers
-    .map(m => factor(m, state))
-    .filter((f): f is OddsFactor => f !== null);
+  const factors = [
+    ...check.modifiers.map(m => factor(m, state)).filter((f): f is OddsFactor => f !== null),
+    ...judgementPenalties(state.family.find(c => c.isPlayer)),
+  ];
   const total = factors.reduce((sum, f) => sum + f.bonus, check.base);
   return { odds: Math.round(Math.min(100, Math.max(0, total))), factors };
 }

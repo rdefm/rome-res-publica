@@ -12,3 +12,8 @@
 - [ ] Clients pass, and some may need winning over
 - [ ] The succession summary lists what was inherited
 - [ ] No son holds money or property while the father lives
+
+## Comments
+
+**From ticket 12:**
+- Summonses (ticket 12) and succession, from reading the code, not tested: a death at season end leaves the heir with no summons in the first season; a mid-season death passes the current one, and any decision to stay away, to the heir. Decide whether that is wanted.

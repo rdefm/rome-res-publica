@@ -14,3 +14,8 @@
 - [ ] A freed slave becomes a client without a reward prompt
 - [ ] Current bonuses (votes, trial, muscle) still work
 - [ ] Upkeep numbers are placeholders
+
+## Comments
+
+**From ticket 12:**
+- A summons or visitor can take a block (ticket 12). `seasonPlan` then still holds the habit underneath, so judge attention on `resolveSeasonPlan`'s `carriedOut`, not on `seasonPlan`.

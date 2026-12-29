@@ -63,7 +63,9 @@ export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
     c.war   !== 0 || c.unrest  !== 0 || c.constitution !== 0 || c.economy !== 0 ||
     ro.stability !== 0 || ro.plebs !== 0 || ro.treasury !== 0;
 
-  if (!hasAnyDelta && ledger.blocks.length === 0) return null;
+  const strain = ledger.strain && ledger.strain.before !== ledger.strain.after ? ledger.strain : null;
+
+  if (!hasAnyDelta && !strain && ledger.blocks.length === 0) return null;
 
   return (
     <View style={styles.container}>
@@ -76,6 +78,11 @@ export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
             {b.title} — {b.outcome}
           </Text>
         ))}
+        {strain && (
+          <Text style={[styles.label, styles.blockLine, onParchment && styles.parchmentText]}>
+            Strain {strain.before} → {strain.after}
+          </Text>
+        )}
       </Section>
 
       {/* Resources */}

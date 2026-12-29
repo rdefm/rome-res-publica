@@ -19,7 +19,8 @@ import { isDeterred } from './secretEngine';
 import { BALANCE } from '../data/balance';
 import { REGIONS } from '../data/theatreMap';
 import { MONEY } from '../data/terms';
-import { summonsFor, refusalText } from './dayEngine';
+import { summonsFor, refusalText, strainForecast } from './dayEngine';
+import { harmPossible } from './strainEngine';
 import { DAY_BLOCKS } from '../data/dayBlocks';
 
 // ─── Crisis tier copy ─────────────────────────────────────────────────────────
@@ -935,10 +936,31 @@ function genSummonses(state: GameState): AgendaItem[] {
   });
 }
 
+// ─── Generator 32 — the pater's strain ──────────────────────────────────────
+
+function genStrain(state: GameState): AgendaItem[] {
+  const forecast = strainForecast(state);
+  if (!forecast) return [];
+  const { before, after } = forecast;
+  const harm = harmPossible(forecast);
+  if (!harm && Math.max(before, after) < BALANCE.strain.warnAt) return [];
+  return [{
+    id: 'agenda-strain',
+    category: 'family',
+    severity: harm ? 'critical' : 'warning',
+    title: harm ? 'You are worn to the bone' : 'You are growing weary',
+    detail: harm
+      ? `Strain ${before} → ${after}: you may fall ill or die this season. Rest.`
+      : `Strain ${before} → ${after}: from ${BALANCE.strain.dangerAt} it brings illness or death. Rest.`,
+    target: { tab: 'Domus' },
+    sortWeight: 0,
+  }];
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
- * Runs all 31 generators against the current state and returns a sorted list
+ * Runs all 32 generators against the current state and returns a sorted list
  * of agenda items. Sort order: severity (critical first) → sortWeight →
  * category (alpha tiebreak for stable ordering).
  *
@@ -982,6 +1004,7 @@ export function generateAgenda(state: GameState): AgendaItem[] {
     ...genArmyUnpaid(state),
     ...genRoofLeaking(state),
     ...genSummonses(state),
+    ...genStrain(state),
   ];
 
   return items.sort((a, b) => {

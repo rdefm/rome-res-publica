@@ -97,7 +97,12 @@ export const SaveSchema = z.object({
   fides: z.number(),
   denarii: z.number(),
   crisisLevel: z.number().min(0).max(100),
-  family: z.array(z.object({ id: z.string(), name: z.string() })).min(1),
+  family: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    strain: z.number().optional(),
+    illSeasons: z.number().optional(),
+  })).min(1),
   bills: z.array(z.any()),
   clans: z.array(z.any()),
   // Phase 4, Chunk P4-A — .default([]) ensures pre-P4-A saves load cleanly.

@@ -14,3 +14,8 @@
 - [ ] At least three underlying truths
 - [ ] Items marked [B] or [D] in the research are verified, or listed under Comments as unverified
 - [ ] Settling and dropping the client are possible from here
+
+## Comments
+
+**From ticket 12:**
+- A summons or visitor can take a block (ticket 12). A lead must not be able to spend a forced block (`summonsFor(state, block)?.forced`), which also eats into the countdown.

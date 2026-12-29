@@ -6,8 +6,10 @@ import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'rea
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import {
-  listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, summonsFor,
+  listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, strainForecast, summonsFor,
 } from '../../engine/dayEngine';
+import { harmPossible } from '../../engine/strainEngine';
+import { BALANCE } from '../../data/balance';
 import { DAY_BLOCKS } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
@@ -48,7 +50,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   // drawn and read the rest when that changes.
   useGameStore(s => JSON.stringify([
     s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.seasonIndex, s.year,
-    DAY_BLOCKS.map(b => listBlockOptions(s, b.id)),
+    DAY_BLOCKS.map(b => listBlockOptions(s, b.id)), strainForecast(s),
   ]));
   const state = useGameStore.getState();
   const [openBlock, setOpenBlock] = useState<BlockId | null>(null);
@@ -60,6 +62,10 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   const intro = away ? 'You are away from the house.'
     : hasHabits ? "Last season's habits are filled in. Change what matters."
     : 'Choose how to spend each part of the day.';
+
+  const strain = strainForecast(state);
+  const harm = !!strain && harmPossible(strain);
+  const weary = !!strain && Math.max(strain.before, strain.after) >= BALANCE.strain.warnAt;
 
   function choose(block: BlockId, option: DayOption | null) {
     state.setBlockChoice(block, option?.choice ?? null);
@@ -81,6 +87,22 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
         <Text style={styles.heading}>How will you spend the season?</Text>
       </InfoTap>
       <Text style={styles.sub}>{intro}</Text>
+      {strain && (
+        <>
+          <InfoTap termId="strain">
+            <Text style={[styles.strain, weary && styles.strainHigh]}>
+              Strain {strain.before} → {strain.after} by season's end
+            </Text>
+          </InfoTap>
+          {weary && (
+            <Text style={styles.notice}>
+              {harm
+                ? 'Worn to the bone: you may fall ill or die when this season ends.'
+                : `You are growing weary. From ${BALANCE.strain.dangerAt} it brings illness or death.`}
+            </Text>
+          )}
+        </>
+      )}
 
       <ScrollView contentContainerStyle={styles.blocks}>
         {DAY_BLOCKS.map(block => {
@@ -106,6 +128,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                 </View>
                 <Text style={styles.title}>{title}</Text>
                 <Text style={styles.reason}>{reason}</Text>
+                <Text style={styles.detail}>Strain +{BALANCE.strain.summons}</Text>
                 {notices[block.id] && <Text style={styles.notice}>{notices[block.id]}</Text>}
                 {chosen && <Text style={styles.detail}>{chosen.title} returns next season.</Text>}
                 {refusal && (
@@ -214,6 +237,14 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     fontSize: 12,
     color: COLORS.dust,
+  },
+  strain: {
+    fontFamily: FONTS.ui,
+    fontSize: 12,
+    color: COLORS.dust,
+  },
+  strainHigh: {
+    color: COLORS.crimson,
   },
   blocks: {
     gap: SPACING.sm,

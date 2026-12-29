@@ -1792,6 +1792,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // ── P1-D: season ledger ──────────────────────────────────────────────────
     // Diff is computed against the pre-season snapshot `s` and the fully
     // post-processed `finalState` (after NPC consul, Tribune election, etc.).
+    const paterBefore = s.family.find(c => c.isPlayer);
+    const paterAfter = finalState.family.find(c => c.id === paterBefore?.id);
+
     let ledger: SeasonLedger = {
       turnNumber:  s.turnNumber,
       seasonLabel: `${Math.abs(s.year)} BC · ${SEASON_NAMES[s.seasonIndex]}`,
@@ -1815,6 +1818,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       },
       headlines: seasonEvents.slice(0, 5),
       blocks: blockResults,
+      ...(paterAfter ? { strain: { before: paterBefore!.strain ?? 0, after: paterAfter.strain ?? 0 } } : {}),
       earnedLaurels: [], // patched below, after epilogue detection (P5-F)
     };
 

@@ -14,3 +14,14 @@
 - [ ] Silence costs and gains nothing
 - [ ] Staying away is noticed
 - [ ] Speakers' positions are marked as reconstruction
+
+## Comments
+
+**From ticket 12:**
+- Summonses are in `src/data/summonses.ts` (type `SummonsDef`), dealt by `dealSummonses` in `engine/dayEngine.ts`. List order is precedence: one per block. A generic "The Senate sits" already claims midday, so put the debate before it.
+- **The first season gets no summons.** They are dealt only at season end; `startGame` deals none. As the opening question, the debate needs one set at new game.
+- Attending has no screen: the block's `attended` line is written at season end. The mockup's "Attend the session" link is still to build, and is where the debate would open.
+- Staying away is `refusal: { dignitas }`, applied at season end. `setSummonsDeclined` records the choice.
+- Neither summons has a condition, so any *pater* in Rome is called, offices held or not.
+- Midday has no options of its own, so staying away currently frees nothing.
+- `evt-messana-appeal` is still forced at season end (`turnSequencer.ts`, step 12). Decide whether the debate replaces it.

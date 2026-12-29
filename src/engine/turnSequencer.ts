@@ -105,7 +105,9 @@ import {
   applyCarthageReinforcement,
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
-import { resolveSeasonPlan, dealSummonses } from './dayEngine';
+import { resolveSeasonPlan, dealSummonses, strainForecast } from './dayEngine';
+import type { Character } from '../models/character';
+import { rollStrain } from './strainEngine';
 import type { BlockResult } from '../models/day';
 import { MONEY } from '../data/terms';
 
@@ -193,6 +195,7 @@ export function processSeason(state: GameState): {
 
   // 0. The pater's day — resolved against the season the player planned in,
   // before anything moves on.
+  const strain = strainForecast(s);
   const spent = resolveSeasonPlan(s, stream('seasonPlan'));
   s = spent.state;
 
@@ -1730,7 +1733,7 @@ export function processSeason(state: GameState): {
   }
 
   // 10. Age family members + Phase 3, Chunk P3-C — yearly natural-mortality
-  // roll. No pre-existing natural-death system existed anywhere in this
+  // roll, after the pater's own seasonal roll against strain. No pre-existing natural-death system existed anywhere in this
   // codebase before this chunk (verified) — this is the first one. Rolled
   // only at the yearly rollover (same crossedNewYear gate aging already
   // uses), one roll per character, in family-array order; the first hit
@@ -1750,12 +1753,32 @@ export function processSeason(state: GameState): {
     const aged = crossedNewYear ? applyChildPassiveGrowth(bumped, stream('childGrowth')) : bumped;
     let family = aged;
 
-    if (crossedNewYear && !s.pendingSuccession) {
-      const mortalityRng = stream('familyMortality');
-      const deceased = aged.find(c => rollsDead(c, mortalityRng));
+    if (!s.pendingSuccession) {
+      let deceased: Character | undefined;
+      let wornOut = false;
+      const pater = aged.find(c => c.isPlayer);
+      if (pater) {
+        const toll = rollStrain(pater, strain, stream('strain'));
+        family = aged.map(c => (c.id === pater.id ? { ...c, illSeasons: toll.illSeasons } : c));
+        if (toll.dies) {
+          deceased = pater;
+          wornOut = true;
+        } else if (toll.illSeasons === BALANCE.strain.illnessSeasons) {
+          // Only a fresh illness stands at its full length.
+          events.push(`${pater.name} has fallen ill.`);
+          s = {
+            ...s,
+            pendingEvents: [...s.pendingEvents, injectNoticeEvent('evt-strain-illness', s.turnNumber, pater.id)],
+          };
+        }
+      }
+      if (!deceased && crossedNewYear) {
+        const mortalityRng = stream('familyMortality');
+        deceased = aged.find(c => rollsDead(c, mortalityRng));
+      }
       if (deceased) {
         s = { ...s, honouredDead: withMask(s.honouredDead ?? [], deceased, s.heldOffices, s.turnNumber) };
-        const result = detectPaterfamiliasDeath(aged, deceased.id, s.heldOffices);
+        const result = detectPaterfamiliasDeath(family, deceased.id, s.heldOffices);
         family = result.family;
         if (result.pendingSuccession) {
           const p = result.pendingSuccession;
@@ -1767,7 +1790,7 @@ export function processSeason(state: GameState): {
             ...(resolution.cadetBranch ? { cadetBranch: resolution.cadetBranch } : {}),
             ...(resolution.pendingEpilogue ? { pendingEpilogue: resolution.pendingEpilogue } : {}),
           };
-          events.push(`${p.deceasedName} has died.`);
+          events.push(wornOut ? `${p.deceasedName} has died, worn out.` : `${p.deceasedName} has died.`);
         } else {
           // A non-paterfamilias death gets the same minimal one-choice notice
           // shape as evt-succession-death, via the new

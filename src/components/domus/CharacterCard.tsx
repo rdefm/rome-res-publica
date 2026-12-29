@@ -50,6 +50,11 @@ export default function CharacterCard({ character, selected, onPress }: Characte
             <Text style={styles.role}>
               {character.role.charAt(0).toUpperCase() + character.role.slice(1)} · Age {character.age}
             </Text>
+            {character.isPlayer && (
+              <Text style={styles.stats}>
+                Strain {character.strain ?? 0}{character.illSeasons ? ' · Ill' : ''}
+              </Text>
+            )}
             <View style={styles.traits}>
               {character.traits.map(t => (
                 <View key={t} style={[styles.badge, { borderColor: traitColor(t) }]}>

@@ -43,6 +43,8 @@ export interface SeasonLedger {
    * Derived from the log entries written during the same processSeason call.
    */
   headlines: string[];
+  /** The pater's strain over the season; absent if he did not live through it. */
+  strain?: { before: number; after: number };
   /** What each chosen block of the pater's day led to. */
   blocks: BlockResult[];
   /** Phase 5, Chunk P5-F — Laurel ids newly earned this season (empty unless
