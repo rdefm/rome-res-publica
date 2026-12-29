@@ -16,7 +16,15 @@ export const START_DEFINITIONS: StartDefinition[] = [
     problem: 'A rising house with something to prove.',
     path: 'The Tribunate, then higher office.',
     power: 'As Tribune: the veto, laws put to the plebs, and personal protection.',
-    stateOverrides: { familyRank: 'plebeian' },
+    stateOverrides: {
+      familyRank: 'plebeian',
+      clients: [{
+        id: 'client-start-naevius', name: 'Naevius', type: 'publicSupport',
+        flavourTitle: 'Tenant farmer',
+        flavourText: 'He works a plot of yours and speaks well of the house in the market.',
+        bonus: { fides: 2 }, acquiredTurn: 0,
+      }],
+    },
   },
   {
     id: 'sergii',
@@ -27,6 +35,12 @@ export const START_DEFINITIONS: StartDefinition[] = [
     power: 'Ancestry and connections.',
     stateOverrides: {
       familyRank: 'patrician',
+      clients: [{
+        id: 'client-start-cilo', name: 'Cilo', type: 'publicSupport',
+        flavourTitle: 'Freedman',
+        flavourText: 'Freed by your father, he still calls at the door each morning.',
+        bonus: { fides: 2 }, acquiredTurn: 0,
+      }],
       // Real magistrates of the gens (Livy book 4–5 period). Their link to
       // this household is the game's own.
       honouredDead: [

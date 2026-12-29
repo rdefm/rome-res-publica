@@ -62,6 +62,12 @@ describe('choosing blocks', () => {
 });
 
 describe('receiving clients', () => {
+  test.each(['standard', 'sergii'] as const)('the %s start opens with one client', start => {
+    store().startGame(start);
+    expect(store().clients).toHaveLength(1);
+    expect(listBlockOptions(store(), 'morning')).toHaveLength(1);
+  });
+
   test('gains more the more clients there are', () => {
     const gain = () => listBlockOptions(store(), 'morning')[0].gains;
     expect(gain()).toContain(`Fides +${3 * BALANCE.day.receiveClients.fidesPerClient}`);
