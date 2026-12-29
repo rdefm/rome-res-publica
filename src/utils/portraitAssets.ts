@@ -17,6 +17,7 @@
 // per lineage is generated later; engine/portraitEngine.ts's
 // variantIndexFor already handles any variant count with no code change.
 
+import type { RngFn } from './seededRng';
 import { assignPortraitVariant, DEFAULT_PORTRAIT_VARIANT_COUNT } from '../engine/portraitEngine';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -193,11 +194,12 @@ export const portraitAssets = {
     // partial GameState predating this field, so `s.portraitVariantCycles`
     // can arrive here as `undefined` rather than merely missing one key.
     cycles: Record<string, number[]> = {},
+    rng?: RngFn,
   ): { variant: number; cycles: Record<string, number[]> } => {
     const safeCycles = cycles ?? {};
     const key = `${lineage}-${gender}`;
     const variantCount = VARIANT_COUNTS[key] ?? DEFAULT_PORTRAIT_VARIANT_COUNT;
-    const { variant, usedThisCycle } = assignPortraitVariant(safeCycles[key] ?? [], variantCount);
+    const { variant, usedThisCycle } = assignPortraitVariant(safeCycles[key] ?? [], variantCount, rng);
     return { variant, cycles: { ...safeCycles, [key]: usedThisCycle } };
   },
 };

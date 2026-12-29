@@ -7,6 +7,7 @@
 // "noHeir ? evt-succession-no-heir : evt-succession-death" branch P3-C left
 // at each site.
 
+import type { RngFn } from '../utils/seededRng';
 import type { EventDef } from '../models/event';
 import type { EventInstance } from '../models/event';
 import type { CadetBranch, PendingSuccession } from '../models/character';
@@ -48,6 +49,7 @@ export function resolveDeathNotice(
   // hardcode it. All three call sites (turnSequencer.ts x2, musterEngine.ts)
   // have state.gensName in scope.
   gensName: string,
+  rng: RngFn = Math.random,
 ): DeathNoticeResolution {
   if (p.eligibleHeirIds.length > 0) {
     return {
@@ -61,7 +63,7 @@ export function resolveDeathNotice(
     // D4's lifecycle choice: no continuous "keep a living backup" process —
     // lazily regenerate right here if he died of old age first, so the
     // safety net never fails to catch. Written back by the caller.
-    const effectiveCadet = (cadetBranch && cadetBranch.alive) ? cadetBranch : generateCadet(gensName);
+    const effectiveCadet = (cadetBranch && cadetBranch.alive) ? cadetBranch : generateCadet(gensName, rng);
     return {
       notice: injectNoticeEvent('evt-cadet-succession', turnNumber, p.deceasedId, {
         title: 'The Line Falters', bodyText: buildCadetOfferBody(p, effectiveCadet, gensName),

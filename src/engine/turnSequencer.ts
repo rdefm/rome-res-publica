@@ -1,3 +1,4 @@
+import { deriveRng, type RngFn, type RngStream } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Client, ClientType } from '../models/client';
 import type { EventInstance } from '../models/event';
@@ -167,6 +168,20 @@ export function processSeason(state: GameState): {
     return id;
   }
 
+  // Seeded RNG — one stream per system, derived from the run seed and the
+  // season being resolved (s.turnNumber, already advanced by step 1).
+  // Each stream is created once: asking for the same name again continues its
+  // sequence instead of replaying it.
+  const streams = new Map<RngStream, RngFn>();
+  const stream = (name: RngStream): RngFn => {
+    let rng = streams.get(name);
+    if (!rng) {
+      rng = deriveRng(s.rngSeed, s.turnNumber, name);
+      streams.set(name, rng);
+    }
+    return rng;
+  };
+
   // 1. Advance season / year
   //
   // Phase 3, Chunk P3-A — pre-existing bug fix (flagged during ripeness-curve
@@ -187,11 +202,11 @@ export function processSeason(state: GameState): {
   events.push(`${seasonNames[newSeasonIndex]}, ${Math.abs(newYear)} BC`);
 
   // 2a. NPC career tick — decrement terms every season, advance careers in Winter
-  s = { ...s, clans: tickNpcCareers(s.clans, newSeasonIndex) };
+  s = { ...s, clans: tickNpcCareers(s.clans, newSeasonIndex, stream('careers')) };
 
   // 2b. Resolve player election (Winter only)
   if (newSeasonIndex === 3 && s.campaigning) {
-    const result = resolveElection(s);
+    const result = resolveElection(s, stream('elections'));
     if (result.won) {
       const office = OFFICES.find((o) => o.id === s.campaigning);
       // Phase 4, Chunk P4-A — mirror the household-level heldOffices push (above)
@@ -296,12 +311,13 @@ export function processSeason(state: GameState): {
     const votingSwayBonus = s.clients
       .filter(c => c.type === 'votingSway')
       .reduce((sum, c) => sum + (c.bonus.votingSwayBonus ?? 1), 0);
-    const result = resolveCommandElection(election, s.clans, votingSwayBonus);
+    const result = resolveCommandElection(election, s.clans, votingSwayBonus, stream('command'));
 
+    const unitRng = stream('command');
     const buildGrantUnits = (count: number): Army['units'] => {
       const relationship = getRegionRelationship(s.cities, 'latium');
       return Array.from({ length: count }, (_, i) =>
-        rollMusteredUnit('standard', 'latium', relationship, s.turnNumber, `army-command-unit-${s.turnNumber}-${i}`)
+        rollMusteredUnit('standard', 'latium', relationship, s.turnNumber, `army-command-unit-${s.turnNumber}-${i}`, unitRng)
       );
     };
     const latiumCityId = REGIONS.find(r => r.id === 'latium')?.cityIds[0] ?? null;
@@ -451,8 +467,9 @@ export function processSeason(state: GameState): {
   // Guarded on armies existing at all: many fixtures/older saves predate
   // Chunk C2 and have no armies field (or an empty one) — nothing to do.
   if (s.armies && s.armies.length > 0) {
-    const carthageOrders = assignCarthaginianOrders(s.armies, s.theatre, s.cities, s.seasonIndex);
-    const rivalOrders = assignNpcRomanOrders(s.armies, s.clans, s.theatre, s.cities, s.seasonIndex);
+    const aiRng = stream('campaignAi');
+    const carthageOrders = assignCarthaginianOrders(s.armies, s.theatre, s.cities, s.seasonIndex, aiRng);
+    const rivalOrders = assignNpcRomanOrders(s.armies, s.clans, s.theatre, s.cities, s.seasonIndex, aiRng);
     s = {
       ...s,
       armies: s.armies.map(a => {
@@ -521,7 +538,7 @@ export function processSeason(state: GameState): {
   const billOutcomeNotices: EventInstance[] = [];
 
   const unrestTier = getTierFromLevel(s.crisis.unrest.level);
-  const senateSessionSuspended = unrestTier >= 4 && Math.random() < 0.20;
+  const senateSessionSuspended = unrestTier >= 4 && stream('senate')() < 0.20;
   if (senateSessionSuspended) {
     s = { ...s, flags: { ...s.flags, senateSessionSuspended: true } };
     events.push('The Senate session has been suspended — popular unrest has overwhelmed the Forum. No legislation advances this season.');
@@ -533,6 +550,7 @@ export function processSeason(state: GameState): {
     const economyTier = getTierFromLevel(s.crisis.economy.level);
     const austerityActive = economyTier >= 3;
 
+    const billRng = stream('bills');
     for (const bill of s.bills) {
       const turnsLeft = bill.turnsLeft - 1;
 
@@ -549,7 +567,7 @@ export function processSeason(state: GameState): {
 
       if (effectiveSupport > passThresholdBonus) {
         passedBills.push(bill);
-        const patch = applyEffectString(bill.passEffect, s);
+        const patch = applyEffectString(bill.passEffect, s, { rng: billRng });
         s = { ...s, ...patch };
         resolvedLogs.push(`✓ ${bill.name} passes.`);
         if (bill.id.startsWith('refuse-mamertines')) {
@@ -557,7 +575,7 @@ export function processSeason(state: GameState): {
           billOutcomeNotices.push(injectNoticeEvent('evt-refuse-mamertines-passes', s.turnNumber, player?.id ?? 'pc-1'));
         }
       } else if (turnsLeft <= 0) {
-        const patch = applyEffectString(bill.failEffect, s);
+        const patch = applyEffectString(bill.failEffect, s, { rng: billRng });
         s = { ...s, ...patch };
         resolvedLogs.push(`✗ ${bill.name} expires without passing.`);
         if (bill.id.startsWith('refuse-mamertines')) {
@@ -706,7 +724,7 @@ export function processSeason(state: GameState): {
   if (romeMods.treasuryLabel !== 'Adequate') events.push(`Treasury: ${romeMods.treasuryLabel}.`);
 
   // 5c. Grain riot check
-  if (getTierFromLevel(s.crisis.unrest.level) >= 3 && Math.random() < 0.15) {
+  if (getTierFromLevel(s.crisis.unrest.level) >= 3 && stream('unrest')() < 0.15) {
     const player = s.family.find(c => c.isPlayer);
     s = {
       ...s,
@@ -744,10 +762,11 @@ export function processSeason(state: GameState): {
   if (s.activeLaws && s.activeLaws.length > 0) {
     const expiredLaws: string[] = [];
     const renewalBills: typeof s.bills = [];
+    const lawRng = stream('laws');
 
     for (const law of s.activeLaws) {
       if (law.ongoingEffect) {
-        const lawPatch = applyEffectString(law.ongoingEffect, s);
+        const lawPatch = applyEffectString(law.ongoingEffect, s, { rng: lawRng });
         s = { ...s, ...lawPatch };
       }
 
@@ -813,7 +832,7 @@ export function processSeason(state: GameState): {
       wars: s.wars ?? [],
       unrestTier: s.crisis.unrest.tier,
       crossedNewYear,
-    });
+    }, stream('campaign'));
     s = {
       ...s,
       armies: resolution.armies,
@@ -947,7 +966,7 @@ export function processSeason(state: GameState): {
         seasonsServed: s.npcConsul.seasonsServed + 1,
       },
     };
-    const npcConsulPatch = tickNpcConsul(s);
+    const npcConsulPatch = tickNpcConsul(s, stream('npcConsul'));
     s = { ...s, ...npcConsulPatch };
   }
 
@@ -957,7 +976,7 @@ export function processSeason(state: GameState): {
   if (s.npcTribuneActive) {
     const playerBills = s.bills.filter(b => b.playerSubmitted);
     if (playerBills.length > 0) {
-      const target = playerBills[Math.floor(Math.random() * playerBills.length)];
+      const target = playerBills[Math.floor(stream('npcTribune')() * playerBills.length)];
       s = {
         ...s,
         bills: s.bills.map(b =>
@@ -977,7 +996,8 @@ export function processSeason(state: GameState): {
   if (crossedNewYear) {
     s = { ...s, clans: applyYearlyRelationshipDecay(s.clans) };
 
-    const { clans: clansAfterMortality, death } = ageAndProcessMortality(s.clans);
+    const leaderRng = stream('leaderMortality');
+    const { clans: clansAfterMortality, death } = ageAndProcessMortality(s.clans, leaderRng);
     s = { ...s, clans: clansAfterMortality };
 
     if (death) {
@@ -988,7 +1008,7 @@ export function processSeason(state: GameState): {
       const successorLeader = successorClan?.leaders.find(l => l.id === death.successorId);
       if (successorLeader) {
         const { variant, cycles } = portraitAssets.assignVariant(
-          death.clanId, genderForLeader(successorLeader), s.portraitVariantCycles,
+          death.clanId, genderForLeader(successorLeader), s.portraitVariantCycles, leaderRng,
         );
         s = {
           ...s,
@@ -1115,7 +1135,7 @@ export function processSeason(state: GameState): {
 
     // ── 9c-ii: City tick ─────────────────────────────────────────────────────
     const { updatedCities, totalGoldDelta, totalImperiumDelta, totalTreasuryDelta, newWars, events: cityEvents, newCityEvent } =
-      tickAllCities(s.cities, s);
+      tickAllCities(s.cities, s, stream('city'));
 
     s = {
       ...s,
@@ -1278,7 +1298,7 @@ export function processSeason(state: GameState): {
   // statePatch path (face-saver clause) can independently want to change it
   // the same season.
   {
-    const warResult = processWarSeason(s);
+    const warResult = processWarSeason(s, stream('war'));
     const mergedLifetimeDignitas = (warResult.statePatch.lifetimeDignitas ?? s.lifetimeDignitas) + warResult.lifetimeDignitasDelta;
     s = {
       ...s,
@@ -1434,7 +1454,7 @@ export function processSeason(state: GameState): {
   // gather-attempt time in gameStore.gatherIntelligence, no decay — v1).
   {
     // ── P4-A: NPC-side reverse gather ─────────────────────────────────────
-    const gatherResult = npcGatherTick(s);
+    const gatherResult = npcGatherTick(s, stream('secretGather'));
     s = { ...s, clans: gatherResult.clans, secrets: [...(s.secrets ?? []), ...gatherResult.secrets] };
 
     // ── Player-choice blackmail: latent-secret discovery ───────────────────
@@ -1443,7 +1463,7 @@ export function processSeason(state: GameState): {
     // season — see secretEngine.latentSecretDiscoveryTick's header comment.
     // Converted entries become ordinary Secrets and fall straight into the
     // same demand pipeline as npcGatherTick's own output below.
-    const discoveryResult = latentSecretDiscoveryTick(s);
+    const discoveryResult = latentSecretDiscoveryTick(s, stream('latentSecrets'));
     if (discoveryResult.secrets.length > 0) {
       s = {
         ...s,
@@ -1463,11 +1483,12 @@ export function processSeason(state: GameState): {
     let secretsAfterExtort = s.secrets;
     let clansAfterExtort = s.clans;
 
+    const extortRng = stream('extortion');
     for (const secret of s.secrets) {
       if (secret.status !== 'extorting') continue;
 
       if (secret.holder === 'player' && secret.subject.kind === 'leader') {
-        const result = extortSeasonTick(secret, Math.random());
+        const result = extortSeasonTick(secret, extortRng());
         extortIncome += result.income;
         secretsAfterExtort = secretsAfterExtort.map(sec =>
           sec.id === secret.id ? { ...sec, status: result.newStatus } : sec
@@ -1520,12 +1541,13 @@ export function processSeason(state: GameState): {
     // gets a chance to fire.
     const decisions = scanNpcSecretDecisions(s).filter(d => d.secretId !== CLAUDIUS_ARC_SECRET_ID);
 
+    const burnRng = stream('secretBurn');
     for (const decision of decisions) {
       if (decision.action !== 'burn') continue;
       // Second scandal-frequency-down-tune — burn used to fire unconditionally
       // the instant a leader qualified; now it rolls like every other NPC
       // secret action (see BALANCE.secrets.npcAi.npcBurnChance's comment).
-      if (Math.random() >= BALANCE.secrets.npcAi.npcBurnChance) continue;
+      if (burnRng() >= BALANCE.secrets.npcAi.npcBurnChance) continue;
       const clan = s.clans.find(c => c.id === decision.clanId);
       const leader = clan?.leaders.find(l => l.id === decision.leaderId);
       const secret = s.secrets.find(sec => sec.id === decision.secretId);
@@ -1692,17 +1714,18 @@ export function processSeason(state: GameState): {
     // growing-up child (see inheritanceEngine.applyChildPassiveGrowth),
     // applied at the exact same crossedNewYear gate as the age bump above
     // so it fires once per year, not once per season.
-    const aged = crossedNewYear ? applyChildPassiveGrowth(bumped) : bumped;
+    const aged = crossedNewYear ? applyChildPassiveGrowth(bumped, stream('childGrowth')) : bumped;
     let family = aged;
 
     if (crossedNewYear && !s.pendingSuccession) {
-      const deceased = aged.find(c => rollsDead(c));
+      const mortalityRng = stream('familyMortality');
+      const deceased = aged.find(c => rollsDead(c, mortalityRng));
       if (deceased) {
         const result = detectPaterfamiliasDeath(aged, deceased.id, s.heldOffices);
         family = result.family;
         if (result.pendingSuccession) {
           const p = result.pendingSuccession;
-          const resolution = resolveDeathNotice(p, s.cadetBranch, s.cadetBranchUsed, s.turnNumber, s.gensName);
+          const resolution = resolveDeathNotice(p, s.cadetBranch, s.cadetBranchUsed, s.turnNumber, s.gensName, stream('cadet'));
           s = {
             ...s,
             pendingSuccession: p,
@@ -1758,7 +1781,7 @@ export function processSeason(state: GameState): {
   // actually needs him (cadetEvents.resolveDeathNotice).
   if (crossedNewYear && s.cadetBranch?.alive) {
     const aged = { ...s.cadetBranch, age: s.cadetBranch.age + 1 };
-    s = { ...s, cadetBranch: rollsDead(aged) ? { ...aged, alive: false } : aged };
+    s = { ...s, cadetBranch: rollsDead(aged, stream('cadet')) ? { ...aged, alive: false } : aged };
   }
 
   // 11. Auto-inject bills
@@ -1781,7 +1804,7 @@ export function processSeason(state: GameState): {
     }
   }
 
-  if (s.rome.stability < 15 && Math.random() < 0.10) {
+  if (s.rome.stability < 15 && stream('senate')() < 0.10) {
     const scuActive = s.bills.some(b => b.name === 'Senatus Consultum Ultimum');
     if (!scuActive) {
       const template = AUTO_BILL_TEMPLATES.find(t => t.id === 'senatus-consultum-ultimum');
@@ -1830,7 +1853,7 @@ export function processSeason(state: GameState): {
       chosenDef = getEventDef('evt-messana-appeal') as typeof chosenDef;
     } else {
       // Normal random event
-      chosenDef = pickRandomEvent([...EVENT_DEFS, ...WAR_EVENT_DEFS, ...CADET_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS], s);
+      chosenDef = pickRandomEvent([...EVENT_DEFS, ...WAR_EVENT_DEFS, ...CADET_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS], s, stream('events'));
     }
 
     if (chosenDef) {
@@ -1967,6 +1990,7 @@ export function processSeason(state: GameState): {
   // logic this step used to run inline.
   {
     const sessionEvents: string[] = [];
+    const trialRng = stream('trials');
 
     const updatedTrials = (s.trials ?? []).map(trial => {
       if (trial.status !== 'preparing') return trial;
@@ -1991,13 +2015,13 @@ export function processSeason(state: GameState): {
       let ethosAfterDiscovery = grownTrial.playerPrep.ethos;
       const discoveredBribeClanIds: string[] = [];
       for (const clanId of grownTrial.playerPrep.bribedClanIds) {
-        if (Math.random() < BALANCE.trials.prep.juryBribeDiscoveryChance) {
+        if (trialRng() < BALANCE.trials.prep.juryBribeDiscoveryChance) {
           discoveredBribeClanIds.push(clanId);
           ethosAfterDiscovery -= BALANCE.trials.prep.bribeJurorsBonusPerBloc;
         }
       }
       let discoveredPraetorBribe = false;
-      if (grownTrial.playerPrep.praetorBribed && Math.random() < BALANCE.trials.prep.praetorBribeDiscoveryChance) {
+      if (grownTrial.playerPrep.praetorBribed && trialRng() < BALANCE.trials.prep.praetorBribeDiscoveryChance) {
         discoveredPraetorBribe = true;
         ethosAfterDiscovery -= BALANCE.trials.prep.bribePraetorBonus;
       }
@@ -2005,7 +2029,7 @@ export function processSeason(state: GameState): {
       const unattackedWitnesses = grownTrial.playerPrep.witnesses.filter(w => !w.attacked);
       const hasUnattackedWitness = unattackedWitnesses.length > 0;
       const witnessAttackTargetId = hasUnattackedWitness
-        ? unattackedWitnesses[Math.floor(Math.random() * unattackedWitnesses.length)].id
+        ? unattackedWitnesses[Math.floor(trialRng() * unattackedWitnesses.length)].id
         : null;
 
       const chargeDef = TRIAL_CHARGE_DEFS[grownTrial.charge];
@@ -2016,7 +2040,7 @@ export function processSeason(state: GameState): {
         hasUnattackedWitness,
         discoveredBribeClanIds,
         discoveredPraetorBribe,
-      }, Math.random);
+      }, trialRng);
 
       const sessionDefendant = grownTrial.defendant;
       const defendantName = sessionDefendant.kind === 'family'
@@ -2053,7 +2077,7 @@ export function processSeason(state: GameState): {
   // the rework. No client trialDefenseBonus here, same as before — only
   // buildTrialFromState (unused by this call site) ever resolved that.)
   {
-    const trigger = shouldTriggerTrial(s);
+    const trigger = shouldTriggerTrial(s, stream('trialFiling'));
     if (trigger) {
       const accused      = s.family.find(c => c.id === trigger.accusedId);
       const accusingClan = s.clans.find(c => c.id === trigger.accusingClanId);
@@ -2068,7 +2092,7 @@ export function processSeason(state: GameState): {
 
       const newTrial: TrialState = {
         ...buildTrialState({
-          id: `trial-${Date.now()}`,
+          id: `trial-${s.turnNumber}`,
           seat: 'defense',
           charge: trigger.charge,
           chargeSource: trigger.chargeSource,
@@ -2107,11 +2131,12 @@ export function processSeason(state: GameState): {
   // NPC-governorship simulation exists" caveat). Feeds the corruption-gated
   // prosecution-filing path.
   {
+    const corruptionRng = stream('leaderCorruption');
     s = {
       ...s,
       clans: s.clans.map(c => ({
         ...c,
-        leaders: c.leaders.map(l => ({ ...l, corruptionScore: tickLeaderCorruption(l) })),
+        leaders: c.leaders.map(l => ({ ...l, corruptionScore: tickLeaderCorruption(l, corruptionRng) })),
       })),
     };
   }
@@ -2123,14 +2148,15 @@ export function processSeason(state: GameState): {
   // good, since nothing else in this codebase ever grants a new spouse. See
   // inheritanceEngine.needsSpouse/generateSpouse's header comment.
   if (needsSpouse(s.family)) {
-    if (Math.random() < BALANCE.succession.remarriageChance) {
+    const marriageRng = stream('marriage');
+    if (marriageRng() < BALANCE.succession.remarriageChance) {
       const player = s.family.find(c => c.isPlayer)!;
-      const rawSpouse = generateSpouse(s.gensSurname);
+      const rawSpouse = generateSpouse(s.gensSurname, marriageRng);
       // portrait-fixes.md Chunk 6 — a remarried-in spouse is never a
       // bespoke-override character, so it always gets a real archetype
       // variant assignment.
       const { variant, cycles } = portraitAssets.assignVariant(
-        'house', genderForCharacter(rawSpouse), s.portraitVariantCycles,
+        'house', genderForCharacter(rawSpouse), s.portraitVariantCycles, marriageRng,
       );
       const spouse = { ...rawSpouse, portraitVariant: variant };
       s = { ...s, family: [...s.family, spouse], portraitVariantCycles: cycles };
@@ -2141,11 +2167,12 @@ export function processSeason(state: GameState): {
   // 17. Passive birth check
   if (isBirthEligible(s.family) && s.pendingBirthNaming === null) {
     const prob = calcBirthProbability(s.family);
-    if (Math.random() < prob) {
+    const birthRng = stream('births');
+    if (birthRng() < prob) {
       const player  = s.family.find(c => c.isPlayer)!;
       const spouse  = s.family.find(c => c.role === 'spouse')!;
-      const role: 'son' | 'daughter' = Math.random() < 0.5 ? 'son' : 'daughter';
-      const inheritedTraits = resolveInheritedTraits(player, spouse);
+      const role: 'son' | 'daughter' = birthRng() < 0.5 ? 'son' : 'daughter';
+      const inheritedTraits = resolveInheritedTraits(player, spouse, birthRng);
 
       // Child growth curve (2026-07) — a newborn now starts at a fixed
       // floor, not a full parent-average roll (that used to make a
@@ -2160,7 +2187,7 @@ export function processSeason(state: GameState): {
         intrigus: BALANCE.childGrowth.startingFloor,
       };
 
-      const suggestedName = suggestChildName(role, s.gensSurname);
+      const suggestedName = suggestChildName(role, s.gensSurname, birthRng);
 
       s = {
         ...s,
@@ -2204,7 +2231,7 @@ export function processSeason(state: GameState): {
       s = { ...s, patronTier: newPatronTier };
     }
 
-    const { fidesOwed, callInCount } = processFavourCallIns(s.patronTier, s.clients.length, s.rome.plebs);
+    const { fidesOwed, callInCount } = processFavourCallIns(s.patronTier, s.clients.length, s.rome.plebs, stream('patron'));
     if (callInCount > 0) {
       s = { ...s, fides: Math.max(0, s.fides - fidesOwed) };
       events.push(`${callInCount} client${callInCount !== 1 ? 's' : ''} called in favour${callInCount !== 1 ? 's' : ''} this season (−${fidesOwed} Fides).`);

@@ -4,7 +4,7 @@ import {
   ActivityIndicator, ScrollView, Platform,
 } from 'react-native';
 import { useGameStore, INITIAL_STATE } from '../../state/gameStore';
-import { saveProvider, exportSave, importSave } from '../../state/saveLoad';
+import { saveProvider, exportSave, importSave, IncompatibleSaveError } from '../../state/saveLoad';
 import { GLOSSARY_TERMS } from '../../data/glossaryTerms';
 import GlossaryPopup from './GlossaryPopup';
 import InfoTap from './InfoTap';
@@ -61,8 +61,8 @@ export default function SettingsModal({ visible, onClose }: Props) {
       useGameStore.getState().loadGame(loaded);
       flash('Save loaded successfully.');
       onClose();
-    } catch {
-      flash('Import failed — file may be corrupt.', true);
+    } catch (e) {
+      flash(e instanceof IncompatibleSaveError ? e.message : 'Import failed — file may be corrupt.', true);
     }
   }
 

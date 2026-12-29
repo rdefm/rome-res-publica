@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import { REPUTATION_THRESHOLDS, ReputationThreshold } from '../data/reputationThresholds';
 import type { Clan, ClanLeader, ClanStanding, LeaderBias } from '../models/clan';
 import type { ElectionRival } from '../models/office';
@@ -178,21 +179,22 @@ function generateSuccessor(
   predecessor: ClanLeader,
   clan: Clan,
   livingNames: Set<string>,
+  rng: RngFn,
 ): { leader: ClanLeader; biasInherited: boolean } {
   const gensName = clan.gensName ?? clan.name.replace(/^Gens\s+/, '');
 
   let name = '';
-  for (const praenomen of [...LEADER_PRAENOMINA].sort(() => Math.random() - 0.5)) {
+  for (const praenomen of [...LEADER_PRAENOMINA].sort(() => rng() - 0.5)) {
     const candidate = `${praenomen} ${gensName}`;
     if (!livingNames.has(candidate)) { name = candidate; break; }
   }
   if (!name) name = `${LEADER_PRAENOMINA[0]} ${gensName}`; // pool exhausted — accept a duplicate
 
   const age = BALANCE.relationships.successorAgeMin +
-    Math.floor(Math.random() * (BALANCE.relationships.successorAgeMax - BALANCE.relationships.successorAgeMin + 1));
+    Math.floor(rng() * (BALANCE.relationships.successorAgeMax - BALANCE.relationships.successorAgeMin + 1));
 
-  const biasInherited = Math.random() < BALANCE.relationships.successorBiasInheritChance;
-  const bias = biasInherited ? predecessor.bias : LEADER_BIASES[Math.floor(Math.random() * LEADER_BIASES.length)];
+  const biasInherited = rng() < BALANCE.relationships.successorBiasInheritChance;
+  const bias = biasInherited ? predecessor.bias : LEADER_BIASES[Math.floor(rng() * LEADER_BIASES.length)];
 
   const votes = Math.round(predecessor.votes * BALANCE.relationships.successorVotesRetention);
 
@@ -201,7 +203,7 @@ function generateSuccessor(
   const anchor = deriveRelationshipAnchor(freshLeaderForAnchor);
   const relationship = Math.max(rawRelationship, anchor);
 
-  const trait = rollLeaderTrait(Math.random);
+  const trait = rollLeaderTrait(rng);
   const traits = trait ? [trait] : [];
   const skills = applyLeaderTraitModifiers(predecessor.skills, traits);
 
@@ -236,7 +238,7 @@ function generateSuccessor(
  * the deceased with a procedurally generated successor. Yearly only; call
  * only on the Winter→Spring rollover.
  */
-export function ageAndProcessMortality(clans: Clan[]): { clans: Clan[]; death: LeaderDeath | null } {
+export function ageAndProcessMortality(clans: Clan[], rng: RngFn = Math.random): { clans: Clan[]; death: LeaderDeath | null } {
   const aged = clans.map(clan => ({
     ...clan,
     leaders: clan.leaders.map(leader => ({ ...leader, age: leader.age + 1 })),
@@ -245,7 +247,7 @@ export function ageAndProcessMortality(clans: Clan[]): { clans: Clan[]; death: L
   const candidates: { clanId: string; leaderId: string }[] = [];
   for (const clan of aged) {
     for (const leader of clan.leaders) {
-      if (Math.random() < mortalityChance(leader.age)) {
+      if (rng() < mortalityChance(leader.age)) {
         candidates.push({ clanId: clan.id, leaderId: leader.id });
       }
     }
@@ -263,7 +265,7 @@ export function ageAndProcessMortality(clans: Clan[]): { clans: Clan[]; death: L
     .sort((a, b) => b.leader.age - a.leader.age)[0];
 
   const livingNames = new Set(aged.flatMap(c => c.leaders.map(l => l.name)));
-  const { leader: successor, biasInherited } = generateSuccessor(chosen.leader, chosen.clan, livingNames);
+  const { leader: successor, biasInherited } = generateSuccessor(chosen.leader, chosen.clan, livingNames, rng);
 
   const death: LeaderDeath = {
     clanId: chosen.clan.id,

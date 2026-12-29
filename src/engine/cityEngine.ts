@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type {
   CityState,
@@ -199,7 +200,8 @@ function tickPlayerAmbassador(
 export function tickCity(
   city: CityState,
   governorMartial: number,
-  assetRelBonus: number // bonus from owned assets (e.g. temple patronage)
+  assetRelBonus: number, // bonus from owned assets (e.g. temple patronage)
+  rng: RngFn = Math.random,
 ): {
   updatedCity: CityState;
   goldDelta: number;
@@ -225,7 +227,7 @@ export function tickCity(
   // "no Ambassador for foreign cities" invariant specifically for Ambassadors) — see
   // tickPlayerAmbassador. Nothing else (income, revolt, incorporation) ever applies.
   if (p.status === 'foreign') {
-    const drift = Math.round((Math.random() - 0.5) * 4); // −2..+2
+    const drift = Math.round((rng() - 0.5) * 4); // −2..+2
     p = { ...p, relationshipScore: Math.max(0, Math.min(100, p.relationshipScore + drift)) };
 
     if (p.playerAmbassador) {
@@ -379,7 +381,7 @@ export function tickCity(
       development: 'neglect' as DevelopmentNotch,
     };
     const revoltChance = calcRevoltChance(p, policy);
-    if (revoltChance > 0 && Math.random() < revoltChance) {
+    if (revoltChance > 0 && rng() < revoltChance) {
       p = { ...p, revoltActive: true };
       events.push(`⚔ REVOLT in ${def.name}! The city has risen against Roman authority.`);
     }
@@ -474,6 +476,7 @@ export function getForeignWarTargetEnemyId(def: CityDefinition): string {
 export function checkForeignWarDeclarations(
   cities: CityState[],
   state: GameState,
+  rng: RngFn = Math.random,
 ): { newWars: WarState[]; events: string[] } {
   const events: string[] = [];
   const newWars: WarState[] = [];
@@ -495,7 +498,7 @@ export function checkForeignWarDeclarations(
 
     rolledEnemyIds.add(enemyId);
     const AI_DECLARE_WAR_CHANCE = 0.08; // first-pass/tunable, per power per season
-    if (Math.random() < AI_DECLARE_WAR_CHANCE) {
+    if (rng() < AI_DECLARE_WAR_CHANCE) {
       newWars.push({
         id: `war-${enemyId}-${state.turnNumber}`,
         active: true,
@@ -535,7 +538,8 @@ export function checkForeignWarDeclarations(
  */
 export function tickAllCities(
   cities: CityState[],
-  state: GameState
+  state: GameState,
+  rng: RngFn = Math.random,
 ): {
   updatedCities: CityState[];
   totalGoldDelta: number;
@@ -567,7 +571,7 @@ export function tickAllCities(
     const assetImperiumBonus = cityAssetBonus.imperium ?? 0;
 
     const { updatedCity, goldDelta, imperiumDelta, treasuryDelta, events: pEvents } =
-      tickCity(city, governorMartial, assetRelBonus);
+      tickCity(city, governorMartial, assetRelBonus, rng);
 
     totalGoldDelta += goldDelta;
     totalImperiumDelta += imperiumDelta + assetImperiumBonus;
@@ -580,13 +584,13 @@ export function tickAllCities(
   // Checked after this season's drift has already been applied to
   // updatedCities, so a power that just crossed into 'hostile' this
   // season is eligible immediately rather than one tick behind.
-  const { newWars, events: warDeclarationEvents } = checkForeignWarDeclarations(updatedCities, state);
+  const { newWars, events: warDeclarationEvents } = checkForeignWarDeclarations(updatedCities, state, rng);
   events.push(...warDeclarationEvents);
 
   // July 2026 fixes, Chunk D — passive governor/ambassador city event roll.
   // Checked against updatedCities (this season's drift already applied) and
   // (state.activeCityEvent ?? null) so it never overwrites an unresolved one.
-  const newCityEvent = rollCityEventTick(updatedCities, !!state.activeCityEvent);
+  const newCityEvent = rollCityEventTick(updatedCities, !!state.activeCityEvent, rng);
   if (newCityEvent) {
     const def = getCityDefinition(newCityEvent.cityId);
     events.push(`⚑ A situation has arisen in ${def?.name ?? newCityEvent.cityId} requiring your attention.`);
@@ -778,22 +782,23 @@ export function resolveCityEventEffect(
  */
 export function rollCityEventTick(
   cities: CityState[],
-  hasActiveCityEvent: boolean
+  hasActiveCityEvent: boolean,
+  rng: RngFn = Math.random,
 ): { cityId: string; defId: string } | null {
   if (hasActiveCityEvent) return null;
 
   for (const city of cities) {
-    if (city.playerGovernor && Math.random() < BALANCE.cityEvents.tickChance) {
+    if (city.playerGovernor && rng() < BALANCE.cityEvents.tickChance) {
       const pool = getEventsForContext('governor', city.id);
       if (pool.length > 0) {
-        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const pick = pool[Math.floor(rng() * pool.length)];
         return { cityId: city.id, defId: pick.id };
       }
     }
-    if (city.playerAmbassador && Math.random() < BALANCE.cityEvents.tickChance) {
+    if (city.playerAmbassador && rng() < BALANCE.cityEvents.tickChance) {
       const pool = getEventsForContext('ambassador', city.id);
       if (pool.length > 0) {
-        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const pick = pool[Math.floor(rng() * pool.length)];
         return { cityId: city.id, defId: pick.id };
       }
     }

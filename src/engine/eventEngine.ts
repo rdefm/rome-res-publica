@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { EventCondition, ConditionOperator, EventDef, EventChoice, EventInstance } from '../models/event';
 import type { ClientType } from '../models/client';
@@ -144,7 +145,8 @@ function effectiveWeight(def: EventDef, seasonIndex: number): number {
 
 export function pickRandomEvent(
   defs: EventDef[],
-  state: GameState
+  state: GameState,
+  rng: RngFn = Math.random,
 ): EventDef | undefined {
   const eligible = defs.filter(def => isEventEligible(def, state));
   if (eligible.length === 0) return undefined;
@@ -152,7 +154,7 @@ export function pickRandomEvent(
   const totalWeight = eligible.reduce(
     (sum, def) => sum + effectiveWeight(def, state.seasonIndex), 0
   );
-  let roll = Math.random() * totalWeight;
+  let roll = rng() * totalWeight;
 
   for (const def of eligible) {
     roll -= effectiveWeight(def, state.seasonIndex);

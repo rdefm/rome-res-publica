@@ -9,6 +9,7 @@
  * `TrialState` via `buildTrialState`. No store access.
  */
 
+import type { RngFn } from '../utils/seededRng';
 import type {
   TrialState, TrialOutcome, TrialParty, TrialTarget, PrepRecord, Witness,
   ChargeId, ChargeSource, LegacyTrial, TrialApproach,
@@ -519,7 +520,7 @@ export function resolveTrialOutcome(
  */
 export const CORRUPTION_TRIAL_THRESHOLD = 60;
 
-export function shouldTriggerTrial(state: GameState): {
+export function shouldTriggerTrial(state: GameState, rng: RngFn = Math.random): {
   charge: ChargeId;
   chargeSource: ChargeSource;
   accusedId: string;
@@ -551,13 +552,13 @@ export function shouldTriggerTrial(state: GameState): {
   const hostileLeader = accusingClan.leaders[0];
   if (hostileLeader && state.flags[`blacklisted-${hostileLeader.id}`]) return null;
 
-  if (player.corruptionScore > CORRUPTION_TRIAL_THRESHOLD && Math.random() < 0.20) {
+  if (player.corruptionScore > CORRUPTION_TRIAL_THRESHOLD && rng() < 0.20) {
     return { charge: 'peculatus', chargeSource: 'corruption', accusedId: player.id, accusingClanId: accusingClan.id };
   }
 
   // ── Crisis track check (Chunk 1C) ─────────────────────────────────────────
   // Use Constitution track level instead of the legacy flat crisisLevel scalar.
-  if (state.crisis.constitution.level > 80 && Math.random() < 0.10) {
+  if (state.crisis.constitution.level > 80 && rng() < 0.10) {
     return { charge: 'maiestas', chargeSource: 'accusation', accusedId: player.id, accusingClanId: accusingClan.id };
   }
 
@@ -570,7 +571,7 @@ export function shouldTriggerTrial(state: GameState): {
   const defeatedGeneralId = Object.keys(state.flags)
     .find(k => k.startsWith('defeatedGeneral-') && state.flags[k] === true)
     ?.slice('defeatedGeneral-'.length);
-  if (defeatedGeneralId && state.family.some(c => c.id === defeatedGeneralId) && Math.random() < 0.25) {
+  if (defeatedGeneralId && state.family.some(c => c.id === defeatedGeneralId) && rng() < 0.25) {
     return { charge: 'military_incompetence', chargeSource: 'accusation', accusedId: defeatedGeneralId, accusingClanId: accusingClan.id };
   }
 

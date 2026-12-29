@@ -17,7 +17,23 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 7;
+export const CURRENT_SAVE_VERSION = 8;
+
+// v2 is a new game: saves from before the run seed (version 8) are not
+// migrated. They are refused whole, with this message, rather than half-loaded.
+export class IncompatibleSaveError extends Error {
+  constructor() {
+    super('This save was made with an earlier version of the game and cannot be loaded. Please start a new game.');
+    this.name = 'IncompatibleSaveError';
+  }
+}
+
+function parseSave(raw: string): GameState {
+  const parsed = JSON.parse(raw);
+  if (!(parsed?.saveVersion >= CURRENT_SAVE_VERSION)) throw new IncompatibleSaveError();
+  SaveSchema.parse(parsed); // throws if invalid
+  return parsed as GameState;
+}
 
 // Minimal Zod schema — validates the shape is correct before loading.
 // Exported (Phase 5, Chunk P5-I) so migration-fixture tests can validate
@@ -31,6 +47,7 @@ export const SaveSchema = z.object({
   year: z.number(),
   turnNumber: z.number(),
   seasonIndex: z.number().min(0).max(3),
+  rngSeed: z.number(),
   fides: z.number(),
   denarii: z.number(),
   crisisLevel: z.number().min(0).max(100),
@@ -217,10 +234,9 @@ export class LocalSaveProvider implements SaveProvider {
     try {
       const raw = await AsyncStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      SaveSchema.parse(parsed); // throws if invalid
-      return parsed as GameState;
+      return parseSave(raw);
     } catch (e) {
+      if (e instanceof IncompatibleSaveError) throw e;
       console.warn('Save load failed or corrupted:', e);
       return null;
     }
@@ -261,10 +277,9 @@ export async function importSave(): Promise<GameState | null> {
 
     const uri = result.assets[0].uri;
     const raw = await FileSystem.readAsStringAsync(uri);
-    const parsed = JSON.parse(raw);
-    SaveSchema.parse(parsed);
-    return parsed as GameState;
+    return parseSave(raw);
   } catch (e) {
+    if (e instanceof IncompatibleSaveError) throw e;
     console.error('Import failed:', e);
     return null;
   }

@@ -1,3 +1,4 @@
+import { deriveRng, newRunSeed } from '../utils/seededRng';
 import { create } from 'zustand';
 import type { Character, PendingSuccession, Regency, CadetBranch } from '../models/character';
 import type { Bill, ActiveLaw } from '../models/bill';
@@ -317,6 +318,8 @@ export interface GameState {
   /** Monotonic sequence for auto-generated bill ids (turnSequencer.nextBillId). Lives in state, not a module
    *  singleton, so it survives being duplicated across Metro's per-route lazy web bundles. */
   billIdSeq: number;
+  /** Run seed, set at startGame. Season-end rolls derive from it (utils/seededRng.deriveRng). */
+  rngSeed: number;
 
   // Forum
   clans: Clan[];
@@ -1266,6 +1269,7 @@ export const INITIAL_STATE: GameState = {
   _expandedBill: null,
   _expandedType: null,
   billIdSeq: 1000,
+  rngSeed: 0, // real value assigned by startGame
 
   clans: STARTING_CLANS,
   expandedClanId: null,
@@ -1628,6 +1632,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
       ...INITIAL_STATE,
       ...stateOverrides,
       difficulty,
+      rngSeed: newRunSeed(),
       gameStarted: true,
       debugMode: mode === 'debug',
       startId: startId as StartId,
@@ -1671,7 +1676,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
         const plebsScore      = finalState.rome.plebs / 100;
         const popularesBonus  = Math.max(0, finalState.popularesRel) / te.popularesRelDivisor;
         const successChance   = Math.min(te.ceiling, te.baseChance + plebsScore * te.plebsWeight + popularesBonus);
-        const won             = Math.random() < successChance;
+        const won             = deriveRng(finalState.rngSeed, finalState.turnNumber, 'tribuneElection')() < successChance;
 
         if (won) {
           finalState = {

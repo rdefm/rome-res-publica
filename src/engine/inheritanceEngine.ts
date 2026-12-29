@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { Character, CharacterSkills, PendingSuccession, Regency, CadetBranch, PersonalityTrait } from '../models/character';
 import type { GameState } from '../state/gameStore';
 import { TRAIT_DEFINITIONS } from '../data/traits';
@@ -7,9 +8,9 @@ import { getHighestOffice } from './electionEngine';
 import { LEADER_PRAENOMINA } from '../data/clientNames';
 import { ROMAN_NAMES_MALE, ROMAN_NAMES_FEMALE } from '../data/romanNames';
 
-export function suggestChildName(role: 'son' | 'daughter', familyName: string): string {
+export function suggestChildName(role: 'son' | 'daughter', familyName: string, rng: RngFn = Math.random): string {
   const pool = role === 'son' ? ROMAN_NAMES_MALE : ROMAN_NAMES_FEMALE;
-  const praenomen = pool[Math.floor(Math.random() * pool.length)];
+  const praenomen = pool[Math.floor(rng() * pool.length)];
   return `${praenomen} ${familyName}`;
 }
 
@@ -69,18 +70,18 @@ export function needsSpouse(family: Character[]): boolean {
  * line assumes it, e.g. BirthNamingModal's "Livia has delivered..."), so the
  * generated spouse always draws from ROMAN_NAMES_FEMALE.
  */
-export function generateSpouse(familyName: string): Character {
-  const praenomen = ROMAN_NAMES_FEMALE[Math.floor(Math.random() * ROMAN_NAMES_FEMALE.length)];
+export function generateSpouse(familyName: string, rng: RngFn = Math.random): Character {
+  const praenomen = ROMAN_NAMES_FEMALE[Math.floor(rng() * ROMAN_NAMES_FEMALE.length)];
   return {
-    id: `spouse-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+    id: `spouse-${Math.floor(rng() * 1e9)}`,
     name: `${praenomen} ${familyName}`,
     role: 'spouse',
     isPlayer: false,
-    age: 18 + Math.floor(Math.random() * 15), // 18–32, comfortably within the childbearing window
+    age: 18 + Math.floor(rng() * 15), // 18–32, comfortably within the childbearing window
     skills: {
-      rhetoric: 3 + Math.floor(Math.random() * 5),
-      martial: Math.floor(Math.random() * 2),
-      intrigus: 3 + Math.floor(Math.random() * 5),
+      rhetoric: 3 + Math.floor(rng() * 5),
+      martial: Math.floor(rng() * 2),
+      intrigus: 3 + Math.floor(rng() * 5),
     },
     traits: [],
     ambition: null,
@@ -104,6 +105,7 @@ export function generateSpouse(familyName: string): Character {
 export function resolveInheritedTraits(
   parent1: Character,
   parent2: Character,
+  rng: RngFn = Math.random,
 ): string[] {
   const inherited: string[] = [];
   const heritableTraits = TRAIT_DEFINITIONS.filter(t => t.heritable);
@@ -119,7 +121,7 @@ export function resolveInheritedTraits(
       threshold = trait.inheritanceWeight;
     }
 
-    if (Math.random() < threshold) {
+    if (rng() < threshold) {
       const excluded = trait.exclusiveWith ?? [];
       if (!inherited.some(id => excluded.includes(id))) {
         inherited.push(trait.id);
@@ -128,10 +130,10 @@ export function resolveInheritedTraits(
   }
 
   // Mutation: 15% chance of one random heritable trait regardless of parents
-  if (Math.random() < 0.15) {
+  if (rng() < 0.15) {
     const candidates = heritableTraits.filter(t => !inherited.includes(t.id));
     if (candidates.length > 0) {
-      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      const pick = candidates[Math.floor(rng() * candidates.length)];
       const excluded = pick.exclusiveWith ?? [];
       if (!inherited.some(id => excluded.includes(id))) {
         inherited.push(pick.id);
@@ -274,8 +276,8 @@ export function mortalityChance(age: number): number {
  *  tick (turnSequencer.ts) reuses this against a CadetBranch, which isn't a
  *  Character. Every existing Character caller already satisfies this
  *  structurally, no call-site changes needed. */
-export function rollsDead(character: { age: number }): boolean {
-  return Math.random() < mortalityChance(character.age);
+export function rollsDead(character: { age: number }, rng: RngFn = Math.random): boolean {
+  return rng() < mortalityChance(character.age);
 }
 
 /** Eldest son > eldest daughter > eldest spouse, then every other eligible
@@ -422,15 +424,15 @@ const CADET_CHARACTERIZATIONS: Record<PersonalityTrait, string> = {
  *  `gensName` — Phase 5, Chunk P5-E — the feminine/adjectival form (e.g.
  *  'Brutia'), matching this function's own pre-existing naming convention;
  *  was hardcoded before this chunk. */
-export function generateCadet(gensName: string): CadetBranch {
+export function generateCadet(gensName: string, rng: RngFn = Math.random): CadetBranch {
   const c = BALANCE.cadet;
-  const praenomen = LEADER_PRAENOMINA[Math.floor(Math.random() * LEADER_PRAENOMINA.length)];
-  const age = c.ageMin + Math.floor(Math.random() * (c.ageMax - c.ageMin + 1));
-  const skill = () => c.skillMin + Math.floor(Math.random() * (c.skillMax - c.skillMin + 1));
-  const trait = CADET_PERSONALITY_TRAITS[Math.floor(Math.random() * CADET_PERSONALITY_TRAITS.length)];
+  const praenomen = LEADER_PRAENOMINA[Math.floor(rng() * LEADER_PRAENOMINA.length)];
+  const age = c.ageMin + Math.floor(rng() * (c.ageMax - c.ageMin + 1));
+  const skill = () => c.skillMin + Math.floor(rng() * (c.skillMax - c.skillMin + 1));
+  const trait = CADET_PERSONALITY_TRAITS[Math.floor(rng() * CADET_PERSONALITY_TRAITS.length)];
 
   return {
-    id: `cadet-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+    id: `cadet-${Math.floor(rng() * 1e9)}`,
     name: `${praenomen} ${gensName}`,
     age,
     skills: { rhetoric: skill(), martial: skill(), intrigus: skill() },

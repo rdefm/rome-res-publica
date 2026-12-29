@@ -9,6 +9,7 @@
  *   turnSequencer.processSeason (tickNpcConsul + calcAntagonismLevel — Chunk 1C)
  */
 
+import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { EventInstance } from '../models/event';
 import { BILL_TEMPLATES } from '../data/billTemplates';
@@ -157,7 +158,7 @@ export function calcAntagonismLevel(state: GameState): 0 | 1 | 2 | 3 {
  *   2 — 25% bill sponsor. 35% chance −15 support. 15% chance evt-npc-consul-opposes.
  *   3 — 25% bill sponsor. 50% chance −20 support. 30% chance event. 10% chance prosecution flag.
  */
-export function tickNpcConsul(state: GameState): Partial<StateWithNpcConsul> {
+export function tickNpcConsul(state: GameState, rng: RngFn = Math.random): Partial<StateWithNpcConsul> {
   const s = state as StateWithNpcConsul;
   if (!s.npcConsul) return {};
 
@@ -165,7 +166,7 @@ export function tickNpcConsul(state: GameState): Partial<StateWithNpcConsul> {
   let patch: Partial<StateWithNpcConsul> = {};
 
   // ── Bill sponsorship (25% chance at all antagonism levels) ────────────────
-  if (Math.random() < 0.25) {
+  if (rng() < 0.25) {
     const bias = s.npcConsul.factionBias ?? 'neutral';
     // Filter templates by faction bias when available. BILL_TEMPLATES may not
     // carry a factionBias field on every entry — fall back to any template.
@@ -174,10 +175,10 @@ export function tickNpcConsul(state: GameState): Partial<StateWithNpcConsul> {
       t => !t.factionBias || t.factionBias === bias || bias === 'neutral',
     );
     if (candidates.length > 0) {
-      const template = candidates[Math.floor(Math.random() * candidates.length)];
+      const template = candidates[Math.floor(rng() * candidates.length)];
       const newBill = {
         ...template,
-        id: `npc-consul-bill-${state.turnNumber}-${Math.floor(Math.random() * 9000) + 1000}`,
+        id: `npc-consul-bill-${state.turnNumber}-${Math.floor(rng() * 9000) + 1000}`,
         // QA Audit Fix Plan, Chunk C — was `playerProposed`, a field that
         // never existed on Bill (models/bill.ts's real field is
         // `playerSubmitted`). Silently tolerated by the `as any` cast right
@@ -194,10 +195,10 @@ export function tickNpcConsul(state: GameState): Partial<StateWithNpcConsul> {
   const supportReductionChance  = [0, 0.20, 0.35, 0.50][antagonism] ?? 0;
   const supportReductionAmount  = [0, 10,   15,   20  ][antagonism] ?? 0;
 
-  if (supportReductionAmount > 0 && Math.random() < supportReductionChance) {
+  if (supportReductionAmount > 0 && rng() < supportReductionChance) {
     const playerBills = state.bills.filter(b => b.playerSubmitted);
     if (playerBills.length > 0) {
-      const target = playerBills[Math.floor(Math.random() * playerBills.length)];
+      const target = playerBills[Math.floor(rng() * playerBills.length)];
       const billsBase = patch.bills ?? state.bills;
       patch.bills = billsBase.map(b =>
         b.id !== target.id
@@ -211,7 +212,7 @@ export function tickNpcConsul(state: GameState): Partial<StateWithNpcConsul> {
   if (antagonism >= 2) {
     const eventChance = antagonism === 2 ? 0.15 : 0.30;
 
-    if (Math.random() < eventChance) {
+    if (rng() < eventChance) {
       const consulClan = state.clans.find(c => c.id === s.npcConsul!.clanId);
       const consulLeader =
         consulClan?.leaders.find(l => l.id === s.npcConsul!.leaderId) ??
@@ -236,7 +237,7 @@ export function tickNpcConsul(state: GameState): Partial<StateWithNpcConsul> {
   // ── Prosecution pressure (antagonism 3 only) ──────────────────────────────
   // Sets a flag that trialEngine can inspect. The actual trial is triggered by the
   // existing shouldTriggerTrial flow — this avoids coupling to trialEngine directly.
-  if (antagonism === 3 && Math.random() < 0.10) {
+  if (antagonism === 3 && rng() < 0.10) {
     const highestCorrupt = [...state.family]
       .filter(c => ((c as any).corruptionScore ?? 0) >= 20)
       .sort((a, b) => ((b as any).corruptionScore ?? 0) - ((a as any).corruptionScore ?? 0))[0];

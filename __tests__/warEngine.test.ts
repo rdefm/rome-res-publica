@@ -7,6 +7,7 @@ import {
 } from '../src/engine/warEngine';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { processSeason } from '../src/engine/turnSequencer';
+import * as seededRng from '../src/utils/seededRng';
 import { WAR_EVENT_DEFS } from '../src/data/warEvents';
 import { BALANCE } from '../src/data/balance';
 import { ENEMY_GENERAL_LIST } from '../src/data/enemyGenerals';
@@ -931,7 +932,7 @@ describe('processSeason — natural death wiring (P3-C)', () => {
   afterEach(() => { jest.restoreAllMocks(); });
 
   test('a forced mortality roll at the yearly rollover sets pendingSuccession and queues the death card', () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0); // rollsDead: 0 < any positive chance -> always "dies"
+    jest.spyOn(seededRng, 'deriveRng').mockReturnValue(() => 0); // rollsDead: 0 < any positive chance -> always "dies"
     const state = makeState({
       seasonIndex: 3, // Winter -> next tick crosses into a new year
       family: [
@@ -947,7 +948,7 @@ describe('processSeason — natural death wiring (P3-C)', () => {
   });
 
   test('no roll at all on a mid-year season advance (crossedNewYear false)', () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0);
+    jest.spyOn(seededRng, 'deriveRng').mockReturnValue(() => 0);
     const state = makeState({
       seasonIndex: 0, // Spring -> Summer, no year crossing
       pendingSuccession: null,
@@ -959,7 +960,7 @@ describe('processSeason — natural death wiring (P3-C)', () => {
   });
 
   test('extinction with a cadet branch available (P3-D) offers the continuation notice, not the plain death card', () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0);
+    jest.spyOn(seededRng, 'deriveRng').mockReturnValue(() => 0);
     const state = makeState({
       seasonIndex: 3,
       family: [makeCharacter({ id: 'pc-1', age: 60 })], // no heirs at all
@@ -974,7 +975,7 @@ describe('processSeason — natural death wiring (P3-C)', () => {
   });
 
   test('a SECOND extinction (cadetBranchUsed already true) goes straight to the dark ending, no offer', () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0);
+    jest.spyOn(seededRng, 'deriveRng').mockReturnValue(() => 0);
     const state = makeState({
       seasonIndex: 3,
       family: [makeCharacter({ id: 'pc-1', age: 60 })],

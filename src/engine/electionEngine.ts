@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { ElectionRival, OfficeId } from '../models/office';
 import type { Clan, ClanLeader } from '../models/clan';
 import type { GameState } from '../state/gameStore';
@@ -178,7 +179,7 @@ function getNextEligibleOffice(npc: ClanLeader): typeof OFFICES[0] | null {
   return null;
 }
 
-export function tickNpcCareers(clans: Clan[], seasonIndex: number): Clan[] {
+export function tickNpcCareers(clans: Clan[], seasonIndex: number, rng: RngFn = Math.random): Clan[] {
   let updated = clans.map(clan => ({
     ...clan,
     leaders: clan.leaders.map(leader => {
@@ -210,7 +211,7 @@ export function tickNpcCareers(clans: Clan[], seasonIndex: number): Clan[] {
         0.30 + leader.skills.rhetoric * 0.025 + (clan.influence / 100) * 0.20
       );
 
-      if (Math.random() < advanceChance) {
+      if (rng() < advanceChance) {
         return {
           ...leader,
           currentOffice:     nextOffice.id,
@@ -244,7 +245,7 @@ export interface ElectionResult {
   contested: boolean;
 }
 
-export function resolveElection(state: GameState): ElectionResult {
+export function resolveElection(state: GameState, rng: RngFn = Math.random): ElectionResult {
   const empty: ElectionResult = {
     won: false, playerVotes: 0, playerRank: 999, seats: 0,
     topRivalName: '', topRivalVotes: 0, contested: false,
@@ -264,7 +265,7 @@ export function resolveElection(state: GameState): ElectionResult {
     .flatMap(c => c.leaders)
     .filter(l => state.campaignVotes[l.id] === 'for')
     .reduce((sum, l) => sum + l.votes, 0);
-  const wordOfMouth = Math.round(Math.random() * 8);
+  const wordOfMouth = Math.round(rng() * 8);
 
   // Peoples-champion bonus (Chunk 1C): +5 flat votes when flag is active
   const peoplesChampionBonus = state.flags['peoples-champion'] ? 5 : 0;
@@ -284,7 +285,7 @@ export function resolveElection(state: GameState): ElectionResult {
       .filter(l => !l.proscribed)
       .map(l => ({
         name:  l.name,
-        votes: Math.round(calcNpcElectionScore(l, clan.influence, office.id) + (Math.random() * 8 - 4)),
+        votes: Math.round(calcNpcElectionScore(l, clan.influence, office.id) + (rng() * 8 - 4)),
       }))
   );
 
@@ -296,7 +297,7 @@ export function resolveElection(state: GameState): ElectionResult {
   // High Constitution crisis makes elections unstable — rivals challenge results.
   const constitutionTier = getTierFromLevel(state.crisis.constitution.level);
   const alwaysContested  = constitutionTier >= 4;
-  const contestedRoll    = constitutionTier >= 3 && Math.random() < 0.30;
+  const contestedRoll    = constitutionTier >= 3 && rng() < 0.30;
   const contested        = alwaysContested || contestedRoll;
 
   return {

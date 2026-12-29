@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import { PATRON_TIER_DEFINITIONS, type PatronTier } from '../models/patronLadder';
 
 // ─── Compute current patron tier ─────────────────────────────────────────────
@@ -20,7 +21,8 @@ export function computePatronTier(lifetimeDignitas: number): PatronTier {
 export function processFavourCallIns(
   currentTier: PatronTier,
   clientCount: number,
-  plebs: number = 0
+  plebs: number = 0,
+  rng: RngFn = Math.random,
 ): { fidesOwed: number; callInCount: number } {
   // Euphoric plebs — clients are satisfied, no call-ins this season
   if (plebs >= 85) {
@@ -30,7 +32,7 @@ export function processFavourCallIns(
   const tierDef = PATRON_TIER_DEFINITIONS[currentTier];
   let callInCount = 0;
   for (let i = 0; i < clientCount; i++) {
-    if (Math.random() < tierDef.passiveBonus.incomingFavourChance) {
+    if (rng() < tierDef.passiveBonus.incomingFavourChance) {
       callInCount++;
     }
   }

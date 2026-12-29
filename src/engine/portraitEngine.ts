@@ -5,6 +5,7 @@
 // lookups live in utils/portraitAssets.ts, kept separate so this file stays
 // pure and independently testable.
 
+import type { RngFn } from '../utils/seededRng';
 import type { Character } from '../models/character';
 import type { ClanLeader } from '../models/clan';
 import type { PortraitAgeBand, PortraitGender, PortraitLineageId } from '../models/portrait';
@@ -192,6 +193,7 @@ export function portraitKeyFor(
 export function assignPortraitVariant(
   usedThisCycle: number[],
   variantCount: number,
+  rng: RngFn = Math.random,
 ): { variant: number; usedThisCycle: number[] } {
   if (variantCount <= 1) return { variant: 1, usedThisCycle: [] };
 
@@ -205,7 +207,7 @@ export function assignPortraitVariant(
     ? Array.from({ length: variantCount }, (_, i) => i + 1)
     : remaining;
 
-  const variant = pool[Math.floor(Math.random() * pool.length)];
+  const variant = pool[Math.floor(rng() * pool.length)];
   return {
     variant,
     usedThisCycle: startingFreshCycle ? [variant] : [...usedThisCycle, variant],

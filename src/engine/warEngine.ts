@@ -28,6 +28,7 @@
 // startSandboxBattle's existing precedent — there's no other reliably-wired
 // "which army is on campaign" signal to hook into.
 
+import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { WarState, WarScale, TreatyState, TreatyTerm, WarPhase, WarTerminalOutcome } from '../models/war';
 import type { CityState } from '../models/city';
@@ -357,6 +358,7 @@ export function applyTreatyEffects(
   termIds: string[],
   state: GameState,
   winner: TreatySide,
+  rng: RngFn = Math.random,
 ): Partial<GameState> {
   const terms = termIds.map(getTreatyTerm).filter((t): t is TreatyTerm => !!t);
   let patch: Partial<GameState> = {};
@@ -365,7 +367,7 @@ export function applyTreatyEffects(
   for (const term of terms) {
     const effectStr = winner === 'rome' ? term.effectsAsWinner : term.effectsAsLoser;
     if (!effectStr) continue;
-    const stepPatch = applyEffectString(effectStr, working);
+    const stepPatch = applyEffectString(effectStr, working, { rng });
     patch = { ...patch, ...stepPatch };
     working = { ...working, ...stepPatch };
   }
@@ -645,7 +647,7 @@ export function processWarSeason(state: GameState, rng: () => number = Math.rand
 
       if (passed) {
         const winner = winnerFromWarScore(next.warScore);
-        const effectPatch = applyTreatyEffects(next.treaty.termIds, { ...state, ...statePatch }, winner);
+        const effectPatch = applyTreatyEffects(next.treaty.termIds, { ...state, ...statePatch }, winner, rng);
         statePatch = { ...statePatch, ...effectPatch };
         next = {
           ...next,
@@ -710,7 +712,7 @@ export function processWarSeason(state: GameState, rng: () => number = Math.rand
     if (!next.treaty && getDesperationTier(next.warScore) === 'dictate' && losingSide(next.warScore) === 'rome') {
       const budget = computeTreatyBudget(next.warScore);
       const termIds = composeAiTreaty(budget, general, next.enemyId, statePatch.cities ?? state.cities, rng);
-      const effectPatch = applyTreatyEffects(termIds, { ...state, ...statePatch }, 'enemy');
+      const effectPatch = applyTreatyEffects(termIds, { ...state, ...statePatch }, 'enemy', rng);
       statePatch = {
         ...statePatch,
         ...effectPatch,

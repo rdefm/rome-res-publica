@@ -24,7 +24,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGameStore } from '../state/gameStore';
-import { saveProvider, hasSave, importSave } from '../state/saveLoad';
+import { saveProvider, hasSave, importSave, IncompatibleSaveError } from '../state/saveLoad';
 import { START_DEFINITIONS, DIFFICULTY_DEFINITIONS } from '../data/startDefinitions';
 import { loadHall } from '../state/ancestorStore';
 import { BALANCE } from '../data/balance';
@@ -88,8 +88,8 @@ export default function StartMenuScreen() {
       } else {
         setInfoModal({ title: 'No save found', message: 'No saved game was found on this device.' });
       }
-    } catch {
-      setInfoModal({ title: 'Load failed', message: 'Could not load save file.' });
+    } catch (e) {
+      setInfoModal({ title: 'Load failed', message: e instanceof IncompatibleSaveError ? e.message : 'Could not load save file.' });
     } finally {
       setLoading(false);
     }
@@ -100,8 +100,8 @@ export default function StartMenuScreen() {
     try {
       const saved = await importSave();
       if (saved) useGameStore.getState().loadGame(saved);
-    } catch {
-      setInfoModal({ title: 'Import failed', message: 'Could not import save file.' });
+    } catch (e) {
+      setInfoModal({ title: 'Import failed', message: e instanceof IncompatibleSaveError ? e.message : 'Could not import save file.' });
     } finally {
       setLoading(false);
     }

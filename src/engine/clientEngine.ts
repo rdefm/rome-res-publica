@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { Client, ClientBonus, ClientType } from '../models/client';
 
 // ─── Bonus pool definitions ───────────────────────────────────────────────────
@@ -42,9 +43,9 @@ const SECONDARY_BONUS_POOL: BonusOption[] = [
 
 // ─── Weighted random picker ───────────────────────────────────────────────────
 
-function pickWeighted<T extends { weight: number }>(pool: T[]): T {
+function pickWeighted<T extends { weight: number }>(pool: T[], rng: RngFn): T {
   const total = pool.reduce((s, o) => s + o.weight, 0);
-  let rand = Math.random() * total;
+  let rand = rng() * total;
   for (const option of pool) {
     rand -= option.weight;
     if (rand <= 0) return option;
@@ -58,16 +59,16 @@ function pickWeighted<T extends { weight: number }>(pool: T[]): T {
  * Roll a randomised ClientBonus for a given ClientType.
  * Always returns at least one bonus key. 30% chance of a secondary bonus.
  */
-export function rollClientBonus(type: ClientType): ClientBonus {
-  const primary = pickWeighted(BONUS_POOL[type]).bonus;
+export function rollClientBonus(type: ClientType, rng: RngFn = Math.random): ClientBonus {
+  const primary = pickWeighted(BONUS_POOL[type], rng).bonus;
   const primaryKey = Object.keys(primary)[0];
 
-  if (Math.random() < 0.30) {
+  if (rng() < 0.30) {
     const eligibleSecondary = SECONDARY_BONUS_POOL.filter(
       o => !Object.keys(o.bonus).includes(primaryKey)
     );
     if (eligibleSecondary.length > 0) {
-      const secondary = pickWeighted(eligibleSecondary).bonus;
+      const secondary = pickWeighted(eligibleSecondary, rng).bonus;
       return { ...primary, ...secondary };
     }
   }
@@ -97,7 +98,8 @@ export function buildClient(
   type: ClientType,
   flavourTitle: string,
   flavourText: string,
-  turnNumber: number
+  turnNumber: number,
+  rng: RngFn = Math.random,
 ): Client {
   return {
     id,
@@ -105,7 +107,7 @@ export function buildClient(
     type,
     flavourTitle,
     flavourText,
-    bonus: rollClientBonus(type),
+    bonus: rollClientBonus(type, rng),
     acquiredTurn: turnNumber,
   };
 }

@@ -136,7 +136,7 @@ export function generateSecret(
   const flavorText = template.split('{subject}').join(subjectName);
 
   return {
-    id: `secret-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+    id: `secret-${Math.floor(rng() * 1e9)}`,
     type,
     subject,
     holder,
@@ -373,7 +373,7 @@ export function generateLatentSecret(
   const flavorText = template.split('{subject}').join(characterName);
 
   return {
-    id: `latent-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+    id: `latent-${Math.floor(rng() * 1e9)}`,
     type,
     characterId,
     flavorText,
@@ -437,7 +437,7 @@ export function latentSecretDiscoveryTick(
     }
 
     secrets.push({
-      id: `secret-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+      id: `secret-${Math.floor(rng() * 1e9)}`,
       type: latent.type,
       subject: { kind: 'family', characterId: latent.characterId },
       holder: chosen.id,

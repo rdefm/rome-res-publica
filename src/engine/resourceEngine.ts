@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Client, ClientType } from '../models/client';
 import type { EventInstance } from '../models/event';
@@ -22,6 +23,8 @@ import { generateLatentSecret } from './secretEngine';
 import type { SecretType } from '../models/secret';
 
 export interface ApplyEffectOptions {
+  /** Source for any roll an effect token makes (new client name and bonus). */
+  rng?: RngFn;
   previewClientName?: string;
   instance?: EventInstance | null;
 }
@@ -279,7 +282,8 @@ export function applyEffectString(
   state: GameState,
   options?: ApplyEffectOptions
 ): Partial<GameState> & { _addClient?: Client; _removeClient?: string } {
-  const { previewClientName, instance } = options ?? {};
+  const { previewClientName, instance, rng = Math.random } = options ?? {};
+  const newClientId = () => `client-${state.turnNumber}-${Math.floor(rng() * 1e9)}`;
   const segments = effectStr.split('|').map(s => s.trim()).filter(Boolean);
   const patch: Partial<GameState> & { _addClient?: Client; _removeClient?: string } = {};
 
@@ -443,11 +447,11 @@ export function applyEffectString(
       if (key === 'addClient') {
         if (parts.length >= 4) {
           const [, type, flavourTitle, name] = parts as [string, ClientType, string, string];
-          patch._addClient = buildClient(`client-${Date.now()}`, name, type, flavourTitle, 'Joined your household after the events of this season.', state.turnNumber);
+          patch._addClient = buildClient(newClientId(), name, type, flavourTitle, 'Joined your household after the events of this season.', state.turnNumber, rng);
         } else {
           const clientType = parts[1] as ClientType;
-          const name = previewClientName ?? generateClientName(clientType, state.clients);
-          patch._addClient = buildClient(`client-${Date.now()}`, name, clientType, 'Client', 'Met through circumstance.', state.turnNumber);
+          const name = previewClientName ?? generateClientName(clientType, state.clients, rng);
+          patch._addClient = buildClient(newClientId(), name, clientType, 'Client', 'Met through circumstance.', state.turnNumber, rng);
         }
         continue;
       }
@@ -660,7 +664,7 @@ export function applyEffectString(
         const potency = (parseInt(parts[2] ?? '1', 10) || 1) as 1 | 2 | 3;
         const player = (patch.family ?? state.family).find(c => c.isPlayer);
         if (player) {
-          const latent = generateLatentSecret(player.id, player.name, type, potency, state.turnNumber);
+          const latent = generateLatentSecret(player.id, player.name, type, potency, state.turnNumber, rng);
           patch.latentSecrets = [...(patch.latentSecrets ?? state.latentSecrets ?? []), latent];
         }
         continue;

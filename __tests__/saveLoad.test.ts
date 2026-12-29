@@ -13,7 +13,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useGameStore } from '../src/state/gameStore';
-import { saveProvider, exportSave, CURRENT_SAVE_VERSION, SaveSchema } from '../src/state/saveLoad';
+import {
+  saveProvider, exportSave, importSave, CURRENT_SAVE_VERSION, SaveSchema, IncompatibleSaveError,
+} from '../src/state/saveLoad';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system';
 import saveFixturePhase2 from './fixtures/save-phase2.json';
 import saveFixturePhase3 from './fixtures/save-phase3.json';
 import saveFixturePhase4 from './fixtures/save-phase4.json';
@@ -22,10 +26,28 @@ import saveFixturePhase5Full from './fixtures/save-phase5-full.json';
 // ─── Migration fixtures ──────────────────────────────────────────────────────
 
 describe('Migration fixtures — each era loads without crashing and lands on correct defaults', () => {
-  test('all four fixtures validate against the current SaveSchema', () => {
+  test('load() rejects all four pre-seed fixtures with a clear message', async () => {
     for (const fixture of [saveFixturePhase2, saveFixturePhase3, saveFixturePhase4, saveFixturePhase5Full]) {
-      expect(() => SaveSchema.parse(fixture)).not.toThrow();
+      await AsyncStorage.setItem('rome_save_v1', JSON.stringify(fixture));
+      await expect(saveProvider.load()).rejects.toThrow(/earlier version of the game/);
     }
+  });
+
+  test('importSave() rejects a pre-seed save rather than returning it', async () => {
+    jest.spyOn(DocumentPicker, 'getDocumentAsync').mockResolvedValue({
+      canceled: false, assets: [{ uri: 'file://old.json' }],
+    } as any);
+    jest.spyOn(FileSystem, 'readAsStringAsync').mockResolvedValue(JSON.stringify(saveFixturePhase5Full));
+    await expect(importSave()).rejects.toBeInstanceOf(IncompatibleSaveError);
+    jest.restoreAllMocks();
+  });
+
+  test('a current save loads back with its run seed', async () => {
+    useGameStore.getState().startGame('standard');
+    useGameStore.setState({ rngSeed: 4242 });
+    await saveProvider.save(useGameStore.getState());
+    const loaded = await saveProvider.load();
+    expect(loaded?.rngSeed).toBe(4242);
   });
 
   test('Phase-2-era save (no wars/secrets/trials/gensId/difficulty at all) migrates cleanly', () => {
@@ -158,7 +180,7 @@ describe('Export/import round-trip — schema drift check', () => {
 describe('Provincial client save-corruption fix', () => {
   test('SaveSchema accepts a client with type "provincial"', () => {
     const withProvincialClient = {
-      year: -264, turnNumber: 1, seasonIndex: 0,
+      year: -264, turnNumber: 1, seasonIndex: 0, rngSeed: 1,
       fides: 30, denarii: 200, crisisLevel: 0,
       family: [{ id: 'pc-1', name: 'Marcus' }],
       bills: [], clans: [],

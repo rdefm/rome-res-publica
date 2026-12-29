@@ -13,6 +13,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 import { useGameStore, INITIAL_STATE } from '../src/state/gameStore';
 import { processSeason } from '../src/engine/turnSequencer';
+import * as seededRng from '../src/utils/seededRng';
 import { BALANCE } from '../src/data/balance';
 import type { Secret } from '../src/models/secret';
 import type { Clan, ClanLeader } from '../src/models/clan';
@@ -156,9 +157,9 @@ describe('turnSequencer — NPC self-destructive Secret burn (P5-D aftermath fla
     // BALANCE.secrets.npcAi.npcBurnChance instead of firing unconditionally;
     // force the roll to succeed so this test still isolates the flag-write
     // behavior, not the roll itself (which has no dedicated test elsewhere —
-    // it's a plain Math.random() < constant check, same idiom as every
+    // it's a plain seeded-roll < constant check, same idiom as every
     // other inline roll in turnSequencer.ts).
-    const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0);
+    const randomSpy = jest.spyOn(seededRng, 'deriveRng').mockReturnValue(() => 0);
 
     const leader = makeLeader({
       id: 'leader-1', relationship: BALANCE.secrets.npcAi.npcBurnStandingMax, votes: 10, bias: 'optimates',
