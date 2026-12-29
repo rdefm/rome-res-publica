@@ -1,24 +1,31 @@
+// EndSeasonButton — the foot of the season plan. Warns of critical matters,
+// then ends the season.
+
 import React, { useState } from 'react';
-import { View, TouchableOpacity, Text, StyleSheet, Image, Dimensions } from 'react-native';
+import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
-import { COLORS, FONTS } from '../../utils/theme';
+import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { getCriticalItems } from '../../engine/agendaEngine';
 import type { AgendaItem } from '../../models/agenda';
 import ScrollModal, { PARCHMENT } from './ScrollModal';
-import AgendaBadge from './AgendaBadge';
 
-const MARBLE_BG = require('../../assets/images/btn-end-season-bg.png');
+interface Props {
+  /** Called before the season ends or the agenda opens, to close the plan. */
+  onLeave: () => void;
+}
 
-// Image is 949×263 — render at 70% screen width (down from 85%)
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const BTN_WIDTH    = Math.round(SCREEN_WIDTH * 0.70);
-const BTN_HEIGHT   = Math.round(BTN_WIDTH * (263 / 949));
-
-export default function EndSeasonButton() {
-  const { endSeason, seasonOverlayVisible, showAgenda } = useGameStore();
+export default function EndSeasonButton({ onLeave }: Props) {
+  const endSeason = useGameStore(s => s.endSeason);
+  const showAgenda = useGameStore(s => s.showAgenda);
 
   const [warningVisible, setWarningVisible] = useState(false);
   const [criticalItems, setCriticalItems]   = useState<AgendaItem[]>([]);
+
+  function finish() {
+    setWarningVisible(false);
+    onLeave();
+    endSeason();
+  }
 
   function handlePress() {
     // Check for critical items before processing the season
@@ -27,17 +34,13 @@ export default function EndSeasonButton() {
       setCriticalItems(criticals);
       setWarningVisible(true);
     } else {
-      endSeason();
+      finish();
     }
-  }
-
-  function handleConfirmEnd() {
-    setWarningVisible(false);
-    endSeason();
   }
 
   function handleAttend() {
     setWarningVisible(false);
+    onLeave();
     showAgenda();
   }
 
@@ -46,26 +49,10 @@ export default function EndSeasonButton() {
   const hiddenCount = criticalItems.length - 3;
 
   return (
-    <View style={styles.floatWrapper}>
-      <TouchableOpacity
-        style={[styles.button, seasonOverlayVisible && styles.disabled]}
-        onPress={handlePress}
-        disabled={seasonOverlayVisible}
-        activeOpacity={0.75}
-      >
-        <Image
-          source={MARBLE_BG}
-          style={styles.bgImage}
-          resizeMode="stretch"
-        />
-        <View style={styles.content}>
-          <Text style={styles.label}>END SEASON</Text>
-          <Text style={styles.sub}>Process Year</Text>
-        </View>
+    <View>
+      <TouchableOpacity style={styles.button} onPress={handlePress} activeOpacity={0.75}>
+        <Text style={styles.label}>END THE SEASON</Text>
       </TouchableOpacity>
-
-      {/* Agenda badge — docked to the right of the marble button */}
-      <AgendaBadge />
 
       {/* ── Philon's warning dialog ───────────────────────────────────────── */}
       <ScrollModal
@@ -102,7 +89,7 @@ export default function EndSeasonButton() {
 
           <TouchableOpacity
             style={[warnStyles.btn, warnStyles.btnEnd]}
-            onPress={handleConfirmEnd}
+            onPress={finish}
             activeOpacity={0.75}
           >
             <Text style={warnStyles.btnEndText}>End the season anyway</Text>
@@ -116,50 +103,21 @@ export default function EndSeasonButton() {
 // ─── Main button styles ──────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  floatWrapper: {
-    position: 'absolute',
-    bottom: 12,
-    width: BTN_WIDTH,
-    left: (SCREEN_WIDTH - BTN_WIDTH) / 2,
-  },
   button: {
-    width: BTN_WIDTH,
-    height: BTN_HEIGHT,
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-  bgImage: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: BTN_WIDTH,
-    height: BTN_HEIGHT,
-  },
-  content: {
-    flex: 1,
+    minHeight: 50,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: COLORS.crimson,
+    borderWidth: 2,
+    borderColor: COLORS.gold,
+    borderRadius: RADIUS.sm,
+    paddingVertical: SPACING.sm,
   },
   label: {
     fontFamily: FONTS.display,
-    fontSize: 14,
+    fontSize: 15,
     color: COLORS.marble,
-    letterSpacing: 4,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  sub: {
-    fontFamily: FONTS.body,
-    fontStyle: 'italic',
-    fontSize: 10,
-    color: COLORS.dust,
-    letterSpacing: 1,
-    marginTop: 2,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    letterSpacing: 2,
   },
 });
 

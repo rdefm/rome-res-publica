@@ -3,11 +3,9 @@ import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import { calcResourceIncome } from '../../engine/resourceEngine';
-import { getCriticalItems } from '../../engine/agendaEngine';
-import type { AgendaItem } from '../../models/agenda';
 import SettingsModal from './SettingsModal';
 import InfoTap from './InfoTap';
-import ScrollModal, { PARCHMENT } from './ScrollModal';
+import SeasonPlanModal from './SeasonPlanModal';
 import { COLORS, FONTS, SPACING, RESOURCE_BAR_HEIGHT } from '../../utils/theme';
 
 // Fides icon: reusing icon-gratia.png (clasped hands) until a dedicated
@@ -48,43 +46,18 @@ function ResourceItem({ value, projectedIncome, tintColor, icon }: {
 }
 
 export default function ResourceBar() {
-  const state = useGameStore();
-  const {
-    fides, denarii,
-    year, seasonIndex,
-    endSeason, seasonOverlayVisible, showAgenda,
-  } = state;
-  const { fidesIncome, denariiIncome } = calcResourceIncome(state);
+  const fides = useGameStore(s => s.fides);
+  const denarii = useGameStore(s => s.denarii);
+  const year = useGameStore(s => s.year);
+  const seasonIndex = useGameStore(s => s.seasonIndex);
+  const seasonOverlayVisible = useGameStore(s => s.seasonOverlayVisible);
+  const fidesIncome = useGameStore(s => calcResourceIncome(s).fidesIncome);
+  const denariiIncome = useGameStore(s => calcResourceIncome(s).denariiIncome);
   const insets = useSafeAreaInsets();
   const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // Philon warning state — mirrors EndSeasonButton pattern (F1 fix)
-  const [warningVisible, setWarningVisible]   = useState(false);
-  const [criticalItems, setCriticalItems]     = useState<AgendaItem[]>([]);
-
-  function handleEndSeason() {
-    const criticals = getCriticalItems(useGameStore.getState());
-    if (criticals.length > 0) {
-      setCriticalItems(criticals);
-      setWarningVisible(true);
-    } else {
-      endSeason();
-    }
-  }
-
-  function handleConfirmEnd() {
-    setWarningVisible(false);
-    endSeason();
-  }
-
-  function handleAttend() {
-    setWarningVisible(false);
-    showAgenda();
-  }
-
-  const shownCriticals  = criticalItems.slice(0, 3);
-  const hiddenCount     = criticalItems.length - 3;
+  const [planOpen, setPlanOpen] = useState(false);
 
   return (
     <>
@@ -119,10 +92,10 @@ export default function ResourceBar() {
           </InfoTap>
         </View>
 
-        {/* Right — single unified box: date on left, divider, END SEASON on right */}
+        {/* Right — single unified box: date on left, divider, the main button on right */}
         <TouchableOpacity
           style={[styles.endBox, seasonOverlayVisible && styles.endBoxDisabled]}
-          onPress={handleEndSeason}
+          onPress={() => setPlanOpen(true)}
           disabled={seasonOverlayVisible}
           activeOpacity={0.75}
         >
@@ -135,39 +108,15 @@ export default function ResourceBar() {
           {/* Vertical divider */}
           <View style={styles.divider} />
 
-          {/* End Season label */}
-          <Text style={styles.endText}>END{'\n'}SEASON</Text>
+          {/* The main button: opens the plan, which ends the season */}
+          <Text style={styles.endText}>PLAN{'\n'}SEASON</Text>
         </TouchableOpacity>
 
       </View>
 
       <SettingsModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-      {/* Philon warning — mirrors EndSeasonButton (F1 fix) */}
-      <ScrollModal
-        visible={warningVisible}
-        onClose={() => setWarningVisible(false)}
-        title="PHILON CLEARS HIS THROAT"
-        animationType="fade"
-      >
-        <View style={warn.body}>
-          <Text style={warn.intro}>"Domine, before the season closes —"</Text>
-          {shownCriticals.map(item => (
-            <Text key={item.id} style={warn.item}>· {item.title}</Text>
-          ))}
-          {hiddenCount > 0 && (
-            <Text style={warn.more}>…and {hiddenCount} more {hiddenCount === 1 ? 'matter' : 'matters'}.</Text>
-          )}
-          <View style={warn.btnRow}>
-            <TouchableOpacity style={[warn.btn, warn.btnAttend]} onPress={handleAttend} activeOpacity={0.75}>
-              <Text style={warn.btnAttendTxt}>Let me attend to it</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[warn.btn, warn.btnEnd]} onPress={handleConfirmEnd} activeOpacity={0.75}>
-              <Text style={warn.btnEndTxt}>End the season anyway</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </ScrollModal>
+      <SeasonPlanModal visible={planOpen} onClose={() => setPlanOpen(false)} />
     </>
   );
 }
@@ -216,7 +165,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
 
-  // Single unified rectangle — date | divider | END SEASON
+  // Single unified rectangle — date | divider | PLAN SEASON
   endBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -260,17 +209,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 14,
   },
-});
-
-const warn = StyleSheet.create({
-  body: { paddingHorizontal: SPACING.sm, paddingBottom: SPACING.md },
-  intro: { fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 14, color: PARCHMENT.body, textAlign: 'center', marginBottom: 12, lineHeight: 21 },
-  item: { fontFamily: FONTS.bodyRegular, fontSize: 13, color: PARCHMENT.body, lineHeight: 20, marginBottom: 4, paddingLeft: 8 },
-  more: { fontFamily: FONTS.ui, fontSize: 11, color: PARCHMENT.muted, marginTop: 4, marginBottom: 8, paddingLeft: 8 },
-  btnRow: { marginTop: 16, gap: 8 },
-  btn: { borderRadius: 4, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center', borderWidth: 1 },
-  btnAttend: { backgroundColor: PARCHMENT.pillActive, borderColor: PARCHMENT.border },
-  btnAttendTxt: { fontFamily: FONTS.display, fontSize: 13, color: PARCHMENT.heading },
-  btnEnd: { backgroundColor: 'transparent', borderColor: PARCHMENT.border },
-  btnEndTxt: { fontFamily: FONTS.ui, fontSize: 12, color: PARCHMENT.muted, letterSpacing: 0.5 },
 });

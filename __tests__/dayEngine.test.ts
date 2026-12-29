@@ -1,0 +1,146 @@
+// Ticket 10 — the season plan: four blocks of the pater's day and one button.
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
+import { useGameStore } from '../src/state/gameStore';
+import { saveProvider } from '../src/state/saveLoad';
+import { listBlockOptions, reconcilePlan } from '../src/engine/dayEngine';
+import { BALANCE } from '../src/data/balance';
+import { getChildSkillCap } from '../src/engine/inheritanceEngine';
+import type { Character } from '../src/models/character';
+
+const store = () => useGameStore.getState();
+
+const SON: Character = {
+  id: 'test-son', name: 'Titus', role: 'son', isPlayer: false, age: 12,
+  skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
+  relationship: 50, familyTrust: 50, officeId: null, heldOffices: [], corruptionScore: 0,
+  inheritedTraits: [], ambitionIds: [], reputationScores: {}, formalImperium: 0,
+  militaryImperium: 0, raisedLegions: [], veterans: [], parentIds: ['nobody', 'nobody-else'],
+};
+
+beforeEach(() => {
+  store().startGame('standard');
+  useGameStore.setState({
+    rngSeed: 1,
+    family: [...store().family.filter(c => c.role !== 'son'), SON],
+  });
+});
+
+const lessonChoice = { option: 'teach-son', targetId: SON.id } as const;
+
+describe('choosing blocks', () => {
+  test('a block holds one choice, changeable and emptiable', () => {
+    store().setBlockChoice('afternoon', { option: 'rest' });
+    store().setBlockChoice('afternoon', { option: 'accounts' });
+    expect(store().seasonPlan.afternoon).toEqual({ option: 'accounts' });
+    store().setBlockChoice('afternoon', null);
+    expect(store().seasonPlan.afternoon).toBeNull();
+  });
+
+  test('an option is refused outside its block', () => {
+    store().setBlockChoice('evening', { option: 'accounts' });
+    expect(store().seasonPlan.evening).toBeNull();
+  });
+
+  test('every option says what it gains, costs and risks', () => {
+    const all = (['morning', 'midday', 'afternoon', 'evening'] as const)
+      .flatMap(b => listBlockOptions(store(), b));
+    expect(all.map(o => o.choice.option)).toEqual(['receive-clients', 'accounts', 'teach-son', 'rest']);
+    for (const o of all) {
+      expect(o.gains && o.costs && o.risks).toBeTruthy();
+    }
+  });
+});
+
+describe('ending the season', () => {
+  test('block results appear in the ledger', () => {
+    store().setBlockChoice('morning', { option: 'receive-clients' });
+    store().setBlockChoice('afternoon', { option: 'accounts' });
+    store().endSeason();
+    expect(store().lastSeasonLedger!.blocks).toEqual([
+      { block: 'morning', title: 'Receive your clients', outcome: `Fides +${BALANCE.day.receiveClients.fides}` },
+      expect.objectContaining({ block: 'afternoon', title: 'Go over the accounts' }),
+    ]);
+  });
+
+  test('the accounts add their gain to the season', () => {
+    store().endSeason();
+    const idle = store().lastSeasonLedger!.resourceDeltas.denarii;
+    store().startGame('standard');
+    useGameStore.setState({ rngSeed: 1 });
+    store().setBlockChoice('afternoon', { option: 'accounts' });
+    store().endSeason();
+    expect(store().lastSeasonLedger!.resourceDeltas.denarii - idle).toBe(BALANCE.day.accounts.asses);
+  });
+
+  test('a lesson either raises a skill or says it did not take', () => {
+    store().setBlockChoice('afternoon', lessonChoice);
+    store().endSeason();
+    const { outcome } = store().lastSeasonLedger!.blocks[0];
+    const son = store().family.find(c => c.id === SON.id)!;
+    if (/rose to/.test(outcome)) {
+      expect(Object.values(son.skills).reduce((a, b) => a + b)).toBeGreaterThan(3);
+    } else {
+      expect(outcome).toMatch(/did not take/);
+    }
+  });
+
+  test("last season's choices are pre-filled", () => {
+    store().setBlockChoice('morning', { option: 'receive-clients' });
+    store().endSeason();
+    expect(store().seasonPlan.morning).toEqual({ option: 'receive-clients' });
+    expect(store().lastSeasonPlan.morning).toEqual({ option: 'receive-clients' });
+  });
+
+  test('a choice that is no longer available is cleared and says so', () => {
+    store().setBlockChoice('afternoon', lessonChoice);
+    const cap = getChildSkillCap(SON.age);
+    useGameStore.setState({
+      family: store().family.map(c =>
+        c.id === SON.id ? { ...c, skills: { rhetoric: cap, martial: cap, intrigus: cap } } : c),
+    });
+    expect(reconcilePlan(store(), store().seasonPlan).cleared.afternoon).toMatch(/Teach Titus/);
+    store().endSeason();
+    expect(store().seasonPlan.afternoon).toBeNull();
+    expect(store().planNotices.afternoon).toMatch(/no longer possible/);
+    expect(store().lastSeasonLedger!.blocks[0].outcome).toMatch(/Not done/);
+  });
+
+  test("the pater's death leaves the plan for the heir", () => {
+    store().setBlockChoice('afternoon', { option: 'accounts' });
+    useGameStore.setState({
+      family: store().family.map(c => (c.isPlayer ? { ...c, age: 200 } : c)),
+    });
+    const planned = store();
+    // Death is a yearly roll, so find a seed where it falls.
+    for (let seed = 1; seed <= 50 && !store().pendingSuccession; seed++) {
+      useGameStore.setState({ ...planned, rngSeed: seed, seasonIndex: 3 });
+      store().endSeason();
+    }
+    expect(store().pendingSuccession).not.toBeNull();
+    expect(store().seasonPlan.afternoon).toEqual({ option: 'accounts' });
+  });
+
+  test('choosing again removes the notice', () => {
+    useGameStore.setState({ planNotices: { afternoon: 'cleared' } });
+    store().setBlockChoice('afternoon', { option: 'rest' });
+    expect(store().planNotices.afternoon).toBeUndefined();
+  });
+
+  test('a captive pater has no day to plan', () => {
+    useGameStore.setState({
+      family: store().family.map(c =>
+        c.isPlayer ? { ...c, captivity: { status: 'imprisoned', demandDenarii: 1, capturedTurn: 1 } } : c),
+    });
+    expect(listBlockOptions(store(), 'morning')).toEqual([]);
+  });
+
+  test('the plan survives save and reload', async () => {
+    store().setBlockChoice('afternoon', lessonChoice);
+    await saveProvider.save(store());
+    expect((await saveProvider.load())!.seasonPlan.afternoon).toEqual(lessonChoice);
+  });
+});

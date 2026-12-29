@@ -7,6 +7,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import type { SeasonLedger } from '../../models/ledger';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
 import { MONEY } from '../../data/terms';
+import { PARCHMENT } from './ScrollModal';
 
 // ─── Sign formatting ──────────────────────────────────────────────────────────
 
@@ -50,9 +51,11 @@ function Section({ children }: { children: React.ReactNode }) {
 
 interface LedgerBlockProps {
   ledger: SeasonLedger;
+  /** Set where the block sits on a scroll rather than the dark overlay. */
+  onParchment?: boolean;
 }
 
-export default function LedgerBlock({ ledger }: LedgerBlockProps) {
+export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
   const { resourceDeltas: r, crisisDeltas: c, romeDeltas: ro } = ledger;
 
   const hasAnyDelta =
@@ -60,11 +63,20 @@ export default function LedgerBlock({ ledger }: LedgerBlockProps) {
     c.war   !== 0 || c.unrest  !== 0 || c.constitution !== 0 || c.economy !== 0 ||
     ro.stability !== 0 || ro.plebs !== 0 || ro.treasury !== 0;
 
-  if (!hasAnyDelta) return null;
+  if (!hasAnyDelta && ledger.blocks.length === 0) return null;
 
   return (
     <View style={styles.container}>
       <Text style={styles.header}>Philon records the season.</Text>
+
+      {/* The pater's day — what each choice led to */}
+      <Section>
+        {ledger.blocks.map(b => (
+          <Text key={b.block} style={[styles.label, styles.blockLine, onParchment && styles.parchmentText]}>
+            {b.title} — {b.outcome}
+          </Text>
+        ))}
+      </Section>
 
       {/* Resources */}
       <Section>
@@ -110,6 +122,12 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: 4,
+  },
+  blockLine: {
+    paddingVertical: SPACING.xs,
+  },
+  parchmentText: {
+    color: PARCHMENT.body,
   },
   row: {
     flexDirection: 'row',

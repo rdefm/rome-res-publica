@@ -172,6 +172,9 @@ import type { WarState } from '../models/war';
 import type { AncestorRecord, EpilogueOutcome } from '../models/epilogue';
 import { applyTreatyEffects, buildTreatyBill, getDesperationTier, phaseForYear, type TreatySide } from '../engine/warEngine';
 import { generateCadet, isGrowingUp, getChildSkillCap } from '../engine/inheritanceEngine';
+import { findOption, reconcilePlan } from '../engine/dayEngine';
+import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
+import type { BlockChoice, BlockId, PlanNotices, SeasonPlan } from '../models/day';
 import { genderForCharacter, genderForLeader } from '../engine/portraitEngine';
 import { portraitAssets } from '../utils/portraitAssets';
 // Phase 5, Chunk P5-F — Achievements ("Laurels"). evaluateAchievements is
@@ -250,6 +253,12 @@ export interface GameState {
   selectedCharacterId: string;
   /** P2-C: character IDs already trained this season (rate-limits trainCharacter to once/season). Reset in endSeason. */
   trainedThisSeason: string[];
+  /** The pater's four blocks this season, pre-filled from the last one. */
+  seasonPlan: SeasonPlan;
+  /** The plan as last carried out, to mark unchanged blocks. */
+  lastSeasonPlan: SeasonPlan;
+  /** Blocks whose pre-filled choice had to be cleared, and why. */
+  planNotices: PlanNotices;
 
   // ── Phase 3, Chunk P3-C — Succession & Regency ──────────────────────────
   /** Set when the paterfamilias dies (natural or battle) — see
@@ -749,6 +758,8 @@ export interface GameActions {
   // Domus
   selectCharacter: (id: string) => void;
   trainCharacter: (characterId: string, skill: keyof Character['skills']) => void;
+  /** Set or empty (null) one block of the day. An unavailable choice is ignored. */
+  setBlockChoice: (block: BlockId, choice: BlockChoice | null) => void;
   commissionLaudatio: () => void;
   performAdrogatio: () => void;
   arrangeMarriageDomus: () => void;
@@ -1273,6 +1284,9 @@ export const INITIAL_STATE: GameState = {
   sectionRequest: null,
   curiaBillTargetRequest: null,
   trainedThisSeason: [],
+  seasonPlan: EMPTY_SEASON_PLAN,
+  lastSeasonPlan: EMPTY_SEASON_PLAN,
+  planNotices: {},
   pendingSuccession: null,
   regency: null,
   // P3-D — real value assigned by startGame (generateCadet()); null here is
@@ -1684,7 +1698,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   endSeason: () => {
     const s = get();
-    const { nextState, events } = processSeason(s);
+    const { nextState, events, blockResults } = processSeason(s);
     const seasonEvents = [...events];
 
     let finalState = nextState;
@@ -1773,6 +1787,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         treasury:  finalState.rome.treasury  - s.rome.treasury,
       },
       headlines: seasonEvents.slice(0, 5),
+      blocks: blockResults,
       earnedLaurels: [], // patched below, after epilogue detection (P5-F)
     };
 
@@ -1828,6 +1843,15 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       );
     }
 
+    // Next season is pre-filled with this one's choices, less any that are
+    // no longer possible.
+    const carried = reconcilePlan(s, s.seasonPlan);
+    // With the pater dead and no heir yet chosen there is nobody to check the
+    // plan against, so it is left for the heir.
+    const prefill = finalState.pendingSuccession
+      ? { plan: carried.plan, cleared: {} }
+      : reconcilePlan(finalState, carried.plan);
+
     const nextEvent       = finalState.pendingEvents[0] ?? null;
     const remainingPending = finalState.pendingEvents.slice(1);
     set({
@@ -1844,6 +1868,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       denariiSpentThisSeason: 0,
       seasonStatsHistory,
       trainedThisSeason:      [],
+      seasonPlan:             prefill.plan,
+      lastSeasonPlan:         carried.plan,
+      planNotices:            { ...carried.cleared, ...prefill.cleared },
       rngDraws:               {},
     });
 
@@ -1989,6 +2016,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   },
 
   // ─── Domus ───────────────────────────────────────────────────────────────────
+
+  setBlockChoice: (block, choice) => {
+    const s = get();
+    if (choice && !findOption(s, block, choice)) return;
+    const { [block]: _seen, ...planNotices } = s.planNotices;
+    set({ seasonPlan: { ...s.seasonPlan, [block]: choice }, planNotices });
+  },
 
   selectCharacter: (id) => set({ selectedCharacterId: id }),
 

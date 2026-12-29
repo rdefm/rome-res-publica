@@ -32,7 +32,7 @@ export default function WelcomeBackModal({ visible, onDismiss }: Props) {
           Philon has kept the records.
         </Text>
 
-        <LedgerBlock ledger={ledger} />
+        <LedgerBlock ledger={ledger} onParchment />
 
         {/* Headlines */}
         {ledger.headlines.length > 0 && (

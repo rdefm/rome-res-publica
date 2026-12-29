@@ -105,6 +105,8 @@ import {
   applyCarthageReinforcement,
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
+import { resolveSeasonPlan } from './dayEngine';
+import type { BlockResult } from '../models/day';
 import { MONEY } from '../data/terms';
 
 // ─── Client helpers ──────────────────────────────────────────────────────────
@@ -160,6 +162,8 @@ export function buildTriumphBill(
 export function processSeason(state: GameState): {
   nextState: GameState;
   events: string[];
+  /** What each block of the pater's day led to. */
+  blockResults: BlockResult[];
 } {
   const events: string[] = [];
   let s = { ...state };
@@ -186,6 +190,11 @@ export function processSeason(state: GameState): {
     }
     return rng;
   };
+
+  // 0. The pater's day — resolved against the season the player planned in,
+  // before anything moves on.
+  const spent = resolveSeasonPlan(s, stream('seasonPlan'));
+  s = spent.state;
 
   // 1. Advance season / year
   //
@@ -2317,5 +2326,5 @@ export function processSeason(state: GameState): {
   const { due, waiting } = dueFollowUps(s);
   s = { ...s, pendingEvents: [...s.pendingEvents, ...due], scheduledFollowUps: waiting };
 
-  return { nextState: s, events };
+  return { nextState: s, events, blockResults: spent.results };
 }

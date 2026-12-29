@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { z } from 'zod';
+import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import type { GameState } from './gameStore';
 
 const SAVE_KEY = 'rome_save_v1';
@@ -17,7 +18,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 12;
+export const CURRENT_SAVE_VERSION = 13;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -57,6 +58,18 @@ const EventInstanceSchema = z.object({
   firedAtTurn: z.number(),
   targetCharacterId: z.string(),
 }).passthrough();
+
+const BlockChoiceSchema = z.object({
+  option: z.enum(['receive-clients', 'accounts', 'teach-son', 'rest']),
+  targetId: z.string().optional(),
+}).nullable();
+
+const SeasonPlanSchema = z.object({
+  morning: BlockChoiceSchema,
+  midday: BlockChoiceSchema,
+  afternoon: BlockChoiceSchema,
+  evening: BlockChoiceSchema,
+});
 
 // Minimal Zod schema — validates the shape is correct before loading.
 // Exported (Phase 5, Chunk P5-I) so migration-fixture tests can validate
@@ -156,6 +169,10 @@ export const SaveSchema = z.object({
   seasonStatsHistory: z.array(z.any()).default([]),
   // P2-C — rate-limits trainCharacter to once/season.
   trainedThisSeason: z.array(z.string()).default([]),
+  // The pater's day.
+  seasonPlan: SeasonPlanSchema.default(EMPTY_SEASON_PLAN),
+  lastSeasonPlan: SeasonPlanSchema.default(EMPTY_SEASON_PLAN),
+  planNotices: z.record(z.string(), z.string()).default({}),
   // P2-F — Munificence. .default()s ensure pre-Phase-2-F saves load cleanly.
   endowments: z.array(z.string()).default([]),
   munificenceUsage: z.record(z.string(), z.object({

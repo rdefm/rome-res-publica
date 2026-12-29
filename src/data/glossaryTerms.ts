@@ -58,6 +58,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'season-plan',
+    term: 'Season plan',
+    definition: 'How the paterfamilias spends the morning, midday, afternoon and evening of a season, one choice each. Last season\'s choices are filled in until you change them.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'check',
     term: 'Check',
     definition: 'A choice that may succeed or fail. Its odds are shown before you choose, with what raises or lowers them.',

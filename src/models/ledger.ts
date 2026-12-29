@@ -4,6 +4,8 @@
 // diffing state before and after processSeason() (P1-D wires the capture logic).
 // Displayed in SeasonOverlay and the welcome-back recap (P1-D).
 
+import type { BlockResult } from './day';
+
 export interface ResourceDeltas {
   fides: number;
   denarii: number;
@@ -41,6 +43,8 @@ export interface SeasonLedger {
    * Derived from the log entries written during the same processSeason call.
    */
   headlines: string[];
+  /** What each chosen block of the pater's day led to. */
+  blocks: BlockResult[];
   /** Phase 5, Chunk P5-F — Laurel ids newly earned this season (empty unless
    *  evaluateAchievements found one). Ids only, not display data — Laurels
    *  speak in the system's own voice, one register above Philon's ledger

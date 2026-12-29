@@ -9,6 +9,7 @@ import type { AgendaItem } from '../models/agenda';
 import type { RoomId, RoomPlan } from '../models/house';
 import { HOUSE_PLAN } from '../data/houseRooms';
 import { generateAgenda } from './agendaEngine';
+import { isAtHome } from './dayEngine';
 
 export interface FloorplanRoom extends RoomPlan {
   /** One short line under the room's name. */
@@ -16,16 +17,6 @@ export interface FloorplanRoom extends RoomPlan {
   occupants: Character[];
   /** Agenda items that belong to this room. */
   alerts: AgendaItem[];
-}
-
-const HOME_REGION = 'latium';
-
-/** Captives, posted family members and commanders in the field are away. */
-function isAtHome(state: GameState, c: Character): boolean {
-  if (c.captivity) return false;
-  const posted = state.cities.some(city =>
-    city.playerGovernor?.characterId === c.id || city.playerAmbassador?.characterId === c.id);
-  return !posted && !state.armies.some(a => a.commanderId === c.id && a.location !== HOME_REGION);
 }
 
 function homeRoom(c: Character): RoomId {

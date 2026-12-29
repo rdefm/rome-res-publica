@@ -1,0 +1,179 @@
+/**
+ * dayEngine.ts — which options each block of the pater's day offers, and what
+ * the season's plan leads to. Pure.
+ */
+
+import type { GameState } from '../state/gameStore';
+import type { Character, CharacterSkills } from '../models/character';
+import type { BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan } from '../models/day';
+import type { RngFn } from '../utils/seededRng';
+import { DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN } from '../data/dayBlocks';
+import { BALANCE } from '../data/balance';
+import { MONEY } from '../data/terms';
+import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
+
+const HOME_REGION = 'latium';
+
+/** Captives, posted family members and commanders in the field are away. */
+export function isAtHome(state: GameState, c: Character): boolean {
+  if (c.captivity) return false;
+  const posted = state.cities.some(city =>
+    city.playerGovernor?.characterId === c.id || city.playerAmbassador?.characterId === c.id);
+  return !posted && !state.armies.some(a => a.commanderId === c.id && a.location !== HOME_REGION);
+}
+
+const SKILL_LABELS: Record<keyof CharacterSkills, string> = {
+  rhetoric: 'Rhetoric',
+  martial: 'Martial',
+  intrigus: 'Intrigus',
+};
+
+/** The skill the father has most to pass on, or null if the son has nothing
+ *  left he can learn at his age. */
+function lessonFor(father: Character, son: Character): keyof CharacterSkills | null {
+  if (son.age < BALANCE.childGrowth.minTrainingAge) return null;
+  const cap = isGrowingUp(son) ? getChildSkillCap(son.age) : BALANCE.training.skillCap;
+  const open = (Object.keys(SKILL_LABELS) as (keyof CharacterSkills)[])
+    .filter(k => son.skills[k] < cap)
+    .sort((a, b) => (father.skills[b] - son.skills[b]) - (father.skills[a] - son.skills[a]));
+  return open[0] ?? null;
+}
+
+/** The pater, if he is in Rome to spend a day there. Camp days are not yet
+ *  designed, so a pater away from home has no options. */
+export function paterAtHome(state: GameState): Character | null {
+  const pater = state.family.find(c => c.isPlayer);
+  return pater && isAtHome(state, pater) ? pater : null;
+}
+
+export function listBlockOptions(state: GameState, block: BlockId): DayOption[] {
+  const pater = paterAtHome(state);
+  if (!pater) return [];
+  const day = BALANCE.day;
+
+  if (block === 'morning') {
+    const waiting = state.clients.length;
+    return [{
+      choice: { option: 'receive-clients' },
+      title: DAY_OPTION_TITLES['receive-clients'],
+      gains: `Fides +${day.receiveClients.fides}` + (waiting ? ` · ${waiting} waiting` : ''),
+      costs: 'Your morning',
+      risks: 'None',
+    }];
+  }
+
+  if (block === 'afternoon') {
+    const lessons: DayOption[] = [];
+    for (const son of state.family) {
+      if (son.role !== 'son' || son.isPlayer || !isAtHome(state, son)) continue;
+      const skill = lessonFor(pater, son);
+      if (!skill) continue;
+      lessons.push({
+        choice: { option: 'teach-son', targetId: son.id },
+        title: DAY_OPTION_TITLES['teach-son'].replace('{son}', son.name),
+        gains: `${SKILL_LABELS[skill]} +1 (${Math.round(day.teachSon.chance * 100)}% chance)`,
+        costs: 'Your afternoon',
+        risks: 'The lesson may not take',
+      });
+    }
+    return [
+      {
+        choice: { option: 'accounts' },
+        title: DAY_OPTION_TITLES.accounts,
+        gains: `${MONEY.title} +${day.accounts.asses}`,
+        costs: 'Your afternoon',
+        risks: 'None',
+      },
+      ...lessons,
+      {
+        choice: { option: 'rest' },
+        title: DAY_OPTION_TITLES.rest,
+        gains: 'A quiet afternoon',
+        costs: 'Your afternoon',
+        risks: 'None',
+      },
+    ];
+  }
+
+  return [];
+}
+
+export function sameChoice(a: BlockChoice | null, b: BlockChoice | null): boolean {
+  if (!a || !b) return a === b;
+  return a.option === b.option && a.targetId === b.targetId;
+}
+
+export function findOption(state: GameState, block: BlockId, choice: BlockChoice): DayOption | null {
+  return listBlockOptions(state, block).find(o => sameChoice(o.choice, choice)) ?? null;
+}
+
+/** A name for a choice that can no longer be looked up among the options. */
+function lostTitle(state: GameState, choice: BlockChoice): string {
+  const son = state.family.find(c => c.id === choice.targetId);
+  return DAY_OPTION_TITLES[choice.option].replace('{son}', son?.name ?? 'your son');
+}
+
+/** The plan with every choice that is no longer possible cleared, and why. */
+export function reconcilePlan(state: GameState, plan: SeasonPlan): { plan: SeasonPlan; cleared: PlanNotices } {
+  const next = { ...plan };
+  const cleared: PlanNotices = {};
+  for (const { id } of DAY_BLOCKS) {
+    const choice = plan[id];
+    if (!choice || findOption(state, id, choice)) continue;
+    next[id] = null;
+    cleared[id] = `"${lostTitle(state, choice)}" is no longer possible, so it was cleared.`;
+  }
+  return { plan: next, cleared };
+}
+
+/** Carry out the season's plan. */
+export function resolveSeasonPlan(state: GameState, rng: RngFn): { state: GameState; results: BlockResult[] } {
+  let s = state;
+  const results: BlockResult[] = [];
+  const plan = state.seasonPlan ?? EMPTY_SEASON_PLAN;
+  const day = BALANCE.day;
+
+  for (const { id } of DAY_BLOCKS) {
+    const choice = plan[id];
+    if (!choice) continue;
+    const pater = paterAtHome(state);
+    const option = findOption(state, id, choice);
+    if (!option || !pater) {
+      results.push({ block: id, title: lostTitle(state, choice), outcome: 'Not done: it was no longer possible.' });
+      continue;
+    }
+
+    let outcome: string;
+    switch (choice.option) {
+      case 'receive-clients':
+        s = { ...s, fides: s.fides + day.receiveClients.fides };
+        outcome = `Fides +${day.receiveClients.fides}`;
+        break;
+      case 'accounts':
+        s = { ...s, denarii: s.denarii + day.accounts.asses };
+        outcome = `${MONEY.title} +${day.accounts.asses}`;
+        break;
+      case 'teach-son': {
+        const son = s.family.find(c => c.id === choice.targetId)!;
+        const skill = lessonFor(pater, son)!;
+        if (rng() < day.teachSon.chance) {
+          s = {
+            ...s,
+            family: s.family.map(c =>
+              c.id === son.id ? { ...c, skills: { ...c.skills, [skill]: c.skills[skill] + 1 } } : c),
+          };
+          outcome = `${son.name}'s ${SKILL_LABELS[skill]} rose to ${son.skills[skill] + 1}.`;
+        } else {
+          outcome = `The lesson in ${SKILL_LABELS[skill]} did not take.`;
+        }
+        break;
+      }
+      case 'rest':
+        outcome = 'You rested.';
+        break;
+    }
+    results.push({ block: id, title: option.title, outcome });
+  }
+
+  return { state: s, results };
+}
