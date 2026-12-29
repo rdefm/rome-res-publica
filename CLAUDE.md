@@ -81,3 +81,17 @@ These files are big; make targeted edits, never regenerate them wholesale:
 - **Keep `SITEMAP.md` current:** if you add/move/delete files, or meaningfully change a file's responsibility, update the matching SITEMAP.md section (and the cheatsheet above if relevant) in the same task.
 - **No assumptions on ambiguous game-design questions** (balance numbers, UX behavior, historical flavor): ask before implementing. This extends to any fix that changes live gameplay behavior, even if the "fix" is just correcting an obvious bug — a mechanic that's been silently absent since it was written changes what a player experiences the moment it's fixed, which is a design-relevant fact, not just an engineering one.
 - **Chat sessions (non-Claude Code):** never output full contents of the large files listed above; output only changed sections with clear "replace X in file Y" anchors.
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical roles, recorded as a `Status:` line per ticket; finished tickets get `_COMPLETED` in the filename. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context. See `docs/agents/domain.md`.
