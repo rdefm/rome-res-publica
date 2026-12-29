@@ -2,7 +2,7 @@
 
 **Status:** agreed direction, not yet a spec · **Date:** 2026-12-29 · **Scope:** Chapter 1 (First Punic War, from 264 BC)
 
-This records what the design lead and Claude agreed in discussion. It sets no balance numbers. Specs and tickets come later. §12 (law cases) is still under discussion.
+This records what the design lead and Claude agreed in discussion. It sets no balance numbers. Specs and tickets come later. §12 (law cases) is agreed in outline; its detailed structure is proposed.
 
 ## 1. The aim
 
@@ -118,7 +118,7 @@ Desktop only. Borrows from the storyboard tool in `rdefm/veins-of-london` (`tool
 - **Keep:** branch flowchart, card editor, phone preview, plain-language check notes beside real numbers, comments for Claude and private notes, broken-link checks before publishing, per-card image picker.
 - **Add:** trigger and cast editing, relationship and client pickers, odds preview for a sample family.
 - **Later:** shot lists and the image-generation pipeline.
-- **Leave out:** loops and observation picks.
+- **Leave out:** observation picks. (Hubs are needed for law cases; see §12.)
 - Each event is its own file. Typed effects and content lint (`specs/go-live/14-content-lint-and-typed-effects.md`) are a natural foundation.
 
 ## 11. Long-term ambition: three chapters
@@ -133,9 +133,64 @@ The player follows one family through all three and lives its saga. Play changes
 
 Implications for now: keep the family, house, ancestors and obligations in a form that can carry forward; keep era-specific content (money, charges, institutions, house layout) in data, not hard-coded.
 
-## 12. Law cases (under discussion)
+## 12. Law cases
 
-The design lead wants law cases to be prominent. The current system and the proposed direction are still being discussed; nothing here is agreed yet.
+A prominent pillar. **Rebuild**, reusing the current system where it makes sense. Historical basis: [`roman-law-research.md`](roman-law-research.md).
+
+### Agreed
+- A case is a **large, complex event**: much to uncover, many choices, many different outcomes.
+- The player **can learn their client is in the wrong and defend them anyway**.
+- Exile stays as a punishment; execution is dropped in most cases.
+- **Defence cases** are to be fleshed out in particular.
+
+### Two kinds of case
+
+| | Private suits | Trials before the people |
+|---|---|---|
+| How often | A few a year | A few per run |
+| Arrives | A client or kinsman at the door | A tribune or aedile accuses someone |
+| Decided by | One citizen judge | An assembly, after three public hearings |
+| What wins | Law, correct form, witnesses, the patron's weight | Standing, service, sympathy, friends, and the facts |
+| Stakes | Clients, money, favours owed | Career, fortune, exile |
+
+### Proposed structure (not yet confirmed)
+
+A case is built in the event tool as one package:
+
+1. **The request.** Who asks, what you owe them, what refusing costs.
+2. **Investigation.** A hub of leads. Each costs time (a day block), so not all can be followed. The underlying truth can vary between runs (in the right, in the wrong, somewhere between).
+3. **Preparation.** Arguments, witnesses, friends and gifts, unlocked by what was found, who owes you and your ancestors.
+4. **Hearings.** Exchanges with the opponent, with visible audience leaning. Later options depend on earlier ones.
+5. **Judgment.** A judge's ruling or a vote.
+6. **Aftermath.** Obligations, enmities and follow-ups that return seasons later.
+
+Ways out along the way: settle, drop the client, get an adjournment (an omen, a veto, a storm), go into exile, or lose control of the crowd.
+
+**Defence** takes three forms: a client (private suit), a kinsman (trial before the people), and a friend or ally whose cause you choose to take up.
+
+### Seed cases for writing
+- **The veteran's debt** (private, defence): he owes the money, but the interest may be unlawful. Pay, argue the form, find the witness, or let him be taken.
+- **The boundary stone** (private, defence): your tenant may have moved it. The neighbour is a Fabian client.
+- **The lost fleet** (public, defence): a kinsman blamed for a defeat and an ignored omen. Modelled on Claudius Pulcher, 249 BC.
+
+### What this asks of the event tool
+Big cases cannot be plain branching trees; they multiply too fast. They need:
+- **Hubs** (return to the same card and pick another lead). This reverses §10's "leave out loops".
+- **Case state**: clues found, audience leaning, client trust, opponent's position.
+- Choices shown or locked according to that state.
+- Randomised truth, and a play-through that can start from any state.
+
+### Reuse from v1
+
+| Reuse | Replace |
+|---|---|
+| Filing and countdown | The single "prep strength" number |
+| Secrets as evidence, witnesses, bribes, ancestors | The three drawn courtroom beats |
+| Outcome consequences, malicious-prosecution rebound | Deterministic responses and best-pick auto-resolve |
+| Jury leaning, as audience leaning | Late Republic charges and jury (keep as data for chapter 3) |
+
+### Open accuracy flag
+A patron generally could not bring a formal private action in a client's name (unverified background; see research §1). Strictly followed, the player would only advise and stand beside them. **Suggested:** let the player argue the case. Design lead to decide.
 
 ## 13. Not yet designed
 
@@ -152,7 +207,7 @@ The design lead wants law cases to be prominent. The current system and the prop
 2. Senate and assemblies.
 3. Relationships and clients.
 4. Events and the event tool.
-5. Law cases (once agreed).
+5. Law cases.
 
 ## 15. Mockups
 
