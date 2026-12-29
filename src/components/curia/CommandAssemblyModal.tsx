@@ -8,6 +8,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { getSpoilsBonus } from '../../engine/houseEngine';
+import InfoTap from '../shared/InfoTap';
 import { useGameStore } from '../../state/gameStore';
 import { isEligibleForCommand, commandMinAge, calcCommandStandings } from '../../engine/commandEngine';
 import { BALANCE } from '../../data/balance';
@@ -37,8 +38,9 @@ export default function CommandAssemblyModal({ visible, onClose }: { visible: bo
   // ElectionPanel's "Live Polling Standings" — see calcCommandStandings'
   // own comment for why it's an honest estimate, not the final resolved
   // score.
+  const spoilsVotes = getSpoilsBonus(house, turnNumber).votes;
   const standings = calcCommandStandings(
-    commandElection, clans, clients, candidate?.name ?? null, getSpoilsBonus(house, turnNumber).votes,
+    commandElection, clans, clients, candidate?.name ?? null, spoilsVotes,
   );
   const maxStandingScore = Math.max(...standings.map(s => s.score), 1);
   const playerRank = candidate ? standings.findIndex(s => s.isPlayer) + 1 : 0;
@@ -66,6 +68,11 @@ export default function CommandAssemblyModal({ visible, onClose }: { visible: bo
               </Text>
             )}
           </View>
+          {candidate && spoilsVotes > 0 && (
+            <InfoTap termId="war-spoils">
+              <Text style={styles.itemDesc}>Your votes include +{spoilsVotes} from war spoils.</Text>
+            </InfoTap>
+          )}
           {standings.map((s, i) => (
             <View key={s.id} style={styles.standingRow}>
               <Text style={[styles.standingName, s.isPlayer && styles.standingNamePlayer]} numberOfLines={1}>

@@ -298,8 +298,7 @@ function ElectionPanel({ character }: { character: Character }) {
   const candidates = [
     {
       name:     character.name,
-      subtitle: `Base ${PLAYER_BASE_SCORE} + clients + canvassed${
-        spoilsVotes ? ` + ${spoilsVotes} war spoils` : ''}`,
+      subtitle: `Base ${PLAYER_BASE_SCORE} + clients + canvassed`,
       votes:    playerScore,
       isPlayer: true,
       subject:  characterPortraitSubject(character),
@@ -339,6 +338,11 @@ function ElectionPanel({ character }: { character: Character }) {
       </View>
 
       <Text style={ep.subheader}>Live Polling Standings</Text>
+      {spoilsVotes > 0 && (
+        <InfoTap termId="war-spoils">
+          <Text style={ep.metaText}>Your votes include +{spoilsVotes} from war spoils.</Text>
+        </InfoTap>
+      )}
 
       {candidates.map((c, i) => {
         const inWinningZone = i < seats;

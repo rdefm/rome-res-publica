@@ -47,7 +47,7 @@ export function earnsSpoils(tier: 'crushing' | 'clear' | 'marginal'): boolean {
 export function getSpoilsValue(spoils: WarSpoils, turnNumber: number): { fides: number; votes: number } {
   const cfg = BALANCE.house.spoils;
   const faded = Math.min(1, Math.max(0, turnNumber - spoils.turnNumber) / cfg.fadeSeasons);
-  const value = (start: number, floor: number) => Math.round(start - (start - floor) * faded);
+  const value = (start: number, floor: number) => Math.ceil(start - (start - floor) * faded);
   return { fides: value(cfg.fidesStart, cfg.fidesFloor), votes: value(cfg.votesStart, cfg.votesFloor) };
 }
 
@@ -124,7 +124,7 @@ export interface HouseBonuses {
 
 /** Aggregates the house's location bonus, every rented business's bonus and
  *  the Fides of its war spoils (which needs the season, as they fade). */
-export function computeHouseBonuses(house: OwnedHouse | null | undefined, turnNumber = 0): HouseBonuses {
+export function computeHouseBonuses(house: OwnedHouse | null | undefined, turnNumber: number): HouseBonuses {
   const total: HouseBonuses = {
     fides: 0, gold: 0, dignitas: 0, corruptionShield: 0,
     factionRelPerSeason: 0, factionBias: null,

@@ -6,6 +6,8 @@ import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
 import { describeHouse } from '../src/engine/floorplanEngine';
 import { calcPlayerElectionScore } from '../src/engine/electionEngine';
+import { calcResourceIncome } from '../src/engine/resourceEngine';
+import { calcPlayerCommandScore } from '../src/engine/commandEngine';
 import { processSeason } from '../src/engine/turnSequencer';
 import { generateAgenda } from '../src/engine/agendaEngine';
 import {
@@ -51,6 +53,23 @@ describe('war spoils', () => {
     useGameStore.setState({ house: won(store().turnNumber).house });
     useGameStore.setState({ house: won(store().turnNumber).house });
     expect(calcPlayerElectionScore(store())).toBe(before + 2 * cfg.votesStart);
+  });
+
+  test('add to the season\'s Fides income', () => {
+    const before = calcResourceIncome(store()).fidesIncome;
+    useGameStore.setState({ house: won(store().turnNumber).house });
+    expect(calcResourceIncome(store()).fidesIncome).toBeGreaterThan(before);
+  });
+
+  test('count in the race for a command', () => {
+    const election = { candidateCharacterId: 'x', votes: {} } as any;
+    const plain = calcPlayerCommandScore(election, [], [])!;
+    expect(calcPlayerCommandScore(election, [], [], 3)).toBe(plain + 3);
+  });
+
+  test('reach their floor only at the end of the fade', () => {
+    const { house } = won(1);
+    expect(getSpoilsBonus(house, cfg.fadeSeasons).fides).toBeGreaterThan(cfg.fidesFloor);
   });
 
   test('show by the door and in the right ala', () => {

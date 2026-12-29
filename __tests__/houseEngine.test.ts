@@ -41,26 +41,26 @@ describe('tickRoof', () => {
 
 describe('computeHouseBonuses', () => {
   test('null house yields an all-zero total', () => {
-    const total = computeHouseBonuses(null);
+    const total = computeHouseBonuses(null, 1);
     expect(total).toEqual({ fides: 0, gold: 0, dignitas: 0, corruptionShield: 0, factionRelPerSeason: 0, factionBias: null });
   });
 
   test('Palatine location bonus: dignitas/season AND optimates relationship drift', () => {
-    const total = computeHouseBonuses(makeHouse({ locationId: 'palatine', shops: [] }));
+    const total = computeHouseBonuses(makeHouse({ locationId: 'palatine', shops: [] }), 1);
     expect(total.dignitas).toBeGreaterThan(0);
     expect(total.factionRelPerSeason).toBeGreaterThan(0);
     expect(total.factionBias).toBe('optimates');
   });
 
   test('Subura location bonus: populares relationship drift, no dignitas', () => {
-    const total = computeHouseBonuses(makeHouse({ locationId: 'subura' }));
+    const total = computeHouseBonuses(makeHouse({ locationId: 'subura' }), 1);
     expect(total.factionRelPerSeason).toBeGreaterThan(0);
     expect(total.factionBias).toBe('populares');
     expect(total.dignitas).toBe(0);
   });
 
   test('rented businesses aggregate gold/fides/corruptionShield, empty slots contribute nothing', () => {
-    const total = computeHouseBonuses(makeHouse({ shops: ['tavern', 'bakery', null, 'fullers_shop'] }));
+    const total = computeHouseBonuses(makeHouse({ shops: ['tavern', 'bakery', null, 'fullers_shop'] }), 1);
     expect(total.gold).toBeGreaterThan(0);   // tavern
     expect(total.fides).toBeGreaterThan(0);  // bakery
     expect(total.corruptionShield).toBeGreaterThan(0); // fuller's shop
@@ -70,7 +70,7 @@ describe('computeHouseBonuses', () => {
     expect(() => computeHouseBonuses(makeHouse({
       locationId: 'nope',
       shops: ['nope' as any],
-    }))).not.toThrow();
+    }), 1)).not.toThrow();
   });
 });
 

@@ -76,23 +76,31 @@ function RoofRepair() {
 }
 
 /** The arms fixed up by the door and in the right ala. Nothing here is for
- *  sale, and nothing can be taken down. */
-function Spoils() {
+ *  sale, and nothing can be taken down. Until there are any, the ala says how
+ *  they are won. */
+function Spoils({ roomId }: { roomId: RoomId }) {
   const spoils = useGameStore(s => s.house.spoils);
   const turnNumber = useGameStore(s => s.turnNumber);
-  if (spoils.length === 0) return null;
+  if (spoils.length === 0 && roomId !== 'ala-right') return null;
 
   return (
     <View>
       <InfoTap termId="war-spoils">
         <Text style={[styles.rowTitle, styles.heading]}>War spoils</Text>
       </InfoTap>
+      {spoils.length === 0 && (
+        <Text style={styles.body}>
+          None yet. A clear or crushing victory with one of your family in command brings them home.
+        </Text>
+      )}
       {spoils.map(s => {
         const { fides, votes } = getSpoilsValue(s, turnNumber);
         return (
           <View key={s.id} style={styles.row}>
             <Text style={styles.rowTitle}>Spoils of {s.battleName}</Text>
-            <Text style={styles.body}>Won by {s.wonBy}.</Text>
+            <Text style={styles.body}>
+              Won by {s.wonBy}. +{BALANCE.house.spoils.dignitasOnVictory} Dignitas when brought home.
+            </Text>
             <Text style={styles.bonus}>+{fides} Fides/season · +{votes} election votes</Text>
           </View>
         );
@@ -205,7 +213,7 @@ export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProp
 
       {room.id === 'atrium' && <RoofRepair />}
 
-      {(room.id === 'door' || room.id === 'ala-right') && <Spoils />}
+      {(room.id === 'door' || room.id === 'ala-right') && <Spoils roomId={room.id} />}
 
       <Furnishings roomId={room.id} />
 

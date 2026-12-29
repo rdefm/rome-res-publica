@@ -949,7 +949,7 @@ export function processSeason(state: GameState): {
   // neighborhoods' small per-season relationship drift toward leaders sharing
   // the house's faction alignment (houseEngine.computeHouseBonuses).
   {
-    const houseBonuses = computeHouseBonuses(s.house);
+    const houseBonuses = computeHouseBonuses(s.house, s.turnNumber);
     if (houseBonuses.dignitas > 0) {
       s = { ...s, lifetimeDignitas: s.lifetimeDignitas + houseBonuses.dignitas };
     }
@@ -1997,7 +1997,7 @@ export function processSeason(state: GameState): {
     const player = s.family.find(c => c.isPlayer);
     if (player && player.id !== s.tribuneHolder) {
       const assetBonuses = computeTotalAssetBonuses(s.ownedAssets);
-      const houseBonuses = computeHouseBonuses(s.house);
+      const houseBonuses = computeHouseBonuses(s.house, s.turnNumber);
       const shield = (assetBonuses.corruptionShield ?? 0) + houseBonuses.corruptionShield;
       const newScore = tickCorruption(player.corruptionScore, s.crisisLevel, shield);
       if (newScore !== player.corruptionScore) {

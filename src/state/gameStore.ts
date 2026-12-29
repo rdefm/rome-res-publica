@@ -1615,6 +1615,16 @@ function recomputeComputedFlags(s: GameState): Partial<GameState> {
 /** The name a battle in this region is known by. */
 const regionName = (id: string) => REGIONS.find(r => r.id === id)?.name ?? id;
 
+/** The spoils a victory earns, or null if it was not great enough or no family
+ *  member led the winning army. */
+function victorySpoils(
+  s: GameState, commanderId: string | null | undefined, tier: 'crushing' | 'clear' | 'marginal', regionId: string,
+) {
+  const commander = s.family.find(c => c.id === commanderId);
+  if (!commander || !earnsSpoils(tier)) return null;
+  return awardSpoils(s.house, regionName(regionId), commander.name, s.turnNumber);
+}
+
 export const useGameStore = create<GameState & GameActions>()((set, get) => {
   /** Seeded RNG for a chance outcome of a player action: reloading a save gives
    *  the same result, a repeat of the same action rolls afresh, and doing
@@ -4432,7 +4442,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // without it. Feed this battle's result in now, at the moment it actually
     // resolves.
     let wars = s.wars;
-    let award: ReturnType<typeof awardSpoils> | null = null;
+    let award: ReturnType<typeof victorySpoils> = null;
     const battleEntry = result.logEntries.find(
       (e): e is Extract<CampaignLogEntry, { type: 'battle' }> => e.type === 'battle',
     );
@@ -4440,11 +4450,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       const attackerArmy = s.armies.find(a => a.id === engagement.attackerArmyId);
       const defenderArmy = s.armies.find(a => a.id === engagement.defenderArmyId);
       const winnerArmy = battleEntry.winnerArmyId === attackerArmy?.id ? attackerArmy : defenderArmy;
-      const commander = s.family.find(c => c.id === winnerArmy?.commanderId);
-      if (commander && earnsSpoils(battleEntry.tier)) {
-        award = awardSpoils(s.house, regionName(engagement.regionId), commander.name, s.turnNumber);
-        fateNotes.push(award.report);
-      }
+      award = victorySpoils(s, winnerArmy?.commanderId, battleEntry.tier, engagement.regionId);
+      if (award) fateNotes.push(award.report);
       if (winnerArmy) {
         wars = applyDeferredBattleToWarStanding(
           s.wars, result.armies, s.cities, armyPowerOf(winnerArmy.owner), battleEntry.tier,
@@ -4652,10 +4659,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const winnerPower = romeWon ? 'rome' : 'carthage';
     const wars = applyDeferredBattleToWarStanding(s.wars, continuation.armies, s.cities, winnerPower, outcome.tier);
 
-    const commander = s.family.find(c => c.id === romeArmy.commanderId);
-    const award = romeWon && commander && earnsSpoils(outcome.tier)
-      ? awardSpoils(s.house, regionName(ctx.regionId), commander.name, s.turnNumber)
-      : null;
+    const award = romeWon ? victorySpoils(s, romeArmy.commanderId, outcome.tier, ctx.regionId) : null;
 
     set({
       ...(award && { house: award.house, lifetimeDignitas: s.lifetimeDignitas + award.dignitasGained }),

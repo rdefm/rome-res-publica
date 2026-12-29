@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getSpoilsBonus } from '../engine/houseEngine';
+import InfoTap from '../components/shared/InfoTap';
 import { useGameStore } from '../state/gameStore';
 import type { GameState } from '../state/gameStore';
 import ClanGridTile from '../components/forum/ClanGridTile';
@@ -189,7 +190,11 @@ function CanvassingPanel() {
         <Text style={cp.stat}>Roll needed: <Text style={cp.statVal}>{threshold}</Text></Text>
         <Text style={cp.stat}>Rhetoric: <Text style={cp.statVal}>{rhetoric}</Text></Text>
       </View>
-      {spoilsVotes > 0 && <Text style={cp.hint}>Your score includes +{spoilsVotes} from war spoils.</Text>}
+      {spoilsVotes > 0 && (
+        <InfoTap termId="war-spoils">
+          <Text style={cp.hint}>Your score includes +{spoilsVotes} from war spoils.</Text>
+        </InfoTap>
+      )}
       <Text style={cp.hint}>
         Each canvass costs {CANVASS_FIDES_COST} Fides. Minimum standing with a senator: {CANVASS_MIN_RELATIONSHIP}.
         Senators whose gens fields a rival candidate require double the roll.
