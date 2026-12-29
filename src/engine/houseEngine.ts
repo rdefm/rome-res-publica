@@ -2,35 +2,50 @@
  * houseEngine.ts — Family House.
  *
  * Pure functions: the location and shopfront bonuses, what the furnishings
- * change, the state of the roof, and the training roll.
+ * change, the state of the roof, fire in the tabernae, and the training roll.
  * No store access, no React/UI imports.
  */
 
-import type { OwnedHouse, WarSpoils } from '../models/house';
+import type { FurnishingEffect, OwnedHouse, WarSpoils } from '../models/house';
+import type { GameState } from '../state/gameStore';
 import type { LeaderBias } from '../models/clan';
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getHouseBusinessDefinition } from '../data/houseBusinesses';
 import { getFurnishingDefinition } from '../data/houseFurnishings';
 import { BALANCE } from '../data/balance';
+import { isAtHome } from './dayEngine';
 
 // ─── Furnishings ──────────────────────────────────────────────────────────────
 
+/** One effect summed over everything the house has been fitted with. */
+function furnishingTotal(house: OwnedHouse | null | undefined, effect: keyof FurnishingEffect): number {
+  return (house?.furnishings ?? []).reduce(
+    (total, id) => total + (getFurnishingDefinition(id)?.effect[effect] ?? 0),
+    0,
+  );
+}
+
 /** How many clients the house can hold: the base plus what its furnishings add. */
 export function getClientLimit(house: OwnedHouse): number {
-  return house.furnishings.reduce(
-    (total, id) => total + (getFurnishingDefinition(id)?.effect.clientSlots ?? 0),
-    BALANCE.clients.baseSlots,
-  );
+  return BALANCE.clients.baseSlots + furnishingTotal(house, 'clientSlots');
 }
 
 /** What is actually taken when others help themselves to the house's money.
  *  Not for money the player chooses to spend. */
 export function reduceHouseLoss(house: OwnedHouse | null | undefined, amount: number): number {
-  const kept = (house?.furnishings ?? []).reduce(
-    (total, id) => total + (getFurnishingDefinition(id)?.effect.lossReduction ?? 0),
-    0,
-  );
-  return Math.round(amount * Math.max(0, 1 - kept));
+  return Math.round(amount * Math.max(0, 1 - furnishingTotal(house, 'lossReduction')));
+}
+
+/** The Fides actually lost to an ill omen or a death in the family. Rounds in
+ *  the player's favour, so a halved odd loss is never more than half. */
+export function reduceMisfortune(house: OwnedHouse | null | undefined, amount: number): number {
+  return Math.floor(amount * Math.max(0, 1 - furnishingTotal(house, 'misfortuneReduction')));
+}
+
+/** Whether there is a loom, and a wife or grown daughter at home to work it. */
+export function hasWeaver(state: GameState): boolean {
+  return furnishingTotal(state.house, 'weavingFides') > 0 && state.family.some(c =>
+    (c.role === 'spouse' || (c.role === 'daughter' && c.age >= BALANCE.house.weaverMinAge)) && isAtHome(state, c));
 }
 
 // ─── War spoils ───────────────────────────────────────────────────────────────
@@ -105,6 +120,27 @@ export function tickRoof(house: OwnedHouse, roll: number): RoofTick {
   };
 }
 
+// ─── The tabernae ─────────────────────────────────────────────────────────────
+
+export interface TabernaFireTick {
+  house: OwnedHouse;
+  /** One line for each fire, for the season summary. */
+  reports: string[];
+}
+
+/** One season's fire risk, rolled once for each improved taberna. A fire
+ *  destroys the improvement and leaves the tenant. */
+export function tickTabernaFires(house: OwnedHouse, rng: () => number): TabernaFireTick {
+  const reports: string[] = [];
+  const improvedShops = house.improvedShops.filter(slot => {
+    if (rng() >= BALANCE.house.tabernaImprovement.fireChancePerSeason) return true;
+    const name = getHouseBusinessDefinition(house.shops[slot] ?? '')?.name ?? 'taberna';
+    reports.push(`Fire in your ${name.toLowerCase()}: the improvements to the taberna are lost.`);
+    return false;
+  });
+  return { house: reports.length ? { ...house, improvedShops } : house, reports };
+}
+
 // ─── Passive bonus aggregation ────────────────────────────────────────────────
 
 export interface HouseBonuses {
@@ -122,9 +158,12 @@ export interface HouseBonuses {
   factionBias: LeaderBias | null;
 }
 
-/** Aggregates the house's location bonus, every rented business's bonus and
- *  the Fides of its war spoils (which needs the season, as they fade). */
-export function computeHouseBonuses(house: OwnedHouse | null | undefined, turnNumber: number): HouseBonuses {
+/** Aggregates the house's location bonus, every rented business's bonus, its
+ *  furnishings' Fides and that of its war spoils (which needs the season, as
+ *  they fade). weaving: a woman of the house is at home (hasWeaver). */
+export function computeHouseBonuses(
+  house: OwnedHouse | null | undefined, turnNumber: number, weaving = false,
+): HouseBonuses {
   const total: HouseBonuses = {
     fides: 0, gold: 0, dignitas: 0, corruptionShield: 0,
     factionRelPerSeason: 0, factionBias: null,
@@ -132,6 +171,9 @@ export function computeHouseBonuses(house: OwnedHouse | null | undefined, turnNu
   if (!house) return total;
 
   total.fides += getSpoilsBonus(house, turnNumber).fides;
+  total.fides += furnishingTotal(house, 'fidesPerSeason');
+  if (weaving) total.fides += furnishingTotal(house, 'weavingFides');
+  total.gold += house.improvedShops.length * BALANCE.house.tabernaImprovement.goldPerSeason;
 
   const location = getHouseLocationDefinition(house.locationId);
   if (location) {

@@ -813,6 +813,7 @@ export interface GameActions {
   // Family House
   rentShop: (slotIndex: number, businessType: BusinessType) => void;
   vacateShop: (slotIndex: number) => void;
+  improveShop: (slotIndex: number) => void;
   buyFurnishing: (furnishingId: string) => void;
   mendRoof: () => void;
 
@@ -1352,6 +1353,7 @@ export const INITIAL_STATE: GameState = {
     locationId: 'subura',
     shops: Array(getHouseLocationDefinition('subura')?.shopSlots ?? 0).fill(null),
     turnAcquired: 1,
+    improvedShops: [],
     furnishings: [],
     spoils: [],
     roofLeaking: false,
@@ -2923,10 +2925,24 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     shops[slotIndex] = businessType;
     set({
       denarii: s.denarii - business.cost,
-      house: { ...s.house, shops },
+      house: { ...s.house, shops, improvedShops: s.house.improvedShops.filter(i => i !== slotIndex) },
       log: [...s.log, mkLog(label, `${business.name} opens its doors. (${business.flavorText})`, 'good')],
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: business.cost }),
+    });
+  },
+
+  improveShop: (slotIndex) => {
+    const s = get();
+    const { cost } = BALANCE.house.tabernaImprovement;
+    if (!s.house.shops[slotIndex] || s.house.improvedShops.includes(slotIndex) || s.denarii < cost) return;
+
+    set({
+      denarii: s.denarii - cost,
+      house: { ...s.house, improvedShops: [...s.house.improvedShops, slotIndex] },
+      log: [...s.log, mkLog(turnLabel(s), 'The taberna is fitted out to draw better custom.', 'good')],
+      ...bumpActions(s),
+      ...bumpSpend(s, { denarii: cost }),
     });
   },
 
@@ -2969,7 +2985,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const shops = [...s.house.shops];
     shops[slotIndex] = null;
     set({
-      house: { ...s.house, shops },
+      house: { ...s.house, shops, improvedShops: s.house.improvedShops.filter(i => i !== slotIndex) },
       log: [...s.log, mkLog(label, 'The shopfront is vacated.', 'neutral')],
       ...bumpActions(s),
     });

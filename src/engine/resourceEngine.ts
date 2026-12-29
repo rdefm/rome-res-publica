@@ -1,6 +1,6 @@
 import type { GameState } from '../state/gameStore';
 import { computeTotalAssetBonuses } from './assetEngine';
-import { computeHouseBonuses } from './houseEngine';
+import { computeHouseBonuses, hasWeaver } from './houseEngine';
 import { calcCityAssetBonuses } from './cityEngine';
 import { computeTotalClientBonuses } from './clientEngine';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
@@ -167,7 +167,7 @@ export function calcResourceIncome(state: GameState): {
   // Step 6a: Family House bonuses (Library's recurring Fides, rented businesses'
   // Fides/gold — dignitas/season and faction relationship drift are NOT part of
   // this Fides/Denarii income calc; turnSequencer applies those directly).
-  const houseBonuses = computeHouseBonuses(state.house, state.turnNumber);
+  const houseBonuses = computeHouseBonuses(state.house, state.turnNumber, hasWeaver(state));
 
   // Step 6b: City asset Fides bonus (former Gratia/Dignitas asset bonuses, now Fides)
   const provinceFidesBonus = state.cities.reduce(

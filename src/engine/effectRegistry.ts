@@ -19,6 +19,7 @@ import { applyTrackDelta } from './crisisEngine';
 import { applySuccession, promoteCadetToParterfamilias } from './inheritanceEngine';
 import { generateLatentSecret } from './secretEngine';
 import { castFor } from './castEngine';
+import { reduceMisfortune } from './houseEngine';
 import { tokenizeSegment } from './effectTokens';
 import type { EffectToken, TokenForm } from './effectTokens';
 import { BALANCE } from '../data/balance';
@@ -175,6 +176,11 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   // ── Resources and standing (key±N) ────────────────────────────────────────
   fides: delta(({ state, patch }, amount) => {
     patch.fides = Math.max(0, (patch.fides ?? state.fides) + amount);
+  }),
+  // Fides lost to an ill omen or a death in the family; the shrine softens it.
+  misfortuneFides: delta(({ state, patch }, amount) => {
+    const change = amount < 0 ? -reduceMisfortune(state.house, -amount) : amount;
+    patch.fides = Math.max(0, (patch.fides ?? state.fides) + change);
   }),
   lifetimeDignitas: delta(({ state, patch }, amount) => {
     patch.lifetimeDignitas = Math.max(0, (patch.lifetimeDignitas ?? state.lifetimeDignitas) + amount);

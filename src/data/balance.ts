@@ -187,6 +187,15 @@ export const BALANCE = {
     roofLeakChancePerSeason: 0.08, // PLACEHOLDER — how often a sound roof fails
     roofRepairCost: 80,            // PLACEHOLDER — denarii to mend it
     roofDignitasPerSeason: 1,      // PLACEHOLDER — lost each unmended season
+    /** The youngest a daughter of the house works the loom. PLACEHOLDER. */
+    weaverMinAge: 12,
+    /** Improving a rented taberna (houseEngine.tickTabernaFires). ALL values
+     *  are PLACEHOLDERS. A fire destroys the improvement; the tenant stays. */
+    tabernaImprovement: {
+      cost: 60,
+      goldPerSeason: 4,
+      fireChancePerSeason: 0.04,
+    },
     /** War spoils. A clear or crushing win under a family member's command
      *  earns a set: Dignitas once, then Fides each season and election votes
      *  that fade from Start to Floor over fadeSeasons. Sets stack without

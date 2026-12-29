@@ -251,6 +251,18 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'household-shrine',
+    term: 'Household shrine',
+    definition: 'The shrine of the Lar, the guardian spirit of the house, who received offerings from the family. A finer one earns a little Fides each season and softens the Fides lost to an ill omen or a death.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'loom',
+    term: 'Loom',
+    definition: 'Working wool was the mark of a good Roman matron. A great loom earns Fides each season while a wife or grown daughter is at home to work it.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'war-spoils',
     term: 'War spoils',
     definition: 'Arms taken from a beaten enemy and fixed up at the victor’s house for every caller to see, an honour Romans remembered. A clear or crushing victory with a family member in command brings them home. They add Dignitas when won, then Fides each season and votes at elections, which fade over about ten years to a small lasting share. They cannot be bought, and they pass to your heir with the house.',
@@ -513,7 +525,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'storefront',
     term: 'Taberna',
-    definition: 'A shop room opening onto the street, beside the front door. Rent it to a business (Tavern, Bakery, Fuller\'s Shop, Moneylender) for a recurring bonus; vacate it any time. Houses on the Palatine have none.',
+    definition: 'A shop room opening onto the street, beside the front door. Rent it to a business (Tavern, Bakery, Fuller\'s Shop, Moneylender) for a recurring bonus; vacate it any time. A rented shop can be improved to earn more, at some risk of fire. Houses on the Palatine have none.',
     relatedTab: 'Domus',
   },
   {

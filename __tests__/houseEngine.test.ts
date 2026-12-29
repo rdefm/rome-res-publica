@@ -8,6 +8,7 @@ function makeHouse(overrides: Partial<OwnedHouse> = {}): OwnedHouse {
     shops: [null, null, null, null],
     turnAcquired: 1,
     furnishings: [],
+    improvedShops: [],
     roofLeaking: false, spoils: [],
     ...overrides,
   };

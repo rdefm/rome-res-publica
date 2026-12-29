@@ -133,7 +133,7 @@ export const SUCCESSION_EVENT_DEFS: EventDef[] = [
         id: 'modest-funeral',
         label: 'Modest rites',
         // Mirrors BALANCE.succession.funeral.modest.
-        successEffect: 'fides-3|nextEvent:evt-succession-heir',
+        successEffect: 'misfortuneFides-3|nextEvent:evt-succession-heir',
         failureEffect: '',
         successText: 'A quiet burning. Practical. The Forum notices the economy, and thinks less of it.',
       },

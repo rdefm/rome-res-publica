@@ -3496,7 +3496,7 @@ export const EVENT_DEFS: EventDef[] = [
         label: 'Pay Caedicius to keep this contained (Intrigus check, difficulty 6)',
         skillCheck: { characterId: 'player', skill: 'intrigus', difficulty: 6 },
         successEffect: 'denarii-15|fides+2',
-        failureEffect: 'setFlag:sibyl-reported:true|fides-3',
+        failureEffect: 'setFlag:sibyl-reported:true|misfortuneFides-3',
         successText:
           'A generous fee and a plausible cover story — a sick bird, nothing more — keeps the matter ' +
           'inside your own walls entirely. Caedicius leaves satisfied on both counts.',
@@ -3508,7 +3508,7 @@ export const EVENT_DEFS: EventDef[] = [
       {
         id: 'dismiss-haruspex',
         label: 'Dismiss Caedicius as a fraud chasing a fee',
-        successEffect: 'fides-2',
+        successEffect: 'misfortuneFides-2',
         failureEffect: '',
         successText:
           'You send him away unpaid and unconvinced. Whether the chickens meant anything at all is now a ' +
@@ -3534,7 +3534,7 @@ export const EVENT_DEFS: EventDef[] = [
         label: 'Address the Senate yourself, before the question runs ahead of you (Rhetoric check, difficulty 7)',
         skillCheck: { characterId: 'player', skill: 'rhetoric', difficulty: 7 },
         successEffect: 'fides+5|lifetimeDignitas+3|setFlag:sibyl-reported:false',
-        failureEffect: 'fides-4|setFlag:sibyl-reported:false|setFlag:sibyl-escalated:true',
+        failureEffect: 'misfortuneFides-4|setFlag:sibyl-reported:false|setFlag:sibyl-escalated:true',
         successText:
           'You frame the omen as exactly what it was — a household matter, properly reported, nothing ' +
           'more — and the chamber, largely, accepts the framing. The question closes almost as quickly ' +
@@ -3547,7 +3547,7 @@ export const EVENT_DEFS: EventDef[] = [
       {
         id: 'let-priests-handle',
         label: 'Let the priesthood answer the Senate\'s question without your involvement',
-        successEffect: 'fides-2|setFlag:sibyl-reported:false',
+        successEffect: 'misfortuneFides-2|setFlag:sibyl-reported:false',
         failureEffect: '',
         successText:
           'You stay out of it entirely and let the duumviri speak for themselves. It is the safer choice ' +
@@ -3583,7 +3583,7 @@ export const EVENT_DEFS: EventDef[] = [
         label: 'Work quietly to let the whole affair be forgotten (Intrigus check, difficulty 6)',
         skillCheck: { characterId: 'player', skill: 'intrigus', difficulty: 6 },
         successEffect: 'fides+3|setFlag:sibyl-escalated:false',
-        failureEffect: 'fides-4|setFlag:sibyl-escalated:false',
+        failureEffect: 'misfortuneFides-4|setFlag:sibyl-escalated:false',
         successText:
           'A season of careful indifference does what argument could not — the story simply stops being ' +
           'interesting, and the Forum moves on to its next omen.',

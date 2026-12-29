@@ -94,6 +94,8 @@ export interface OwnedHouse {
   turnAcquired: number;
   /** Ids of the furnishings bought for the house (data/houseFurnishings.ts). */
   furnishings: string[];
+  /** Shop slots whose rented taberna has been improved. */
+  improvedShops: number[];
   /** The roof over the rain basin has failed and is not yet mended. */
   roofLeaking: boolean;
   /** War spoils fixed up in the house, oldest first. Won, never bought, and
@@ -119,6 +121,14 @@ export interface FurnishingEffect {
   /** Share (0–1) of money taken from the house by others that is kept back:
    *  extortion now, debt and fraud as events introduce them. */
   lossReduction?: number;
+  /** Fides added to each season's income. */
+  fidesPerSeason?: number;
+  /** Fides added to each season's income while a woman of the house is at home
+   *  to do the work. */
+  weavingFides?: number;
+  /** Share (0–1) of the Fides lost to misfortune (an ill omen, a death) that
+   *  is kept back. */
+  misfortuneReduction?: number;
 }
 
 export interface FurnishingDefinition {
@@ -132,4 +142,5 @@ export interface FurnishingDefinition {
   /** The effect in words, shown in the room sheet. */
   effectText: string;
   effect: FurnishingEffect;
+  glossaryTermId?: string;
 }

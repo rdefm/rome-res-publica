@@ -126,6 +126,7 @@ export const SaveSchema = z.object({
     shops: z.array(z.string().nullable()),
     turnAcquired: z.number(),
     furnishings: z.array(z.string()).default([]),
+    improvedShops: z.array(z.number()).default([]),
     roofLeaking: z.boolean().default(false),
     spoils: z.array(z.object({
       id: z.string(),

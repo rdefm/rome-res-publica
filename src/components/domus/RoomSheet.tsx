@@ -125,6 +125,7 @@ function Furnishings({ roomId }: { roomId: RoomId }) {
       {offered.map(f => {
         const bought = owned.includes(f.id);
         const canBuy = !bought && denarii >= f.cost;
+        const title = <Text style={styles.rowTitle}>{f.name}</Text>;
         return (
           <TouchableOpacity
             key={f.id}
@@ -132,7 +133,7 @@ function Furnishings({ roomId }: { roomId: RoomId }) {
             disabled={!canBuy}
             onPress={() => buyFurnishing(f.id)}
           >
-            <Text style={styles.rowTitle}>{f.name}</Text>
+            {f.glossaryTermId ? <InfoTap termId={f.glossaryTermId}>{title}</InfoTap> : title}
             <Text style={styles.body}>{f.description}</Text>
             <Text style={styles.bonus}>{f.effectText}</Text>
             <Text style={styles.link}>
@@ -239,6 +240,11 @@ export function TabernaSheet({ slot, onClose }: { slot: number; onClose: () => v
   const businessType = useGameStore(s => s.house.shops[slot]);
   const rentShop = useGameStore(s => s.rentShop);
   const vacateShop = useGameStore(s => s.vacateShop);
+  const improveShop = useGameStore(s => s.improveShop);
+  const improved = useGameStore(s => s.house.improvedShops.includes(slot));
+  const denarii = useGameStore(s => s.denarii);
+  const { cost, goldPerSeason, fireChancePerSeason } = BALANCE.house.tabernaImprovement;
+  const canImprove = !improved && denarii >= cost;
   const business = businessType ? getHouseBusinessDefinition(businessType) : undefined;
 
   if (!business) {
@@ -261,6 +267,22 @@ export function TabernaSheet({ slot, onClose }: { slot: number; onClose: () => v
         <Text style={[styles.body, styles.tapped]}>{business.flavorText}</Text>
       </InfoTap>
       <Text style={styles.bonus}>{businessBonusSummary(business)}</Text>
+      <TouchableOpacity
+        style={[styles.row, !improved && !canImprove && styles.rowDisabled]}
+        disabled={!canImprove}
+        onPress={() => improveShop(slot)}
+      >
+        <Text style={styles.rowTitle}>{improved ? 'Improved' : 'Improve the shop'}</Text>
+        <Text style={styles.bonus}>+{goldPerSeason} {MONEY.title}/season</Text>
+        <Text style={styles.body}>
+          Braziers and more stock bring a risk of fire: {Math.round(fireChancePerSeason * 100)}% each season. A fire destroys the improvement; the tenant stays.
+        </Text>
+        {!improved && (
+          <Text style={styles.link}>
+            {canImprove ? `Improve for ${cost} ${MONEY.title}` : `${cost} ${MONEY.title} (need ${cost - denarii} more)`}
+          </Text>
+        )}
+      </TouchableOpacity>
       <TouchableOpacity style={styles.row} onPress={() => { vacateShop(slot); onClose(); }}>
         <Text style={styles.vacate}>Vacate</Text>
       </TouchableOpacity>
