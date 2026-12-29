@@ -1,5 +1,5 @@
 import type { Bill, ActiveLaw } from '../models/bill';
-import { parseEffect } from '../models/bill';
+import { parseEffect } from '../engine/effectTokens';
 
 // ─── Rome stat vote modifier ──────────────────────────────────────────────────
 

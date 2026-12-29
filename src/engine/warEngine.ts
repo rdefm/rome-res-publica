@@ -455,7 +455,7 @@ export function buildTreatyBill(war: WarState, termIds: string[], state: GameSta
  *  NOT imported from turnSequencer.ts, which itself imports processWarSeason
  *  from this file; importing back would create a circular module
  *  dependency. Kept in sync by hand (small, stable shape). */
-function buildWarTriumphBill(character: GameState['family'][0], state: GameState, war: WarState): Bill {
+export function buildWarTriumphBill(character: GameState['family'][0], state: GameState, war: WarState): Bill {
   const baseSupport = 10 + Math.round(character.skills.martial / 2);
   return {
     id: `triumph-${character.id}-${state.year}`,
@@ -665,7 +665,7 @@ export function processWarSeason(state: GameState, rng: () => number): WarSeason
           // (no terminalOutcome, no epilogue hook to point at).
           noticeEvents.push(buildTerminalOutcomeNotice(outcome, next.enemyId, playerId, state.turnNumber));
         } else {
-          noticeEvents.push(injectNoticeEvent(`evt-war-treaty-ratified-${next.id}`, state.turnNumber, playerId, {
+          noticeEvents.push(injectNoticeEvent('evt-war-treaty-ratified', state.turnNumber, playerId, {
             title: 'Peace With Honour',
             bodyText: `The Senate has ratified peace with ${capitalizeEnemyId(next.enemyId)}. The war is over.`,
           }));
@@ -739,7 +739,7 @@ export function processWarSeason(state: GameState, rng: () => number): WarSeason
         // same reasoning as the ratified-treaty block above.
         noticeEvents.push(buildTerminalOutcomeNotice('humbled', next.enemyId, playerId, state.turnNumber));
       } else {
-        noticeEvents.push(injectNoticeEvent(`evt-war-dictated-terms-${next.id}`, state.turnNumber, playerId, {
+        noticeEvents.push(injectNoticeEvent('evt-war-dictated-terms', state.turnNumber, playerId, {
           title: 'Terms Dictated',
           bodyText: `Rome could resist no longer. ${capitalizeEnemyId(next.enemyId)} has dictated terms — the war is over.`,
         }));

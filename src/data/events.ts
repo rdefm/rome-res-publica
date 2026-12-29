@@ -385,6 +385,31 @@ export const EVENT_DEFS: EventDef[] = [
     ],
   },
 
+  // Fired by turnSequencer when a theatre command lapses (holder dead, or no
+  // successor confirmed). Title/body are overridden via injectNoticeEvent.
+  {
+    id: 'evt-command-lapsed',
+    title: 'The Command Lapses',
+    bodyText: 'The theatre command lapses.',
+    imageKey: 'portrait-paterfamilias',
+    conditions: [],
+    weight: 0,
+    choices: [
+      { id: 'continue', label: 'Continue', successEffect: '', failureEffect: '' },
+    ],
+  },
+  {
+    id: 'evt-command-lapsed-death',
+    title: 'The Command Falls Vacant',
+    bodyText: 'The theatre command falls vacant.',
+    imageKey: 'portrait-paterfamilias',
+    conditions: [],
+    weight: 0,
+    choices: [
+      { id: 'continue', label: 'Continue', successEffect: '', failureEffect: '' },
+    ],
+  },
+
   // Fired by turnSequencer step 2b when resolveElection returns contested: true.
   {
     id: 'evt-election-contested',

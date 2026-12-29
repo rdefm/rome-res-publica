@@ -8,7 +8,7 @@ import {
 import { BALANCE } from '../src/data/balance';
 import { getCrisisStatusEffects } from '../src/engine/crisisEngine';
 import { scoreAction, chooseAction } from '../src/engine/aiScoring';
-import { parseEffect } from '../src/models/bill';
+import { parseEffect } from '../src/engine/effectTokens';
 import type { CrisisState, CrisisTrackId } from '../src/models/crisis';
 import type { GameState } from '../src/state/gameStore';
 import type { Character } from '../src/models/character';

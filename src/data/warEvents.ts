@@ -268,6 +268,31 @@ export const WAR_EVENT_DEFS: EventDef[] = [
   // exists. Until then this dead-ends at the current screen, same treatment
   // as every other notice in this codebase pre-epilogue.
 
+  // Local-war endings, injected by warEngine.processWarSeason. Title/body are
+  // overridden with the enemy's name.
+  {
+    id: 'evt-war-treaty-ratified',
+    title: 'Peace With Honour',
+    bodyText: 'The Senate has ratified peace. The war is over.',
+    imageKey: 'portrait-paterfamilias',
+    conditions: [],
+    weight: 0,
+    choices: [
+      { id: 'continue', label: 'Continue', successEffect: '', failureEffect: '' },
+    ],
+  },
+  {
+    id: 'evt-war-dictated-terms',
+    title: 'Terms Dictated',
+    bodyText: 'The enemy has dictated terms. The war is over.',
+    imageKey: 'portrait-paterfamilias',
+    conditions: [],
+    weight: 0,
+    choices: [
+      { id: 'continue', label: 'Continue', successEffect: '', failureEffect: '' },
+    ],
+  },
+
   {
     id: 'evt-war-outcome-victory',
     title: 'Victory',

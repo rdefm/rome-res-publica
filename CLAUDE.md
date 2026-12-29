@@ -33,6 +33,7 @@ React Native / Expo mobile grand-strategy game. TypeScript throughout. Single Zu
 | New random event | `data/events.ts` (+ `models/event.ts` if new condition/effect shape) |
 | New office action | `data/offices.ts` + `engine/officeActionEngine.ts` |
 | New bill | `data/billTemplates.ts` |
+| New effect-string token | `engine/effectRegistry.ts` |
 | Crisis math | `engine/crisisEngine.ts` |
 | City asset | `data/cityAssets.ts` + `engine/assetEngine.ts` / `cityEngine.ts` |
 | Military/campaign resolution | `engine/campaignEngine.ts`, `engine/troopEngine.ts` |

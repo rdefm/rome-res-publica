@@ -14,32 +14,11 @@
 // enter pickRandomEvent at all and are reported separately for completeness,
 // not folded into the 80–120 count.
 
-import { EVENT_DEFS } from '../src/data/events';
-import { WAR_EVENT_DEFS } from '../src/data/warEvents';
-import { CADET_EVENT_DEFS } from '../src/data/cadetEvents';
-import { COMPROMISING_EVENT_DEFS } from '../src/data/compromisingEvents';
-import { SUCCESSION_EVENT_DEFS } from '../src/data/successionEvents';
-import { SECRET_EVENT_DEFS } from '../src/data/secretEvents';
-import { CLAUDIUS_ARC_EVENT_DEFS } from '../src/data/claudiusArc';
+import {
+  RANDOM_EVENT_POOLS as RANDOM_POOLS,
+  SCRIPTED_EVENT_POOLS as SCRIPTED_POOLS,
+} from '../src/data/eventPools';
 import type { EventDef, EventCondition, EventChoice } from '../src/models/event';
-
-interface Pool {
-  name: string;
-  defs: EventDef[];
-}
-
-const RANDOM_POOLS: Pool[] = [
-  { name: 'EVENT_DEFS', defs: EVENT_DEFS },
-  { name: 'WAR_EVENT_DEFS', defs: WAR_EVENT_DEFS },
-  { name: 'CADET_EVENT_DEFS', defs: CADET_EVENT_DEFS },
-  { name: 'COMPROMISING_EVENT_DEFS', defs: COMPROMISING_EVENT_DEFS },
-];
-
-const SCRIPTED_POOLS: Pool[] = [
-  { name: 'SUCCESSION_EVENT_DEFS', defs: SUCCESSION_EVENT_DEFS },
-  { name: 'SECRET_EVENT_DEFS', defs: SECRET_EVENT_DEFS },
-  { name: 'CLAUDIUS_ARC_EVENT_DEFS', defs: CLAUDIUS_ARC_EVENT_DEFS },
-];
 
 // An event is "in the random draw" iff it's in one of RANDOM_POOLS AND has
 // weight > 0 (mirrors eventEngine.isEventEligible).

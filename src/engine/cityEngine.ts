@@ -716,7 +716,7 @@ export interface CityEventEffectResult {
   };
 }
 
-const CITY_EVENT_TOKEN = /^(rel|corruption|gold|infra|localSupport|lifetimeDignitas|fides|imperium):([+-]\d+)$/;
+export const CITY_EVENT_TOKEN = /^(rel|corruption|gold|infra|localSupport|lifetimeDignitas|fides|imperium):([+-]\d+)$/;
 
 /**
  * Resolves a CityEventOption's comma-separated 'key:±N' effect string
