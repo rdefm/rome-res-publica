@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { PATRON_TIER_DEFINITIONS } from '../../models/patronLadder';
+import { getClientLimit } from '../../engine/houseEngine';
 import { MUNIFICENCE_ACTS } from '../../data/munificence';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
@@ -22,14 +23,14 @@ const ACTION_LABELS: Record<string, string> = {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function PatronLadderPanel() {
-  const { patronTier, lifetimeDignitas, clients } = useGameStore();
+  const patronTier = useGameStore(s => s.patronTier);
+  const lifetimeDignitas = useGameStore(s => s.lifetimeDignitas);
+  const clientCount = useGameStore(s => s.clients.length);
+  const clientLimit = useGameStore(s => getClientLimit(s.house));
   const [expanded, setExpanded] = useState(true);
 
   const tierDef = PATRON_TIER_DEFINITIONS[patronTier];
   const nextTierDef = patronTier < 5 ? PATRON_TIER_DEFINITIONS[patronTier + 1] : null;
-
-  const clientSlots = tierDef.passiveBonus.clientSlots;
-  const clientCount = clients.length;
 
   // Progress toward next tier — gated by Lifetime Dignitas alone (P2-B).
   // Spending Fides can never cost you a tier, so there's no Fides requirement to show.
@@ -56,7 +57,7 @@ export default function PatronLadderPanel() {
           <Text style={styles.flavour} numberOfLines={1}>{tierDef.flavourText}</Text>
         </View>
         <View style={styles.slotsWrap}>
-          <Text style={styles.slotsNum}>{clientCount}/{clientSlots}</Text>
+          <Text style={styles.slotsNum}>{clientCount}/{clientLimit}</Text>
           <Text style={styles.slotsLabel}>clients</Text>
         </View>
         <Text style={styles.chevron}>{expanded ? '▲' : '▼'}</Text>
@@ -94,9 +95,6 @@ export default function PatronLadderPanel() {
           {/* Passive bonuses */}
           <View style={styles.bonusSection}>
             <Text style={styles.bonusHeading}>PATRON BONUSES</Text>
-            <Text style={styles.bonusLine}>
-              ◈ {clientSlots} client slot{clientSlots !== 1 ? 's' : ''}
-            </Text>
             <Text style={styles.bonusLine}>
               ◈ ×{tierDef.passiveBonus.fidesMultiplier.toFixed(2)} Fides income
             </Text>
