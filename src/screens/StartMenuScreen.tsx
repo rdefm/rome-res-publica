@@ -112,7 +112,7 @@ export default function StartMenuScreen() {
         <ScrollView style={styles.cardsScroll} contentContainerStyle={styles.cardsBlock}>
           <Text style={styles.sectionLabel}>BEGIN</Text>
 
-          {START_DEFINITIONS.filter(def => !def.hidden).map(def => (
+          {START_DEFINITIONS.map(def => (
             <TouchableOpacity
               key={def.id}
               style={styles.startCard}

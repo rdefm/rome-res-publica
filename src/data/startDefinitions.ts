@@ -1,11 +1,10 @@
 import type { StartDefinition, DifficultyId } from '../models/gameStart';
-import { ALT_FAMILIES } from './altFamilies';
 import { SERGII_FAMILY } from './startingFamily';
 import { BALANCE } from './balance';
 
 // ─── Start definitions ────────────────────────────────────────────────────────
 //
-// One entry per start. StartMenuScreen renders the ones not marked `hidden`.
+// One entry per start. StartMenuScreen renders each one.
 // The new-game store action shallow-merges stateOverrides over INITIAL_STATE.
 
 export const START_DEFINITIONS: StartDefinition[] = [
@@ -37,51 +36,6 @@ export const START_DEFINITIONS: StartDefinition[] = [
       fides: BALANCE.newGame.sergii.startingFides,
       lifetimeDignitas: BALANCE.newGame.sergii.startingLifetimeDignitas,
       familyReputations: BALANCE.newGame.sergii.startingClanReputations,
-    },
-  },
-  // ─── v1 alternate families — data kept, no longer offered ─────────────────
-  {
-    id: 'duilia',
-    name: 'Gens Duilia',
-    rank: 'plebeian',
-    problem: 'Money, and a name nobody knows.',
-    path: 'Buy a way in.',
-    power: 'Wealth.',
-    hidden: true,
-    stateOverrides: {
-      familyRank: 'plebeian',
-      gensId: ALT_FAMILIES.duilia.gensId,
-      gensSurname: ALT_FAMILIES.duilia.gensSurname,
-      gensName: ALT_FAMILIES.duilia.gensName,
-      gensPlural: ALT_FAMILIES.duilia.gensPlural,
-      family: ALT_FAMILIES.duilia.family,
-      denarii: ALT_FAMILIES.duilia.denarii,
-      fides: ALT_FAMILIES.duilia.fides,
-      lifetimeDignitas: ALT_FAMILIES.duilia.lifetimeDignitas,
-      familyReputations: ALT_FAMILIES.duilia.familyReputations,
-      ownedAssets: ALT_FAMILIES.duilia.ownedAssets,
-    },
-  },
-  {
-    id: 'manlia',
-    name: 'Gens Manlia',
-    rank: 'patrician',
-    problem: 'A disgraced name.',
-    path: 'Win it back.',
-    power: 'Ability.',
-    hidden: true,
-    stateOverrides: {
-      familyRank: 'patrician',
-      gensId: ALT_FAMILIES.manlia.gensId,
-      gensSurname: ALT_FAMILIES.manlia.gensSurname,
-      gensName: ALT_FAMILIES.manlia.gensName,
-      gensPlural: ALT_FAMILIES.manlia.gensPlural,
-      family: ALT_FAMILIES.manlia.family,
-      denarii: ALT_FAMILIES.manlia.denarii,
-      fides: ALT_FAMILIES.manlia.fides,
-      lifetimeDignitas: ALT_FAMILIES.manlia.lifetimeDignitas,
-      familyReputations: ALT_FAMILIES.manlia.familyReputations,
-      ownedAssets: ALT_FAMILIES.manlia.ownedAssets,
     },
   },
 ];

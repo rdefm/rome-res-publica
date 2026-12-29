@@ -4,8 +4,8 @@
 // not owned by Cursus. Chunk C0 of cursus-visual-redesign-plan.md.
 
 /** Which family/clan a character's face pool belongs to. 'house' covers the
- *  player's own dynasty regardless of which starting gens (Brutii/Duilia/
- *  Manlia) is active — GameState.gensId is a flavour choice, not a distinct
+ *  player's own dynasty regardless of which starting gens (Brutii/
+ *  Sergii) is active — GameState.gensId is a flavour choice, not a distinct
  *  visual lineage (see the plan's Finding 10). One id per rival clan in
  *  data/startingClans.ts. */
 export type PortraitLineageId = 'house' | 'cornelii' | 'valerii' | 'fabii' | 'claudii';

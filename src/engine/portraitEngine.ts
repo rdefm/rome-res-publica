@@ -36,7 +36,7 @@ export function ageBandFor(age: number): PortraitAgeBand {
  *  character's life, unlike role. Falls back to role for the rare
  *  hand-authored name outside the pool (none currently — all three starting
  *  families' names are drawn from the same two pools, verified against
- *  data/startingFamily.ts and data/altFamilies.ts). */
+ *  data/startingFamily.ts). */
 export function genderForCharacter(character: Pick<Character, 'name' | 'role'>): PortraitGender {
   const praenomen = character.name.split(' ')[0];
   if (FEMALE_PRAENOMEN_SET.has(praenomen)) return 'f';

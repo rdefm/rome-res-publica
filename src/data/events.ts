@@ -289,31 +289,6 @@ export const EVENT_DEFS: EventDef[] = [
     ],
   },
 
-  // ─── Phase 5, Chunk P5-E — alternate-family opening notice ────────────────
-  // Fired once at gameStart by gameStore.startGame, only for the v1
-  // alternate families (title/bodyText overridden dynamically via injectNoticeEvent,
-  // same pattern as evt-patron-tier-up above). Philon's one sanctioned
-  // family-specific appearance per the P5-E cross-chunk voice-registers
-  // note (the other being the Saturnalia cameo, P5-B) — he serves the
-  // household, not the gens, hence the one adaptive line rather than a
-  // longer scene.
-  {
-    id: 'evt-new-house-notice',
-    title: 'A New House',
-    bodyText:
-      'Philon: "A new house, Domine, but ledgers are ledgers."',
-    imageKey: 'portrait-paterfamilias',
-    conditions: [],
-    weight: 0,
-    choices: [
-      {
-        id: 'continue',
-        label: 'Continue',
-        successEffect: '',
-        failureEffect: '',
-      },
-    ],
-  },
 
   // ─── Military Overhaul M4 — battle notices (weight 0, inject-only) ────────
   // Fired by musterEngine.applyBattleOutcome's write-back (buildWoundedNotice/

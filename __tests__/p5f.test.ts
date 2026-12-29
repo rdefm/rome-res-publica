@@ -102,7 +102,6 @@ describe('evaluateAchievements — each seed Laurel fires from a matching state 
     ['gens-perennis', { paterfamiliasGenerations: 3 }],
     ['ramus-minor', { cadetBranchUsed: true }],
     ['sine-fine', { endlessMode: true }],
-    ['novus-homo', { gensId: 'duilia', highestOfficeEverHeld: 'consul' }],
   ];
 
   test.each(cases)('%s', (id, overrides) => {

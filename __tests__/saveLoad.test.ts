@@ -4,7 +4,7 @@
 // era, and Phase-4-era save (fabricated minimal-valid JSONs per each era's
 // schema shape, per the plan's own sanctioned fallback), plus a current
 // full-featured save (war mid-arc, secrets held both directions, a filed
-// trial, Manlia gens, Ferox difficulty) — each loads via gameStore.loadGame
+// trial, Sergii gens, Ferox difficulty) — each loads via gameStore.loadGame
 // without crashing and lands on the correct invariant-field defaults.
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -86,12 +86,12 @@ describe('Migration fixtures — each era loads without crashing and lands on co
     expect(s.secrets.some(sec => sec.id === 'secret-claudius-arc')).toBe(true);
   });
 
-  test('current full-featured save (war mid-arc, secrets both directions, a filed trial, Manlia, Ferox) migrates cleanly and preserves its own values', () => {
+  test('current full-featured save (war mid-arc, secrets both directions, a filed trial, Sergii, Ferox) migrates cleanly and preserves its own values', () => {
     expect(() => useGameStore.getState().loadGame(saveFixturePhase5Full as any)).not.toThrow();
     const s = useGameStore.getState();
     expect(s.difficulty).toBe('ferox'); // already present — not overridden to the default
-    expect(s.gensId).toBe('manlia');
-    expect(s.gensPlural).toBe('Manlii');
+    expect(s.gensId).toBe('sergii');
+    expect(s.gensPlural).toBe('Sergii');
     expect(s.wars[0].active).toBe(true);
     expect(s.secrets.length).toBe(2);
     expect(s.trials[0].seat).toBe('prosecution');

@@ -128,11 +128,4 @@ export const ACHIEVEMENT_DEFINITIONS: AchievementDef[] = [
     description: 'Enter Endless mode.',
     icon: '♾️',
   },
-  {
-    id: 'novus-homo',
-    name: 'Novus Homo',
-    latin: 'Novus Homo',
-    description: 'Win the consulship playing Gens Duilia.',
-    icon: '⭐',
-  },
 ];

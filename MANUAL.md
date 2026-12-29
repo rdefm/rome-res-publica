@@ -14,23 +14,14 @@ The game is played in **seasons** (Spring, Summer, Autumn, Winter — four to a 
 
 ## 2. Starting Your Game
 
-When you begin, you choose a start:
+When you begin, you choose one of two families:
 
-- **Free Start** — full agency from turn one, as the Brutii.
-- **Gens Duilia** and **Gens Manlia** — two unlockable free-start families (see below).
+- **Junii Bruti** (plebeian, rising). Marcus Brutus (you, 42, a capable speaker), his wife Livia (a sharp intriguer), and two grown children, Gaius (aggressive, martially inclined) and Julia (cautious, quietly gifted). Your path runs through the Tribunate to higher office.
+- **Gens Sergia** (patrician). An old name and faded fortunes. Your path is priesthoods, offices and one of the two consulships; a patrician can never be Tribune.
 
-Free Start begins with the **Brutii**: Marcus Brutus (you, 42, a capable speaker), his wife Livia (a sharp intriguer), and two grown children, Gaius (aggressive, martially inclined) and Julia (cautious, quietly gifted). You begin with no offices, no provinces, four rival clans watching you, one clan leader already holding something over your family's head — and, within your first year or two, a war you never asked for.
+You begin with no offices, no provinces, four rival clans watching you, one clan leader already holding something over your family's head — and, within your first year or two, a war you never asked for.
 
 From the start menu you can also visit the **Hall of Ancestors** — a read-only record of every run you've ever finished, regardless of how it ended.
-
-### Starting Families
-
-Two additional families are available on a Free Start once unlocked — sidegrades, not upgrades: a different flavour of the same challenge, never a mechanical head start or handicap.
-
-- **Gens Duilia** ("Nova Pecunia") — **unlocked by any completed run in your Hall of Ancestors, win or lose.** New-money plebeians: Gaius Duilius has coin enough to shame half the Senate and a name nobody recognises. You start considerably wealthier than the Brutii, but every clan begins cool toward you — nobody owes you anything, and money alone won't fix that.
-- **Gens Manlia** ("The Disgraced") — **unlocked by a Victory in your Hall of Ancestors.** Patricians living down a scandal: Titus Manlius is capable — strong in speech and in the field — but starts with elevated corruption baked into his record. That's not flavour text: it makes your family a more attractive blackmail target from turn one, converting the disgrace into real, ongoing pressure.
-
-A locked family's card shows exactly what unlocks it — nothing is hidden.
 
 ### Difficulty
 

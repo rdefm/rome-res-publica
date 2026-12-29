@@ -17,7 +17,6 @@ import { calcIndividualEscalation, calcCascadeDeltas, checkMilitaryBillPressure 
 import { processSeason } from '../src/engine/turnSequencer';
 import { buildAncestorRecord } from '../src/engine/epilogueEngine';
 import { BALANCE } from '../src/data/balance';
-import { ALT_FAMILIES } from '../src/data/altFamilies';
 import type { DifficultyId } from '../src/models/gameStart';
 import type { Client } from '../src/models/client';
 
@@ -231,50 +230,26 @@ describe('gameStore.loadGame — difficulty default-spread for pre-P5-G saves', 
   });
 });
 
-// ─── Alt families (P5-E) × difficulty (P5-G) compose correctly ─────────────
-// Follow-up check requested after the P5-G chunk: StartMenuScreen routes
-// duilia/manlia through the same handleStartPress -> picker -> startGame(id,
-// mode, difficulty) path as 'standard' (no special-casing in the component),
-// so this exercises that exact call shape directly against the store.
+// ─── Starting families × difficulty compose correctly ──────────────────────
 
-describe('alt families x difficulty — the two P5 chunks compose without clobbering each other', () => {
-  test('duilia at Ferox keeps its full family stateOverrides bundle and the chosen difficulty', () => {
-    useGameStore.getState().startGame('duilia', 'senator', 'ferox');
+describe('starting families x difficulty', () => {
+  test('a Sergii start keeps its family overrides and the chosen difficulty', () => {
+    useGameStore.getState().startGame('sergii', 'senator', 'ferox');
     const s = useGameStore.getState();
 
-    expect(s.gensId).toBe('duilia');
-    expect(s.gensPlural).toBe('Duilii');
-    expect(s.denarii).toBe(ALT_FAMILIES.duilia.denarii); // starting grant unscaled — not a seam
-    expect(s.family.find(c => c.isPlayer)?.name).toBe('Gaius Duilius');
+    expect(s.gensId).toBe('sergii');
+    expect(s.denarii).toBe(BALANCE.newGame.sergii.startingDenarii); // starting grant unscaled — not a seam
     expect(s.difficulty).toBe('ferox');
   });
 
-  test('manlia at Clemens keeps its full family stateOverrides bundle and the chosen difficulty', () => {
-    useGameStore.getState().startGame('manlia', 'senator', 'clemens');
-    const s = useGameStore.getState();
-
-    expect(s.gensId).toBe('manlia');
-    expect(s.gensPlural).toBe('Manlii');
-    expect(s.family.find(c => c.isPlayer)?.name).toBe('Titus Manlius');
-    expect(s.family.find(c => c.isPlayer)?.corruptionScore).toBe(BALANCE.altFamilies.manlia.startingCorruption);
-    expect(s.difficulty).toBe('clemens');
-  });
-
-  test('alt families honor the passed difficulty', () => {
-    useGameStore.getState().startGame('duilia', 'senator', 'ferox');
-    expect(useGameStore.getState().difficulty).toBe('ferox');
-    useGameStore.getState().startGame('manlia', 'senator', 'ferox');
-    expect(useGameStore.getState().difficulty).toBe('ferox');
-  });
-
-  test('a Duilia run at Ferox and at Clemens diverge in season income by exactly the seam multipliers', () => {
-    useGameStore.getState().startGame('duilia', 'senator', 'clemens');
+  test('a Sergii run at Ferox and at Clemens diverge in season income by exactly the seam multipliers', () => {
+    useGameStore.getState().startGame('sergii', 'senator', 'clemens');
     const clemensIncome = calcResourceIncome(useGameStore.getState());
 
-    useGameStore.getState().startGame('duilia', 'senator', 'ferox');
+    useGameStore.getState().startGame('sergii', 'senator', 'ferox');
     const feroxIncome = calcResourceIncome(useGameStore.getState());
 
-    useGameStore.getState().startGame('duilia', 'senator', 'aequus');
+    useGameStore.getState().startGame('sergii', 'senator', 'aequus');
     const aequusIncome = calcResourceIncome(useGameStore.getState());
 
     expect(clemensIncome.fidesIncome).toBe(Math.max(0, Math.round(aequusIncome.fidesIncome * BALANCE.difficulty.clemens.incomeMult)));

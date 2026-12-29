@@ -16,7 +16,7 @@ const paterId = () => store().family.find(c => c.isPlayer)!.id;
 
 describe('the two starts', () => {
   test('the picker offers the Junii Bruti and the Gens Sergia only', () => {
-    expect(START_DEFINITIONS.filter(d => !d.hidden).map(d => d.name))
+    expect(START_DEFINITIONS.map(d => d.name))
       .toEqual(['Junii Bruti', 'Gens Sergia']);
   });
 
@@ -32,7 +32,7 @@ describe('the two starts', () => {
     expect(sergii.family.find(c => c.isPlayer)!.name).toContain('Sergius');
     expect(sergii.denarii).toBe(BALANCE.newGame.sergii.startingDenarii);
     expect(sergii.denarii).not.toBe(junii.denarii);
-    // No v1 "new house" notice for a v2 start.
+    // No start opens on a notice card.
     expect(sergii.pendingEvents).toEqual([]);
   });
 

@@ -37,7 +37,7 @@ export default function EventCard({ def, instance, onChoiceMade }: EventCardProp
   const clients = useGameStore(s => s.clients);
   const dismissEvent = useGameStore(s => s.dismissEvent);
   // Phase 5, Chunk P5-E — lets static event content reference the actual
-  // playing family (e.g. '{gensPlural}' -> 'Duilii') via the same
+  // playing family (e.g. '{gensPlural}' -> 'Sergii') via the same
   // interpolation chain {clientName}/{clientType} already established here.
   const gensName = useGameStore(s => s.gensName);
   const gensSurname = useGameStore(s => s.gensSurname);

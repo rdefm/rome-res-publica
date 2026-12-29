@@ -1647,26 +1647,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     let pendingGameStart: import('./gameStore').GameState['pendingEvents'] = [];
 
-    // Phase 5, Chunk P5-E — stateOverrides was documented on StartDefinition
-    // (models/gameStart.ts) but never actually applied here; this is the
-    // exact extension point Duilia/Manlia need (family, resources,
-    // familyReputations, ownedAssets, gens identity). The free start sets no
-    // overrides, so it is unaffected — this is additive.
+    // Family, resources, reputations and gens identity for this start; the
+    // standard start sets only its rank.
     const stateOverrides = (startDef?.stateOverrides ?? {}) as Partial<GameState>;
     const gensPlural = (stateOverrides.gensPlural as string | undefined) ?? INITIAL_STATE.gensPlural;
     const gensName   = (stateOverrides.gensName   as string | undefined) ?? INITIAL_STATE.gensName;
-
-    // Fired once, only for a v1 alternate family — Philon's one sanctioned
-    // family-specific line (see evt-new-house-notice's own comment).
-    if (stateOverrides.gensId === 'duilia' || stateOverrides.gensId === 'manlia') {
-      pendingGameStart = [
-        ...pendingGameStart,
-        injectNoticeEvent(
-          'evt-new-house-notice', 0,
-          ((stateOverrides.family as any[])?.find(c => c.isPlayer)?.id ?? 'pc-1'),
-        ),
-      ];
-    }
 
     // portrait-fixes.md Chunk 6 — starting clan leaders and any non-bespoke-
     // override family member (alt starts never override clans — verified in

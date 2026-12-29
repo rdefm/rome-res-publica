@@ -55,7 +55,6 @@ const STATE_PREDICATES: Record<string, StatePredicate> = {
   'sine-fine': s => s.endlessMode === true,
   // Meta predicate over gensId + office history — no engine branch on gens
   // identity (design invariant 5 intact).
-  'novus-homo': s => s.gensId === 'duilia' && s.highestOfficeEverHeld === 'consul',
 };
 
 // ─── Outcome predicates (only evaluated when an epilogue record exists) ─────

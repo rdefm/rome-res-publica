@@ -1,10 +1,9 @@
-// ─── Phase 5, Chunk P5-E — The Alternate Starting Families ──────────────────
-// Covers: ALT_FAMILIES unlock predicates, startGame's stateOverrides wiring
-// (the previously-documented-but-unused mechanism) for all four StartIds,
-// the Claudius starting Secret's universality, the gensId/gensName/
-// gensSurname/gensPlural threading through generateCadet/resolveDeathNotice/
-// promoteCadetToParterfamilias/tickSenateResponse, the new 'brother'/'sister' Character.role (and its
-// correct exclusion from heir order), and save-load's gensId default-spread.
+// ─── Phase 5, Chunk P5-E — starting families and gens neutrality ────────────
+// Covers: startGame's stateOverrides wiring, the Claudius starting Secret's
+// universality, the gensId/gensName/gensSurname/gensPlural threading through
+// generateCadet/resolveDeathNotice/promoteCadetToParterfamilias/
+// tickSenateResponse, the 'brother'/'sister' Character.role (and its correct
+// exclusion from heir order), and save-load's gensId default-spread.
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -14,63 +13,17 @@ import { useGameStore, INITIAL_STATE } from '../src/state/gameStore';
 import { processSeason } from '../src/engine/turnSequencer';
 import * as fs from 'fs';
 import * as path from 'path';
-import { ALT_FAMILIES } from '../src/data/altFamilies';
 import { getHeirOrder, generateCadet, promoteCadetToParterfamilias } from '../src/engine/inheritanceEngine';
 import { resolveDeathNotice } from '../src/data/cadetEvents';
 import { tickSenateResponse } from '../src/engine/senateResponseEngine';
 import { buildAncestorRecord } from '../src/engine/epilogueEngine';
 import { assembleHistorianParagraph } from '../src/data/epilogueText';
-import type { AncestorRecord } from '../src/models/epilogue';
 import type { Character } from '../src/models/character';
 import type { CadetBranch, PendingSuccession } from '../src/models/character';
 
-// ─── ALT_FAMILIES unlock predicates ──────────────────────────────────────────
-
-function makeRecord(overrides: Partial<AncestorRecord> = {}): AncestorRecord {
-  return {
-    id: 'r-1', gensName: 'Brutia', foundedYear: -264, endedYear: -250,
-    outcome: 'exhaustion', finalLegacy: 10, legacyPenaltyApplied: false,
-    highestOffice: null, generations: 1, notableBeats: [], familyTree: [],
-    historianParagraph: 'x', recordedAt: 1,
-    ...overrides,
-  };
-}
-
-describe('ALT_FAMILIES — unlock predicates', () => {
-  test('Duilia unlocks with any completed run', () => {
-    expect(ALT_FAMILIES.duilia.isUnlocked([])).toBe(false);
-    expect(ALT_FAMILIES.duilia.isUnlocked([makeRecord({ outcome: 'gens_ends' })])).toBe(true);
-    expect(ALT_FAMILIES.duilia.isUnlocked([makeRecord({ outcome: 'victory' })])).toBe(true);
-  });
-
-  test('Manlia unlocks only with a Victory outcome somewhere in the Hall', () => {
-    expect(ALT_FAMILIES.manlia.isUnlocked([])).toBe(false);
-    expect(ALT_FAMILIES.manlia.isUnlocked([makeRecord({ outcome: 'humbled' })])).toBe(false);
-    expect(ALT_FAMILIES.manlia.isUnlocked([makeRecord({ outcome: 'exhaustion' }), makeRecord({ outcome: 'humbled' })])).toBe(false);
-    expect(ALT_FAMILIES.manlia.isUnlocked([makeRecord({ outcome: 'humbled' }), makeRecord({ outcome: 'victory' })])).toBe(true);
-  });
-
-  test('Manlia paterfamilias starts with elevated but sub-trial-risk corruption', () => {
-    const manlius = ALT_FAMILIES.manlia.family.find(c => c.isPlayer)!;
-    expect(manlius.corruptionScore).toBeGreaterThan(0);
-    expect(manlius.corruptionScore).toBeLessThan(60); // trialEngine.CORRUPTION_TRIAL_THRESHOLD
-  });
-
-  test('neither alt family crosses Patron Tier 1 (lifetimeDignitas >= 30) at start', () => {
-    expect(ALT_FAMILIES.duilia.lifetimeDignitas).toBeLessThan(30);
-    expect(ALT_FAMILIES.manlia.lifetimeDignitas).toBeLessThan(30);
-  });
-
-  test('Duilia includes a brother (role) among its starting family, not a misrepresented son', () => {
-    const brother = ALT_FAMILIES.duilia.family.find(c => c.role === 'brother');
-    expect(brother).toBeDefined();
-    expect(brother!.skills.intrigus).toBeGreaterThanOrEqual(7); // "high-intrigus"
-  });
-});
-
 // ─── startGame — stateOverrides wiring ──────────────────────────────────────
 
-describe('gameStore.startGame — alternate family stateOverrides', () => {
+describe('gameStore.startGame — starting families', () => {
   test('brutii (default/standard) matches INITIAL_STATE gens identity', () => {
     useGameStore.getState().startGame('standard');
     const s = useGameStore.getState();
@@ -82,67 +35,18 @@ describe('gameStore.startGame — alternate family stateOverrides', () => {
     expect(s.log[0].text).toContain('The Junii begin their ascent');
   });
 
-  test('duilia start applies the full stateOverrides bundle', () => {
-    useGameStore.getState().startGame('duilia');
-    const s = useGameStore.getState();
-    expect(s.gensId).toBe('duilia');
-    expect(s.gensSurname).toBe('Duilius');
-    expect(s.gensName).toBe('Duilia');
-    expect(s.gensPlural).toBe('Duilii');
-    expect(s.denarii).toBe(ALT_FAMILIES.duilia.denarii);
-    expect(s.fides).toBe(ALT_FAMILIES.duilia.fides);
-    expect(s.lifetimeDignitas).toBe(ALT_FAMILIES.duilia.lifetimeDignitas);
-    expect(s.familyReputations).toEqual(ALT_FAMILIES.duilia.familyReputations);
-    expect(s.ownedAssets).toEqual(ALT_FAMILIES.duilia.ownedAssets);
-    expect(s.family.find(c => c.isPlayer)?.name).toBe('Gaius Duilius');
-    expect(s.log[0].text).toContain('The Duilii begin their ascent');
-  });
-
-  test('manlia start applies the full stateOverrides bundle including corruption', () => {
-    useGameStore.getState().startGame('manlia');
-    const s = useGameStore.getState();
-    expect(s.gensId).toBe('manlia');
-    expect(s.gensPlural).toBe('Manlii');
-    expect(s.family.find(c => c.isPlayer)?.name).toBe('Titus Manlius');
-    expect(s.family.find(c => c.isPlayer)?.corruptionScore).toBe(BALANCE_ALT_MANLIA_CORRUPTION());
-    expect(s.familyReputations.fabii).toBeLessThan(0);
-    expect(s.familyReputations.claudii).toBeLessThan(0);
-    expect(s.familyReputations.valerii).toBeGreaterThan(0);
-  });
-
-  test('the Claudius starting Secret exists at start for all three families (not overridden)', () => {
-    for (const startId of ['standard', 'duilia', 'manlia'] as const) {
+  test('the Claudius starting Secret exists for both families', () => {
+    for (const startId of ['standard', 'sergii'] as const) {
       useGameStore.getState().startGame(startId);
-      const s = useGameStore.getState();
-      expect(s.secrets.some(sec => sec.id === 'secret-claudius-arc')).toBe(true);
+      expect(useGameStore.getState().secrets.some(sec => sec.id === 'secret-claudius-arc')).toBe(true);
     }
   });
 
-  test('the Philon "new house" notice fires only for alternate families, not Brutii', () => {
-    useGameStore.getState().startGame('standard');
-    expect(useGameStore.getState().pendingEvents.some(e => e.defId === 'evt-new-house-notice')).toBe(false);
-
-    useGameStore.getState().startGame('duilia');
-    expect(useGameStore.getState().pendingEvents.some(e => e.defId === 'evt-new-house-notice')).toBe(true);
-
-    useGameStore.getState().startGame('manlia');
-    expect(useGameStore.getState().pendingEvents.some(e => e.defId === 'evt-new-house-notice')).toBe(true);
-  });
-
-  test('cadetBranch is generated with the correct gens name per family', () => {
-    useGameStore.getState().startGame('duilia');
-    expect(useGameStore.getState().cadetBranch?.name).toContain('Duilia');
-
-    useGameStore.getState().startGame('manlia');
-    expect(useGameStore.getState().cadetBranch?.name).toContain('Manlia');
+  test('cadetBranch is generated with the correct gens name', () => {
+    useGameStore.getState().startGame('sergii');
+    expect(useGameStore.getState().cadetBranch?.name).toContain('Sergia');
   });
 });
-
-function BALANCE_ALT_MANLIA_CORRUPTION(): number {
-  // Local re-import avoided at top-level to keep this file's import list
-  // focused on what's under test; BALANCE is cheap to pull in once here.
-  return require('../src/data/balance').BALANCE.altFamilies.manlia.startingCorruption;
-}
 
 // ─── save/load — gensId default-spread ──────────────────────────────────────
 
@@ -165,16 +69,16 @@ describe('gameStore.loadGame — gensId default-spread for pre-P5-E saves', () =
     expect(s.gensPlural).toBe('Junii');
   });
 
-  test('a save that already has gens fields (a Duilia run) preserves them on load', () => {
+  test('a save that already has gens fields (a Sergia run) preserves them on load', () => {
     const duiliaSave: any = {
       ...INITIAL_STATE,
-      family: [{ id: 'pc-1', name: 'Gaius Duilius', isPlayer: true, role: 'paterfamilias' }],
-      gensId: 'duilia', gensSurname: 'Duilius', gensName: 'Duilia', gensPlural: 'Duilii',
+      family: [{ id: 'pc-1', name: 'Gaius Sergius', isPlayer: true, role: 'paterfamilias' }],
+      gensId: 'sergii', gensSurname: 'Sergius', gensName: 'Sergia', gensPlural: 'Sergii',
     };
     useGameStore.getState().loadGame(duiliaSave);
     const s = useGameStore.getState();
-    expect(s.gensId).toBe('duilia');
-    expect(s.gensPlural).toBe('Duilii');
+    expect(s.gensId).toBe('sergii');
+    expect(s.gensPlural).toBe('Sergii');
   });
 });
 
@@ -182,41 +86,41 @@ describe('gameStore.loadGame — gensId default-spread for pre-P5-E saves', () =
 
 describe('gens-neutrality sweep — spot checks on previously-hardcoded functions', () => {
   test('generateCadet uses the passed gensName, not a hardcoded one', () => {
-    const cadet = generateCadet('Duilia', Math.random);
-    expect(cadet.name).toContain('Duilia');
+    const cadet = generateCadet('Sergia', Math.random);
+    expect(cadet.name).toContain('Sergia');
     expect(cadet.name).not.toContain('Brutia');
   });
 
   test('resolveDeathNotice threads gensName into the no-heir dead-end body', () => {
     const p: PendingSuccession = {
-      deceasedId: 'pc-1', deceasedName: 'Gaius Duilius', deceasedAge: 70,
-      rememberedDetail: 'a shrewd merchant', eligibleHeirIds: [],
+      deceasedId: 'pc-1', deceasedName: 'Gaius Sergius', deceasedAge: 70,
+      rememberedDetail: 'a careful man', eligibleHeirIds: [],
     };
-    const result = resolveDeathNotice(p, null, true, 10, 'Duilia', Math.random);
-    expect(result.notice.bodyText).toContain('Gens Duilia');
+    const result = resolveDeathNotice(p, null, true, 10, 'Sergia', Math.random);
+    expect(result.notice.bodyText).toContain('Gens Sergia');
     expect(result.pendingEpilogue).toBe('gens_ends');
   });
 
   test('resolveDeathNotice threads gensName into the cadet-offer body via generateCadet', () => {
     const p: PendingSuccession = {
-      deceasedId: 'pc-1', deceasedName: 'Titus Manlius', deceasedAge: 68,
-      rememberedDetail: 'a disgraced patrician', eligibleHeirIds: [],
+      deceasedId: 'pc-1', deceasedName: 'Marcus Sergius', deceasedAge: 68,
+      rememberedDetail: 'an old patrician', eligibleHeirIds: [],
     };
-    const result = resolveDeathNotice(p, null, false, 10, 'Manlia', Math.random);
-    expect(result.notice.bodyText).toContain('Gens Manlia');
-    expect(result.cadetBranch?.name).toContain('Manlia');
+    const result = resolveDeathNotice(p, null, false, 10, 'Sergia', Math.random);
+    expect(result.notice.bodyText).toContain('Gens Sergia');
+    expect(result.cadetBranch?.name).toContain('Sergia');
   });
 
   test('promoteCadetToParterfamilias reads gensName from state, not hardcoded', () => {
     const cadet: CadetBranch = {
-      id: 'cadet-1', name: 'Marcus Duilia', age: 40,
+      id: 'cadet-1', name: 'Marcus Sergia', age: 40,
       skills: { rhetoric: 4, martial: 4, intrigus: 4 }, trait: 'cautious',
       characterization: 'x', metCount: 0, standing: 50, alive: true,
     };
-    const state = { ...INITIAL_STATE, gensName: 'Duilia', family: [] } as any;
+    const state = { ...INITIAL_STATE, gensName: 'Sergia', family: [] } as any;
     const patch = promoteCadetToParterfamilias(cadet, state, Math.random);
     const spouse = (patch.family as Character[]).find(c => c.role === 'spouse');
-    expect(spouse?.name).toContain('Duilia');
+    expect(spouse?.name).toContain('Sergia');
   });
 
   // generateCommanderCandidates's own gens-neutrality coverage was removed
@@ -228,14 +132,14 @@ describe('gens-neutrality sweep — spot checks on previously-hardcoded function
 
   test('tickSenateResponse\'s censure bill description reads state.gensPlural', () => {
     const state = {
-      ...INITIAL_STATE, gensPlural: 'Duilii', turnNumber: 5,
+      ...INITIAL_STATE, gensPlural: 'Sergii', turnNumber: 5,
       senateResponse: { active: true, phase: null, debateSuppressed: false, ignoredLevies: 0 },
       consulAuthorityActive: false,
     } as any;
     const patch: any = tickSenateResponse(state, 'pc-1');
     const bill = (patch.bills ?? []).find((b: any) => b?.type === 'censure');
     if (bill) {
-      expect(bill.description).toContain('Duilii');
+      expect(bill.description).toContain('Sergii');
       expect(bill.description).not.toContain('Brutii');
     }
   });
@@ -246,17 +150,17 @@ describe('gens-neutrality sweep — spot checks on previously-hardcoded function
 describe('epilogue record + historian paragraph render the actual gens name', () => {
   test('buildAncestorRecord reads gensName/gensId from state for a non-Brutii run', () => {
     const state = {
-      ...INITIAL_STATE, gensId: 'manlia', gensName: 'Manlia',
+      ...INITIAL_STATE, gensId: 'sergii', gensName: 'Sergia',
       turnNumber: 40, year: -250, gensFoundedYear: -264,
       lifetimeDignitas: 50, legacyPenaltyMult: 1, highestOfficeEverHeld: null,
       heldOffices: [], paterfamiliasGenerations: 1, family: [],
     } as any;
     const record = buildAncestorRecord(state, 'gens_ends');
-    expect(record.gensName).toBe('Manlia');
-    expect(record.gensId).toBe('manlia');
+    expect(record.gensName).toBe('Sergia');
+    expect(record.gensId).toBe('sergii');
     // The 'gens_ends' opener was found un-interpolated during the sweep —
     // confirm it now actually contains the real name, not literal 'Brutia'.
-    expect(record.historianParagraph).toContain('Manlia');
+    expect(record.historianParagraph).toContain('Sergia');
     expect(record.historianParagraph).not.toContain('Brutia');
   });
 
@@ -267,8 +171,8 @@ describe('epilogue record + historian paragraph render the actual gens name', ()
       notableBeats: [], familyTree: [],
     };
     for (const outcome of ['victory', 'exhaustion', 'humbled', 'republic_falls', 'gens_ends'] as const) {
-      const text = assembleHistorianParagraph({ ...base, outcome, gensName: 'Duilia' } as any);
-      expect(text).toContain('Duilia');
+      const text = assembleHistorianParagraph({ ...base, outcome, gensName: 'Sergia' } as any);
+      expect(text).toContain('Sergia');
       expect(text).not.toContain('Brutia');
     }
   });
@@ -279,9 +183,9 @@ describe('epilogue record + historian paragraph render the actual gens name', ()
 describe("Character.role 'brother'/'sister' (P5-E)", () => {
   test('getHeirOrder never includes a sibling — allowlists son/daughter/spouse explicitly', () => {
     const family: Character[] = [
-      { id: 'pc-1', name: 'Gaius Duilius', role: 'paterfamilias' } as Character,
-      { id: 'npc-brother', name: 'Lucius Duilius', role: 'brother', age: 35 } as Character,
-      { id: 'npc-son', name: 'Quintus Duilius', role: 'son', age: 14 } as Character,
+      { id: 'pc-1', name: 'Gaius Sergius', role: 'paterfamilias' } as Character,
+      { id: 'npc-brother', name: 'Lucius Sergius', role: 'brother', age: 35 } as Character,
+      { id: 'npc-son', name: 'Quintus Sergius', role: 'son', age: 14 } as Character,
     ];
     const order = getHeirOrder(family, 'pc-1');
     expect(order.some(c => c.role === 'brother')).toBe(false);
@@ -291,9 +195,9 @@ describe("Character.role 'brother'/'sister' (P5-E)", () => {
 
 // ─── both alt families boot and survive several auto-played seasons ───────
 
-describe('Duilia and Manlia — 4 auto-played seasons without crashing', () => {
-  test.each(['duilia', 'manlia'] as const)('%s survives 4 seasons of processSeason', (gensId) => {
-    useGameStore.getState().startGame(gensId);
+describe('both starts — 4 auto-played seasons without crashing', () => {
+  test.each([['standard', 'brutii'], ['sergii', 'sergii']] as const)('%s survives 4 seasons of processSeason', (startId, gensId) => {
+    useGameStore.getState().startGame(startId);
     let state = useGameStore.getState();
     expect(state.gensId).toBe(gensId);
 

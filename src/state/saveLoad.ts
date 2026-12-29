@@ -219,7 +219,7 @@ export const SaveSchema = z.object({
   // INITIAL_STATE's own 'brutii' defaults with no extra per-field logic
   // needed (unlike wars/trials, this is a plain top-level scalar, not a
   // nested shape change).
-  gensId: z.enum(['brutii', 'sergii', 'duilia', 'manlia']).default('brutii'),
+  gensId: z.enum(['brutii', 'sergii']).default('brutii'),
   familyRank: z.enum(['patrician', 'plebeian']).default('plebeian'),
   gensSurname: z.string().default('Brutus'),
   gensName: z.string().default('Junia'),

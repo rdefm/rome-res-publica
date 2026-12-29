@@ -120,7 +120,7 @@ const PORTRAITS: Partial<Record<string, RequiredAsset>> = {
 // Bespoke full-image overrides for the 4 starting-family characters with
 // real art (checked before falling back to the pooled archetype lookup).
 // Keyed by Character.id — stable across every starting family variant
-// (data/startingFamily.ts, data/altFamilies.ts; see portrait-fixes.md
+// (data/startingFamily.ts; see portrait-fixes.md
 // Chunk 2, finding 6). The player is keyed by literal id 'pc-1' rather than
 // isPlayer, since PortraitSubject's 'character' variant already carries id.
 const CHARACTER_PORTRAITS: Partial<Record<string, RequiredAsset>> = {
