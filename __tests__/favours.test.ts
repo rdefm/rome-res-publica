@@ -31,6 +31,10 @@ const PKG: EventPackage = {
         success: { effects: 'fides+5' },
       },
       { id: 'no', label: 'Let it be', success: {} },
+      {
+        id: 'ask', label: 'Ask',
+        success: { effects: 'createObligation:{friend}:youOwe:You asked {friend} for help' },
+      },
     ],
   }],
 };
@@ -125,6 +129,15 @@ describe('a choice that spends a favour', () => {
     store().resolveEvent('call-in');
     expect(store().fides).toBe(fides + 5);
     expect(store().obligations[0].settled).toEqual({ how: 'spent', turn: store().turnNumber });
+  });
+});
+
+describe('a favour made by a choice', () => {
+  test('names the person in its reason', () => {
+    openEvent();
+    const name = store().activeEvent!.cast!.friend.name;
+    store().resolveEvent('ask');
+    expect(store().obligations[0]).toMatchObject({ personId: WHO, reason: `You asked ${name} for help` });
   });
 });
 

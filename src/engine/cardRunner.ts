@@ -13,6 +13,7 @@ import { evalCondition, getEffectiveSkill } from './eventEngine';
 import { fillRoles } from './castEngine';
 import { judgementPenalties } from './strainEngine';
 import { openObligation } from './relationshipEngine';
+import { splitEffect } from './effectTokens';
 import { MONEY } from '../data/terms';
 
 export interface OddsFactor {
@@ -68,6 +69,15 @@ function assess(check: PackageCheck, state: GameState): { odds: number; factors:
   ];
   const total = factors.reduce((sum, f) => sum + f.bonus, check.base);
   return { odds: Math.round(Math.min(100, Math.max(0, total))), factors };
+}
+
+/** Effects name their cast by id, except a favour's reason, which the player reads. */
+function fillEffects(effects: string, cast: EventCast | undefined): string {
+  return splitEffect(effects).map(segment => {
+    const parts = segment.split(':');
+    const readFrom = parts[0] === 'createObligation' ? 3 : parts.length;
+    return parts.map((part, i) => fillRoles(part, cast, i < readFrom ? 'id' : 'name')).join(':');
+  }).join('|');
 }
 
 /** The person whose favour a cost spends, with {role} filled. */
@@ -140,7 +150,7 @@ export function resolveChoice(
   const { favour, ...amounts } = choice.cost ?? {};
   const paid = Object.entries(amounts).map(([token, amount]) => `${token}-${amount}`);
   if (favour) paid.push(`spendObligation:${fillRoles(favour, cast, 'id')}:theyOwe`);
-  const effects = [...paid, fillRoles(outcome.effects ?? '', cast, 'id')].filter(Boolean).join('|');
+  const effects = [...paid, fillEffects(outcome.effects ?? '', cast)].filter(Boolean).join('|');
 
   return { succeeded, effects, nextCardId: outcome.next, followUp: outcome.followUp };
 }
