@@ -313,7 +313,7 @@ export function resolveTrialOutcome(
   opponentFound: { clan: Clan; leader: ClanLeader } | null,
   playerPerformance: number,
   npcPerformance: number,
-  rng: () => number = Math.random
+  rng: RngFn,
 ): TrialResolutionResult {
   let s = state;
   const events: string[] = [];
@@ -377,7 +377,7 @@ export function resolveTrialOutcome(
         const result = detectPaterfamiliasDeath(s.family, defendant.characterId, s.heldOffices);
         if (result.pendingSuccession) {
           const p = result.pendingSuccession;
-          const resolution = resolveDeathNotice(p, s.cadetBranch, s.cadetBranchUsed, s.turnNumber, s.gensName);
+          const resolution = resolveDeathNotice(p, s.cadetBranch, s.cadetBranchUsed, s.turnNumber, s.gensName, rng);
           s = {
             ...s,
             family: result.family,
@@ -520,7 +520,7 @@ export function resolveTrialOutcome(
  */
 export const CORRUPTION_TRIAL_THRESHOLD = 60;
 
-export function shouldTriggerTrial(state: GameState, rng: RngFn = Math.random): {
+export function shouldTriggerTrial(state: GameState, rng: RngFn): {
   charge: ChargeId;
   chargeSource: ChargeSource;
   accusedId: string;
@@ -607,7 +607,7 @@ export function tickCorruption(
  * already-tuned city.TAXATION_CORRUPTION_PER_TURN[notch] is applied —
  * reusing existing numbers rather than inventing new ones.
  */
-export function tickLeaderCorruption(leader: ClanLeader, rng: () => number = Math.random): number {
+export function tickLeaderCorruption(leader: ClanLeader, rng: () => number): number {
   const current = leader.corruptionScore ?? 0;
   const eligible = leader.heldOffices.includes('praetor') || leader.heldOffices.includes('consul');
   if (!eligible) return current;

@@ -78,7 +78,7 @@ describe('rollClientBonus', () => {
     'always returns at least one bonus key for type: %s',
     (type) => {
       for (let i = 0; i < 200; i++) {
-        const bonus = rollClientBonus(type);
+        const bonus = rollClientBonus(type, Math.random);
         expect(Object.keys(bonus).length).toBeGreaterThanOrEqual(1);
       }
     }
@@ -92,7 +92,7 @@ describe('rollClientBonus secondary bonus', () => {
     'secondary bonus key never matches primary key for type: %s',
     (type) => {
       for (let i = 0; i < 500; i++) {
-        const bonus = rollClientBonus(type);
+        const bonus = rollClientBonus(type, Math.random);
         const keys = Object.keys(bonus);
         if (keys.length >= 2) {
           expect(new Set(keys).size).toBe(keys.length);
@@ -240,7 +240,7 @@ describe('pickRandomEvent — weight:0 exclusion', () => {
     const selected = new Set<string>();
 
     for (let i = 0; i < 1000; i++) {
-      const picked = pickRandomEvent(EVENT_DEFS, state as any);
+      const picked = pickRandomEvent(EVENT_DEFS, state as any, Math.random);
       if (picked) selected.add(picked.id);
     }
 
@@ -253,7 +253,7 @@ describe('pickRandomEvent — weight:0 exclusion', () => {
     const state = makeState({ crisisLevel: 30 });
     let pickedCount = 0;
     for (let i = 0; i < 100; i++) {
-      const picked = pickRandomEvent(EVENT_DEFS, state as any);
+      const picked = pickRandomEvent(EVENT_DEFS, state as any, Math.random);
       if (picked) pickedCount++;
     }
     expect(pickedCount).toBeGreaterThan(80);
@@ -388,7 +388,7 @@ describe('pickRandomEvent — seasonal weighting', () => {
     const TRIALS = 10_000;
 
     for (let i = 0; i < TRIALS; i++) {
-      const picked = pickRandomEvent(pool, state as any);
+      const picked = pickRandomEvent(pool, state as any, Math.random);
       if (picked?.id === 'spring-evt') springCount++;
       else if (picked?.id === 'summer-evt') summerCount++;
     }
@@ -410,7 +410,7 @@ describe('pickRandomEvent — seasonal weighting', () => {
     const TRIALS = 10_000;
 
     for (let i = 0; i < TRIALS; i++) {
-      const picked = pickRandomEvent(pool, state as any);
+      const picked = pickRandomEvent(pool, state as any, Math.random);
       if (picked?.id === 'neutral-evt') neutralCount++;
       else if (picked?.id === 'autumn-evt') autumnCount++;
     }
@@ -667,14 +667,14 @@ describe('P5-C Batch II — schema and eligibility', () => {
   test('setFlag effect strings actually set the intended boolean flag via applyEffectString', () => {
     const sponsorChoice = EVENT_DEFS.find(d => d.id === 'evt-rep-new-man-sponsorship')!
       .choices.find(c => c.id === 'sponsor-him')!;
-    const patch = applyEffectString(sponsorChoice.successEffect, makeState({ flags: {} }) as any);
+    const patch = applyEffectString(sponsorChoice.successEffect, makeState({ flags: {} }) as any, { rng: Math.random });
     expect(patch.flags).toEqual({ 'rep-new-man-sponsored': true });
 
     const vindicated = EVENT_DEFS.find(d => d.id === 'evt-rep-new-man-vindicated')!;
     const clearChoice = vindicated.choices.find(c => c.id === 'accept-public-credit')!;
     const clearPatch = applyEffectString(
       clearChoice.successEffect,
-      makeState({ flags: { 'rep-new-man-sponsored': true } }) as any,
+      makeState({ flags: { 'rep-new-man-sponsored': true } }) as any, { rng: Math.random },
     );
     expect(clearPatch.flags?.['rep-new-man-sponsored']).toBe(false);
   });

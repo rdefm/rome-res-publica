@@ -8,6 +8,7 @@
  * (P4-B). No store access, no React/UI imports.
  */
 
+import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Secret, SecretType, SecretSubject, SecretHolder, PendingSecretDemand, LatentSecret } from '../models/secret';
 import type { ClanLeader, LeaderBias } from '../models/clan';
@@ -126,7 +127,7 @@ export function generateSecret(
   subjectName: string,
   acquiredSeason: number,
   officeHistoryEligible: boolean,
-  rng: () => number = Math.random,
+  rng: () => number,
   options?: GenerateSecretOptions
 ): Secret {
   const type = pickWeightedType(officeHistoryEligible, rng, options?.typePool, options?.traitBias);
@@ -163,15 +164,34 @@ export interface AttemptGatherResult {
   revealedSecretId: string | null;
 }
 
-/** roll is externalized for testability (0–1, caller supplies Math.random()
- *  in production). rng drives the generator's internal type/potency/flavor
+/** The Quaestor's audit of a clan leader: a minor criminal Secret, or nothing. */
+export function attemptAudit(
+  target: ClanLeader,
+  chance: number,
+  turnNumber: number,
+  rng: RngFn,
+): Secret | null {
+  if (rng() >= chance) return null;
+  return generateSecret(
+    { kind: 'leader', leaderId: target.id },
+    'player',
+    target.name,
+    turnNumber,
+    target.heldOffices.length > 0,
+    rng,
+    { typePool: ['embezzlement', 'electoral_fraud'], maxPotency: 2 },
+  );
+}
+
+/** roll is externalized for testability (0–1, caller supplies a draw
+ *  from the run seed). rng drives the generator's internal type/potency/flavor
  *  picks on success — separate from roll, which only decides success/fail. */
 export function attemptGather(
   state: GameState,
   leaderId: string,
   agentId: string,
   roll: number,
-  rng: () => number = Math.random
+  rng: () => number
 ): AttemptGatherResult {
   const leader = state.clans.flatMap(c => c.leaders).find(l => l.id === leaderId);
   const agent = state.family.find(c => c.id === agentId);
@@ -276,7 +296,7 @@ function pickBlackmailTarget(candidates: Character[], rng: () => number): Charac
  * traitBias) — see secretDefinitions.ts's TRAIT_TYPE_BIAS. Respects
  * maxHeldAgainstFamily per leader.
  */
-export function npcGatherTick(state: GameState, rng: () => number = Math.random): NpcGatherTickResult {
+export function npcGatherTick(state: GameState, rng: () => number): NpcGatherTickResult {
   if (state.family.length === 0) return { secrets: [], clans: state.clans };
 
   const highestFamilyCorruption = state.family.reduce(
@@ -366,7 +386,7 @@ export function generateLatentSecret(
   type: SecretType,
   potency: 1 | 2 | 3,
   turnNumber: number,
-  rng: () => number = Math.random
+  rng: () => number
 ): LatentSecret {
   const templates = SECRET_TYPE_DEFS[type].flavorTemplates;
   const template = templates[Math.min(Math.floor(rng() * templates.length), templates.length - 1)];
@@ -401,7 +421,7 @@ export interface LatentSecretDiscoveryResult {
  */
 export function latentSecretDiscoveryTick(
   state: GameState,
-  rng: () => number = Math.random
+  rng: () => number
 ): LatentSecretDiscoveryResult {
   const latents = state.latentSecrets ?? [];
   if (latents.length === 0) return { secrets: [], removedLatentIds: [] };

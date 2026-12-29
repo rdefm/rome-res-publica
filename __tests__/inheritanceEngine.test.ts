@@ -56,7 +56,7 @@ describe('rollsDead', () => {
     let deaths = 0;
     const trials = 2000;
     for (let i = 0; i < trials; i++) {
-      if (rollsDead(makeCharacter({ age: 0 }))) deaths++;
+      if (rollsDead(makeCharacter({ age: 0 }), Math.random)) deaths++;
     }
     // Loose statistical bound — flags a formula regression without being flaky.
     expect(deaths).toBeLessThan(trials * 0.02);
@@ -67,8 +67,8 @@ describe('rollsDead', () => {
     let youngDeaths = 0;
     const trials = 2000;
     for (let i = 0; i < trials; i++) {
-      if (rollsDead(makeCharacter({ age: 95 }))) oldDeaths++;
-      if (rollsDead(makeCharacter({ age: 20 }))) youngDeaths++;
+      if (rollsDead(makeCharacter({ age: 95 }), Math.random)) oldDeaths++;
+      if (rollsDead(makeCharacter({ age: 20 }), Math.random)) youngDeaths++;
     }
     expect(oldDeaths).toBeGreaterThan(youngDeaths);
   });
@@ -152,7 +152,7 @@ function makeCadet(overrides: Partial<CadetBranch> = {}): CadetBranch {
 
 describe('generateCadet', () => {
   test('produces a valid CadetBranch within BALANCE.cadet bounds', () => {
-    const cadet = generateCadet('Brutia');
+    const cadet = generateCadet('Brutia', Math.random);
     expect(cadet.age).toBeGreaterThanOrEqual(BALANCE.cadet.ageMin);
     expect(cadet.age).toBeLessThanOrEqual(BALANCE.cadet.ageMax);
     expect(cadet.skills.rhetoric).toBeGreaterThanOrEqual(BALANCE.cadet.skillMin);
@@ -164,8 +164,8 @@ describe('generateCadet', () => {
   });
 
   test('two generated cadets have distinct ids', () => {
-    const a = generateCadet('Brutia');
-    const b = generateCadet('Brutia');
+    const a = generateCadet('Brutia', Math.random);
+    const b = generateCadet('Brutia', Math.random);
     expect(a.id).not.toBe(b.id);
   });
 });
@@ -179,7 +179,7 @@ describe('promoteCadetToParterfamilias', () => {
 
   test('promotes the cadet into a fresh 2-person family, halves the legacy multiplier, clears cursus', () => {
     const cadet = makeCadet();
-    const patch = promoteCadetToParterfamilias(cadet, stateStub);
+    const patch = promoteCadetToParterfamilias(cadet, stateStub, Math.random);
     expect(patch.family).toHaveLength(2);
     const newHead = patch.family!.find(c => c.id === cadet.id)!;
     expect(newHead.isPlayer).toBe(true);
@@ -240,7 +240,7 @@ describe('needsSpouse', () => {
 
 describe('generateSpouse', () => {
   test('produces a valid, adult, non-player spouse Character', () => {
-    const spouse = generateSpouse('Brutus');
+    const spouse = generateSpouse('Brutus', Math.random);
     expect(spouse.role).toBe('spouse');
     expect(spouse.isPlayer).toBe(false);
     expect(spouse.age).toBeGreaterThanOrEqual(18);
@@ -249,14 +249,14 @@ describe('generateSpouse', () => {
   });
 
   test('two generated spouses have distinct ids', () => {
-    const a = generateSpouse('Brutus');
-    const b = generateSpouse('Brutus');
+    const a = generateSpouse('Brutus', Math.random);
+    const b = generateSpouse('Brutus', Math.random);
     expect(a.id).not.toBe(b.id);
   });
 
   test('a freshly-generated spouse satisfies isBirthEligible alongside an eligible paterfamilias — closes the remarriage → births loop', () => {
     const player = makeCharacter({ age: 30, isPlayer: true });
-    const spouse = generateSpouse('Brutus');
+    const spouse = generateSpouse('Brutus', Math.random);
     expect(needsSpouse([player])).toBe(true);
     expect(isBirthEligible([player])).toBe(false); // no spouse yet
     expect(needsSpouse([player, spouse])).toBe(false);
@@ -271,7 +271,7 @@ describe('resolveDeathNotice (cadetEvents.ts)', () => {
   };
 
   test('has-heir case still fires the plain P3-C death card', () => {
-    const result = resolveDeathNotice({ ...p, eligibleHeirIds: ['son-1'] }, null, false, 10, 'Brutia');
+    const result = resolveDeathNotice({ ...p, eligibleHeirIds: ['son-1'] }, null, false, 10, 'Brutia', Math.random);
     expect(result.notice.defId).toBe('evt-succession-death');
     expect(result.cadetBranch).toBeUndefined();
     expect(result.pendingEpilogue).toBeUndefined();
@@ -279,21 +279,21 @@ describe('resolveDeathNotice (cadetEvents.ts)', () => {
 
   test('no-heir + cadet available (alive) fires the continuation offer using the existing cadet unchanged', () => {
     const cadet = makeCadet({ alive: true });
-    const result = resolveDeathNotice(p, cadet, false, 10, 'Brutia');
+    const result = resolveDeathNotice(p, cadet, false, 10, 'Brutia', Math.random);
     expect(result.notice.defId).toBe('evt-cadet-succession');
     expect(result.cadetBranch).toEqual(cadet);
   });
 
   test('no-heir + cadet dead lazily regenerates a fresh one', () => {
     const deadCadet = makeCadet({ alive: false });
-    const result = resolveDeathNotice(p, deadCadet, false, 10, 'Brutia');
+    const result = resolveDeathNotice(p, deadCadet, false, 10, 'Brutia', Math.random);
     expect(result.notice.defId).toBe('evt-cadet-succession');
     expect(result.cadetBranch).not.toEqual(deadCadet);
     expect(result.cadetBranch?.alive).toBe(true);
   });
 
   test('no-heir + cadetBranchUsed already true goes straight to the dark ending, no cadet touched', () => {
-    const result = resolveDeathNotice(p, makeCadet(), true, 10, 'Brutia');
+    const result = resolveDeathNotice(p, makeCadet(), true, 10, 'Brutia', Math.random);
     expect(result.notice.defId).toBe('evt-succession-no-heir');
     expect(result.cadetBranch).toBeUndefined();
     expect(result.pendingEpilogue).toBe('gens_ends');
@@ -333,7 +333,7 @@ describe('computeChildSkillTargets', () => {
     const parentA = makeCharacter({ id: 'pa', skills: { rhetoric: 4, martial: 4, intrigus: 4 } });
     const parentB = makeCharacter({ id: 'pb', skills: { rhetoric: 8, martial: 8, intrigus: 8 } });
     const child = makeCharacter({ id: 'kid', age: 5, parentIds: ['pa', 'pb'] });
-    const target = computeChildSkillTargets(child, [parentA, parentB, child]);
+    const target = computeChildSkillTargets(child, [parentA, parentB, child], Math.random);
     expect(target.rhetoric).toBeGreaterThanOrEqual(5);
     expect(target.rhetoric).toBeLessThanOrEqual(7);
   });
@@ -347,7 +347,7 @@ describe('computeChildSkillTargets', () => {
 
   test('returns the child skills unchanged when neither parent can be found', () => {
     const child = makeCharacter({ id: 'kid', age: 5, parentIds: ['gone-1', 'gone-2'], skills: { rhetoric: 2, martial: 2, intrigus: 2 } });
-    const target = computeChildSkillTargets(child, [child]);
+    const target = computeChildSkillTargets(child, [child], Math.random);
     expect(target).toEqual(child.skills);
   });
 });

@@ -1,15 +1,20 @@
 import { useGameStore, INITIAL_STATE } from '../src/state/gameStore';
 import { calcTrainingCost } from '../src/engine/resourceEngine';
 import { BALANCE } from '../src/data/balance';
+import * as seededRng from '../src/utils/seededRng';
 
 // ─── trainCharacter store action (P2-C, roll mechanic added by the Family
 // House rework) ────────────────────────────────────────────────────────────
 // Escalating-cost, once-per-season training that now rolls for success
 // (houseEngine.rollTraining — tested directly in houseEngine.test.ts).
-// Math.random is mocked here since trainCharacter calls it internally rather
-// than accepting an externalized roll. Tested directly against the Zustand
+// The roll is pinned here by replacing the store's seeded RNG, since
+// trainCharacter draws it internally rather than accepting it. Tested directly against the Zustand
 // store since the validation now lives in the action itself (calcTrainingCost
 // supplies the shared cost math, tested separately in engine.test.ts).
+
+/** Every seeded draw returns `value`. */
+const pinRoll = (value: number) =>
+  jest.spyOn(seededRng, 'deriveRng').mockReturnValue(() => value);
 
 function resetStore(overrides: Partial<ReturnType<typeof useGameStore.getState>> = {}) {
   useGameStore.setState({
@@ -36,7 +41,7 @@ describe('trainCharacter', () => {
   afterEach(() => jest.restoreAllMocks());
 
   test('a low roll succeeds and increments the skill', () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0); // always under the success chance
+    pinRoll(0); // always under the success chance
     const before = useGameStore.getState().family[0].skills.rhetoric;
     useGameStore.getState().trainCharacter('pc-1', 'rhetoric');
     const after = useGameStore.getState().family[0].skills.rhetoric;
@@ -44,7 +49,7 @@ describe('trainCharacter', () => {
   });
 
   test('a high roll fails — no skill gain, but Fides is still spent', () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0.999); // always over the success chance
+    pinRoll(0.999); // always over the success chance
     const before = useGameStore.getState();
     const beforeSkill = before.family[0].skills.rhetoric;
     const expectedCost = calcTrainingCost(beforeSkill);
@@ -59,7 +64,7 @@ describe('trainCharacter', () => {
     const marginalRoll = BALANCE.house.studyRollBaseChance
       - 6 * BALANCE.house.studyRollDifficultyPerPoint // rhetoric starts at 6 in this fixture
       + 0.01; // just above the no-Study chance, just below the with-Study chance
-    jest.spyOn(Math, 'random').mockReturnValue(marginalRoll);
+    pinRoll(marginalRoll);
 
     useGameStore.getState().trainCharacter('pc-1', 'rhetoric');
     expect(useGameStore.getState().family[0].skills.rhetoric).toBe(6); // failed, no Study
@@ -70,7 +75,7 @@ describe('trainCharacter', () => {
   });
 
   test('cost is deducted per calcTrainingCost(currentLevel), regardless of roll outcome', () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0.999); // pin to a failure — cost is still charged
+    pinRoll(0.999); // pin to a failure — cost is still charged
     const before = useGameStore.getState();
     const currentLevel = before.family[0].skills.rhetoric;
     const expectedCost = calcTrainingCost(currentLevel);
@@ -138,7 +143,7 @@ describe('trainCharacter', () => {
         },
       ] as any,
     } as any);
-    jest.spyOn(Math, 'random').mockReturnValue(0); // would otherwise always succeed
+    pinRoll(0); // would otherwise always succeed
     useGameStore.getState().trainCharacter('kid-1', 'rhetoric');
     const after = useGameStore.getState();
     expect(after.family[0].skills.rhetoric).toBe(1); // unchanged, no-op
@@ -160,7 +165,7 @@ describe('trainCharacter', () => {
       ] as any,
     } as any);
     const fidesBefore = useGameStore.getState().fides;
-    jest.spyOn(Math, 'random').mockReturnValue(0); // would otherwise always succeed
+    pinRoll(0); // would otherwise always succeed
     useGameStore.getState().trainCharacter('kid-1', 'rhetoric');
     const after = useGameStore.getState();
     expect(after.family[0].skills.rhetoric).toBe(BALANCE.childGrowth.bracketCapUnder10); // refused, at cap
@@ -181,7 +186,7 @@ describe('trainCharacter', () => {
         },
       ] as any,
     } as any);
-    jest.spyOn(Math, 'random').mockReturnValue(0); // always succeeds
+    pinRoll(0); // always succeeds
     useGameStore.getState().trainCharacter('kid-1', 'rhetoric');
     const after = useGameStore.getState();
     expect(after.family[0].skills.rhetoric).toBe(2);

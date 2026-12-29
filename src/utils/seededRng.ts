@@ -28,7 +28,7 @@ export function rngPercent(rng: RngFn): number {
 }
 
 // ─── Run seed & per-system streams ───────────────────────────────────────────
-// Every season-end roll draws from a stream derived from (run seed, turn,
+// Every roll draws from a stream derived from (run seed, turn,
 // system). Nothing mutable is persisted beyond the seed itself, and an extra
 // roll in one system cannot shift the outcomes of another.
 
@@ -38,7 +38,9 @@ export type RngStream =
   | 'leaderMortality' | 'city' | 'war' | 'secretGather' | 'latentSecrets'
   | 'extortion' | 'secretBurn' | 'childGrowth' | 'familyMortality' | 'cadet'
   | 'events' | 'trials' | 'trialFiling' | 'leaderCorruption' | 'marriage'
-  | 'births' | 'patron' | 'tribuneElection';
+  | 'births' | 'patron' | 'tribuneElection' | 'portraits'
+  /** Mid-season player actions, keyed by what was attempted. */
+  | `action:${string}`;
 
 /** A fresh run seed, set once at new game. The one deliberately
  *  non-deterministic source in the seeded path. */

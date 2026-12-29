@@ -190,11 +190,11 @@ export const portraitAssets = {
   assignVariant: (
     lineage: string,
     gender: string,
-    // Defaults to {} — plenty of test fixtures across the suite build a
+    // Tolerates undefined — plenty of test fixtures across the suite build a
     // partial GameState predating this field, so `s.portraitVariantCycles`
     // can arrive here as `undefined` rather than merely missing one key.
-    cycles: Record<string, number[]> = {},
-    rng?: RngFn,
+    cycles: Record<string, number[]> | undefined,
+    rng: RngFn,
   ): { variant: number; cycles: Record<string, number[]> } => {
     const safeCycles = cycles ?? {};
     const key = `${lineage}-${gender}`;

@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { ActiveAmbition, AmbitionDefinition, AmbitionCondition } from '../models/ambition';
 import { AMBITION_DEFINITIONS } from '../data/ambitionDefinitions';
@@ -13,12 +14,13 @@ export function getAmbitionDefinition(id: string): AmbitionDefinition | undefine
 export function drawAmbitions(
   scope: 'family' | 'character',
   count: number,
-  excludeIds: string[]
+  excludeIds: string[],
+  rng: RngFn
 ): AmbitionDefinition[] {
   const pool = AMBITION_DEFINITIONS.filter(
     d => d.scope === scope && !excludeIds.includes(d.id)
   );
-  return [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+  return [...pool].sort(() => rng() - 0.5).slice(0, count);
 }
 
 // ─── Condition checker ────────────────────────────────────────────────────────

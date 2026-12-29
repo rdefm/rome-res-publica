@@ -180,7 +180,7 @@ export function resolveEngagement(
   theatre: TheatreState,
   family: Character[],
   clans: Clan[],
-  rng: () => number = Math.random,
+  rng: () => number,
 ): EngagementResolution {
   const logEntries: CampaignLogEntry[] = [];
   const attacker = armies.find(a => a.id === engagement.attackerArmyId);
@@ -315,7 +315,7 @@ export function applyPostBattleContinuation(
   loserAfterCasualties: Army | null,
   loserArmyMeta: { id: string; name: string; owner: Army['owner'] },
   commanderCaptured: boolean,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): PostBattleContinuationResult {
   const logEntries: CampaignLogEntry[] = [];
 
@@ -434,7 +434,7 @@ interface WorkingOrder {
  */
 export function resolveCampaignSeason(
   input: CampaignResolutionInput,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): CampaignResolutionResult {
   const { theatre, cities, family, clans, seasonIndex, turnNumber } = input;
   const entries: CampaignLogEntry[] = [];

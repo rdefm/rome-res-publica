@@ -71,6 +71,7 @@
 //      untouched. Battles not tied to a province campaign (e.g. sandbox)
 //      simply don't feed it, gracefully.
 
+import type { RngFn } from '../../utils/seededRng';
 import type { Character, CaptivityState } from '../../models/character';
 import type { TroopUnit, TroopType } from '../../models/troop';
 import type { Clan } from '../../models/clan';
@@ -259,15 +260,11 @@ export interface LegateOffer {
 /** One offerable legate per clan with relationship >= threshold, named per
  *  Phase 2's leader-successor pattern (reputationEngine.ts's
  *  generateSuccessor — same praenomen pool, same "gens + praenomen" shape).
- *  Uses plain Math.random() by default, matching every other non-battle
- *  strategic-layer engine in this codebase (inheritanceEngine.ts,
- *  trialEngine.ts, etc.) — only the tactical battle layer itself
- *  (clashEngine/battleEngine) needs seeded determinism (invariant 2 is
- *  scoped to "every battle takes an RNG seed", not the strategic bridge). */
+ */
 export function offerableLegates(
   clans: Clan[],
   familyReputations: Record<string, number>,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): LegateOffer[] {
   const cmd = BALANCE.battle.command;
   const offers: LegateOffer[] = [];
@@ -470,6 +467,7 @@ export function applyBattleOutcome(
   romeSide: BattleSide,
   outcome: BattleOutcome,
   ctx: BattleBridgeContext,
+  rng: RngFn,
 ): ApplyBattleOutcomeResult {
   const rome = battleState[romeSide];
   const ledgerNotes: string[] = [];
@@ -580,7 +578,7 @@ export function applyBattleOutcome(
         family = result.family;
         if (result.pendingSuccession) {
           const p = result.pendingSuccession;
-          const resolution = resolveDeathNotice(p, cadetBranch, state.cadetBranchUsed, ctx.turnNumber, state.gensName);
+          const resolution = resolveDeathNotice(p, cadetBranch, state.cadetBranchUsed, ctx.turnNumber, state.gensName, rng);
           pendingSuccession = p;
           pendingEvents = [...pendingEvents, resolution.notice];
           if (resolution.cadetBranch) cadetBranch = resolution.cadetBranch;
@@ -636,11 +634,11 @@ export function applyBattleOutcome(
 
   // 4. Captured elephants (M8) — crushing victory over an elephant-fielding
   // enemy, once per battle, independent of captainOutcomes.
-  if (outcome.tier === 'crushing' && isVictory && ctx.enemyFieldedElephants && Math.random() < BALANCE.battle.elephant.capturedElephantChance) {
+  if (outcome.tier === 'crushing' && isVictory && ctx.enemyFieldedElephants && rng() < BALANCE.battle.elephant.capturedElephantChance) {
     const ownerTroops = [...(troopOwner?.raisedLegions ?? []), ...(troopOwner?.veterans ?? [])];
     const fallbackProvinceId = ctx.provinceId ?? ownerTroops[0]?.musterProvinceId ?? provinces[0]?.id ?? 'latium';
     const capturedElephant: TroopUnit = {
-      id: `captured-elephant-${ctx.turnNumber}-${Math.floor(Math.random() * 1e9)}`,
+      id: `captured-elephant-${ctx.turnNumber}-${Math.floor(rng() * 1e9)}`,
       type: 'raised',
       strength: 10,
       campaignsSurvived: 0,

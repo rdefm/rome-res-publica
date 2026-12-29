@@ -146,7 +146,7 @@ function effectiveWeight(def: EventDef, seasonIndex: number): number {
 export function pickRandomEvent(
   defs: EventDef[],
   state: GameState,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): EventDef | undefined {
   const eligible = defs.filter(def => isEventEligible(def, state));
   if (eligible.length === 0) return undefined;

@@ -343,13 +343,13 @@ describe('composeAiOffer / composeAiTreaty', () => {
 describe('applyTreatyEffects', () => {
   test('winner=rome with lilybaeum adds the province to state.cities', () => {
     const state = makeState();
-    const patch = applyTreatyEffects(['lilybaeum'], state, 'rome');
+    const patch = applyTreatyEffects(['lilybaeum'], state, 'rome', Math.random);
     expect(patch.cities?.some(p => p.id === 'lilybaeum')).toBe(true);
   });
 
   test('does not duplicate a province already present — flips it in place instead', () => {
     const state = makeState({ cities: [{ id: 'lilybaeum', owner: 'carthage', status: 'foreign' } as any] });
-    const patch = applyTreatyEffects(['lilybaeum'], state, 'rome');
+    const patch = applyTreatyEffects(['lilybaeum'], state, 'rome', Math.random);
     const result = patch.cities ?? state.cities;
     const matches = result.filter(p => p.id === 'lilybaeum');
     expect(matches).toHaveLength(1);
@@ -359,7 +359,7 @@ describe('applyTreatyEffects', () => {
 
   test('ceding a province already owned by Rome is a no-op', () => {
     const state = makeState({ cities: [{ id: 'lilybaeum', owner: 'rome', status: 'unincorporated' } as any] });
-    const patch = applyTreatyEffects(['lilybaeum'], state, 'rome');
+    const patch = applyTreatyEffects(['lilybaeum'], state, 'rome', Math.random);
     const result = patch.cities ?? state.cities;
     expect(result).toHaveLength(1);
     expect(result[0]).toEqual({ id: 'lilybaeum', owner: 'rome', status: 'unincorporated' });
@@ -367,7 +367,7 @@ describe('applyTreatyEffects', () => {
 
   test('winner=enemy does not cede any province', () => {
     const state = makeState();
-    const patch = applyTreatyEffects(['lilybaeum'], state, 'enemy');
+    const patch = applyTreatyEffects(['lilybaeum'], state, 'enemy', Math.random);
     expect(patch.cities).toBeUndefined();
   });
 
@@ -378,15 +378,15 @@ describe('applyTreatyEffects', () => {
         makeCharacter({ id: 'c2', isPlayer: false, captivity: { status: 'awaiting_ransom', demandDenarii: 100, capturedTurn: 5 } }),
       ],
     });
-    const patch = applyTreatyEffects(['prisoner_return'], state, 'rome');
+    const patch = applyTreatyEffects(['prisoner_return'], state, 'rome', Math.random);
     expect(patch.family?.find(c => c.id === 'c2')?.captivity).toBeNull();
   });
 
   test('indemnity_minor: winner gains denarii, loser loses denarii', () => {
     const state = makeState({ denarii: 300 });
-    const winPatch = applyTreatyEffects(['indemnity_minor'], state, 'rome');
+    const winPatch = applyTreatyEffects(['indemnity_minor'], state, 'rome', Math.random);
     expect(winPatch.denarii).toBe(400);
-    const losePatch = applyTreatyEffects(['indemnity_minor'], state, 'enemy');
+    const losePatch = applyTreatyEffects(['indemnity_minor'], state, 'enemy', Math.random);
     expect(losePatch.denarii).toBe(200);
   });
 });
@@ -702,7 +702,7 @@ describe('processSeason — calendar direction', () => {
 describe('applyEffectString — startWar: token', () => {
   test('creates a new active WarState with the given opening warScore', () => {
     const state = makeState({ wars: [] });
-    const patch = applyEffectString('startWar:carthage:major:8', state);
+    const patch = applyEffectString('startWar:carthage:major:8', state, { rng: Math.random });
     expect(patch.wars).toHaveLength(1);
     const war = patch.wars![0];
     expect(war.active).toBe(true);
@@ -716,13 +716,13 @@ describe('applyEffectString — startWar: token', () => {
 
   test('is idempotent — does not create a second war if one is already active for the same enemy/scale', () => {
     const state = makeState({ wars: [makeWar({ enemyId: 'carthage', scale: 'major' })] });
-    const patch = applyEffectString('startWar:carthage:major:8', state);
+    const patch = applyEffectString('startWar:carthage:major:8', state, { rng: Math.random });
     expect(patch.wars).toBeUndefined();
   });
 
   test('defaults opening warScore to 0 when omitted', () => {
     const state = makeState({ wars: [] });
-    const patch = applyEffectString('startWar:carthage:major', state);
+    const patch = applyEffectString('startWar:carthage:major', state, { rng: Math.random });
     expect(patch.wars![0].warScore).toBe(0);
   });
 });
@@ -731,7 +731,7 @@ describe('applyEffectString — warScoreDelta: token', () => {
   test('bumps the matching active war\'s momentum, clamped to ±momentumCap (Chunk C9 — warScore itself is untouched)', () => {
     const cap = BALANCE.campaign.standing.momentumCap;
     const state = makeState({ wars: [makeWar({ warScore: 95, momentum: cap - 5 })] });
-    const patch = applyEffectString('warScoreDelta:carthage:10', state);
+    const patch = applyEffectString('warScoreDelta:carthage:10', state, { rng: Math.random });
     expect(patch.wars![0].momentum).toBe(cap);
     expect(patch.wars![0].warScore).toBe(95);
   });
@@ -740,7 +740,7 @@ describe('applyEffectString — warScoreDelta: token', () => {
     const state = makeState({
       wars: [makeWar({ id: 'w1', active: false, momentum: 0 }), makeWar({ id: 'w2', enemyId: 'a-revolt', momentum: 0 })],
     });
-    const patch = applyEffectString('warScoreDelta:carthage:10', state);
+    const patch = applyEffectString('warScoreDelta:carthage:10', state, { rng: Math.random });
     expect(patch.wars!.every(w => w.momentum === 0)).toBe(true);
   });
 });
@@ -1054,7 +1054,7 @@ describe('processWarSeason — Endless mode (P3-F)', () => {
       endlessMode: true,
       wars: [makeWar({ warScore: 0, active: true })],
     } as any);
-    const result = processWarSeason(state);
+    const result = processWarSeason(state, Math.random);
     expect(result.wars[0]).toEqual(state.wars[0]);
   });
 

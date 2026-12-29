@@ -238,7 +238,7 @@ function generateSuccessor(
  * the deceased with a procedurally generated successor. Yearly only; call
  * only on the Winter→Spring rollover.
  */
-export function ageAndProcessMortality(clans: Clan[], rng: RngFn = Math.random): { clans: Clan[]; death: LeaderDeath | null } {
+export function ageAndProcessMortality(clans: Clan[], rng: RngFn): { clans: Clan[]; death: LeaderDeath | null } {
   const aged = clans.map(clan => ({
     ...clan,
     leaders: clan.leaders.map(leader => ({ ...leader, age: leader.age + 1 })),

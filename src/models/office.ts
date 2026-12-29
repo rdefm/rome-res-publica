@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { SkillCheck } from '../models/event';
 import type { OfficeActionTargetContext } from '../engine/officeActionEngine';
@@ -88,6 +89,7 @@ export interface OfficeAction {
    */
   effect?: (
     state: GameState,
+    rng: RngFn,
     targetContext?: OfficeActionTargetContext,
     characterId?: string,
   ) => Partial<GameState> & { logMsg: string };

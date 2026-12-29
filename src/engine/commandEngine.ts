@@ -11,10 +11,9 @@
 // calcPlayerElectionScore) are ported instead of shared, since they
 // hardcode GameState field names this track doesn't use.
 //
-// No store/React access. Math.random() default RNG params (not seeded) —
-// matches every other non-battle strategic-layer engine in this codebase
-// (see battle/musterEngine.ts's offerableLegates comment for the precedent).
+// No store/React access. Every function that rolls takes an explicit rng.
 
+import type { RngFn } from '../utils/seededRng';
 import type { Character } from '../models/character';
 import type { Clan } from '../models/clan';
 import type { Client } from '../models/client';
@@ -112,8 +111,8 @@ export function commandCanvassThreshold(): number {
   return BALANCE.campaign.command.canvassThreshold;
 }
 
-export function rollCommandCanvass(rhetoric: number, relationship: number): number {
-  return calcCanvassRoll(rhetoric, relationship); // same formula, no office-band scaling to apply
+export function rollCommandCanvass(rhetoric: number, relationship: number, rng: RngFn): number {
+  return calcCanvassRoll(rhetoric, relationship, rng); // same formula, no office-band scaling to apply
 }
 
 // ─── Prorogation modifier ─────────────────────────────────────────────────────
@@ -149,7 +148,7 @@ export function resolveCommandElection(
   election: CommandElectionState,
   clans: Clan[],
   votingSwayBonus: number,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): CommandElectionResult {
   const allLeaders = clans.flatMap(c => c.leaders);
 

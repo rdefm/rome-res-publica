@@ -8,7 +8,7 @@ import { getHighestOffice } from './electionEngine';
 import { LEADER_PRAENOMINA } from '../data/clientNames';
 import { ROMAN_NAMES_MALE, ROMAN_NAMES_FEMALE } from '../data/romanNames';
 
-export function suggestChildName(role: 'son' | 'daughter', familyName: string, rng: RngFn = Math.random): string {
+export function suggestChildName(role: 'son' | 'daughter', familyName: string, rng: RngFn): string {
   const pool = role === 'son' ? ROMAN_NAMES_MALE : ROMAN_NAMES_FEMALE;
   const praenomen = pool[Math.floor(rng() * pool.length)];
   return `${praenomen} ${familyName}`;
@@ -70,7 +70,7 @@ export function needsSpouse(family: Character[]): boolean {
  * line assumes it, e.g. BirthNamingModal's "Livia has delivered..."), so the
  * generated spouse always draws from ROMAN_NAMES_FEMALE.
  */
-export function generateSpouse(familyName: string, rng: RngFn = Math.random): Character {
+export function generateSpouse(familyName: string, rng: RngFn): Character {
   const praenomen = ROMAN_NAMES_FEMALE[Math.floor(rng() * ROMAN_NAMES_FEMALE.length)];
   return {
     id: `spouse-${Math.floor(rng() * 1e9)}`,
@@ -105,7 +105,7 @@ export function generateSpouse(familyName: string, rng: RngFn = Math.random): Ch
 export function resolveInheritedTraits(
   parent1: Character,
   parent2: Character,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): string[] {
   const inherited: string[] = [];
   const heritableTraits = TRAIT_DEFINITIONS.filter(t => t.heritable);
@@ -203,7 +203,7 @@ function averageParentSkill(a: number, b: number, rng: () => number): number {
 export function computeChildSkillTargets(
   child: Character,
   family: Character[],
-  rng: () => number = Math.random,
+  rng: () => number,
 ): CharacterSkills {
   const [idA, idB] = child.parentIds ?? [];
   const parentA = family.find(c => c.id === idA);
@@ -227,7 +227,7 @@ export function computeChildSkillTargets(
  *  quickly) then "ramp" (ages 10-17, higher cap of 6 gives real room to keep
  *  climbing) as an emergent effect of the two brackets, no separate curve
  *  formula needed. */
-export function applyChildPassiveGrowth(family: Character[], rng: () => number = Math.random): Character[] {
+export function applyChildPassiveGrowth(family: Character[], rng: () => number): Character[] {
   return family.map(c => {
     if (!isGrowingUp(c)) return c;
     const cap = getChildSkillCap(c.age);
@@ -255,10 +255,7 @@ export function applyChildPassiveGrowth(family: Character[], rng: () => number =
 // BALANCE.succession's header comment for the "first-pass invention, not a
 // period-accurate table" framing.
 //
-// Uses plain Math.random(), matching this file's own existing convention
-// (resolveInheritedTraits above) rather than an injected rng — every other
-// function here already does this; mortalityChance below is the pure,
-// directly-testable half of the roll.
+// mortalityChance below is the pure, directly-testable half of the roll.
 
 /** Annual death chance for a character of the given age, from
  *  BALANCE.succession.mortalityByAge's lower-bound-inclusive bands. */
@@ -276,7 +273,7 @@ export function mortalityChance(age: number): number {
  *  tick (turnSequencer.ts) reuses this against a CadetBranch, which isn't a
  *  Character. Every existing Character caller already satisfies this
  *  structurally, no call-site changes needed. */
-export function rollsDead(character: { age: number }, rng: RngFn = Math.random): boolean {
+export function rollsDead(character: { age: number }, rng: RngFn): boolean {
   return rng() < mortalityChance(character.age);
 }
 
@@ -424,7 +421,7 @@ const CADET_CHARACTERIZATIONS: Record<PersonalityTrait, string> = {
  *  `gensName` — Phase 5, Chunk P5-E — the feminine/adjectival form (e.g.
  *  'Brutia'), matching this function's own pre-existing naming convention;
  *  was hardcoded before this chunk. */
-export function generateCadet(gensName: string, rng: RngFn = Math.random): CadetBranch {
+export function generateCadet(gensName: string, rng: RngFn): CadetBranch {
   const c = BALANCE.cadet;
   const praenomen = LEADER_PRAENOMINA[Math.floor(rng() * LEADER_PRAENOMINA.length)];
   const age = c.ageMin + Math.floor(rng() * (c.ageMax - c.ageMin + 1));
@@ -453,10 +450,10 @@ export function generateCadet(gensName: string, rng: RngFn = Math.random): Cadet
  *  this only returns `family` + cursus fields + the cadet-consumption
  *  flags; the caller (gameStore's continueAsCadet: token) is responsible
  *  for NOT touching anything else. */
-export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameState): Partial<GameState> {
+export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameState, rng: RngFn): Partial<GameState> {
   // Phase 5, Chunk P5-E — was hardcoded 'Brutia', found during the
   // gens-neutrality sweep; `state` was already a parameter here.
-  const spouseName = `${ROMAN_NAMES_FEMALE[Math.floor(Math.random() * ROMAN_NAMES_FEMALE.length)]} ${state.gensName}`;
+  const spouseName = `${ROMAN_NAMES_FEMALE[Math.floor(rng() * ROMAN_NAMES_FEMALE.length)]} ${state.gensName}`;
   const newPaterfamilias: Character = {
     id: cadet.id,
     name: cadet.name,

@@ -1,5 +1,4 @@
-import type { RngFn } from '../utils/seededRng';
-import type { ClientType, Client } from '../models/client';
+import type { ClientType } from '../models/client';
 
 export const CLIENT_NAMES: Record<ClientType, string[]> = {
   muscle: [
@@ -25,16 +24,3 @@ export const CLIENT_NAMES: Record<ClientType, string[]> = {
 export const LEADER_PRAENOMINA: string[] = [
   'P.', 'Cn.', 'L.', 'M.', 'Q.', 'Ap.', 'Ti.', 'C.', 'Sex.', 'T.', 'D.', 'A.', 'Ser.',
 ];
-
-export function generateClientName(type: ClientType, existingClients: Client[], rng: RngFn = Math.random): string {
-  const used = new Set(
-    existingClients.filter(c => c.type === type).map(c => c.name)
-  );
-  const available = CLIENT_NAMES[type].filter(n => !used.has(n));
-  if (available.length === 0) {
-    // Pool exhausted — reuse with suffix rather than crash
-    const base = CLIENT_NAMES[type][Math.floor(rng() * CLIENT_NAMES[type].length)];
-    return `${base} (the Younger)`;
-  }
-  return available[Math.floor(rng() * available.length)];
-}

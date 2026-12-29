@@ -193,7 +193,7 @@ export function portraitKeyFor(
 export function assignPortraitVariant(
   usedThisCycle: number[],
   variantCount: number,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): { variant: number; usedThisCycle: number[] } {
   if (variantCount <= 1) return { variant: 1, usedThisCycle: [] };
 

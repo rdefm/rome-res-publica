@@ -156,19 +156,19 @@ describe('portraitKeyFor', () => {
 
 describe('assignPortraitVariant', () => {
   test('variantCount <= 1 always returns variant 1 with an empty cycle', () => {
-    expect(assignPortraitVariant([], 1)).toEqual({ variant: 1, usedThisCycle: [] });
-    expect(assignPortraitVariant([1], 0)).toEqual({ variant: 1, usedThisCycle: [] });
+    expect(assignPortraitVariant([], 1, Math.random)).toEqual({ variant: 1, usedThisCycle: [] });
+    expect(assignPortraitVariant([1], 0, Math.random)).toEqual({ variant: 1, usedThisCycle: [] });
   });
 
   test('picks the one remaining variant when the rest of the cycle is already used', () => {
-    expect(assignPortraitVariant([1, 2], 3)).toEqual({ variant: 3, usedThisCycle: [1, 2, 3] });
+    expect(assignPortraitVariant([1, 2], 3, Math.random)).toEqual({ variant: 3, usedThisCycle: [1, 2, 3] });
   });
 
   test('never repeats a variant already in the cycle until the cycle is exhausted', () => {
     let cycle: number[] = [];
     const picked = new Set<number>();
     for (let i = 0; i < 3; i++) {
-      const { variant, usedThisCycle } = assignPortraitVariant(cycle, 3);
+      const { variant, usedThisCycle } = assignPortraitVariant(cycle, 3, Math.random);
       expect(picked.has(variant)).toBe(false); // no repeat within this cycle
       picked.add(variant);
       cycle = usedThisCycle;
@@ -177,13 +177,13 @@ describe('assignPortraitVariant', () => {
   });
 
   test('once every variant in the cycle is used, the next pick starts a fresh cycle (usedThisCycle resets to just the new pick)', () => {
-    const { variant, usedThisCycle } = assignPortraitVariant([1, 2, 3], 3);
+    const { variant, usedThisCycle } = assignPortraitVariant([1, 2, 3], 3, Math.random);
     expect([1, 2, 3]).toContain(variant);
     expect(usedThisCycle).toEqual([variant]);
   });
 
   test('a shrunk variantCount (e.g. after config changes) is treated as an exhausted cycle, not an error', () => {
-    const { variant, usedThisCycle } = assignPortraitVariant([1, 2, 3], 2);
+    const { variant, usedThisCycle } = assignPortraitVariant([1, 2, 3], 2, Math.random);
     expect([1, 2]).toContain(variant);
     expect(usedThisCycle).toEqual([variant]);
   });

@@ -158,7 +158,7 @@ export function calcAntagonismLevel(state: GameState): 0 | 1 | 2 | 3 {
  *   2 — 25% bill sponsor. 35% chance −15 support. 15% chance evt-npc-consul-opposes.
  *   3 — 25% bill sponsor. 50% chance −20 support. 30% chance event. 10% chance prosecution flag.
  */
-export function tickNpcConsul(state: GameState, rng: RngFn = Math.random): Partial<StateWithNpcConsul> {
+export function tickNpcConsul(state: GameState, rng: RngFn): Partial<StateWithNpcConsul> {
   const s = state as StateWithNpcConsul;
   if (!s.npcConsul) return {};
 

@@ -96,8 +96,8 @@ describe('resolveElection — office rank feeds through to NPC vote totals', () 
   }
 
   test('an identical rival scores higher votes in a consul race than a vigintivirate race', () => {
-    const vigintivirateResult = resolveElection(makeElectionState('vigintivirate'));
-    const consulResult = resolveElection(makeElectionState('consul'));
+    const vigintivirateResult = resolveElection(makeElectionState('vigintivirate'), Math.random);
+    const consulResult = resolveElection(makeElectionState('consul'), Math.random);
     expect(consulResult.topRivalVotes).toBeGreaterThan(vigintivirateResult.topRivalVotes);
   });
 });

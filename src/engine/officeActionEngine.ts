@@ -9,6 +9,7 @@
  *   CursusScreen                (for gate-locked button rendering)
  */
 
+import { rngInt, type RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { OfficeAction, OfficeActionGate, CrossTabConsequence } from '../models/office';
 import type { Client } from '../models/client';
@@ -439,6 +440,7 @@ export function resolveOfficeAction(
   actionId: string,
   characterId: string,
   state: GameState,
+  rng: RngFn,
   targetContext?: OfficeActionTargetContext,
 ): ResolvedActionPatch {
   const action = findAction(actionId);
@@ -472,13 +474,13 @@ export function resolveOfficeAction(
         ? state.family.find(c => c.isPlayer)
         : state.family.find(c => c.id === sc.characterId);
       const skillVal = char ? ((char.skills as unknown as Record<string, number>)[sc.skill] ?? 0) : 0;
-      const roll = Math.floor(Math.random() * 10) + 1;
+      const roll = rngInt(rng, 1, 10);
       success = roll + skillVal >= sc.difficulty;
     }
     const effectStr = success ? (action.successEffect ?? '') : (action.failureEffect ?? '');
-    if (effectStr) effectPatch = applyEffectString(effectStr, stateAfterCost);
+    if (effectStr) effectPatch = applyEffectString(effectStr, stateAfterCost, { rng });
   } else if (action.effect) {
-    const legacyResult = action.effect(stateAfterCost, targetContext, characterId);
+    const legacyResult = action.effect(stateAfterCost, rng, targetContext, characterId);
     const { logMsg: legacyLog, ...legacyPatch } = legacyResult;
     effectPatch = legacyPatch;
     logMsg = legacyLog;

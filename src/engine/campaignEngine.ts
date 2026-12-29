@@ -12,6 +12,7 @@
 // CommandAssemblyModal — built later (Campaign Map plan Chunk C4) as a
 // deliberate parallel track and never wired back to replace this one.
 
+import { rngInt, type RngFn } from '../utils/seededRng';
 import type { CampaignState } from '../models/city';
 import type { GameState } from '../state/gameStore';
 import type { Character } from '../models/character';
@@ -65,10 +66,6 @@ function clamp(min: number, max: number, val: number): number {
   return Math.min(max, Math.max(min, val));
 }
 
-function rand(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
 // ─── Medium Campaign: Season Allocation ──────────────────────────────────────
 
 /**
@@ -82,6 +79,7 @@ export function resolveCampaignSeason(
   commanderTroops: TroopUnit[],
   localSupportForPlayer: number,
   hasNumidianCavalryClient: boolean,
+  rng: RngFn,
 ): CampaignSeasonResult {
   let progressDelta = 0;
   let enemyDelta = 0;
@@ -155,8 +153,8 @@ export function resolveCampaignSeason(
   progressDelta = Math.round(progressDelta * forceMult);
 
   // ── Risk roll: chance of enemy counter-push ────────────────────────────────
-  if (riskFactor > 0 && Math.random() * 100 < riskFactor) {
-    enemyDelta += rand(5, 15);
+  if (riskFactor > 0 && rng() * 100 < riskFactor) {
+    enemyDelta += rngInt(rng, 5, 15);
   }
 
   // ── Event card ────────────────────────────────────────────────────────────
@@ -171,7 +169,7 @@ export function resolveCampaignSeason(
   // bigger, unapproved excision of this file's whole "Medium (Commander)
   // campaign" resolution path, flagged separately, not this chunk's call.
   // ~30% chance per season.
-  const eventCardId = Math.random() < 0.30 ? pickCampaignEventId(campaign.type) : null;
+  const eventCardId = rng() < 0.30 ? pickCampaignEventId(campaign.type, rng) : null;
 
   const logParts: string[] = [];
   if (goldCost > 0) logParts.push(`−${goldCost} Gold`);
@@ -201,6 +199,7 @@ export function resolveCampaignOutcome(
   campaign: CampaignState,
   effectiveForce: number,
   commanderTroops: TroopUnit[],
+  rng: RngFn,
 ): CampaignResolution {
   let outcome: CampaignResolution['outcome'];
   let dignitasDelta = 0;
@@ -209,7 +208,7 @@ export function resolveCampaignOutcome(
   let triumphAvailable = false;
   let catastrophic = false;
 
-  const noise = (Math.random() * 30) - 15;  // ±15 random noise
+  const noise = (rng() * 30) - 15;  // ±15 random noise
   const margin = effectiveForce - campaign.enemyStrength + noise;
 
   if (margin > 30) {
@@ -313,13 +312,14 @@ export function resolveOfficerDecision(
   decisionIndex: number,
   tookRisk: boolean,
   relevantSkill: number,
+  rng: RngFn,
 ): { success: boolean; logMsg: string } {
   if (!tookRisk) {
     return { success: false, logMsg: 'You chose the cautious path.' };
   }
   // Skill 0–10 → 30–80% success chance
   const chance = clamp(0.30, 0.80, 0.30 + relevantSkill * 0.05);
-  const success = Math.random() < chance;
+  const success = rng() < chance;
   return {
     success,
     logMsg: success
@@ -337,9 +337,10 @@ export function resolveOfficerDecision(
 export function resolveOfficerOutcome(
   successCount: number,
   martialSkill: number,
+  rng: RngFn,
 ): OfficerRollResult & { campaignOutcome: 'won' | 'lost' | 'drawn' } {
   // NPC campaign outcome is separate from personal performance
-  const npcRoll = Math.random();
+  const npcRoll = rng();
   const campaignOutcome: 'won' | 'lost' | 'drawn' =
     npcRoll > 0.55 ? 'won' : npcRoll > 0.25 ? 'drawn' : 'lost';
 
@@ -381,23 +382,24 @@ export function resolveOfficerOutcome(
  */
 export function drawGovernorLot(
   eligibleProvinceIds: string[],
+  rng: RngFn,
 ): string {
-  return eligibleProvinceIds[Math.floor(Math.random() * eligibleProvinceIds.length)];
+  return eligibleProvinceIds[Math.floor(rng() * eligibleProvinceIds.length)];
 }
 
 /**
  * Attempts to rig the lot. Success depends on character's intrigus skill.
  * @returns true if the rig succeeds (player can then choose province)
  */
-export function attemptRigLot(intrigusSkill: number): boolean {
+export function attemptRigLot(intrigusSkill: number, rng: RngFn): boolean {
   // intrigus 0–10 → 15–75% success
   const chance = clamp(0.15, 0.75, 0.15 + intrigusSkill * 0.06);
-  return Math.random() < chance;
+  return rng() < chance;
 }
 
 // ─── Campaign Event Picker ────────────────────────────────────────────────────
 
-function pickCampaignEventId(campaignType: CampaignState['type']): string {
+function pickCampaignEventId(campaignType: CampaignState['type'], rng: RngFn): string {
   const pools: Record<CampaignState['type'], string[]> = {
     conquest:       ['supply_shortage', 'local_guides', 'ambush', 'desertion', 'divine_omen'],
     defence:        ['rally_citizens', 'supply_surge', 'ambush', 'reinforcements', 'divine_omen'],
@@ -405,5 +407,5 @@ function pickCampaignEventId(campaignType: CampaignState['type']): string {
     allied_support: ['local_guides', 'allied_reinforcements', 'political_complications', 'divine_omen'],
   };
   const pool = pools[campaignType];
-  return pool[Math.floor(Math.random() * pool.length)];
+  return pool[Math.floor(rng() * pool.length)];
 }

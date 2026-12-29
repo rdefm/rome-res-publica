@@ -132,7 +132,7 @@ describe('cityEngine — foreign city handling', () => {
 describe('tickCity — foreign relationship drift', () => {
   test('still produces zero economic deltas for a foreign city', () => {
     const carthage = findState('carthage');
-    const result = tickCity(carthage, 0, 0);
+    const result = tickCity(carthage, 0, 0, Math.random);
     expect(result.goldDelta).toBe(0);
     expect(result.imperiumDelta).toBe(0);
     expect(result.corruptionDelta).toBe(0);
@@ -143,7 +143,7 @@ describe('tickCity — foreign relationship drift', () => {
     jest.spyOn(Math, 'random').mockReturnValue(1); // pushes drift to its max (+2)
     const carthage = findState('carthage');
     const nearMax = { ...carthage, relationshipScore: 99 };
-    const result = tickCity(nearMax, 0, 0);
+    const result = tickCity(nearMax, 0, 0, Math.random);
     expect(result.updatedCity.relationshipScore).toBeLessThanOrEqual(100);
   });
 
@@ -151,13 +151,13 @@ describe('tickCity — foreign relationship drift', () => {
     jest.spyOn(Math, 'random').mockReturnValue(0); // pushes drift to its min (−2)
     const carthage = findState('carthage');
     const nearMin = { ...carthage, relationshipScore: 1 };
-    const result = tickCity(nearMin, 0, 0);
+    const result = tickCity(nearMin, 0, 0, Math.random);
     expect(result.updatedCity.relationshipScore).toBeGreaterThanOrEqual(0);
   });
 
   test('a foreign city with no playerAmbassador has none after ticking', () => {
     const carthage = findState('carthage');
-    const result = tickCity(carthage, 0, 0);
+    const result = tickCity(carthage, 0, 0, Math.random);
     expect(result.updatedCity.playerAmbassador).toBeNull();
   });
 });
@@ -183,7 +183,7 @@ describe('checkForeignWarDeclarations', () => {
     jest.spyOn(Math, 'random').mockReturnValue(0); // would always "succeed" if rolled at all
     const numidia = { ...findState('numidia'), relationshipScore: 5 }; // hostile tier
     const state = makeState({ cities: [numidia] });
-    const { newWars, events } = checkForeignWarDeclarations([numidia], state);
+    const { newWars, events } = checkForeignWarDeclarations([numidia], state, Math.random);
     expect(newWars).toEqual([]);
     expect(events).toEqual([]);
   });
@@ -192,7 +192,7 @@ describe('checkForeignWarDeclarations', () => {
     jest.spyOn(Math, 'random').mockReturnValue(0);
     const carthage = { ...findState('carthage'), relationshipScore: 60 }; // cooperative, not hostile
     const state = makeState({ cities: [carthage] });
-    const { newWars } = checkForeignWarDeclarations([carthage], state);
+    const { newWars } = checkForeignWarDeclarations([carthage], state, Math.random);
     expect(newWars).toEqual([]);
   });
 
@@ -207,7 +207,7 @@ describe('checkForeignWarDeclarations', () => {
       peaceOffered: false, lastFundingOfferTurn: -100,
     };
     const state = makeState({ cities: [carthage], wars: [existingWar] });
-    const { newWars } = checkForeignWarDeclarations([carthage], state);
+    const { newWars } = checkForeignWarDeclarations([carthage], state, Math.random);
     expect(newWars).toEqual([]);
   });
 
@@ -220,7 +220,7 @@ describe('checkForeignWarDeclarations', () => {
     ];
     const state = makeState({ cities });
     const randomSpy = jest.spyOn(Math, 'random');
-    checkForeignWarDeclarations(cities, state);
+    checkForeignWarDeclarations(cities, state, Math.random);
     // Only one roll should have been attempted for the shared 'carthage' enemyId,
     // not one per city.
     expect(randomSpy).toHaveBeenCalledTimes(1);
@@ -230,7 +230,7 @@ describe('checkForeignWarDeclarations', () => {
     jest.spyOn(Math, 'random').mockReturnValue(0); // always succeeds
     const syracuse = { ...findState('syracuse'), relationshipScore: 5 };
     const state = makeState({ cities: [syracuse], turnNumber: 42, year: -250 });
-    const { newWars, events } = checkForeignWarDeclarations([syracuse], state);
+    const { newWars, events } = checkForeignWarDeclarations([syracuse], state, Math.random);
     expect(newWars).toHaveLength(1);
     expect(newWars[0].enemyId).toBe('syracuse');
     expect(newWars[0].active).toBe(true);
@@ -275,7 +275,7 @@ describe('buildAmbassadorPostingBill / assignAmbassador token', () => {
   test('applyEffectString assigns a fresh playerAmbassador on the matching city', () => {
     const campania = { ...findState('campania'), status: 'unincorporated' as const };
     const state = makeState({ cities: [campania] });
-    const patch = applyEffectString('assignAmbassador:campania:pc-1', state);
+    const patch = applyEffectString('assignAmbassador:campania:pc-1', state, { rng: Math.random });
     const updated = patch.cities?.find(p => p.id === 'campania');
     expect(updated?.playerAmbassador).toEqual({
       characterId: 'pc-1',
@@ -289,7 +289,7 @@ describe('buildAmbassadorPostingBill / assignAmbassador token', () => {
   test('works on a foreign city too (WD-D reverses the no-Ambassador-for-foreign invariant)', () => {
     const lilybaeum = findState('lilybaeum');
     const state = makeState({ cities: [lilybaeum] });
-    const patch = applyEffectString('assignAmbassador:lilybaeum:pc-1', state);
+    const patch = applyEffectString('assignAmbassador:lilybaeum:pc-1', state, { rng: Math.random });
     const updated = patch.cities?.find(p => p.id === 'lilybaeum');
     expect(updated?.playerAmbassador?.characterId).toBe('pc-1');
   });
@@ -304,13 +304,13 @@ describe('tickCity — playerAmbassador term limit', () => {
       status: 'unincorporated' as const,
       playerAmbassador: makeAmbassador({ turnsServed: 0 }),
     };
-    const result = tickCity(campania, 0, 0);
+    const result = tickCity(campania, 0, 0, Math.random);
     expect(result.updatedCity.playerAmbassador?.turnsServed).toBe(1);
   });
 
   test('increments turnsServed each season on a foreign city', () => {
     const lilybaeum = { ...findState('lilybaeum'), playerAmbassador: makeAmbassador({ turnsServed: 3 }) };
-    const result = tickCity(lilybaeum, 0, 0);
+    const result = tickCity(lilybaeum, 0, 0, Math.random);
     expect(result.updatedCity.playerAmbassador?.turnsServed).toBe(4);
   });
 
@@ -320,7 +320,7 @@ describe('tickCity — playerAmbassador term limit', () => {
       status: 'unincorporated' as const,
       playerAmbassador: makeAmbassador({ turnsServed: 0, personalRapport: 10, actionsUsedThisTurn: ['grain_dole'] }),
     };
-    const result = tickCity(campania, 0, 0);
+    const result = tickCity(campania, 0, 0, Math.random);
     expect(result.updatedCity.playerAmbassador?.actionsUsedThisTurn).toEqual([]);
     expect(result.updatedCity.playerAmbassador?.personalRapport).toBe(9);
   });
@@ -331,7 +331,7 @@ describe('tickCity — playerAmbassador term limit', () => {
       status: 'unincorporated' as const,
       playerAmbassador: makeAmbassador({ turnsServed: 6 }),
     };
-    const result = tickCity(campania, 0, 0);
+    const result = tickCity(campania, 0, 0, Math.random);
     expect(result.updatedCity.playerAmbassador).not.toBeNull();
     expect(result.updatedCity.playerAmbassador?.turnsServed).toBe(7);
     expect(result.events.some(e => e.includes('term ends this season'))).toBe(true);
@@ -343,14 +343,14 @@ describe('tickCity — playerAmbassador term limit', () => {
       status: 'unincorporated' as const,
       playerAmbassador: makeAmbassador({ turnsServed: 7 }),
     };
-    const result = tickCity(campania, 0, 0);
+    const result = tickCity(campania, 0, 0, Math.random);
     expect(result.updatedCity.playerAmbassador).toBeNull();
     expect(result.events.some(e => e.includes('term concluded'))).toBe(true);
   });
 
   test('ends the posting at 8 seasons served on a foreign city too', () => {
     const lilybaeum = { ...findState('lilybaeum'), playerAmbassador: makeAmbassador({ turnsServed: 7 }) };
-    const result = tickCity(lilybaeum, 0, 0);
+    const result = tickCity(lilybaeum, 0, 0, Math.random);
     expect(result.updatedCity.playerAmbassador).toBeNull();
   });
 });
@@ -394,7 +394,7 @@ describe('cityEngine — applyCityFlips (conquest/defection)', () => {
     const cities = buildInitialCityStates();
     const flipped = applyCityFlips(cities, { messanaJoinsRome: true }).cities;
     const messana = flipped.find(p => p.id === 'messana')!;
-    const result = tickCity(messana, 0, 0);
+    const result = tickCity(messana, 0, 0, Math.random);
     expect(result.updatedCity.status).toBe('unincorporated');
   });
 });
@@ -453,21 +453,21 @@ describe('rollCityEventTick', () => {
   test('never fires when a city event is already active', () => {
     const cities = [{ ...findState('etruria'), playerGovernor: makeGovernor() }];
     jest.spyOn(Math, 'random').mockReturnValue(0); // would always hit if checked
-    const result = rollCityEventTick(cities, true);
+    const result = rollCityEventTick(cities, true, Math.random);
     expect(result).toBeNull();
   });
 
   test('never fires for a city with neither a governor nor an ambassador', () => {
     const cities = [findState('etruria')];
     jest.spyOn(Math, 'random').mockReturnValue(0);
-    const result = rollCityEventTick(cities, false);
+    const result = rollCityEventTick(cities, false, Math.random);
     expect(result).toBeNull();
   });
 
   test('fires a governor-pool card for a governed city on a hit roll', () => {
     const cities = [{ ...findState('etruria'), playerGovernor: makeGovernor() }];
     jest.spyOn(Math, 'random').mockReturnValue(0); // < tickChance, and picks pool[0]
-    const result = rollCityEventTick(cities, false);
+    const result = rollCityEventTick(cities, false, Math.random);
     expect(result).not.toBeNull();
     expect(result!.cityId).toBe('etruria');
   });
@@ -475,7 +475,7 @@ describe('rollCityEventTick', () => {
   test('fires an ambassador-pool card for an ambassador-posted city on a hit roll', () => {
     const cities = [{ ...findState('syracuse'), playerAmbassador: makeAmbassador() }];
     jest.spyOn(Math, 'random').mockReturnValue(0);
-    const result = rollCityEventTick(cities, false);
+    const result = rollCityEventTick(cities, false, Math.random);
     expect(result).not.toBeNull();
     expect(result!.cityId).toBe('syracuse');
   });
@@ -483,7 +483,7 @@ describe('rollCityEventTick', () => {
   test('does not fire when the roll misses', () => {
     const cities = [{ ...findState('etruria'), playerGovernor: makeGovernor() }];
     jest.spyOn(Math, 'random').mockReturnValue(0.999); // >= tickChance
-    const result = rollCityEventTick(cities, false);
+    const result = rollCityEventTick(cities, false, Math.random);
     expect(result).toBeNull();
   });
 });

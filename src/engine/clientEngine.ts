@@ -1,3 +1,4 @@
+import { CLIENT_NAMES } from '../data/clientNames';
 import type { RngFn } from '../utils/seededRng';
 import type { Client, ClientBonus, ClientType } from '../models/client';
 
@@ -59,7 +60,7 @@ function pickWeighted<T extends { weight: number }>(pool: T[], rng: RngFn): T {
  * Roll a randomised ClientBonus for a given ClientType.
  * Always returns at least one bonus key. 30% chance of a secondary bonus.
  */
-export function rollClientBonus(type: ClientType, rng: RngFn = Math.random): ClientBonus {
+export function rollClientBonus(type: ClientType, rng: RngFn): ClientBonus {
   const primary = pickWeighted(BONUS_POOL[type], rng).bonus;
   const primaryKey = Object.keys(primary)[0];
 
@@ -99,7 +100,7 @@ export function buildClient(
   flavourTitle: string,
   flavourText: string,
   turnNumber: number,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): Client {
   return {
     id,
@@ -110,4 +111,17 @@ export function buildClient(
     bonus: rollClientBonus(type, rng),
     acquiredTurn: turnNumber,
   };
+}
+
+export function generateClientName(type: ClientType, existingClients: Client[], rng: RngFn): string {
+  const used = new Set(
+    existingClients.filter(c => c.type === type).map(c => c.name)
+  );
+  const available = CLIENT_NAMES[type].filter(n => !used.has(n));
+  if (available.length === 0) {
+    // Pool exhausted — reuse with suffix rather than crash
+    const base = CLIENT_NAMES[type][Math.floor(rng() * CLIENT_NAMES[type].length)];
+    return `${base} (the Younger)`;
+  }
+  return available[Math.floor(rng() * available.length)];
 }

@@ -237,7 +237,7 @@ describe('attemptGather', () => {
     const state = makeState({ family: [agent], clans: [makeClan({ leaders: [leader] })] });
 
     const chance = gatherChance(5, 0.1);
-    const result = attemptGather(state, 'leader-1', 'agent-1', chance - 0.001);
+    const result = attemptGather(state, 'leader-1', 'agent-1', chance - 0.001, Math.random);
 
     expect(result.success).toBe(true);
     expect(result.secret).not.toBeNull();
@@ -252,7 +252,7 @@ describe('attemptGather', () => {
     const state = makeState({ family: [agent], clans: [makeClan({ leaders: [leader] })] });
 
     const chance = gatherChance(5, BALANCE.secrets.groundworkCap - 0.02);
-    const result = attemptGather(state, 'leader-1', 'agent-1', chance);
+    const result = attemptGather(state, 'leader-1', 'agent-1', chance, Math.random);
 
     expect(result.success).toBe(false);
     expect(result.secret).toBeNull();
@@ -264,7 +264,7 @@ describe('attemptGather', () => {
     let leader = makeLeader({ id: 'leader-1', intelGroundwork: 0 });
     for (let i = 0; i < 3; i++) {
       const state = makeState({ family: [agent], clans: [makeClan({ leaders: [leader] })] });
-      const result = attemptGather(state, 'leader-1', 'agent-1', 0.999); // always fails
+      const result = attemptGather(state, 'leader-1', 'agent-1', 0.999, Math.random); // always fails
       expect(result.success).toBe(false);
       leader = { ...leader, intelGroundwork: result.groundwork };
     }
@@ -273,7 +273,7 @@ describe('attemptGather', () => {
 
   test('unknown leader or agent id is a safe no-op', () => {
     const state = makeState();
-    const result = attemptGather(state, 'nope', 'nope', 0);
+    const result = attemptGather(state, 'nope', 'nope', 0, Math.random);
     expect(result.success).toBe(false);
     expect(result.secret).toBeNull();
   });
@@ -928,7 +928,7 @@ describe('attemptGather — P4-B discovery/reveal branch', () => {
     });
 
     const chance = gatherChance(5, 0);
-    const result = attemptGather(state, 'leader-1', 'agent-1', chance - 0.001);
+    const result = attemptGather(state, 'leader-1', 'agent-1', chance - 0.001, Math.random);
 
     expect(result.success).toBe(true);
     expect(result.secret).toBeNull();
@@ -942,7 +942,7 @@ describe('attemptGather — P4-B discovery/reveal branch', () => {
     const state = makeState({ family: [agent], clans: [makeClan({ leaders: [leader] })], secrets: [] });
 
     const chance = gatherChance(5, 0);
-    const result = attemptGather(state, 'leader-1', 'agent-1', chance - 0.001);
+    const result = attemptGather(state, 'leader-1', 'agent-1', chance - 0.001, Math.random);
 
     expect(result.success).toBe(true);
     expect(result.secret).not.toBeNull();

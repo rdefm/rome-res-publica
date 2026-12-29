@@ -112,7 +112,7 @@ describe('resolveOfficeAction — extreme actions add +3 to Constitution', () =>
       ],
     });
 
-    const result = resolveOfficeAction('pack-senate', 'pc-1', state as any);
+    const result = resolveOfficeAction('pack-senate', 'pc-1', state as any, Math.random);
 
     expect(result.blocked).toBeUndefined();
     // pack-senate consequences add +10 to constitution, plus isExtreme adds +3 → total +13
@@ -133,7 +133,7 @@ describe('resolveOfficeAction — extreme actions add +3 to Constitution', () =>
     });
 
     // senatus-consultum is NOT extreme (isExtreme not set)
-    const result = resolveOfficeAction('senatus-consultum', 'pc-1', state as any);
+    const result = resolveOfficeAction('senatus-consultum', 'pc-1', state as any, Math.random);
 
     expect(result.blocked).toBeUndefined();
     // Constitution should not have increased by 3 (may be undefined if no change)
@@ -172,7 +172,7 @@ describe('tickNpcConsul — antagonism level 3 reduces player bill support', () 
         },
       }) as any;
 
-      const patch = tickNpcConsul(state);
+      const patch = tickNpcConsul(state, Math.random);
 
       // At antagonism 3, support reduction is 20. Starting at 50 → should be 30.
       const updatedBill = (patch.bills ?? state.bills).find((b: any) => b.id === 'player-bill-1');
@@ -210,7 +210,7 @@ describe('tickNpcConsul — antagonism level 3 reduces player bill support', () 
         },
       }) as any;
 
-      const patch = tickNpcConsul(state);
+      const patch = tickNpcConsul(state, Math.random);
 
       const updatedBills = patch.bills ?? state.bills;
       const updatedBill = updatedBills.find((b: any) => b.id === 'player-bill-1');
@@ -225,7 +225,7 @@ describe('tickNpcConsul — antagonism level 3 reduces player bill support', () 
 
   test('returns empty patch when npcConsul is null', () => {
     const state = makeState({ npcConsul: null }) as any;
-    const patch = tickNpcConsul(state);
+    const patch = tickNpcConsul(state, Math.random);
     expect(Object.keys(patch).length).toBe(0);
   });
 });
@@ -511,14 +511,14 @@ describe('resolveOfficeAction — audit-rival (T6)', () => {
 
   test('no targetContext: warns and skips, no Secret generated', () => {
     const state = makeState({ fides: 40, secrets: [], clans: [makeClan(makeLeader())] });
-    const result = resolveOfficeAction('audit-rival', 'pc-1', state as any);
+    const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, Math.random);
     expect(result.logMsg).toBe('No target selected for the audit.');
     expect(result.secrets).toBeUndefined();
   });
 
   test('unknown leaderId: warns and skips', () => {
     const state = makeState({ fides: 40, secrets: [], clans: [makeClan(makeLeader())] });
-    const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, { leaderId: 'nonexistent' });
+    const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, Math.random, { leaderId: 'nonexistent' });
     expect(result.logMsg).toBe('Target leader not found.');
     expect(result.secrets).toBeUndefined();
   });
@@ -529,7 +529,7 @@ describe('resolveOfficeAction — audit-rival (T6)', () => {
       secrets: [{ id: 's1', holder: 'player', subject: { kind: 'leader', leaderId: 'leader-1' }, status: 'held' }],
       clans: [makeClan(makeLeader())],
     });
-    const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, { leaderId: 'leader-1' });
+    const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, Math.random, { leaderId: 'leader-1' });
     expect(result.logMsg).toBe('You already hold a Secret on Test Leader.');
     expect(result.secrets).toBeUndefined();
   });
@@ -538,7 +538,7 @@ describe('resolveOfficeAction — audit-rival (T6)', () => {
     const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0); // always beats any chance > 0
     try {
       const state = makeState({ fides: 40, secrets: [], clans: [makeClan(makeLeader({ id: 'leader-1' }))] });
-      const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, { leaderId: 'leader-1' });
+      const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, Math.random, { leaderId: 'leader-1' });
       expect(result.secrets).toHaveLength(1);
       expect(result.secrets![0].holder).toBe('player');
       expect((result.secrets![0].subject as any).leaderId).toBe('leader-1');
@@ -552,7 +552,7 @@ describe('resolveOfficeAction — audit-rival (T6)', () => {
     const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0.999); // beats any realistic chance
     try {
       const state = makeState({ fides: 40, secrets: [], clans: [makeClan(makeLeader())] });
-      const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, { leaderId: 'leader-1' });
+      const result = resolveOfficeAction('audit-rival', 'pc-1', state as any, Math.random, { leaderId: 'leader-1' });
       expect(result.secrets).toBeUndefined();
       expect(result.logMsg).toContain('reveals nothing useful');
     } finally {
@@ -573,7 +573,7 @@ describe('resolveOfficeAction — audit-rival (T6)', () => {
           militaryImperium: 0, raisedLegions: [], veterans: [] }],
         clans: [makeClan(makeLeader({ corruptionScore: 0 }))],
       });
-      const lowResult = resolveOfficeAction('audit-rival', 'pc-1', lowState as any, { leaderId: 'leader-1' });
+      const lowResult = resolveOfficeAction('audit-rival', 'pc-1', lowState as any, Math.random, { leaderId: 'leader-1' });
       // intrigus 0, corruption 0 -> chance 0.40 -> roll 0.55 fails
       expect(lowResult.secrets).toBeUndefined();
 
@@ -586,7 +586,7 @@ describe('resolveOfficeAction — audit-rival (T6)', () => {
           militaryImperium: 0, raisedLegions: [], veterans: [] }],
         clans: [makeClan(makeLeader({ corruptionScore: 80 }))],
       });
-      const highResult = resolveOfficeAction('audit-rival', 'pc-1', highState as any, { leaderId: 'leader-1' });
+      const highResult = resolveOfficeAction('audit-rival', 'pc-1', highState as any, Math.random, { leaderId: 'leader-1' });
       // intrigus 9, corruption 80 -> chance 0.40 + 0.27 + 0.32 = 0.99 -> clamped to cap 0.90 -> roll 0.55 succeeds
       expect(highResult.secrets).toHaveLength(1);
     } finally {

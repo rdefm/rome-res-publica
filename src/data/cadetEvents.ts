@@ -49,7 +49,7 @@ export function resolveDeathNotice(
   // hardcode it. All three call sites (turnSequencer.ts x2, musterEngine.ts)
   // have state.gensName in scope.
   gensName: string,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): DeathNoticeResolution {
   if (p.eligibleHeirIds.length > 0) {
     return {

@@ -1,3 +1,4 @@
+import type { RngFn } from '../utils/seededRng';
 import type { Character } from '../models/character';
 import type { GameState } from '../state/gameStore';
 import {
@@ -14,7 +15,8 @@ import {
 export function scoreAction(
   character: Character,
   action: SenateAction,
-  _context: GameState
+  _context: GameState,
+  rng: RngFn
 ): number {
   const relationshipScore =
     (character.relationship / 100) * RELATIONSHIP_WEIGHT * 20;
@@ -29,7 +31,7 @@ export function scoreAction(
       character.ambition.priority
     : 0;
 
-  const noise = (Math.random() - 0.5) * NOISE_FACTOR;
+  const noise = (rng() - 0.5) * NOISE_FACTOR;
 
   return relationshipScore + personalityScore + ambitionScore + noise;
 }
@@ -40,10 +42,11 @@ export function scoreAction(
 export function chooseAction(
   character: Character,
   availableActions: SenateAction[],
-  context: GameState
+  context: GameState,
+  rng: RngFn
 ): SenateAction {
   return availableActions
-    .map((action) => ({ action, score: scoreAction(character, action, context) }))
+    .map((action) => ({ action, score: scoreAction(character, action, context, rng) }))
     .sort((a, b) => b.score - a.score)[0].action;
 }
 
@@ -53,13 +56,14 @@ export function chooseAction(
  */
 export function applyNpcBillReactions(
   currentSupport: number,
-  state: GameState
+  state: GameState,
+  rng: RngFn
 ): number {
   const npcs = state.family.filter((c) => !c.isPlayer);
   let supportDelta = 0;
 
   for (const npc of npcs) {
-    const action = chooseAction(npc, ['vote_for', 'vote_against', 'filibuster'], state);
+    const action = chooseAction(npc, ['vote_for', 'vote_against', 'filibuster'], state, rng);
     if (action === 'vote_for') supportDelta += 4 * 0.4;
     else if (action === 'vote_against') supportDelta -= 4 * 0.4;
     // filibuster has no net support change, only affects turnsLeft (not applied here)

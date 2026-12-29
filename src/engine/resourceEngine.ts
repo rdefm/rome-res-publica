@@ -6,7 +6,7 @@ import type { CrisisTrackId } from '../models/crisis';
 import type { WarState, WarScale } from '../models/war';
 import type { Bill } from '../models/bill';
 import { parseEffect } from '../models/bill';
-import { generateClientName } from '../data/clientNames';
+import { generateClientName } from './clientEngine';
 import { computeTotalAssetBonuses } from './assetEngine';
 import { computeHouseBonuses } from './houseEngine';
 import { calcCityAssetBonuses } from './cityEngine';
@@ -24,7 +24,7 @@ import type { SecretType } from '../models/secret';
 
 export interface ApplyEffectOptions {
   /** Source for any roll an effect token makes (new client name and bonus). */
-  rng?: RngFn;
+  rng: RngFn;
   previewClientName?: string;
   instance?: EventInstance | null;
 }
@@ -280,9 +280,9 @@ export function calcTrainingCost(currentLevel: number): number {
 export function applyEffectString(
   effectStr: string,
   state: GameState,
-  options?: ApplyEffectOptions
+  options: ApplyEffectOptions
 ): Partial<GameState> & { _addClient?: Client; _removeClient?: string } {
-  const { previewClientName, instance, rng = Math.random } = options ?? {};
+  const { previewClientName, instance, rng } = options;
   const newClientId = () => `client-${state.turnNumber}-${Math.floor(rng() * 1e9)}`;
   const segments = effectStr.split('|').map(s => s.trim()).filter(Boolean);
   const patch: Partial<GameState> & { _addClient?: Client; _removeClient?: string } = {};
@@ -312,7 +312,7 @@ export function applyEffectString(
     if (segment === 'continueAsCadet') {
       const cadet = (patch as any).cadetBranch ?? state.cadetBranch;
       if (cadet) {
-        Object.assign(patch, promoteCadetToParterfamilias(cadet, { ...state, ...patch } as GameState));
+        Object.assign(patch, promoteCadetToParterfamilias(cadet, { ...state, ...patch } as GameState, rng));
       }
       continue;
     }

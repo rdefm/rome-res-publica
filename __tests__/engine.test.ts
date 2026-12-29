@@ -371,14 +371,14 @@ describe('scoreAction', () => {
     let filibusterWins = 0;
     const trials = 200;
     for (let i = 0; i < trials; i++) {
-      const sf = scoreAction(aggressiveChar, 'filibuster', makeState() as any);
-      const sv = scoreAction(aggressiveChar, 'vote_for', makeState() as any);
+      const sf = scoreAction(aggressiveChar, 'filibuster', makeState() as any, Math.random);
+      const sv = scoreAction(aggressiveChar, 'vote_for', makeState() as any, Math.random);
       if (sf > sv) filibusterWins++;
     }
     expect(filibusterWins).toBeGreaterThan(trials * 0.6);
   });
   test('chooseAction returns one of the available actions', () => {
-    const action = chooseAction(aggressiveChar, ['vote_for', 'vote_against', 'filibuster'], makeState() as any);
+    const action = chooseAction(aggressiveChar, ['vote_for', 'vote_against', 'filibuster'], makeState() as any, Math.random);
     expect(['vote_for', 'vote_against', 'filibuster']).toContain(action);
   });
 });
@@ -408,7 +408,7 @@ describe('calcResourceIncome — regency (P3-C)', () => {
 describe('applyEffectString — nextEvent: token', () => {
   test('queues a new EventInstance onto pendingEvents', () => {
     const state = makeState({ pendingEvents: [] }) as any;
-    const patch = applyEffectString('nextEvent:evt-succession-funeral', state);
+    const patch = applyEffectString('nextEvent:evt-succession-funeral', state, { rng: Math.random });
     expect(patch.pendingEvents).toHaveLength(1);
     expect(patch.pendingEvents![0].defId).toBe('evt-succession-funeral');
   });
@@ -416,7 +416,7 @@ describe('applyEffectString — nextEvent: token', () => {
   test('appends after any already-pending events rather than replacing them', () => {
     const existing = { defId: 'evt-existing', firedAtTurn: 1, targetCharacterId: 'pc-1' };
     const state = makeState({ pendingEvents: [existing] }) as any;
-    const patch = applyEffectString('nextEvent:evt-succession-funeral', state);
+    const patch = applyEffectString('nextEvent:evt-succession-funeral', state, { rng: Math.random });
     expect(patch.pendingEvents).toEqual([existing, expect.objectContaining({ defId: 'evt-succession-funeral' })]);
   });
 });
@@ -447,7 +447,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
 
   test('default confirms eligibleHeirIds[0] and clears pendingSuccession + cursus history', () => {
     const state = makeSuccessionState();
-    const patch = applyEffectString('succeedPaterfamilias:default', state);
+    const patch = applyEffectString('succeedPaterfamilias:default', state, { rng: Math.random });
     const heir = patch.family!.find(c => c.id === 'son-1')!;
     expect(heir.isPlayer).toBe(true);
     expect(heir.role).toBe('paterfamilias');
@@ -458,7 +458,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
 
   test('alt confirms eligibleHeirIds[1] and applies the family-trust penalty', () => {
     const state = makeSuccessionState();
-    const patch = applyEffectString('succeedPaterfamilias:alt', state);
+    const patch = applyEffectString('succeedPaterfamilias:alt', state, { rng: Math.random });
     const heir = patch.family!.find(c => c.id === 'son-2')!;
     expect(heir.isPlayer).toBe(true);
     expect(heir.familyTrust).toBe(80 + BALANCE.succession.nameOtherHeirFamilyTrustPenalty);
@@ -471,7 +471,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
         rememberedDetail: 'who lived a private life', eligibleHeirIds: ['son-1'],
       },
     });
-    const patch = applyEffectString('succeedPaterfamilias:alt', state);
+    const patch = applyEffectString('succeedPaterfamilias:alt', state, { rng: Math.random });
     const heir = patch.family!.find(c => c.id === 'son-1')!;
     expect(heir.isPlayer).toBe(true);
     // Fallback to the default heir is NOT the "named a different heir"
@@ -486,7 +486,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
         rememberedDetail: 'who lived a private life', eligibleHeirIds: ['son-2'],
       },
     });
-    const patch = applyEffectString('succeedPaterfamilias:default', state);
+    const patch = applyEffectString('succeedPaterfamilias:default', state, { rng: Math.random });
     expect(patch.regency).not.toBeNull();
     expect(patch.regency!.heirId).toBe('son-2');
     expect(patch.regency!.untilYear).toBe(state.year + (BALANCE.succession.regencyMinorAge - 10));
@@ -494,13 +494,13 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
 
   test('an adult heir (>= regencyMinorAge) does not enter a regency', () => {
     const state = makeSuccessionState();
-    const patch = applyEffectString('succeedPaterfamilias:default', state);
+    const patch = applyEffectString('succeedPaterfamilias:default', state, { rng: Math.random });
     expect(patch.regency).toBeUndefined();
   });
 
   test('no-op (does not crash, does not touch family) when pendingSuccession is null', () => {
     const state = makeSuccessionState({ pendingSuccession: null });
-    const patch = applyEffectString('succeedPaterfamilias:default', state);
+    const patch = applyEffectString('succeedPaterfamilias:default', state, { rng: Math.random });
     expect(patch.family).toBeUndefined();
   });
 
@@ -523,7 +523,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
         rememberedDetail: 'who lived a private life', eligibleHeirIds: ['heir-1'],
       },
     }) as any;
-    const patch = applyEffectString('succeedPaterfamilias:default', state);
+    const patch = applyEffectString('succeedPaterfamilias:default', state, { rng: Math.random });
     expect(patch.regency!.regentId).toBe('spouse-1');
   });
 
@@ -539,7 +539,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
         rememberedDetail: 'who lived a private life', eligibleHeirIds: ['heir-1'],
       },
     }) as any;
-    const patch = applyEffectString('succeedPaterfamilias:default', state);
+    const patch = applyEffectString('succeedPaterfamilias:default', state, { rng: Math.random });
     expect(patch.regency!.regentId).toBeNull();
     expect(patch.family!.find(c => c.id === 'heir-1')?.isPlayer).toBe(true);
   });
@@ -557,7 +557,7 @@ describe('applyEffectString — continueAsCadet / setPendingEpilogue / cadetStan
 
   test('continueAsCadet promotes state.cadetBranch into a fresh family and sets cadetBranchUsed/legacyPenaltyMult', () => {
     const state = makeState({ cadetBranch: cadet, family: [] }) as any;
-    const patch = applyEffectString('continueAsCadet', state);
+    const patch = applyEffectString('continueAsCadet', state, { rng: Math.random });
     expect(patch.family).toHaveLength(2);
     expect(patch.family![0].isPlayer || patch.family![1].isPlayer).toBe(true);
     expect(patch.cadetBranchUsed).toBe(true);
@@ -566,36 +566,36 @@ describe('applyEffectString — continueAsCadet / setPendingEpilogue / cadetStan
 
   test('continueAsCadet is a safe no-op when cadetBranch is null', () => {
     const state = makeState({ cadetBranch: null, family: [] }) as any;
-    const patch = applyEffectString('continueAsCadet', state);
+    const patch = applyEffectString('continueAsCadet', state, { rng: Math.random });
     expect(patch.family).toBeUndefined();
     expect(patch.cadetBranchUsed).toBeUndefined();
   });
 
   test('setPendingEpilogue:gens_ends sets the field directly', () => {
     const state = makeState() as any;
-    const patch = applyEffectString('setPendingEpilogue:gens_ends', state);
+    const patch = applyEffectString('setPendingEpilogue:gens_ends', state, { rng: Math.random });
     expect(patch.pendingEpilogue).toBe('gens_ends');
   });
 
   test('cadetStanding+N/-N clamps to 0..100', () => {
     const state = makeState({ cadetBranch: cadet }) as any;
-    const up = applyEffectString('cadetStanding+50', state);
+    const up = applyEffectString('cadetStanding+50', state, { rng: Math.random });
     expect(up.cadetBranch!.standing).toBe(90);
-    const down = applyEffectString('cadetStanding-90', state);
+    const down = applyEffectString('cadetStanding-90', state, { rng: Math.random });
     expect(down.cadetBranch!.standing).toBe(0);
   });
 
   test('cadetVisited increments metCount and sets the exhausted flag at BALANCE.cadet.maxVisits', () => {
     const almostDone = { ...cadet, metCount: BALANCE.cadet.maxVisits - 1 };
     const state = makeState({ cadetBranch: almostDone }) as any;
-    const patch = applyEffectString('cadetVisited', state);
+    const patch = applyEffectString('cadetVisited', state, { rng: Math.random });
     expect(patch.cadetBranch!.metCount).toBe(BALANCE.cadet.maxVisits);
     expect(patch.flags!['cadet-visits-exhausted']).toBe(true);
   });
 
   test('cadetVisited below the cap does not set the exhausted flag', () => {
     const state = makeState({ cadetBranch: cadet }) as any; // metCount: 0
-    const patch = applyEffectString('cadetVisited', state);
+    const patch = applyEffectString('cadetVisited', state, { rng: Math.random });
     expect(patch.cadetBranch!.metCount).toBe(1);
     expect(patch.flags?.['cadet-visits-exhausted']).toBeUndefined();
   });

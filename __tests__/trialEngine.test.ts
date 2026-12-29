@@ -156,7 +156,7 @@ describe('shouldTriggerTrial — guard clauses', () => {
       clans: [makeHostileClan('cornelii')],
       familyReputations: { cornelii: -50 },
     });
-    expect(shouldTriggerTrial(state)).toBeNull();
+    expect(shouldTriggerTrial(state, Math.random)).toBeNull();
   });
 
   test('no trial when an unresolved trial is already queued', () => {
@@ -166,7 +166,7 @@ describe('shouldTriggerTrial — guard clauses', () => {
       clans: [makeHostileClan('cornelii')],
       familyReputations: { cornelii: -50 },
     });
-    expect(shouldTriggerTrial(state)).toBeNull();
+    expect(shouldTriggerTrial(state, Math.random)).toBeNull();
   });
 
   test('no trial when no clan is hostile/rival', () => {
@@ -175,7 +175,7 @@ describe('shouldTriggerTrial — guard clauses', () => {
       clans: [makeHostileClan('cornelii')],
       familyReputations: { cornelii: 50 }, // not hostile
     });
-    expect(shouldTriggerTrial(state)).toBeNull();
+    expect(shouldTriggerTrial(state, Math.random)).toBeNull();
   });
 });
 
@@ -196,7 +196,7 @@ describe('shouldTriggerTrial — defeated general prosecution (M4)', () => {
     const originalRandom = Math.random;
     Math.random = () => 0; // inside the 25% chance
     try {
-      const trigger = shouldTriggerTrial(state);
+      const trigger = shouldTriggerTrial(state, Math.random);
       expect(trigger).toEqual({
         charge: 'military_incompetence',
         chargeSource: 'accusation',
@@ -213,7 +213,7 @@ describe('shouldTriggerTrial — defeated general prosecution (M4)', () => {
     const originalRandom = Math.random;
     Math.random = () => 0.99; // outside the 25% chance
     try {
-      expect(shouldTriggerTrial(state)).toBeNull();
+      expect(shouldTriggerTrial(state, Math.random)).toBeNull();
     } finally {
       Math.random = originalRandom;
     }
@@ -224,7 +224,7 @@ describe('shouldTriggerTrial — defeated general prosecution (M4)', () => {
     const originalRandom = Math.random;
     Math.random = () => 0;
     try {
-      expect(shouldTriggerTrial(state)).toBeNull();
+      expect(shouldTriggerTrial(state, Math.random)).toBeNull();
     } finally {
       Math.random = originalRandom;
     }
@@ -235,7 +235,7 @@ describe('shouldTriggerTrial — defeated general prosecution (M4)', () => {
     const originalRandom = Math.random;
     Math.random = () => 0;
     try {
-      expect(shouldTriggerTrial(state)).toBeNull();
+      expect(shouldTriggerTrial(state, Math.random)).toBeNull();
     } finally {
       Math.random = originalRandom;
     }
@@ -662,7 +662,7 @@ describe('resolveTrialOutcome', () => {
       npcStrength: 0,
     });
 
-    const { trial: resolved, state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0);
+    const { trial: resolved, state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0, Math.random);
     expect(resolved.outcome).toBe('acquitted');
     expect(resolved.status).toBe('resolved');
     expect(resolved.session).toBeNull();
@@ -685,7 +685,7 @@ describe('resolveTrialOutcome', () => {
       npcStrength: 200,
     });
 
-    const { trial: resolved, state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0);
+    const { trial: resolved, state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0, Math.random);
     expect(resolved.outcome).toBe('executed');
     expect(nextState.family.some(c => c.id === 'son-1')).toBe(false);
     expect(nextState.family.find(c => c.id === 'pc-1')?.familyTrust).toBeLessThan(100);
@@ -704,7 +704,7 @@ describe('resolveTrialOutcome', () => {
 
     const opponentFound = { clan: state.clans[0], leader };
     const { resolved, nextLeader } = (() => {
-      const r = resolveTrialOutcome(state, trial, opponentFound, 0, 0);
+      const r = resolveTrialOutcome(state, trial, opponentFound, 0, 0, Math.random);
       return { resolved: r.trial, nextLeader: r.state.clans[0].leaders[0] };
     })();
     expect(resolved.outcome).toBe('executed'); // -70 defendantDifferential (flipped) <= -30 band
@@ -750,7 +750,7 @@ describe('resolveTrialOutcome — P5-D aftermath flags', () => {
   test('defense win (acquitted) sets trial-resolved-defense-won and no other aftermath flag', () => {
     const state = makeState({ flags: {} });
     const trial = makeTrial({ seat: 'defense', playerPrep: makePrep({ logos: 100 }), npcStrength: 0 });
-    const { state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0);
+    const { state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0, Math.random);
     expect(nextState.flags['trial-resolved-defense-won']).toBe(true);
     expect(nextState.flags['trial-resolved-defense-lost']).toBeUndefined();
     expect(nextState.flags['trial-resolved-prosecution-won']).toBeUndefined();
@@ -765,7 +765,7 @@ describe('resolveTrialOutcome — P5-D aftermath flags', () => {
       seat: 'defense', defendant: { kind: 'family', characterId: 'son-1' },
       playerPrep: makePrep({ logos: 0 }), npcStrength: 200,
     });
-    const { trial: resolved, state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0);
+    const { trial: resolved, state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0, Math.random);
     expect(resolved.outcome).toBe('executed');
     expect(nextState.flags['trial-resolved-defense-lost']).toBe(true);
     expect(nextState.flags['trial-resolved-defense-won']).toBeUndefined();
@@ -780,7 +780,7 @@ describe('resolveTrialOutcome — P5-D aftermath flags', () => {
       playerPrep: makePrep({ logos: 100 }), npcStrength: 0,
     });
     const opponentFound = { clan: state.clans[0], leader };
-    const { state: nextState } = resolveTrialOutcome(state, trial, opponentFound, 0, 0);
+    const { state: nextState } = resolveTrialOutcome(state, trial, opponentFound, 0, 0, Math.random);
     expect(nextState.flags['trial-resolved-prosecution-won']).toBe(true);
     expect(nextState.flags['trial-resolved-defense-won']).toBeUndefined();
     expect(nextState.flags['trial-resolved-defense-lost']).toBeUndefined();
@@ -817,7 +817,7 @@ describe('resolveTrialOutcome — P4-F rewards', () => {
       npcStrength: 0,
     });
     const opponentFound = { clan: state.clans[0], leader };
-    const result = resolveTrialOutcome(state, trial, opponentFound, 0, 0);
+    const result = resolveTrialOutcome(state, trial, opponentFound, 0, 0, Math.random);
 
     expect(result.trial.outcome).toBe('executed');
     // The charge's own consequence (OUTCOME_CONSEQUENCES.executed) always
@@ -840,7 +840,7 @@ describe('resolveTrialOutcome — P4-F rewards', () => {
       npcStrength: 0,
     });
     const opponentFound = { clan: state.clans[0], leader };
-    const result = resolveTrialOutcome(state, trial, opponentFound, 0, 0);
+    const result = resolveTrialOutcome(state, trial, opponentFound, 0, 0, Math.random);
 
     const expectedGain = OUTCOME_CONSEQUENCES.executed.lifetimeDignitas
       + BALANCE.trials.rewards.prosecutionWinDignitasBase + 12 + BALANCE.trials.rewards.sittingMagistrateBonus;
@@ -875,13 +875,13 @@ describe('resolveTrialOutcome — P4-F rewards', () => {
     const dismissedState = makeState({ lifetimeDignitas: 50 });
     // pathos=40, npc=10 -> standard bands: dismissed (15 > 10, not > 30 -> wait recompute)
     const dismissedTrial = makeTrial({ seat: 'defense', playerPrep: makePrep({ pathos: 40 }), npcStrength: 10 });
-    const dismissedResult = resolveTrialOutcome(dismissedState, dismissedTrial, null, 0, 0);
+    const dismissedResult = resolveTrialOutcome(dismissedState, dismissedTrial, null, 0, 0, Math.random);
     expect(dismissedResult.trial.outcome).toBe('dismissed');
     expect(dismissedResult.state.lifetimeDignitas).toBe(50 + BALANCE.trials.rewards.vindicatedDignitas);
 
     const acquittedState = makeState({ lifetimeDignitas: 50 });
     const acquittedTrial = makeTrial({ seat: 'defense', playerPrep: makePrep({ pathos: 100 }), npcStrength: 0 });
-    const acquittedResult = resolveTrialOutcome(acquittedState, acquittedTrial, null, 0, 0);
+    const acquittedResult = resolveTrialOutcome(acquittedState, acquittedTrial, null, 0, 0, Math.random);
     expect(acquittedResult.trial.outcome).toBe('acquitted');
     // Acquitted's own consequence (+5) still applies — just not vindicatedDignitas on top.
     expect(acquittedResult.state.lifetimeDignitas).toBe(50 + OUTCOME_CONSEQUENCES.acquitted.lifetimeDignitas);

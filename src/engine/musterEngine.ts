@@ -13,9 +13,7 @@
 //
 // Pure functions only — no store/React access, no Math.random/Date.now for
 // ids (caller-supplied, matching armyEngine.ts's convention). The quality
-// roll itself defaults to plain Math.random(), matching every other
-// non-battle strategic-layer engine in this codebase (see
-// battle/musterEngine.ts's offerableLegates for the same convention/reasoning).
+// roll takes the caller's rng.
 
 import type { RegionId, TheatreState } from '../models/theatre';
 import type { Army, ArmyUnit } from '../models/army';
@@ -151,7 +149,7 @@ export function rollMusteredUnit(
   relationship: number,
   turnNumber: number,
   unitId: string,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): ArmyUnit {
   const m = BALANCE.campaign.muster;
   const tierDef = m.tiers[tier];

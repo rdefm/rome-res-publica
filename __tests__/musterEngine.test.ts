@@ -342,7 +342,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome();
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     const updatedCommander = next.family.find(c => c.id === 'pc-1')!;
     expect(updatedCommander.raisedLegions.map(t => t.id)).toEqual(['t1']); // t2 destroyed
     expect(updatedCommander.raisedLegions[0].strength).toBe(5); // round(50/10)
@@ -360,7 +360,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ captainOutcomes: [{ characterId: 'son-1', result: 'wounded' }] });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.flags['wounded-cooldown-son-1']).toBe(BALANCE.battle.wounds.durationTurns);
     expect(next.pendingEvents.some(e => e.defId === 'evt-wounded-notice')).toBe(true);
   });
@@ -372,7 +372,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'defender', captainOutcomes: [{ characterId: 'son-1', result: 'captured' }] });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     const updated = next.family.find(c => c.id === 'son-1')!;
     expect(updated.captivity).toEqual({ status: 'awaiting_ransom', demandDenarii: BALANCE.war.ransom.baseDenarii, capturedTurn: 10 });
     expect(next.pendingEvents.some(e => e.defId === 'evt-ransom-demand-notice')).toBe(true);
@@ -385,7 +385,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'defender', captainOutcomes: [{ characterId: 'son-1', result: 'killed' }] });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'son-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.family.find(c => c.id === 'son-1')).toBeUndefined();
     expect(next.family.find(c => c.id === 'pc-1')).toBeDefined();
   });
@@ -397,8 +397,8 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'defender', captainOutcomes: [{ characterId: 'pc-1', result: 'killed' }] });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    expect(() => applyBattleOutcome(state, battleState, 'attacker', outcome, ctx)).not.toThrow();
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    expect(() => applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random)).not.toThrow();
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.family.find(c => c.id === 'pc-1')).toBeUndefined();
     // Phase 3, Chunk P3-C: battle death now routes through the same shared
     // succession sequence as natural death — no immediate isPlayer
@@ -426,7 +426,7 @@ describe('applyBattleOutcome', () => {
       turnNumber: 10,
     };
 
-    const { state: next, ledgerNotes } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next, ledgerNotes } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.familyReputations.cornelii).toBeLessThan(70);
     expect(ledgerNotes.some(n => n.includes('legate has fallen'))).toBe(true);
   });
@@ -445,7 +445,7 @@ describe('applyBattleOutcome', () => {
       turnNumber: 10,
     };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.familyReputations.cornelii).toBeGreaterThan(70);
   });
 
@@ -461,7 +461,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'attacker', tier: 'crushing' });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, provinceId: 'sicilia', turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     const updatedProvince = next.cities.find(p => p.id === 'sicilia')!;
     expect(updatedProvince.activeCampaign?.resolved).toBe(true);
     expect(updatedProvince.activeCampaign?.outcome).toBe('victory');
@@ -474,7 +474,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'defender', tier: 'clear' });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.flags['defeatedGeneral-pc-1']).toBe(true);
   });
 
@@ -485,7 +485,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'withdrawal', tier: 'marginal', warScoreDelta: -4 });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.flags['defeatedGeneral-pc-1']).toBeUndefined();
   });
 
@@ -494,7 +494,7 @@ describe('applyBattleOutcome', () => {
     const battleState = makeBattleState({ attacker: makeSideState({ commanderId: 'pc-1' }) });
     const outcome = makeOutcome({ victor: 'attacker', tier: 'clear' });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
-    const { ledgerNotes } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { ledgerNotes } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(ledgerNotes[0]).toContain('wins');
   });
 
@@ -509,7 +509,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'attacker' });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.family[0].raisedLegions[0].bondToCommander).toBe(50 + BALANCE.battle.lifecycle.loyaltyGainPerVictoryShared);
   });
 
@@ -522,7 +522,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'defender', tier: 'clear' });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.family[0].raisedLegions[0].bondToCommander).toBe(0); // 5 - 15 clamped
   });
 
@@ -535,7 +535,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'withdrawal', tier: 'marginal', warScoreDelta: -4 });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.family[0].raisedLegions[0].bondToCommander).toBe(50);
   });
 
@@ -549,7 +549,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'attacker' });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     expect(next.family[0].raisedLegions[0].bondToCommander).toBe(50 + BALANCE.battle.lifecycle.loyaltyGainPerVictoryShared);
     expect(next.family[0].lastLoyaltyCommanderId).toBe('son-1'); // stamped for next time
   });
@@ -565,7 +565,7 @@ describe('applyBattleOutcome', () => {
     const outcome = makeOutcome({ victor: 'attacker' });
     const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+    const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
     const lc = BALANCE.battle.lifecycle;
     expect(next.family[0].raisedLegions[0].bondToCommander).toBe(50 + lc.loyaltyGainPerVictoryShared + lc.loyaltyLossCommanderChange);
     expect(next.family[0].lastLoyaltyCommanderId).toBe('son-1');
@@ -585,7 +585,7 @@ describe('applyBattleOutcome', () => {
       const outcome = makeOutcome({ victor: 'attacker' });
       const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
       expect(next.family[0].raisedLegions[0].elephantSteady).toBe(true);
     });
 
@@ -599,7 +599,7 @@ describe('applyBattleOutcome', () => {
       const outcome = makeOutcome({ victor: 'attacker' });
       const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-      const { state: next } = applyBattleOutcome(state, withAmokLog, 'attacker', outcome, ctx);
+      const { state: next } = applyBattleOutcome(state, withAmokLog, 'attacker', outcome, ctx, Math.random);
       expect(next.family[0].raisedLegions[0].elephantSteady).toBe(true);
     });
 
@@ -612,7 +612,7 @@ describe('applyBattleOutcome', () => {
       const outcome = makeOutcome({ victor: 'attacker' });
       const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
       expect(next.family[0].raisedLegions[0].elephantSteady).toBe(false);
     });
 
@@ -625,7 +625,7 @@ describe('applyBattleOutcome', () => {
       const outcome = makeOutcome({ victor: 'attacker' });
       const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10 };
 
-      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
       expect(next.family[0].raisedLegions[0].elephantSteady).toBe(true);
     });
   });
@@ -643,7 +643,7 @@ describe('applyBattleOutcome', () => {
       const outcome = makeOutcome({ victor: 'attacker', tier: 'crushing' });
       const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10, enemyFieldedElephants: true };
 
-      const { state: next, ledgerNotes } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+      const { state: next, ledgerNotes } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
       const captured = next.family[0].veterans.find(t => t.unitClass === 'elephant');
       expect(captured).toBeDefined();
       expect(captured?.veterancy).toBe('raw');
@@ -659,7 +659,7 @@ describe('applyBattleOutcome', () => {
       const outcome = makeOutcome({ victor: 'attacker', tier: 'crushing' });
       const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10, enemyFieldedElephants: true };
 
-      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
       expect(next.family[0].veterans.find(t => t.unitClass === 'elephant')).toBeUndefined();
     });
 
@@ -670,7 +670,7 @@ describe('applyBattleOutcome', () => {
       const outcome = makeOutcome({ victor: 'attacker', tier: 'crushing' });
       const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10, enemyFieldedElephants: false };
 
-      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
       expect(next.family[0].veterans.find(t => t.unitClass === 'elephant')).toBeUndefined();
     });
 
@@ -681,7 +681,7 @@ describe('applyBattleOutcome', () => {
       const outcome = makeOutcome({ victor: 'attacker', tier: 'clear' });
       const ctx: BattleBridgeContext = { troopOwnerCharacterId: 'pc-1', legateRoster: {}, turnNumber: 10, enemyFieldedElephants: true };
 
-      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx);
+      const { state: next } = applyBattleOutcome(state, battleState, 'attacker', outcome, ctx, Math.random);
       expect(next.family[0].veterans.find(t => t.unitClass === 'elephant')).toBeUndefined();
     });
   });

@@ -211,7 +211,7 @@ export function applyForcedMarchAttrition(army: Army): Army {
 export function rollSeaLaneStorm(
   edgeLaneRisk: number,
   seasonIndex: number,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): boolean {
   const { winterSeaMultiplier } = BALANCE.campaign.movement;
   const chance = edgeLaneRisk * (seasonIndex === 3 ? winterSeaMultiplier : 1);

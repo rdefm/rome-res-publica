@@ -48,6 +48,7 @@ export const SaveSchema = z.object({
   turnNumber: z.number(),
   seasonIndex: z.number().min(0).max(3),
   rngSeed: z.number(),
+  rngDraws: z.record(z.string(), z.number()).default({}),
   fides: z.number(),
   denarii: z.number(),
   crisisLevel: z.number().min(0).max(100),

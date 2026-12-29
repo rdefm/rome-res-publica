@@ -18,26 +18,26 @@ describe('variantCountFor', () => {
 
 describe('assignVariant', () => {
   test('respects the group\'s configured variant count and updates the cycle under that group\'s key', () => {
-    const { variant, cycles } = portraitAssets.assignVariant('cornelii', 'm', {});
+    const { variant, cycles } = portraitAssets.assignVariant('cornelii', 'm', {}, Math.random);
     expect([1, 2, 3]).toContain(variant);
     expect(cycles).toEqual({ 'cornelii-m': [variant] });
   });
 
   test('an unlisted group (count 1) always returns variant 1 with an empty cycle', () => {
-    const { variant, cycles } = portraitAssets.assignVariant('house', 'f', {});
+    const { variant, cycles } = portraitAssets.assignVariant('house', 'f', {}, Math.random);
     expect(variant).toBe(1);
     expect(cycles).toEqual({ 'house-f': [] });
   });
 
   test('does not mutate the input cycles map', () => {
     const input = { 'cornelii-m': [1, 2] };
-    portraitAssets.assignVariant('cornelii', 'm', input);
+    portraitAssets.assignVariant('cornelii', 'm', input, Math.random);
     expect(input).toEqual({ 'cornelii-m': [1, 2] });
   });
 
   test('leaves other groups\' cycles untouched', () => {
     const input = { 'valerii-m': [1] };
-    const { cycles } = portraitAssets.assignVariant('cornelii', 'm', input);
+    const { cycles } = portraitAssets.assignVariant('cornelii', 'm', input, Math.random);
     expect(cycles['valerii-m']).toEqual([1]);
   });
 });

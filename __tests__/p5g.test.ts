@@ -148,8 +148,8 @@ describe('difficulty touches exactly these two seams and nothing else', () => {
 
   test('applyEffectString\'s resource and crisis-track tokens are identical regardless of difficulty', () => {
     const base = { ...INITIAL_STATE, crisis: CRISIS_ALL_ZERO } as unknown as GameState;
-    const clemens = applyEffectString('fides+10|crisis-unrest+5', { ...base, difficulty: 'clemens' } as GameState);
-    const ferox   = applyEffectString('fides+10|crisis-unrest+5', { ...base, difficulty: 'ferox' } as GameState);
+    const clemens = applyEffectString('fides+10|crisis-unrest+5', { ...base, difficulty: 'clemens' } as GameState, { rng: Math.random });
+    const ferox   = applyEffectString('fides+10|crisis-unrest+5', { ...base, difficulty: 'ferox' } as GameState, { rng: Math.random });
 
     expect(clemens.fides).toBe(ferox.fides);
     expect(clemens.crisis!.unrest.level).toBe(ferox.crisis!.unrest.level);

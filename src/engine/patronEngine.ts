@@ -22,7 +22,7 @@ export function processFavourCallIns(
   currentTier: PatronTier,
   clientCount: number,
   plebs: number = 0,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): { fidesOwed: number; callInCount: number } {
   // Euphoric plebs — clients are satisfied, no call-ins this season
   if (plebs >= 85) {

@@ -30,6 +30,7 @@
 // handling is written for that reality: no legate-roster branch exists here
 // the way musterEngine.applyBattleOutcome's does.
 
+import type { RngFn } from '../../utils/seededRng';
 import type { Army, ArmyUnit } from '../../models/army';
 import type { TroopUnit, TroopType } from '../../models/troop';
 import type { Character, PendingSuccession, CadetBranch } from '../../models/character';
@@ -172,6 +173,7 @@ export interface CommanderFateSlice {
 }
 
 export interface CommanderFateContext {
+  rng: RngFn;
   turnNumber: number;
   playerCharacterId: string;
   gensName: string;
@@ -218,7 +220,7 @@ export function applyCommanderFate(
       family = succ.family;
       if (succ.pendingSuccession) {
         const p = succ.pendingSuccession;
-        const resolution = resolveDeathNotice(p, cadetBranch, false, ctx.turnNumber, ctx.gensName);
+        const resolution = resolveDeathNotice(p, cadetBranch, false, ctx.turnNumber, ctx.gensName, ctx.rng);
         pendingSuccession = p;
         pendingEvents = [...pendingEvents, resolution.notice];
         if (resolution.cadetBranch) cadetBranch = resolution.cadetBranch;
@@ -242,6 +244,8 @@ export function applyCommanderFate(
 // ─── Full tactical write-back ───────────────────────────────────────────────
 
 export interface ArmyBattleOutcomeInput extends CommanderFateSlice {
+  /** Drives the captured-elephant roll and any cadet regeneration on death. */
+  rng: RngFn;
   army: Army;
   battleState: BattleState;
   /** Which battle-side slot the Army was deployed into — always 'attacker'
@@ -343,7 +347,7 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
       co.characterId,
       co.result,
       { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue },
-      { turnNumber, playerCharacterId, gensName },
+      { turnNumber, playerCharacterId, gensName, rng: input.rng },
     );
     family = fate.slice.family;
     flags = fate.slice.flags;
@@ -357,9 +361,9 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
   // 3. Captured elephants (M8 parity) — crushing victory over an
   // elephant-fielding enemy, once per battle.
   let finalUnits = updatedUnits;
-  if (outcome.tier === 'crushing' && isVictory && enemyFieldedElephants && Math.random() < BALANCE.battle.elephant.capturedElephantChance) {
+  if (outcome.tier === 'crushing' && isVictory && enemyFieldedElephants && input.rng() < BALANCE.battle.elephant.capturedElephantChance) {
     finalUnits = [...finalUnits, {
-      id: `captured-elephant-${turnNumber}-${Math.floor(Math.random() * 1e9)}`,
+      id: `captured-elephant-${turnNumber}-${Math.floor(input.rng() * 1e9)}`,
       unitClass: 'elephant',
       strength: 100,
       veterancy: 'raw',

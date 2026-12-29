@@ -1,6 +1,6 @@
 import type { Office, OfficeAction } from '../models/office';
 import { BALANCE } from './balance';
-import { generateSecret, calcAuditChance } from '../engine/secretEngine';
+import { attemptAudit, calcAuditChance } from '../engine/secretEngine';
 
 export const OFFICES: Office[] = [
   // ─── VIGINTIVIRATE ──────────────────────────────────────────────────────────
@@ -105,7 +105,7 @@ export const OFFICES: Office[] = [
         // blackmail:true flag (dropped per plan review — that flag is
         // overloaded three ways elsewhere in the codebase and never
         // consumed beyond a single UI label swap).
-        effect: (state, targetContext, characterId) => {
+        effect: (state, rng, targetContext, characterId) => {
           const leaderId = targetContext?.leaderId;
           if (!leaderId) return { logMsg: 'No target selected for the audit.' };
 
@@ -121,16 +121,8 @@ export const OFFICES: Office[] = [
           const actingCharacter = state.family.find((c) => c.id === characterId);
           const chance = calcAuditChance(actingCharacter?.skills.intrigus ?? 0, target.corruptionScore);
 
-          if (Math.random() < chance) {
-            const secret = generateSecret(
-              { kind: 'leader', leaderId: target.id },
-              'player',
-              target.name,
-              state.turnNumber,
-              target.heldOffices.length > 0,
-              Math.random,
-              { typePool: ['embezzlement', 'electoral_fraud'], maxPotency: 2 }
-            );
+          const secret = attemptAudit(target, chance, state.turnNumber, rng);
+          if (secret) {
             return {
               secrets: [...state.secrets, secret],
               logMsg: `Audit complete. ${secret.flavorText}`,

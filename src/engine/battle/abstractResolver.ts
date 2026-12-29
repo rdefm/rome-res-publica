@@ -120,7 +120,7 @@ export function abstractResolver(
   armyA: Army,
   armyB: Army,
   ctx: AbstractBattleContext,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): AbstractBattleResult {
   const cfg = BALANCE.campaign.abstract;
   const powerA = computePower(armyA, ctx.terrain, 'attacker', ctx.generalMartialA, ctx.fatigueA);

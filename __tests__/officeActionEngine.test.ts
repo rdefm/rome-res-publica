@@ -345,11 +345,11 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
     const withCtx = makeState({
       fides: 40, cities: [makeCity('prov-1', 50)],
     });
-    const withResult = resolveOfficeAction('road-survey', 'pc-1', withCtx as any, { provinceId: 'prov-1' });
+    const withResult = resolveOfficeAction('road-survey', 'pc-1', withCtx as any, Math.random, { provinceId: 'prov-1' });
     expect(withResult.cities?.find((c: any) => c.id === 'prov-1')?.relationshipScore).toBe(52);
 
     const withoutCtx = makeState({ fides: 40, cities: [makeCity('prov-1', 50)] });
-    const withoutResult = resolveOfficeAction('road-survey', 'pc-1', withoutCtx as any);
+    const withoutResult = resolveOfficeAction('road-survey', 'pc-1', withoutCtx as any, Math.random);
     expect(withoutResult.blocked).toBeUndefined(); // resolves, doesn't crash or block
     expect(withoutResult.cities).toBeUndefined(); // but the consequence itself never applied
   });
@@ -365,7 +365,7 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
         militaryImperium: 0, raisedLegions: [], veterans: [] }],
       clans: [makeClan('clan-1', leader)],
     });
-    const withResult = resolveOfficeAction('blacklist-from-courts', 'pc-1', withCtx as any, { leaderId: 'leader-1' });
+    const withResult = resolveOfficeAction('blacklist-from-courts', 'pc-1', withCtx as any, Math.random, { leaderId: 'leader-1' });
     expect(withResult.clans?.[0]?.leaders?.[0]?.relationship).toBe(20);
 
     const withoutCtx = makeState({
@@ -373,7 +373,7 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
       family: withCtx.family,
       clans: [makeClan('clan-1', makeLeader('leader-1', { relationship: 40 }))],
     });
-    const withoutResult = resolveOfficeAction('blacklist-from-courts', 'pc-1', withoutCtx as any);
+    const withoutResult = resolveOfficeAction('blacklist-from-courts', 'pc-1', withoutCtx as any, Math.random);
     expect(withoutResult.blocked).toBeUndefined();
     expect(withoutResult.clans).toBeUndefined();
   });
@@ -383,14 +383,14 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
       fides: 40,
       clans: [makeClan('clan-1', makeLeader('leader-1', { relationship: 10 }))],
     });
-    const withResult = resolveOfficeAction('award-contracts', 'pc-1', withCtx as any, { clanId: 'clan-1' });
+    const withResult = resolveOfficeAction('award-contracts', 'pc-1', withCtx as any, Math.random, { clanId: 'clan-1' });
     expect(withResult.clans?.[0]?.leaders?.[0]?.relationship).toBe(25);
 
     const withoutCtx = makeState({
       fides: 40,
       clans: [makeClan('clan-1', makeLeader('leader-1', { relationship: 10 }))],
     });
-    const withoutResult = resolveOfficeAction('award-contracts', 'pc-1', withoutCtx as any);
+    const withoutResult = resolveOfficeAction('award-contracts', 'pc-1', withoutCtx as any, Math.random);
     expect(withoutResult.blocked).toBeUndefined();
     expect(withoutResult.clans).toBeUndefined();
   });
@@ -400,14 +400,14 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
       fides: 40,
       clans: [makeClan('clan-1', makeLeader('leader-1', { relationship: 40 }))],
     });
-    const withResult = resolveOfficeAction('purge-conspirators', 'pc-1', withCtx as any, { leaderId: 'leader-1' });
+    const withResult = resolveOfficeAction('purge-conspirators', 'pc-1', withCtx as any, Math.random, { leaderId: 'leader-1' });
     expect(withResult.clans?.[0]?.leaders?.[0]?.relationship).toBe(30);
 
     const withoutCtx = makeState({
       fides: 40,
       clans: [makeClan('clan-1', makeLeader('leader-1', { relationship: 40 }))],
     });
-    const withoutResult = resolveOfficeAction('purge-conspirators', 'pc-1', withoutCtx as any);
+    const withoutResult = resolveOfficeAction('purge-conspirators', 'pc-1', withoutCtx as any, Math.random);
     expect(withoutResult.blocked).toBeUndefined();
     expect(withoutResult.clans).toBeUndefined();
   });
@@ -422,7 +422,7 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
         militaryImperium: 0, raisedLegions: [], veterans: [] }],
       clans: [makeClan('clan-1', makeLeader('leader-1', { relationship: 40 }))],
     });
-    const withResult = resolveOfficeAction('summon-to-account', 'pc-1', withCtx as any, { leaderId: 'leader-1' });
+    const withResult = resolveOfficeAction('summon-to-account', 'pc-1', withCtx as any, Math.random, { leaderId: 'leader-1' });
     expect(withResult.clans?.[0]?.leaders?.[0]?.relationship).toBe(28);
 
     const withoutCtx = makeState({
@@ -430,7 +430,7 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
       family: withCtx.family,
       clans: [makeClan('clan-1', makeLeader('leader-1', { relationship: 40 }))],
     });
-    const withoutResult = resolveOfficeAction('summon-to-account', 'pc-1', withoutCtx as any);
+    const withoutResult = resolveOfficeAction('summon-to-account', 'pc-1', withoutCtx as any, Math.random);
     expect(withoutResult.blocked).toBeUndefined();
     expect(withoutResult.clans).toBeUndefined();
   });

@@ -1,9 +1,8 @@
 // ─── War Engine ──────────────────────────────────────────────────────────────
 // Chunk M9 — the strategic warScore wrapper around set-piece battles. Pure
 // functions only (no store access) — matches troopEngine.ts/trialEngine.ts's
-// existing "type-only GameState import" convention. Uses plain Math.random
-// by default (injectable for tests), same as every other non-battle
-// strategic-layer engine (musterEngine.offerableLegates, etc.) — invariant 2
+// existing "type-only GameState import" convention. Rolls take the
+// caller's rng — invariant 2
 // ("every battle takes an RNG seed") is scoped to the tactical battle layer,
 // not this strategic one.
 //
@@ -312,7 +311,7 @@ export function composeAiOffer(
   general: GeneralProfile,
   enemyId: string,
   cities: CityState[],
-  rng: () => number = Math.random,
+  rng: () => number,
 ): string[] {
   const count = BALANCE.war.treaty.aiOfferTermCount;
   const affordable = getEligibleTreatyTerms(TREATY_TERMS, enemyId, cities)
@@ -331,7 +330,7 @@ export function composeAiTreaty(
   general: GeneralProfile,
   enemyId: string,
   cities: CityState[],
-  rng: () => number = Math.random,
+  rng: () => number,
 ): string[] {
   const shuffled = getEligibleTreatyTerms(TREATY_TERMS, enemyId, cities).sort(() => rng() - 0.5);
   const spendCap = general.aggression >= 0.5 ? budget : Math.round(budget * 0.7);
@@ -358,7 +357,7 @@ export function applyTreatyEffects(
   termIds: string[],
   state: GameState,
   winner: TreatySide,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): Partial<GameState> {
   const terms = termIds.map(getTreatyTerm).filter((t): t is TreatyTerm => !!t);
   let patch: Partial<GameState> = {};
@@ -548,7 +547,7 @@ function winnerFromWarScore(warScore: number): TreatySide {
   return warScore >= 0 ? 'rome' : 'enemy';
 }
 
-export function processWarSeason(state: GameState, rng: () => number = Math.random): WarSeasonResult {
+export function processWarSeason(state: GameState, rng: () => number): WarSeasonResult {
   const events: string[] = [];
   const noticeEvents: EventInstance[] = [];
   let lifetimeDignitasDelta = 0;

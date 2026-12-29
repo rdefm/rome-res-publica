@@ -1,4 +1,4 @@
-import { deriveRng, newRunSeed } from '../utils/seededRng';
+import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
 import { create } from 'zustand';
 import type { Character, PendingSuccession, Regency, CadetBranch } from '../models/character';
 import type { Bill, ActiveLaw } from '../models/bill';
@@ -320,6 +320,8 @@ export interface GameState {
   billIdSeq: number;
   /** Run seed, set at startGame. Season-end rolls derive from it (utils/seededRng.deriveRng). */
   rngSeed: number;
+  /** How many times each chance action has rolled this season, so a repeat rolls afresh. */
+  rngDraws: Record<string, number>;
 
   // Forum
   clans: Clan[];
@@ -1150,6 +1152,14 @@ export const INITIAL_FAMILY_REPUTATIONS: Record<string, number> = Object.fromEnt
   STARTING_CLANS.map((c) => [c.id, 0])
 );
 
+/** A battle's write-back rolls derive from its own seed, offset from the
+ *  streams that seeded its hands and rounds. */
+const battleAftermathRng = (battleSeed: number): RngFn => makeSeededRng(battleSeed ^ 0x3c6ef372);
+
+/** A trial's identity for seeding, independent of its clock-stamped id. */
+const trialRngKey = (t: TrialState): string =>
+  JSON.stringify([t.seat, t.charge, t.prosecutor, t.defendant, t.filedSeason]);
+
 /** portrait-fixes.md Chunk 6 — assigns starting portrait variants to every
  *  clan leader and non-bespoke-override family member at game creation.
  *  Bespoke-override characters (pc-1/npc-wife/npc-son/npc-daughter) are left
@@ -1158,6 +1168,7 @@ export const INITIAL_FAMILY_REPUTATIONS: Record<string, number> = Object.fromEnt
 function assignStartingPortraitVariants(
   clans: Clan[],
   family: Character[],
+  rng: RngFn,
 ): { clans: Clan[]; family: Character[]; cycles: Record<string, number[]> } {
   let cycles: Record<string, number[]> = {};
 
@@ -1165,7 +1176,7 @@ function assignStartingPortraitVariants(
     ...clan,
     leaders: clan.leaders.map((leader) => {
       const gender = genderForLeader(leader);
-      const result = portraitAssets.assignVariant(clan.id, gender, cycles);
+      const result = portraitAssets.assignVariant(clan.id, gender, cycles, rng);
       cycles = result.cycles;
       return { ...leader, portraitVariant: result.variant };
     }),
@@ -1174,7 +1185,7 @@ function assignStartingPortraitVariants(
   const nextFamily = family.map((character) => {
     if (portraitAssets.characterOverride(character.id)) return character;
     const gender = genderForCharacter(character);
-    const result = portraitAssets.assignVariant('house', gender, cycles);
+    const result = portraitAssets.assignVariant('house', gender, cycles, rng);
     cycles = result.cycles;
     return { ...character, portraitVariant: result.variant };
   });
@@ -1193,6 +1204,7 @@ function backfillMissingPortraitVariants(
   clans: Clan[],
   family: Character[],
   existingCycles: Record<string, number[]> | undefined,
+  rng: RngFn,
 ): { clans: Clan[]; family: Character[]; cycles: Record<string, number[]> } {
   let cycles = existingCycles ?? {};
 
@@ -1201,7 +1213,7 @@ function backfillMissingPortraitVariants(
     leaders: clan.leaders.map((leader) => {
       if (leader.portraitVariant !== undefined) return leader;
       const gender = genderForLeader(leader);
-      const result = portraitAssets.assignVariant(clan.id, gender, cycles);
+      const result = portraitAssets.assignVariant(clan.id, gender, cycles, rng);
       cycles = result.cycles;
       return { ...leader, portraitVariant: result.variant };
     }),
@@ -1211,7 +1223,7 @@ function backfillMissingPortraitVariants(
     if (character.portraitVariant !== undefined) return character;
     if (portraitAssets.characterOverride(character.id)) return character;
     const gender = genderForCharacter(character);
-    const result = portraitAssets.assignVariant('house', gender, cycles);
+    const result = portraitAssets.assignVariant('house', gender, cycles, rng);
     cycles = result.cycles;
     return { ...character, portraitVariant: result.variant };
   });
@@ -1270,6 +1282,7 @@ export const INITIAL_STATE: GameState = {
   _expandedType: null,
   billIdSeq: 1000,
   rngSeed: 0, // real value assigned by startGame
+  rngDraws: {},
 
   clans: STARTING_CLANS,
   expandedClanId: null,
@@ -1531,7 +1544,10 @@ function concludeTrialSession(s: GameState, trial: TrialState): Partial<GameStat
     Math.min(BALANCE.trials.performanceCap, trial.session?.performanceSoFar ?? 0)
   );
 
-  const result = resolveTrialOutcome(s, trial, opponentFound, playerPerformance, npcPerformance);
+  const result = resolveTrialOutcome(
+    s, trial, opponentFound, playerPerformance, npcPerformance,
+    deriveRng(s.rngSeed, s.turnNumber, `action:trial:${trialRngKey(trial)}`),
+  );
   const others = s.trials.filter(t => t.id !== trial.id);
 
   return {
@@ -1562,7 +1578,27 @@ function recomputeComputedFlags(s: GameState): Partial<GameState> {
   };
 }
 
-export const useGameStore = create<GameState & GameActions>()((set, get) => ({
+export const useGameStore = create<GameState & GameActions>()((set, get) => {
+  /** Seeded RNG for a chance outcome of a player action: reloading a save gives
+   *  the same result, a repeat of the same action rolls afresh, and doing
+   *  something else first does not change it. */
+  const actionRng = (key: string): RngFn => {
+    const { rngSeed, turnNumber, rngDraws } = get();
+    const draw = rngDraws[key] ?? 0;
+    set({ rngDraws: { ...rngDraws, [key]: draw + 1 } });
+    return deriveRng(rngSeed, turnNumber, `action:${key}:${draw}`);
+  };
+  // Keys must survive a reload: build them from what the action is about, never
+  // from an id stamped with the clock (bills, trials, armies, wars).
+
+  /** actionRng for an action that may be blocked or never roll: the draw is
+   *  only counted if something is actually rolled. */
+  const lazyActionRng = (key: string): RngFn => {
+    let rng: RngFn | undefined;
+    return () => (rng ??= actionRng(key))();
+  };
+
+  return {
   ...INITIAL_STATE,
 
   // ─── Turn ────────────────────────────────────────────────────────────────────
@@ -1623,16 +1659,17 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     // override family member (alt starts never override clans — verified in
     // data/startDefinitions.ts — but family can) get a real archetype
     // variant assigned once, here, at game creation.
+    const rngSeed = newRunSeed();
     const baseClans  = (stateOverrides.clans as Clan[] | undefined) ?? INITIAL_STATE.clans;
     const baseFamily = (stateOverrides.family as Character[] | undefined) ?? INITIAL_STATE.family;
     const { clans: startingClans, family: startingFamily, cycles: portraitVariantCycles } =
-      assignStartingPortraitVariants(baseClans, baseFamily);
+      assignStartingPortraitVariants(baseClans, baseFamily, deriveRng(rngSeed, 0, 'portraits'));
 
     set({
       ...INITIAL_STATE,
       ...stateOverrides,
       difficulty,
-      rngSeed: newRunSeed(),
+      rngSeed,
       gameStarted: true,
       debugMode: mode === 'debug',
       startId: startId as StartId,
@@ -1640,7 +1677,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
       lastActiveAt: Date.now(),
       log: [mkLog('264 BC · Spring', `The ${gensPlural} begin their ascent.`, 'neutral')],
       // P3-D — generated once per run, every start.
-      cadetBranch: generateCadet(gensName),
+      cadetBranch: generateCadet(gensName, deriveRng(rngSeed, 0, 'cadet')),
       clans: startingClans,
       family: startingFamily,
       portraitVariantCycles,
@@ -1809,6 +1846,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
       denariiSpentThisSeason: 0,
       seasonStatsHistory,
       trainedThisSeason:      [],
+      rngDraws:               {},
     });
 
     // Autosave — async, non-fatal. UI-only fields stripped inside saveLoad.save().
@@ -1971,7 +2009,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     // harder as currentLevel rises, easier with a built Study. Fides is
     // still spent on the attempt either way — only the +1 is uncertain.
     const hasStudy = s.house.builtRooms.includes('study');
-    const result = rollTraining(currentLevel, hasStudy, Math.random());
+    const result = rollTraining(currentLevel, hasStudy, actionRng(`training:${characterId}:${skill}`)());
 
     const label = turnLabel(s);
     set({
@@ -2075,7 +2113,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     if (s.fides < speechFidesCost) return;
     const player = s.family.find((c) => c.isPlayer);
     const rhetoric = player?.skills.rhetoric ?? 0;
-    const roll = Math.random();
+    const roll = actionRng(`speech:${bill.name}`)();
     const success = roll < 0.4 + rhetoric * 0.06;
     const baseDelta = direction === 'for'
       ? (bill.speechForSupport ?? 20)
@@ -2363,7 +2401,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const s = get();
     if (s.fides < BALANCE.secrets.gatherCostFides) return;
     const label = turnLabel(s);
-    const result = attemptGather(s, leaderId, agentId, Math.random());
+    const gatherRng = actionRng(`gather:${leaderId}`);
+    const result = attemptGather(s, leaderId, agentId, gatherRng(), gatherRng);
 
     set({
       fides: s.fides - BALANCE.secrets.gatherCostFides,
@@ -2532,7 +2571,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const agent = s.family.find(c => c.id === agentId);
     if (!agent) return;
 
-    const result = attemptDiscredit(secret, agent.skills.intrigus, Math.random());
+    const result = attemptDiscredit(secret, agent.skills.intrigus, actionRng(`discredit:${secretId}`)());
     const label = turnLabel(s);
     set({
       fides: s.fides - BALANCE.secrets.discreditCostFides,
@@ -2587,7 +2626,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const resourceKey = action.resource as keyof typeof s | undefined;
     if (resourceKey && (s[resourceKey] as number) < action.costVal) return;
 
-    const patch = action.effect(s);
+    const patch = action.effect(s, lazyActionRng(`office:${action.id}`));
     const { logMsg, ...statePatch } = patch;
     const label = turnLabel(s);
 
@@ -3064,9 +3103,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const pool = CLIENT_NAMES.publicSupport;
     const used = trial.playerPrep.witnesses.map(w => w.name);
     const available = pool.filter(n => !used.includes(n));
+    const witnessRng = actionRng(`witness:${trialRngKey(trial)}`);
     const witnessName = available.length > 0
-      ? available[Math.floor(Math.random() * available.length)]
-      : `${pool[Math.floor(Math.random() * pool.length)]} (the Younger)`;
+      ? available[Math.floor(witnessRng() * available.length)]
+      : `${pool[Math.floor(witnessRng() * pool.length)]} (the Younger)`;
 
     const label = turnLabel(s);
     set({
@@ -3241,7 +3281,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const { applyTraitModifiers } = require('../engine/inheritanceEngine');
 
     const baseChild: import('../models/character').Character = {
-      id: `child-${Date.now()}`,
+      id: `child-${s.turnNumber}-${s.family.length}`,
       name,
       role,
       isPlayer: false,
@@ -3273,6 +3313,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     // gets a real archetype variant assignment.
     const { variant, cycles } = portraitAssets.assignVariant(
       'house', genderForCharacter(child), s.portraitVariantCycles,
+      actionRng('newbornPortrait'),
     );
     const childWithPortrait = { ...child, portraitVariant: variant };
 
@@ -3345,7 +3386,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const effectStr = result.effectStr;
 
     const patch = effectStr
-      ? applyEffectString(effectStr, s, { previewClientName, instance: s.activeEvent })
+      ? applyEffectString(effectStr, s, {
+          rng: actionRng(`event:${s.activeEvent.defId}`),
+          previewClientName,
+          instance: s.activeEvent,
+        })
       : {};
 
     const { _addClient, _removeClient, ...statePatch } = patch as any;
@@ -3467,7 +3512,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
 
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { resolveOfficeAction } = require('../engine/officeActionEngine') as typeof import('../engine/officeActionEngine');
-    const result = resolveOfficeAction(actionId, characterId, s, targetContext);
+    const result = resolveOfficeAction(
+      actionId, characterId, s,
+      lazyActionRng(`office:${actionId}:${targetContext?.leaderId ?? ''}`),
+      targetContext,
+    );
 
     if (result.blocked) {
       console.warn(`[takeOfficeAction] Blocked: ${result.blockedReason}`);
@@ -3613,6 +3662,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
       savedState.clans ?? INITIAL_STATE.clans,
       savedState.family,
       savedState.portraitVariantCycles,
+      deriveRng(savedState.rngSeed, savedState.turnNumber, 'portraits'),
     );
 
     set({
@@ -3672,7 +3722,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     // rather than only the first time resolveDeathNotice lazily regenerates
     // one (which works too, but leaves evt-cadet-visit tracking nothing
     // until extinction actually happens).
-    cadetBranch: savedState.cadetBranch ?? generateCadet((savedState as any).gensName ?? 'Brutia'),
+    cadetBranch: savedState.cadetBranch ?? generateCadet((savedState as any).gensName ?? 'Brutia', deriveRng(savedState.rngSeed, 0, 'cadet')),
     // Phase 4, Chunk P4-F — see backfillLegacyObjectives's doc comment.
     legacyObjectives: backfillLegacyObjectives(savedState.legacyObjectives),
     // Phase 4, Chunk P4-G — a save written before the Claudius arc existed
@@ -3830,7 +3880,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
       ? getEventsForContext('ambassador', provinceId)
       : [];
     const newActiveCityEvent = queuedEvent.length > 0
-      ? { defId: queuedEvent[Math.floor(Math.random() * queuedEvent.length)].id, cityId: provinceId }
+      ? { defId: queuedEvent[Math.floor(actionRng(`ambassador:${provinceId}`)() * queuedEvent.length)].id, cityId: provinceId }
       : s.activeCityEvent;
 
     // July 2026 fixes, Chunk D — corrupt_dealing's resourcePatch.corruption
@@ -4096,7 +4146,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
 
     const relationship = getRegionRelationship(s.cities, regionId);
     const unitId = `army-unit-${s.turnNumber}-${Date.now()}`;
-    const newUnit = rollMusteredUnit(tier, regionId, relationship, s.turnNumber, unitId);
+    const newUnit = rollMusteredUnit(tier, regionId, relationship, s.turnNumber, unitId, actionRng(`muster:${regionId}:${tier}`));
 
     let armies: Army[];
     let armyLabel: string;
@@ -4243,7 +4293,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
 
     const playerChar = s.family.find(c => c.isPlayer);
     const rhetoric = playerChar?.skills.rhetoric ?? 0;
-    const roll = rollCommandCanvass(rhetoric, foundLeader.relationship);
+    const roll = rollCommandCanvass(rhetoric, foundLeader.relationship, actionRng(`commandCanvass:${leaderId}`));
     const success = roll >= threshold;
     const label = turnLabel(s);
 
@@ -4298,7 +4348,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const engagement = s.pendingEngagements.find(e => e.id === engagementId);
     if (!engagement) return;
 
-    let result = resolveEngagement(engagement, s.armies, s.theatre, s.family, s.clans);
+    let result = resolveEngagement(
+      engagement, s.armies, s.theatre, s.family, s.clans,
+      actionRng(`engagement:${engagement.regionId}`),
+    );
     const label = turnLabel(s);
     const playerId = s.family.find(c => c.isPlayer)?.id ?? '';
 
@@ -4308,7 +4361,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
       const fate = applyCommanderFate(
         roll.characterId, roll.result,
         { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue },
-        { turnNumber: s.turnNumber, playerCharacterId: playerId, gensName: s.gensName },
+        { turnNumber: s.turnNumber, playerCharacterId: playerId, gensName: s.gensName, rng: actionRng(`fate:${roll.characterId}`) },
       );
       family = fate.slice.family;
       flags = fate.slice.flags;
@@ -4376,7 +4429,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
 
     const region = REGIONS.find(r => r.id === engagement.regionId);
     const terrain = BALANCE.battle.terrains[region?.terrainId ?? 'open_plain'] ?? BALANCE.battle.terrains.open_plain;
-    const seed = Math.floor(Math.random() * 1e9);
+    const seed = Math.floor(actionRng(`battle:${engagement.regionId}`)() * 1e9);
 
     // battleEngine.ts has no native fatigue concept (verified — grep turned
     // up nothing) — a fatigued Army (C5's forced march) applies its penalty
@@ -4463,7 +4516,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const enemyArmy = s.armies.find(a => a.id === ctx.enemyArmyId) ?? null;
     const playerId = s.family.find(c => c.isPlayer)?.id ?? '';
 
+    const aftermathRng = battleAftermathRng(battleState.seed);
     const romeResult = applyArmyBattleOutcome({
+      rng: aftermathRng,
       army: romeArmy, battleState, romeSide: 'attacker', outcome,
       turnNumber: ctx.turnNumber, playerCharacterId: playerId, gensName: s.gensName,
       enemyFieldedElephants: ctx.enemyFieldedElephants, activeCommand: s.activeCommand,
@@ -4472,6 +4527,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     });
 
     const enemyResult = enemyArmy ? applyArmyBattleOutcome({
+      rng: aftermathRng,
       army: enemyArmy, battleState, romeSide: 'defender', outcome,
       turnNumber: ctx.turnNumber, playerCharacterId: playerId, gensName: s.gensName,
       enemyFieldedElephants: false, activeCommand: null,
@@ -4510,6 +4566,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
         defenderArmyId: ctx.romeIsCampaignAttacker ? ctx.enemyArmyId : ctx.romeArmyId,
       },
       armiesAfterBattle, s.theatre, winnerIsCampaignAttacker, winnerArmy, loserArmy, loserArmyMeta, commanderCaptured,
+      aftermathRng,
     );
 
     const label = turnLabel(s);
@@ -4696,7 +4753,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
 
   resolveBattleOutcome: (battleState, romeSide, outcome, ctx) => {
     const s = get();
-    const { state: nextState, ledgerNotes } = applyBattleOutcome(s, battleState, romeSide, outcome, ctx);
+    const { state: nextState, ledgerNotes } = applyBattleOutcome(
+      s, battleState, romeSide, outcome, ctx, battleAftermathRng(battleState.seed),
+    );
     const label = turnLabel(s);
     const logType: LogEntry['type'] =
       outcome.victor === 'withdrawal' ? 'neutral' : outcome.victor === romeSide ? 'good' : 'bad';
@@ -4790,14 +4849,15 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     for (const c of captains) attackerRoster[c.characterId] = c.martial;
 
     const terrain = BALANCE.battle.terrains.open_plain;
-    const seed = Math.floor(Math.random() * 1e9);
+    const sandboxRng = actionRng('sandbox');
+    const seed = Math.floor(sandboxRng() * 1e9);
     // M7 — hand-drawing/AI-deployment use their own RNG instances (offset
     // from the battle seed) so they don't overlap the battle's own internal
     // round-by-round RNG stream (battleEngine.makeContinuedRng reconstructs
     // makeSeededRng(seed) fresh and fast-forwards rngCallsConsumed draws).
     const attackerHand = drawStratagemHand(player.skills.martial, attackerUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
     const defenderArmy = buildSandboxDefenderArmy();
-    const generalProfile = ENEMY_GENERAL_LIST[Math.floor(Math.random() * ENEMY_GENERAL_LIST.length)];
+    const generalProfile = ENEMY_GENERAL_LIST[Math.floor(sandboxRng() * ENEMY_GENERAL_LIST.length)];
     const defenderHand = drawStratagemHand(generalProfile.martial, defenderArmy, terrain, makeSeededRng(seed ^ 0x2545f491));
     const aiDeployment = chooseDeployment(generalProfile, defenderArmy, terrain, defenderHand, makeSeededRng(seed ^ 0x9e3779b9));
 
@@ -4842,7 +4902,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const attackerProfile = ENEMY_GENERALS[attackerGeneralProfileId] ?? ENEMY_GENERAL_LIST[0];
     const defenderProfile = ENEMY_GENERALS[defenderGeneralProfileId] ?? ENEMY_GENERAL_LIST[0];
     const terrain = BALANCE.battle.terrains[terrainId] ?? BALANCE.battle.terrains.open_plain;
-    const battleSeed = seed ?? Math.floor(Math.random() * 1e9);
+    const battleSeed = seed ?? Math.floor(actionRng('customSandbox')() * 1e9);
 
     // Same RNG-offset convention as startSandboxBattle — see its comment.
     const attackerHand = drawStratagemHand(attackerProfile.martial, attackerUnits, terrain, makeSeededRng(battleSeed ^ 0x51ed270b));
@@ -4993,7 +5053,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     if (!war || war.treaty?.stage !== 'ai_offer' || war.treaty.ratified !== null) return;
 
     const winner: TreatySide = war.warScore >= 0 ? 'rome' : 'enemy';
-    const effectPatch = applyTreatyEffects(war.treaty.termIds, s, winner);
+    const effectPatch = applyTreatyEffects(war.treaty.termIds, s, winner, actionRng(`treaty:${war.enemyId}`));
     const label = turnLabel(s);
     set({
       ...effectPatch,
@@ -5141,7 +5201,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const successChance = tookRisk
       ? 0.35 + martial * 0.06
       : 0.50 + martial * 0.04;
-    const success = Math.random() < successChance;
+    const success = actionRng(`officer:${provinceId}`)() < successChance;
 
     const newDecisionsResolved = volunteer.decisionsResolved + 1;
     const newSuccessCount = volunteer.successCount + (success ? 1 : 0);
@@ -5193,12 +5253,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
 
     const playerChar = s.family.find(c => c.isPlayer);
     const rhetoric = playerChar?.skills.rhetoric ?? 0;
-    const roll = calcCanvassRoll(rhetoric, foundLeader.relationship);
+    const canvassRng = actionRng(`canvass:${leaderId}`);
+    const roll = calcCanvassRoll(rhetoric, foundLeader.relationship, canvassRng);
     const newFides = s.fides - canvassCost;
     const label = turnLabel(s);
 
-    if (Math.random() < CANVASS_EVENT_CHANCE && !s.activeCanvassingEvent) {
-      const event = CANVASSING_EVENTS[Math.floor(Math.random() * CANVASSING_EVENTS.length)];
+    if (canvassRng() < CANVASS_EVENT_CHANCE && !s.activeCanvassingEvent) {
+      const event = CANVASSING_EVENTS[Math.floor(canvassRng() * CANVASSING_EVENTS.length)];
       set({
         fides:                   newFides,
         activeCanvassingEvent:   event,
@@ -5253,7 +5314,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     if (option.skillCheck) {
       const playerChar = s.family.find(c => c.isPlayer);
       const rhetoric = playerChar?.skills.rhetoric ?? 0;
-      const checkRoll = Math.random() * 100 + rhetoric * 5;
+      const checkRoll = actionRng(`canvassOption:${leaderId}`)() * 100 + rhetoric * 5;
       const checkSuccess = checkRoll >= option.skillCheck.difficulty;
       rollBonus = checkSuccess
         ? option.skillCheck.bonusOnSuccess
@@ -5293,4 +5354,5 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
   },
 
   dismissCanvassingResult: () => set({ canvassingEventResult: null }),
-}));
+  };
+});

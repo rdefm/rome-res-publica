@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { drawAmbitions } from '../../engine/ambitionEngine';
+import { deriveRng } from '../../utils/seededRng';
 import type { AmbitionDefinition } from '../../models/ambition';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from './ScrollModal';
@@ -74,9 +75,15 @@ export default function AmbitionSelectionModal() {
 
   const excludeIds = ambitions.map(a => a.definitionId);
 
+  // Seeded, so reopening or reloading offers the same choices.
+  const offerRng = (scope: string) => {
+    const { rngSeed, turnNumber } = useGameStore.getState();
+    return deriveRng(rngSeed, turnNumber, `action:ambitions:${scope}`);
+  };
+
   // Draw once on mount — useMemo so they don't shuffle on re-render
-  const familyOptions = useMemo(() => drawAmbitions('family', 3, excludeIds), []);
-  const characterOptions = useMemo(() => drawAmbitions('character', 3, excludeIds), []);
+  const familyOptions = useMemo(() => drawAmbitions('family', 3, excludeIds, offerRng('family')), []);
+  const characterOptions = useMemo(() => drawAmbitions('character', 3, excludeIds, offerRng('character')), []);
 
   const [selectedFamily, setSelectedFamily] = useState<string | null>(null);
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);

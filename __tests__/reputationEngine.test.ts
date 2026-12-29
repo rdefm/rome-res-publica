@@ -187,7 +187,7 @@ describe('ageAndProcessMortality', () => {
   test('every leader ages by exactly 1', () => {
     Math.random = () => 0.999; // never rolls death
     const clans = [makeClan({ leaders: [makeLeader({ age: 40 }), makeLeader({ id: 'leader-2', age: 60 })] })];
-    const { clans: result, death } = ageAndProcessMortality(clans);
+    const { clans: result, death } = ageAndProcessMortality(clans, Math.random);
     expect(death).toBeNull();
     expect(result[0].leaders[0].age).toBe(41);
     expect(result[0].leaders[1].age).toBe(61);
@@ -197,7 +197,7 @@ describe('ageAndProcessMortality', () => {
     Math.random = () => 0; // would roll death at any nonzero chance
     // Aging happens before the mortality roll: 48 -> 49, still under the 50 band.
     const clans = [makeClan({ leaders: [makeLeader({ age: 48 })] })];
-    const { death } = ageAndProcessMortality(clans);
+    const { death } = ageAndProcessMortality(clans, Math.random);
     expect(death).toBeNull();
   });
 
@@ -208,7 +208,7 @@ describe('ageAndProcessMortality', () => {
       married: true, bias: 'military',
     });
     const clans = [makeClan({ leaders: [predecessor] })];
-    const { clans: result, death } = ageAndProcessMortality(clans);
+    const { clans: result, death } = ageAndProcessMortality(clans, Math.random);
 
     expect(death).not.toBeNull();
     expect(death!.deadLeaderName).toBe('Q. Testius Senex');
@@ -234,7 +234,7 @@ describe('ageAndProcessMortality', () => {
     // successor starts unmarried/unallied — must clamp up to 15, not stay at 4.
     const predecessor = makeLeader({ id: 'old-leader', age: 90, relationship: 10, votes: 10 });
     const clans = [makeClan({ leaders: [predecessor] })];
-    const { clans: result } = ageAndProcessMortality(clans);
+    const { clans: result } = ageAndProcessMortality(clans, Math.random);
     expect(result[0].leaders[0].relationship).toBe(15);
   });
 
@@ -242,7 +242,7 @@ describe('ageAndProcessMortality', () => {
     Math.random = () => 0; // guarantees death, and rollLeaderTrait's 65% gate + pool index both resolve deterministically
     const predecessor = makeLeader({ id: 'old-leader', age: 79, skills: { rhetoric: 5, martial: 5, intrigus: 5 } });
     const clans = [makeClan({ leaders: [predecessor] })];
-    const { clans: result } = ageAndProcessMortality(clans);
+    const { clans: result } = ageAndProcessMortality(clans, Math.random);
     const successor = result[0].leaders[0];
     expect(successor.traits).toEqual(['sharp_mind']);
     // sharp_mind: { intrigus: 3, rhetoric: 2 } per data/traits.ts
@@ -256,7 +256,7 @@ describe('ageAndProcessMortality', () => {
     const younger = makeLeader({ id: 'younger', name: 'Younger', age: 60 });
     const elder = makeLeader({ id: 'elder', name: 'Elder', age: 85 });
     const clans = [makeClan({ id: 'clan-a', leaders: [younger] }), makeClan({ id: 'clan-b', leaders: [elder] })];
-    const { clans: result, death } = ageAndProcessMortality(clans);
+    const { clans: result, death } = ageAndProcessMortality(clans, Math.random);
 
     expect(death!.deadLeaderName).toBe('Elder');
     // The younger leader survives this year (just aged, not replaced).
@@ -290,6 +290,6 @@ describe('election engine does not crash on a dangling canvassed leader ID', () 
       flags: {},
       crisis: { constitution: { level: 0 } },
     };
-    expect(() => resolveElection(state)).not.toThrow();
+    expect(() => resolveElection(state, Math.random)).not.toThrow();
   });
 });

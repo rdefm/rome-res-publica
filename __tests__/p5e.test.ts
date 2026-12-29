@@ -182,7 +182,7 @@ describe('gameStore.loadGame — gensId default-spread for pre-P5-E saves', () =
 
 describe('gens-neutrality sweep — spot checks on previously-hardcoded functions', () => {
   test('generateCadet uses the passed gensName, not a hardcoded one', () => {
-    const cadet = generateCadet('Duilia');
+    const cadet = generateCadet('Duilia', Math.random);
     expect(cadet.name).toContain('Duilia');
     expect(cadet.name).not.toContain('Brutia');
   });
@@ -192,7 +192,7 @@ describe('gens-neutrality sweep — spot checks on previously-hardcoded function
       deceasedId: 'pc-1', deceasedName: 'Gaius Duilius', deceasedAge: 70,
       rememberedDetail: 'a shrewd merchant', eligibleHeirIds: [],
     };
-    const result = resolveDeathNotice(p, null, true, 10, 'Duilia');
+    const result = resolveDeathNotice(p, null, true, 10, 'Duilia', Math.random);
     expect(result.notice.bodyText).toContain('Gens Duilia');
     expect(result.pendingEpilogue).toBe('gens_ends');
   });
@@ -202,7 +202,7 @@ describe('gens-neutrality sweep — spot checks on previously-hardcoded function
       deceasedId: 'pc-1', deceasedName: 'Titus Manlius', deceasedAge: 68,
       rememberedDetail: 'a disgraced patrician', eligibleHeirIds: [],
     };
-    const result = resolveDeathNotice(p, null, false, 10, 'Manlia');
+    const result = resolveDeathNotice(p, null, false, 10, 'Manlia', Math.random);
     expect(result.notice.bodyText).toContain('Gens Manlia');
     expect(result.cadetBranch?.name).toContain('Manlia');
   });
@@ -214,7 +214,7 @@ describe('gens-neutrality sweep — spot checks on previously-hardcoded function
       characterization: 'x', metCount: 0, standing: 50, alive: true,
     };
     const state = { ...INITIAL_STATE, gensName: 'Duilia', family: [] } as any;
-    const patch = promoteCadetToParterfamilias(cadet, state);
+    const patch = promoteCadetToParterfamilias(cadet, state, Math.random);
     const spouse = (patch.family as Character[]).find(c => c.role === 'spouse');
     expect(spouse?.name).toContain('Duilia');
   });
@@ -336,7 +336,7 @@ describe('gens-neutrality sweep — repo-wide regression guard', () => {
     `gensName: 'Brutia',`,
     `gensPlural: 'Brutii',`,
     `log: [mkLog('264 BC · Spring', 'The Brutii begin their ascent.', 'neutral')],`,
-    `cadetBranch: savedState.cadetBranch ?? generateCadet((savedState as any).gensName ?? 'Brutia'),`,
+    `cadetBranch: savedState.cadetBranch ?? generateCadet((savedState as any).gensName ?? 'Brutia', deriveRng(savedState.rngSeed, 0, 'cadet')),`,
   ];
 
   test('no "Brutus|Brutia|Brutii" literal survives outside the sanctioned files/defaults', () => {

@@ -8,12 +8,6 @@
 // is that revisit. Pure engine code — no state/React imports beyond the
 // GameState type.
 //
-// resolveElection calls Math.random() directly (no injectable RNG param,
-// unlike the battle engine), so reproducibility here comes from temporarily
-// swapping the global Math.random for a seeded one per trial — the same
-// trick electionSummitCurve.test.ts already uses (`Math.random = () => 0.5`
-// in a beforeEach), just varied per-trial instead of fixed.
-
 import type { GameState } from '../state/gameStore';
 import type { OfficeId } from '../models/office';
 import type { Clan } from '../models/clan';
@@ -68,19 +62,13 @@ export function simulateElections(config: ElectionSimConfig, n: number, seedBase
   const playerVotes: number[] = [];
   const rivalVotes: number[] = [];
 
-  const originalRandom = Math.random;
-  try {
-    for (let i = 0; i < n; i++) {
-      Math.random = makeSeededRng(seedBase + i);
-      const result = resolveElection(state);
-      if (result.won) wins += 1;
-      if (result.contested) contested += 1;
-      ranks.push(result.playerRank);
-      playerVotes.push(result.playerVotes);
-      rivalVotes.push(result.topRivalVotes);
-    }
-  } finally {
-    Math.random = originalRandom;
+  for (let i = 0; i < n; i++) {
+    const result = resolveElection(state, makeSeededRng(seedBase + i));
+    if (result.won) wins += 1;
+    if (result.contested) contested += 1;
+    ranks.push(result.playerRank);
+    playerVotes.push(result.playerVotes);
+    rivalVotes.push(result.topRivalVotes);
   }
 
   ranks.sort((a, b) => a - b);

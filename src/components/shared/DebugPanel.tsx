@@ -1,3 +1,4 @@
+import { makeSeededRng, type RngFn } from '../../utils/seededRng';
 import React, { useState } from 'react';
 import {
   View,
@@ -601,6 +602,7 @@ function simulateCampaign(
   cities: CityState[],
   clans: Clan[],
   seasons: number,
+  rng: RngFn,
 ): string[] {
   const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
   const log: string[] = [];
@@ -608,8 +610,8 @@ function simulateCampaign(
 
   for (let i = 0; i < seasons; i++) {
     const seasonIndex = i % 4;
-    const carthageOrders = assignCarthaginianOrders(simArmies, theatre, cities, seasonIndex);
-    const rivalOrders = assignNpcRomanOrders(simArmies, clans, theatre, cities, seasonIndex);
+    const carthageOrders = assignCarthaginianOrders(simArmies, theatre, cities, seasonIndex, rng);
+    const rivalOrders = assignNpcRomanOrders(simArmies, clans, theatre, cities, seasonIndex, rng);
     log.push(`— Season ${i + 1} (${SEASON_NAMES[seasonIndex]}) —`);
 
     for (const army of simArmies) {
@@ -764,7 +766,7 @@ function TheatreSection() {
         preview; the real resolver runs for real every season via End Season regardless.
       </Text>
       <TouchableOpacity
-        onPress={() => setSimLog(simulateCampaign(armies, theatre, cities, clans, 20))}
+        onPress={() => setSimLog(simulateCampaign(armies, theatre, cities, clans, 20, makeSeededRng(useGameStore.getState().rngSeed)))}
       >
         <Text style={styles.flagNote}>▶ Simulate campaign, no player (20 seasons)</Text>
       </TouchableOpacity>

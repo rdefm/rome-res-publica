@@ -91,8 +91,8 @@ export function calcOfficeThreshold(officeId: OfficeId): number {
 
 // ─── Canvass roll ─────────────────────────────────────────────────────────────
 
-export function calcCanvassRoll(rhetoric: number, relationship: number): number {
-  const base      = Math.random() * 100;
+export function calcCanvassRoll(rhetoric: number, relationship: number, rng: RngFn): number {
+  const base      = rng() * 100;
   const rhetBonus = rhetoric * 5;
   const relBonus  = Math.floor(relationship / 10) * 2;
   return base + rhetBonus + relBonus;
@@ -179,7 +179,7 @@ function getNextEligibleOffice(npc: ClanLeader): typeof OFFICES[0] | null {
   return null;
 }
 
-export function tickNpcCareers(clans: Clan[], seasonIndex: number, rng: RngFn = Math.random): Clan[] {
+export function tickNpcCareers(clans: Clan[], seasonIndex: number, rng: RngFn): Clan[] {
   let updated = clans.map(clan => ({
     ...clan,
     leaders: clan.leaders.map(leader => {
@@ -245,7 +245,7 @@ export interface ElectionResult {
   contested: boolean;
 }
 
-export function resolveElection(state: GameState, rng: RngFn = Math.random): ElectionResult {
+export function resolveElection(state: GameState, rng: RngFn): ElectionResult {
   const empty: ElectionResult = {
     won: false, playerVotes: 0, playerRank: 999, seats: 0,
     topRivalName: '', topRivalVotes: 0, contested: false,

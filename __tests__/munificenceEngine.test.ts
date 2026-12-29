@@ -172,8 +172,8 @@ describe('Grand Games vote bonus in resolveElection', () => {
   }
 
   test('a standing bonus adds directly to the player vote total', () => {
-    const without = resolveElection(makeElectionState(0));
-    const withBonus = resolveElection(makeElectionState(8));
+    const without = resolveElection(makeElectionState(0), Math.random);
+    const withBonus = resolveElection(makeElectionState(8), Math.random);
     expect(withBonus.playerVotes - without.playerVotes).toBe(8);
   });
 });

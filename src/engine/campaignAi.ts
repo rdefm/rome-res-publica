@@ -4,10 +4,8 @@
 // Legate's Line generals' campaign profiles (data/enemyGenerals.ts, extended
 // this chunk — "one interface, two layers" per the plan); NPC-Roman rival
 // commanders (C4's rome_rival-held command) get a profile derived from their
-// ClanLeader stats. No store/React access; Math.random() default RNG params,
-// matching every other non-battle strategic-layer engine in this codebase —
-// but every function here accepts an explicit rng for the "deterministic
-// under seed" test requirement (design invariant 3).
+// ClanLeader stats. No store/React access; every function that rolls takes an
+// explicit rng (design invariant 3).
 
 import type { Army, ArmyUnit, MovementOrder } from '../models/army';
 import type { RegionId, TheatreState } from '../models/theatre';
@@ -172,7 +170,7 @@ export function chooseSeasonOrders(
   cities: CityState[],
   seasonIndex: number,
   profile: GeneralProfile,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): MovementOrder | null {
   if (army.ordersThisSeason?.raiding) {
     return returnHomeOrder(army, armies, theatre, seasonIndex, profile);
@@ -269,7 +267,7 @@ export function assignCarthaginianOrders(
   theatre: TheatreState,
   cities: CityState[],
   seasonIndex: number,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): Map<string, MovementOrder | null> {
   const carthageArmies = armies.filter(a => a.owner === 'carthage');
   const orders = new Map<string, MovementOrder | null>();
@@ -318,7 +316,7 @@ export function assignNpcRomanOrders(
   theatre: TheatreState,
   cities: CityState[],
   seasonIndex: number,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): Map<string, MovementOrder | null> {
   const rivalArmies = armies.filter(a => a.owner === 'rome_rival');
   const allLeaders = clans.flatMap(c => c.leaders);
@@ -413,7 +411,7 @@ export function trueIntentFor(order: MovementOrder | null): CampaignIntent {
 export function telegraphIntent(
   trueIntent: CampaignIntent,
   deceptionChance: number,
-  rng: () => number = Math.random,
+  rng: () => number,
 ): CampaignIntent {
   if (rng() >= deceptionChance) return trueIntent;
   const lies = ALL_INTENTS.filter(i => i !== trueIntent);

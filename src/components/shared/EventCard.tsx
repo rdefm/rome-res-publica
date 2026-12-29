@@ -9,7 +9,8 @@ import {
 import { useGameStore } from '../../state/gameStore';
 import type { EventDef, EventInstance, EventChoice } from '../../models/event';
 import type { ClientType } from '../../models/client';
-import { generateClientName } from '../../data/clientNames';
+import { generateClientName } from '../../engine/clientEngine';
+import { deriveRng } from '../../utils/seededRng';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 // ─── Asset map ───────────────────────────────────────────────────────────────
@@ -69,7 +70,8 @@ export default function EventCard({ def, instance, onChoiceMade }: EventCardProp
     );
     if (acquisitionChoice && !instance.clientName) {
       const type = acquisitionChoice.successEffect.split(':')[1] as ClientType;
-      const name = generateClientName(type, clients);
+      const { rngSeed, turnNumber } = useGameStore.getState();
+      const name = generateClientName(type, clients, deriveRng(rngSeed, turnNumber, `action:clientName:${def.id}`));
       setPreviewClientName(name);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps

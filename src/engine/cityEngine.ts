@@ -201,7 +201,7 @@ export function tickCity(
   city: CityState,
   governorMartial: number,
   assetRelBonus: number, // bonus from owned assets (e.g. temple patronage)
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): {
   updatedCity: CityState;
   goldDelta: number;
@@ -476,7 +476,7 @@ export function getForeignWarTargetEnemyId(def: CityDefinition): string {
 export function checkForeignWarDeclarations(
   cities: CityState[],
   state: GameState,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): { newWars: WarState[]; events: string[] } {
   const events: string[] = [];
   const newWars: WarState[] = [];
@@ -539,7 +539,7 @@ export function checkForeignWarDeclarations(
 export function tickAllCities(
   cities: CityState[],
   state: GameState,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): {
   updatedCities: CityState[];
   totalGoldDelta: number;
@@ -783,7 +783,7 @@ export function resolveCityEventEffect(
 export function rollCityEventTick(
   cities: CityState[],
   hasActiveCityEvent: boolean,
-  rng: RngFn = Math.random,
+  rng: RngFn,
 ): { cityId: string; defId: string } | null {
   if (hasActiveCityEvent) return null;
 
