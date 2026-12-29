@@ -393,13 +393,13 @@ export function tickCity(
   // Unincorporated: incorporation available at 86+
   if (p.status === 'unincorporated' && p.relationshipScore >= 86 && !p.incorporationBillAvailable) {
     p = { ...p, incorporationBillAvailable: true };
-    events.push(`${def.name} is now ready for incorporation into Rome. A civitas bill can be tabled in the Curia.`);
+    events.push(`${def.name} is now ready for incorporation into Rome. A civitas bill can be tabled in the Senate.`);
   }
 
   // Unincorporated: war declaration available at 0–15
   if (p.status === 'unincorporated' && tier === 'hostile' && !p.warDeclarationAvailable) {
     p = { ...p, warDeclarationAvailable: true };
-    events.push(`${def.name} has become hostile. A War Declaration can now be tabled in the Curia.`);
+    events.push(`${def.name} has become hostile. A War Declaration can now be tabled in the Senate.`);
   }
 
   // ── Local Support from assets ─────────────────────────────────────────────

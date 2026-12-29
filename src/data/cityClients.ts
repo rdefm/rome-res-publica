@@ -159,7 +159,7 @@ export const CITY_CLIENT_DEFINITIONS: CityClientDefinition[] = [
     provinceId: 'macedonia',
     supportRequired: 50,
     relationshipRequired: 60,
-    bonusDescription: '+4 Rhetoric to assigned character per turn. Unlocks Study Philosophy action in Domus.',
+    bonusDescription: '+4 Rhetoric to assigned character per turn. Unlocks Study Philosophy action in Familia.',
     skillBonus: { rhetoric: 4 },
     specialAbility: 'study_philosophy_action',
   },

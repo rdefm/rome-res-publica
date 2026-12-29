@@ -8,7 +8,7 @@
  * (verified) — StartMenuScreen just renders a picker card per definition —
  * so extending this union is safe.
  */
-export type StartId = 'standard' | 'duilia' | 'manlia';
+export type StartId = 'standard' | 'sergii' | 'duilia' | 'manlia';
 
 // ─── Gens ID (Phase 5, Chunk P5-E) ───────────────────────────────────────────
 
@@ -18,7 +18,12 @@ export type StartId = 'standard' | 'duilia' | 'manlia';
  * 'brutii' — see src/data/altFamilies.ts for Duilia/Manlia's full data and
  * unlock predicates.
  */
-export type GensId = 'brutii' | 'duilia' | 'manlia';
+export type GensId = 'brutii' | 'sergii' | 'duilia' | 'manlia';
+
+// ─── Family rank ─────────────────────────────────────────────────────────────
+
+/** Patrician or plebeian. A patrician can never hold the Tribunate. */
+export type FamilyRank = 'patrician' | 'plebeian';
 
 // ─── Difficulty ID (Phase 5, Chunk P5-G) ─────────────────────────────────────
 
@@ -38,12 +43,13 @@ export interface StartDefinition {
   id: StartId;
   /** Short name shown as the card header. */
   name: string;
-  /** One-line sub-header shown beneath the name. */
-  subtitle: string;
-  /** 2–3 sentences shown in the picker card body. */
-  description: string;
-  /** If true, a "Recommended" laurel badge is rendered on the picker card. */
-  recommended: boolean;
+  rank: FamilyRank;
+  /** What the picker card states about a start, in plain words. */
+  problem: string;
+  path: string;
+  power: string;
+  /** Kept as data but not offered in the picker (the v1 Duilia/Manlia starts). */
+  hidden?: boolean;
   /**
    * Shallow-merged over INITIAL_STATE when this start begins a new game.
    * Typed as a loose record to avoid a circular dependency with gameStore.ts.
@@ -53,17 +59,4 @@ export interface StartDefinition {
    * needed).
    */
   stateOverrides?: Record<string, unknown>;
-  /**
-   * Phase 5, Chunk P5-E — plain-language unlock condition shown on a locked
-   * start-menu card. Absent = always available (standard).
-   */
-  unlockCondition?: string;
-  /**
-   * Phase 5, Chunk P5-E — pure predicate over the Hall of Ancestors; no
-   * separate unlock flag to migrate or lose. `hall` is loosely typed
-   * (AncestorRecord[] in practice) to avoid a circular dependency with
-   * models/epilogue.ts, same rationale as stateOverrides' own loose typing.
-   * Absent = always available.
-   */
-  isUnlocked?: (hall: any[]) => boolean;
 }

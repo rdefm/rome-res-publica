@@ -290,8 +290,8 @@ export const EVENT_DEFS: EventDef[] = [
   },
 
   // ─── Phase 5, Chunk P5-E — alternate-family opening notice ────────────────
-  // Fired once at gameStart by gameStore.startGame, only when gensId !==
-  // 'brutii' (title/bodyText overridden dynamically via injectNoticeEvent,
+  // Fired once at gameStart by gameStore.startGame, only for the v1
+  // alternate families (title/bodyText overridden dynamically via injectNoticeEvent,
   // same pattern as evt-patron-tier-up above). Philon's one sanctioned
   // family-specific appearance per the P5-E cross-chunk voice-registers
   // note (the other being the Saturnalia cameo, P5-B) — he serves the

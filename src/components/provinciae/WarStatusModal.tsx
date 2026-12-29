@@ -141,7 +141,7 @@ export default function WarStatusModal({ warId, visible, onClose }: WarStatusMod
         <Text style={s.sectionTitle}>HOW TO INFLUENCE IT</Text>
         {war.treaty ? (
           <Text style={s.bodyText}>
-            {war.treaty.stage === 'ai_offer' && `${enemyLabel} has sent terms — accept or refuse them in the Curia.`}
+            {war.treaty.stage === 'ai_offer' && `${enemyLabel} has sent terms — accept or refuse them in the Senate.`}
             {war.treaty.stage === 'senate_vote' && 'A peace treaty is tabled and awaiting the Senate\'s vote — nothing to influence until it resolves.'}
             {war.treaty.stage === 'auto_ratified' && 'Terms were just dictated — this war is over.'}
           </Text>

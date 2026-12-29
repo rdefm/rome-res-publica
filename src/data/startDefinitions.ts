@@ -1,37 +1,55 @@
 import type { StartDefinition, DifficultyId } from '../models/gameStart';
 import { ALT_FAMILIES } from './altFamilies';
+import { SERGII_FAMILY } from './startingFamily';
+import { BALANCE } from './balance';
 
 // ─── Start definitions ────────────────────────────────────────────────────────
 //
-// One entry per available start. The picker in StartMenuScreen renders these as
-// cards. The new-game store action reads stateOverrides.
-// Adding a new start = one new row here + optional stateOverrides.
+// One entry per start. StartMenuScreen renders the ones not marked `hidden`.
+// The new-game store action shallow-merges stateOverrides over INITIAL_STATE.
 
 export const START_DEFINITIONS: StartDefinition[] = [
   {
+    // The default start: its family and resources are INITIAL_STATE's own.
     id: 'standard',
-    name: 'Free Start',
-    subtitle: 'Rome, unexplained.',
-    description:
-      'Begin immediately with full agency. ' +
-      'All events are available from the first season. ' +
-      'The Republic will not wait for you to find your feet.',
-    recommended: false,
+    name: 'Junii Bruti',
+    rank: 'plebeian',
+    problem: 'A rising house with something to prove.',
+    path: 'The Tribunate, then higher office.',
+    power: 'As Tribune: the veto, laws put to the plebs, and personal protection.',
+    stateOverrides: { familyRank: 'plebeian' },
   },
-  // ─── Phase 5, Chunk P5-E — alternate starting families ────────────────────
-  // Free-start-only sidegrades (invariant 3/5) unlocked by Hall of Ancestors
-  // records — see altFamilies.ts's isUnlocked predicates. Both differ
-  // from the free start only in stateOverrides.
+  {
+    id: 'sergii',
+    name: 'Gens Sergia',
+    rank: 'patrician',
+    problem: 'An old name and faded fortunes.',
+    path: 'Priesthoods, offices and one of the two consulships.',
+    power: 'Ancestry and connections.',
+    stateOverrides: {
+      familyRank: 'patrician',
+      gensId: 'sergii',
+      gensSurname: 'Sergius',
+      gensName: 'Sergia',
+      gensPlural: 'Sergii',
+      family: SERGII_FAMILY,
+      denarii: BALANCE.newGame.sergii.startingDenarii,
+      fides: BALANCE.newGame.sergii.startingFides,
+      lifetimeDignitas: BALANCE.newGame.sergii.startingLifetimeDignitas,
+      familyReputations: BALANCE.newGame.sergii.startingClanReputations,
+    },
+  },
+  // ─── v1 alternate families — data kept, no longer offered ─────────────────
   {
     id: 'duilia',
     name: 'Gens Duilia',
-    subtitle: '"Nova Pecunia" — buy your way into a Republic that sneers at you',
-    description:
-      'Gaius Duilius has coin enough to shame half the Senate and a name none of them recognize. ' +
-      'Wealthy, connected to nobody, and starting from nothing but money. ' +
-      'The Republic can be bought a door at a time — if you can stomach how it looks.',
-    recommended: false,
+    rank: 'plebeian',
+    problem: 'Money, and a name nobody knows.',
+    path: 'Buy a way in.',
+    power: 'Wealth.',
+    hidden: true,
     stateOverrides: {
+      familyRank: 'plebeian',
       gensId: ALT_FAMILIES.duilia.gensId,
       gensSurname: ALT_FAMILIES.duilia.gensSurname,
       gensName: ALT_FAMILIES.duilia.gensName,
@@ -43,19 +61,17 @@ export const START_DEFINITIONS: StartDefinition[] = [
       familyReputations: ALT_FAMILIES.duilia.familyReputations,
       ownedAssets: ALT_FAMILIES.duilia.ownedAssets,
     },
-    unlockCondition: ALT_FAMILIES.duilia.unlockCondition,
-    isUnlocked: ALT_FAMILIES.duilia.isUnlocked,
   },
   {
     id: 'manlia',
     name: 'Gens Manlia',
-    subtitle: '"The Disgraced" — claw back a name the Forum still whispers about',
-    description:
-      'Titus Manlius carries a patrician name and the weight of what it did to earn its disgrace. ' +
-      'Capable, resented, and one loose word from real trouble. ' +
-      'Every clan in Rome remembers exactly why this house fell — some more fondly than others.',
-    recommended: false,
+    rank: 'patrician',
+    problem: 'A disgraced name.',
+    path: 'Win it back.',
+    power: 'Ability.',
+    hidden: true,
     stateOverrides: {
+      familyRank: 'patrician',
       gensId: ALT_FAMILIES.manlia.gensId,
       gensSurname: ALT_FAMILIES.manlia.gensSurname,
       gensName: ALT_FAMILIES.manlia.gensName,
@@ -67,8 +83,6 @@ export const START_DEFINITIONS: StartDefinition[] = [
       familyReputations: ALT_FAMILIES.manlia.familyReputations,
       ownedAssets: ALT_FAMILIES.manlia.ownedAssets,
     },
-    unlockCondition: ALT_FAMILIES.manlia.unlockCondition,
-    isUnlocked: ALT_FAMILIES.manlia.isUnlocked,
   },
 ];
 

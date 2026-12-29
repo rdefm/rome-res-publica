@@ -1,15 +1,5 @@
-// StartMenuScreen — P1-G redesign.
-// Replaced the old START_OPTIONS list with a two-card picker driven by
-// START_DEFINITIONS (src/data/startDefinitions.ts). Debug bypass retained.
-// onStart prop removed; startGame is called directly from the store.
-//
-// Phase 5, Chunk P5-E — START_DEFINITIONS grew two more entries (Gens
-// Duilia/Manlia); this screen just maps over whatever's in the array, so no
-// structural change was needed beyond computing each card's lock state from
-// the Hall of Ancestors and adding the "preview locked families" debug
-// toggle (DebugPanel itself only mounts after a game starts, per
-// DomusScreen.tsx — this toggle is the pre-game equivalent for a screen no
-// running game exists yet to attach a real debug panel to).
+// StartMenuScreen — a two-card picker (one per visible entry of
+// START_DEFINITIONS), then a difficulty step. Debug bypass retained.
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -26,14 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGameStore } from '../state/gameStore';
 import { saveProvider, hasSave, importSave, IncompatibleSaveError } from '../state/saveLoad';
 import { START_DEFINITIONS, DIFFICULTY_DEFINITIONS } from '../data/startDefinitions';
-import { loadHall } from '../state/ancestorStore';
 import { BALANCE } from '../data/balance';
-import type { AncestorRecord } from '../models/epilogue';
 import type { DifficultyId } from '../models/gameStart';
 import { COLORS, FONTS, SPACING, RADIUS } from '../utils/theme';
 import HallOfAncestorsScreen from './HallOfAncestorsScreen';
 import InfoTap from '../components/shared/InfoTap';
 import ConfirmModal from '../components/shared/ConfirmModal';
+
+const RANK_LABELS = { patrician: 'Patrician', plebeian: 'Plebeian' } as const;
 
 const BG = (() => {
   try { return require('../assets/images/menu-bg.png'); } catch { return null; }
@@ -45,10 +35,6 @@ export default function StartMenuScreen() {
   const [saveExists, setSaveExists] = useState(false);
   // Phase 3, Chunk P3-E — Hall of Ancestors entry point.
   const [showHall, setShowHall]     = useState(false);
-  // Phase 5, Chunk P5-E — unlock state for Gens Duilia/Manlia, computed live
-  // from the Hall (no separate unlock flag to migrate or lose, per E2).
-  const [hallRecords, setHallRecords] = useState<AncestorRecord[]>([]);
-  const [debugUnlockAll, setDebugUnlockAll] = useState(false);
   // Phase 5, Chunk P5-G — the difficulty-picker step. Set once a
   // family card is tapped; startGame doesn't fire until the picker confirms.
   const [pendingStart, setPendingStart] = useState<{ def: typeof START_DEFINITIONS[number]; mode: 'senator' | 'debug' } | null>(null);
@@ -59,7 +45,6 @@ export default function StartMenuScreen() {
 
   useEffect(() => {
     hasSave().then(setSaveExists).catch(() => setSaveExists(false));
-    loadHall().then(setHallRecords).catch(() => setHallRecords([]));
   }, []);
 
   if (showHall) {
@@ -107,12 +92,6 @@ export default function StartMenuScreen() {
     }
   }
 
-  function handleStartPress(def: typeof START_DEFINITIONS[number], unlocked: boolean) {
-    if (!unlocked) return; // locked cards are inert without the debug toggle
-    const mode = debugUnlockAll ? 'debug' : 'senator';
-    setPendingStart({ def, mode });
-  }
-
   return (
     <ImageBackground
       source={BG ?? undefined}
@@ -133,51 +112,30 @@ export default function StartMenuScreen() {
         <ScrollView style={styles.cardsScroll} contentContainerStyle={styles.cardsBlock}>
           <Text style={styles.sectionLabel}>BEGIN</Text>
 
-          {START_DEFINITIONS.map(def => {
-            const unlocked = debugUnlockAll || !def.isUnlocked || def.isUnlocked(hallRecords);
-            return (
-              <TouchableOpacity
-                key={def.id}
-                style={[
-                  styles.startCard,
-                  def.recommended && styles.startCardRecommended,
-                  !unlocked && styles.startCardLocked,
-                ]}
-                onPress={() => handleStartPress(def, unlocked)}
-                activeOpacity={unlocked ? 0.82 : 1}
-              >
-                {def.recommended && (
-                  <View style={styles.laurel}>
-                    <Text style={styles.laurelText}>RECOMMENDED</Text>
-                  </View>
-                )}
-                <Text style={[styles.cardName, !unlocked && styles.cardTextLocked]}>{def.name}</Text>
-                <Text style={[styles.cardSubtitle, !unlocked && styles.cardTextLocked]}>{def.subtitle}</Text>
-                {unlocked ? (
-                  <Text style={styles.cardDesc}>{def.description}</Text>
-                ) : (
-                  <Text style={styles.cardLockedCondition}>🔒 {def.unlockCondition}</Text>
-                )}
-              </TouchableOpacity>
-            );
-          })}
+          {START_DEFINITIONS.filter(def => !def.hidden).map(def => (
+            <TouchableOpacity
+              key={def.id}
+              style={styles.startCard}
+              onPress={() => setPendingStart({ def, mode: 'senator' })}
+              activeOpacity={0.82}
+            >
+              <Text style={styles.cardName}>{def.name}</Text>
+              <InfoTap termId={def.rank} style={styles.rankTap}>
+                <Text style={styles.cardSubtitle}>{RANK_LABELS[def.rank]}</Text>
+              </InfoTap>
+              <Text style={styles.cardDesc}>Problem: {def.problem}</Text>
+              <Text style={styles.cardDesc}>Path: {def.path}</Text>
+              <Text style={styles.cardDesc}>Power: {def.power}</Text>
+            </TouchableOpacity>
+          ))}
 
-          {/* Debug bypasses — small, below the main cards */}
+          {/* Debug bypass — small, below the main cards */}
           <TouchableOpacity
             style={styles.debugBtn}
             onPress={() => startGame('standard', 'debug')}
             activeOpacity={0.7}
           >
             <Text style={styles.debugText}>⚙ Debug Mode</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.debugBtn}
-            onPress={() => setDebugUnlockAll(v => !v)}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.debugText}>
-              {debugUnlockAll ? '🔓 Previewing locked families (tap to hide)' : '🔒 Preview locked families'}
-            </Text>
           </TouchableOpacity>
         </ScrollView>
 
@@ -258,7 +216,7 @@ function DifficultyPickerScreen({
             return (
               <TouchableOpacity
                 key={diff.id}
-                style={[styles.startCard, isSelected && styles.startCardRecommended]}
+                style={[styles.startCard, isSelected && styles.startCardSelected]}
                 onPress={() => setSelected(diff.id)}
                 activeOpacity={0.82}
               >
@@ -339,10 +297,9 @@ const styles = StyleSheet.create({
   },
 
   // ── Start cards ───────────────────────────────────────────────────────────
-  // Phase 5, Chunk P5-E — wrapped in a ScrollView (cardsScroll) now that
-  // there are 4 cards instead of 2; cardsBlock becomes its contentContainerStyle.
   cardsScroll: { flexGrow: 0 },
   cardsBlock: { gap: SPACING.sm, paddingBottom: SPACING.sm },
+  rankTap: { alignSelf: 'flex-start' },
 
   startCard: {
     backgroundColor: 'rgba(26,23,20,0.88)',
@@ -351,32 +308,9 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     padding: SPACING.md,
   },
-  startCardRecommended: {
+  startCardSelected: {
     borderColor: COLORS.goldDim,
     borderWidth: 1.5,
-  },
-  // Phase 5, Chunk P5-E — locked Duilia/Manlia cards.
-  startCardLocked: {
-    opacity: 0.55,
-  },
-
-  // "Recommended" laurel badge
-  laurel: {
-    alignSelf: 'flex-start',
-    backgroundColor: COLORS.goldDim + '33',
-    borderWidth: 1,
-    borderColor: COLORS.goldDim,
-    borderRadius: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginBottom: 6,
-  },
-  laurelText: {
-    color: COLORS.gold,
-    fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
-    fontSize: 8,
-    letterSpacing: 1.5,
-    fontWeight: '700',
   },
 
   cardName: {
@@ -399,17 +333,6 @@ const styles = StyleSheet.create({
     color: COLORS.dust,
     lineHeight: 17,
   },
-  // Phase 5, Chunk P5-E
-  cardTextLocked: {
-    color: COLORS.dust,
-  },
-  cardLockedCondition: {
-    fontFamily: FONTS.bodyRegular,
-    fontSize: 12,
-    color: COLORS.goldDim,
-    lineHeight: 17,
-  },
-
   // Debug bypass
   debugBtn: { alignItems: 'center', paddingVertical: SPACING.xs, marginTop: 2 },
   debugText: {

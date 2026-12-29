@@ -1,16 +1,16 @@
 # Rome — Res Publica — Code Sitemap
 
-React Native / Expo mobile grand-strategy game. Zustand single-store state, five bottom-tab features (Domus, Forum, Cursus, Provinciae, Curia) sharing one turn/season loop. This doc is organized **by feature first, then by folder** so you can find everything touching a feature in one place. A final section covers cross-cutting infra (app shell, state, data, models, utils, tests).
+React Native / Expo mobile grand-strategy game. Zustand single-store state, four bottom tabs (Domus, Familia, Roma, Orbis) sharing one turn/season loop. This doc is organized **by feature first, then by folder** so you can find everything touching a feature in one place. A final section covers cross-cutting infra (app shell, state, data, models, utils, tests).
 
 ---
 
 **Player-facing period names (`src/data/terms.ts`):** `MONEY` (as / asses), `ALLIANCES` (Old Houses / Plebeian Houses, shown for the internal `optimates` / `populares` identifiers), `BIAS_LABELS`, `BILL_TYPE_LABELS`, `RESOURCE_LABELS`. Never type these names into a string by hand, and never show a raw `bias` or bill `type`. Guarded by `__tests__/periodTerms.test.ts`.
 
-## 1. Domus (Family / Dignitas tab)
+## 1. Domus and Familia (house and family)
 
 Family tree, character actions, aging/birth, clientela (patron-client network), the Family House (residence — rooms/storefronts), legacy objectives.
 
-**Screen:** `src/screens/DomusScreen.tsx` — **Domus redesign:** tab root with a fixed top tab bar (Familias / Clientela / Family House, internal `DomusTab` key is `'house'`), mirroring Curia's `SubTabBar` pattern — only the active tab's content renders below the bar, replacing the previous independently-collapsible accordion (`DomusSection`/`openSection` are gone). Styled with Domus's own gold/dust palette, not Curia's stone-tile tokens. Familias renders `FamilyTree` → `DomesticDirectivesTray` → `LegatumPanel` (moved to the bottom of the tab, was first) — `CharacterProfilePane` was **removed** from this tab (see below, now orphaned/deleted); Clientela renders `PatronLadderPanel` (moved here from Forum — see §2) → `ClientelaPanel`.
+**Screens (v2 ticket 08):** `src/screens/DomusScreen.tsx` — the house only: `FamilyHousePanel` (plus `DebugPanel` in debug mode), until the floorplan replaces it. `src/screens/FamiliaScreen.tsx` — the Familia tab, with `SectionTabs`: FAMILY (`FamilyTree` → `DomesticDirectivesTray` → `LegatumPanel`) and CLIENTS (`PatronLadderPanel` → `ClientelaPanel`). Both reuse `components/domus/`.
 
 **Components** — `src/components/domus/`
 | File | Summary |
@@ -22,7 +22,7 @@ Family tree, character actions, aging/birth, clientela (patron-client network), 
 | `BirthNamingModal.tsx` | Modal to name a newborn and preview inherited traits. |
 | `LegatumPanel.tsx` | Legacy objectives tracker UI (milestones, bonuses). Renders at the bottom of the Familias tab. |
 | `ClientelaPanel.tsx` | List/manage personal clients (muscle, public support, voting sway). |
-| `PatronLadderPanel.tsx` | **Domus redesign — moved from `components/forum/`** (was imported by `ForumScreen`; now lives in Domus's Clientela tab, above `ClientelaPanel`). Shows player's patron tier ladder and unlocked actions. **P2-F:** also cross-links which `MUNIFICENCE_ACTS` unlock at the current and next tier (acts themselves live on Curia). |
+| `PatronLadderPanel.tsx` | **Domus redesign — moved from `components/forum/`** (was imported by `ForumScreen`; now lives in Familia's CLIENTS section, above `ClientelaPanel`). Shows player's patron tier ladder and unlocked actions. **P2-F:** also cross-links which `MUNIFICENCE_ACTS` unlock at the current and next tier (acts themselves live on Curia). |
 | `FamilyHousePanel.tsx` | **Family House rework, new — replaces `PatrimoniumPanel.tsx`.** **Domus redesign:** now opens with a horizontal house banner above the "FAMILY HOUSE" header, sourced via `utils/domusAssets.ts`'s `houseBanner(location.id)` — `subura` is **live** (`assets/domus/houses/banner-subura.png`); `aventine`/`caelian`/`palatine` still ship commented out, rendering the dashed-border placeholder (🏛 icon + "{location name} — image coming soon") until their art lands. Explicit `BANNER_WIDTH`/`BANNER_HEIGHT` pixel dimensions (not `aspectRatio` + `width: '100%'` — that combination broke `ForumScreen.tsx`'s header banner the same way inside a comparably nested flex chain; fixed here proactively before it could repeat). Current house header (location/prestige/flavor/location bonus — Palatine shows both its Dignitas/season AND its Optimates relationship/season bonus, not just one), room-slot grid (built room card or "+ Build a room" → `HousePickerModal`), shop-slot grid (rented business card + Vacate, or "+ Rent this storefront" → `HousePickerModal`; section absent when `location.shopSlots === 0`, i.e. Palatine), and a Relocate list of the other 3 locations (tap → opens `RelocateModal`, not `Alert.alert` — see that component's entry for why). |
 
 Note: `CharacterProfilePane.tsx` (selected-character detail pane, formerly shown at the top of Familias) was **deleted** — removed from Domus per user request and had no other consumers, so left in place would've been dead code.
@@ -39,7 +39,7 @@ Note: `PatrimoniumPanel.tsx`/`PatrimoniumModal.tsx` were **moved** (not deleted)
 
 ---
 
-## 2. Forum (Clans & Leaders / Gratia tab)
+## 2. Forum — Roma tab, PEOPLE section (clans & leaders)
 
 Relationship management with the 4 senatorial clans and their leaders; election canvassing.
 
@@ -54,7 +54,7 @@ Relationship management with the 4 senatorial clans and their leaders; election 
 | `LeaderDetailPanel.tsx` | Expanded leader view with available Forum actions. **Phase 4, P4-A:** Gather Intelligence now opens an inline `IntelPickerModal` (family-member picker showing Intrigus + `secretEngine.gatherChance`%) instead of resolving instantly; calls `gatherIntelligence(leaderId, agentId)`. **P4-B:** a summary line below the stats grid (deterrence standoff / mutual holdings / one-directional holdings) — the actual spend/counterplay verbs live in `DossierPanel.tsx`, not here. **P4-C:** a corruption-gated "File Prosecution" action button, shown whenever `leader.corruptionScore ≥ BALANCE.trials.corruptionChargeThreshold` (independent of, and can coexist with, the Dossier's criminal-Secret filing path below — `fileProsecution` prefers the stronger Secret-evidence path automatically when both qualify); opens the shared `FileProsecutionPickerModal` (imported from `DossierPanel.tsx`) to pick the start delay. Disabled with a "the courts are occupied" label while any trial is active system-wide. **Chunk C1b** — panel is now a `ParchmentCard`; its exported `ForumActionBtn` (used by every action here) switched to the same amber-wash treatment `OfficeCard.tsx`'s CAMPAIGN button already uses on its own `ParchmentCard`, rather than a flat `panelElevated` box. Picker modals (`IntelPickerModal` here, `DossierPanel.tsx`'s three) are unchanged — scoped to persistent card surfaces, not transient overlays. |
 | `DossierPanel.tsx` | **Phase 4, Chunk P4-B, new; extended P4-C.** Collapsible Forum panel, two sections: "what you hold" (Leverage — opens `LeveragePickerModal`, a live-bill for/against list + election-lock if campaigning; Extort/Stop Extorting; Burn; **P4-C** adds a "File Prosecution" button on criminal-class Secrets, opening `FileProsecutionPickerModal` — a start-delay picker, 2–4 seasons per `BALANCE.trials.startDelayBand`, that calls `gameStore.fileProsecution`) and "held against you" (Pay Off; Discredit — opens a family-member agent picker). `FileProsecutionPickerModal` is exported from this file and reused by `LeaderDetailPanel.tsx`'s corruption-gated filing button — one shared delay-picker component for both filing paths. Only *discovered* against-you Secrets ever render — the panel is the player's own knowledge, not omniscience. Deterred pairs show a standoff note instead of action buttons. Self-hides (renders `null`) when both lists are empty. **Chunk C1b** — this panel sits directly on the screen background, not inside a `ParchmentCard`, so its secret rows keep the same dark `parchmentDark`/`parchmentBorder` treatment as `LeaderCard.tsx` rather than switching to a light card. |
 
-Note: `PatronLadderPanel.tsx` was **moved** to `src/components/domus/` (Domus redesign) — see §1. It's now rendered on Domus's Clientela tab instead of at the top of this screen's scroll content.
+Note: `PatronLadderPanel.tsx` was **moved** to `src/components/domus/` (Domus redesign) — see §1. It's now rendered in Familia's CLIENTS section instead of at the top of this screen's scroll content.
 
 **Engines:** `reputationEngine.ts` (reputation tier lookup, unlocked actions; `getClanStanding` derives the ally/neutral/hostile/rival badge shown on `ClanGridTile` from `familyReputations` + `electionRivals` — `Clan` no longer stores a static `standing` field; `computeReputationDelta` converts a Forum action's relationship gain into a vote-weighted `familyReputations` swing, called from `gameStore`'s `buyInfluence`/`inviteToDinner`/`forgeAlliance`/`arrangeMarriageForum`; **P2-D** — `deriveRelationshipAnchor`/`applyYearlyRelationshipDecay` (relocated from `resourceEngine.applyRelationshipDrift`, now yearly-only, decays toward a per-leader anchor instead of toward 0) and `ageAndProcessMortality` (leader aging, mortality rolls, procedural succession — both called from `turnSequencer` step 9, gated on the Winter→Spring rollover), `electionEngine.ts` (canvassing math, election scoring — also used by Cursus), `aiScoring.ts` (NPC leader action scoring/choice — **this scores the player's own family members' Senate votes, not clan-leader decisions**; P4-B's NPC leverage/extort/burn choices are a separate, bespoke decision function in `secretEngine.ts`, since no existing "how does a clan leader choose" system existed to reuse). **Phase 4, P4-A+P4-B** — `secretEngine.ts` (see §7/§9; Gather Intelligence and the Quaestor's Audit a Rival, §3, both rewired onto it; full verb/counterplay/NPC-decision surface added in P4-B).
 
@@ -64,7 +64,7 @@ Note: `PatronLadderPanel.tsx` was **moved** to `src/components/domus/` (Domus re
 
 ---
 
-## 3. Cursus (Cursus Honorum / Elections tab)
+## 3. Cursus — Roma tab, OFFICES section (offices & elections)
 
 Office ladder progression, campaigning for office, in-office actions, trials.
 
@@ -193,7 +193,7 @@ Wires C1's `FrescoBackground.tsx` (built, never consumed until now) into `Cursus
 
 ---
 
-## 4. Provinciae (Provinces / Imperium tab)
+## 4. Provinciae — the Orbis tab (provinces & war)
 
 Province map, governor policy, military campaigns, provincial clients, ambassadors.
 
@@ -501,7 +501,7 @@ The Punic-theatre war's `warScore` is no longer a scripted skirmish-drift roll (
 
 ---
 
-## 5. Curia (Senate & Legislation / Gravitas tab)
+## 5. Curia — Roma tab, SENATE section (bills, laws, trials, war and peace)
 
 Bill voting, speeches, filibusters, Rome-wide stats, crisis tracks.
 
@@ -703,7 +703,7 @@ All five terminal outcomes route to one scored screen. `pendingEpilogue` (P3-A/D
 
 **Manual verification:** live-checked via a headless-browser pass against `npx expo start --web` (Playwright/chromium) — the app boots with zero console/page errors, `StartMenuScreen`'s new Hall of Ancestors entry point round-trips correctly (button → `HallOfAncestorsScreen`'s real empty-state render, backed by a real `AsyncStorage` read → Close → back to the start menu). `EpilogueScreen`'s own JSX render path was **not** visually reached (needs a finished run — full playthrough or a debug shortcut, neither built this pass); its data layer is covered by `epilogueEngine.test.ts`, its mount-time code path is proven by the same clean app boot (it's mounted unconditionally), and it shares `HallOfAncestorsScreen`'s exact styling primitives and record-driven rendering pattern.
 
-**Phase 5, Chunk P5-E** — `StartMenuScreen.tsx`'s start-card list now maps over all `START_DEFINITIONS` (standard/duilia/manlia); each alt-family card's lock state is computed live from `ancestorStore.loadHall()` via each definition's `isUnlocked` predicate (`altFamilies.ts`), never a stored unlock flag. A locked card renders its `unlockCondition` in place of the normal description and is inert to taps. Added a "Preview locked families" debug toggle (local component state) alongside the pre-existing "⚙ Debug Mode" button — `DebugPanel.tsx` itself only mounts after a game starts (`DomusScreen.tsx`, gated on `debugMode`), so this is the pre-game equivalent for a screen no running game exists yet to attach a real debug panel to. Manual verification this chunk: `npx expo start --web` bundled the whole app cleanly (791 modules, zero errors, confirmed via a direct fetch of the compiled bundle) — the card-picker's interactive states (tapping a locked vs. unlocked card, the debug toggle) were **not** visually screenshotted (no browser-automation tool was set up this pass); covered instead by `__tests__/p5e.test.ts`'s `startGame` stateOverrides tests exercising the same code paths the cards call into.
+**v2 ticket 08** — `StartMenuScreen.tsx` shows one card per `START_DEFINITIONS` entry not marked `hidden`, stating rank, problem, path and power. The v1 locked cards and their preview toggle are gone.
 
 **Glossary:** none added this chunk (Hall of Ancestors' concepts are self-explanatory in the UI copy; revisit if playtesting says otherwise).
 
@@ -735,14 +735,17 @@ Lets a Victory epilogue resume the same save past 241 BC instead of ending the r
 
 ## 6. App shell & cross-feature UI
 
+**v2 tabs (ticket 08):** `src/screens/RomaScreen.tsx` renders the v1 Forum, Curia and Cursus screens as its PEOPLE, SENATE and OFFICES sections (`embedded` drops their resource-bar offset). Orbis is `ProvinciaeScreen`. A deep link is `{ tab, section? }` (`models/agenda.ts`: `TabName`, `TabSection`); `App.tsx` writes `section` to the transient `sectionRequest` store field.
+
 **Root:**
-- `App.tsx` — navigation container, bottom tab navigator (registers all 5 screens), global error boundary, app-foreground/background autosave + "welcome back" trigger, agenda auto-open logic, mounts global modals (`EventModal`, `AmbitionSelectionModal`, `AgendaTablet`, `WelcomeBackModal`) above the tab navigator. **Military Overhaul M5** — also mounts `BattleScreen`, its own full-screen native `Modal` (not one of the stacked overlay modals) that takes over the screen whenever `activeBattleSetup`/`activeBattle` is set. **M9** — also mounts `SetPieceOfferModal` (self-gates OFF whenever a battle is in progress, so it never stacks with `BattleScreen`). **Phase 3, P3-E** (see §5h) — also mounts `EpilogueScreen`, same full-screen-`Modal` idiom, self-gating on `runFinished`. **Phase 4, P4-E** — also mounts `TrialSessionModal` (§3), same full-screen-`Modal` idiom, self-gated on `trials.some(t => t.status === 'in_session')`; the AgendaTablet auto-open effect's guard clause also bails while a trial is in session.
+- `App.tsx` — navigation container, bottom tab navigator (four tabs: Domus, Familia, Roma, Orbis; also mounts `SeasonOverlay` once for every tab), global error boundary, app-foreground/background autosave + "welcome back" trigger, agenda auto-open logic, mounts global modals (`EventModal`, `AmbitionSelectionModal`, `AgendaTablet`, `WelcomeBackModal`) above the tab navigator. **Military Overhaul M5** — also mounts `BattleScreen`, its own full-screen native `Modal` (not one of the stacked overlay modals) that takes over the screen whenever `activeBattleSetup`/`activeBattle` is set. **M9** — also mounts `SetPieceOfferModal` (self-gates OFF whenever a battle is in progress, so it never stacks with `BattleScreen`). **Phase 3, P3-E** (see §5h) — also mounts `EpilogueScreen`, same full-screen-`Modal` idiom, self-gating on `runFinished`. **Phase 4, P4-E** — also mounts `TrialSessionModal` (§3), same full-screen-`Modal` idiom, self-gated on `trials.some(t => t.status === 'in_session')`; the AgendaTablet auto-open effect's guard clause also bails while a trial is in session.
 
 **Shared components** — `src/components/shared/` (used across multiple tabs):
 | File | Summary |
 |---|---|
 | `ResourceBar.tsx` | Persistent top bar showing Fides/Denarii (Dignitas/Gratia/Gravitas were consolidated into Fides; lifetime Dignitas survives only as `lifetimeDignitas`, a non-spendable legacy score), settings entry point. |
 | `TabBar.tsx` | Custom bottom-tab bar icon/background renderers used by `App.tsx`. |
+| `SectionTabs.tsx` | The sub-tab bar inside Familia and Roma, plus `useSection`, which opens the section a deep link asks for (`sectionRequest`). |
 | `EndSeasonButton.tsx` | The "End Season" CTA that triggers `turnSequencer.processSeason`; hosts `AgendaBadge`. |
 | `SeasonOverlay.tsx` | Full-screen season-transition overlay showing the `SeasonLedger` delta summary. |
 | `LedgerBlock.tsx` | Renders non-zero resource/crisis/Rome deltas from a `SeasonLedger`; used by `SeasonOverlay` and `WelcomeBackModal`. |
@@ -837,9 +840,9 @@ Grouped since most are large const arrays of definitions consumed by the matchin
 | `events.ts` | Random event definitions (**largest data file**, ~1150 lines). **Military Overhaul M4** added three weight-0 inject-only notices: `evt-wounded-notice`, `evt-battle-death-notice`, `evt-ransom-demand-notice` (built by `musterEngine.ts`'s `build*Notice` helpers via `injectNoticeEvent`, dispatch voice per invariant 7). **M8** added a 4th, `evt-captured-elephant-notice` — the one Rome-context (Philon-voiced) notice among the four, since it fires after the battle rather than as a battle dispatch. |
 | `billTemplates.ts` | Player-submittable + auto-injected Senate bill templates, Rome-stat vote modifiers. |
 | `startingClans.ts` | The 4 starting clans (Cornelii, Valerii, Fabii, Claudii) with leaders. **P4-E** hand-assigns each senior leader 0-1 `traits` (junior/unestablished leaders left without one) — no skillModifiers applied, see `models/clan.ts`'s `ClanLeader.traits` doc comment. |
-| `startingFamily.ts` | Initial player family (Brutus scenario) — the free start's Brutii data. |
+| `startingFamily.ts` | `STARTING_FAMILY` (Junii Bruti, the default start) and `SERGII_FAMILY` (the patrician start; placeholder figures). |
 | `altFamilies.ts` | **Phase 5, Chunk P5-E, new.** `ALT_FAMILIES` — Gens Duilia/Manlia's full `Character[]` rosters (mirroring `startingFamily.ts`'s shape) plus each family's resource/reputation/asset deltas and Hall-of-Ancestors unlock predicates (`isUnlocked`). Consumed by `startDefinitions.ts`'s `stateOverrides`. |
-| `startDefinitions.ts` | New-game start picker options — standard (Brutii), duilia, manlia. **P5-E** wired up `StartDefinition.stateOverrides` (previously documented on the type but never applied by `gameStore.startGame`) — the two alt-family entries bundle `altFamilies.ts`'s data through it; `unlockCondition`/`isUnlocked` gate the two locked cards in `StartMenuScreen.tsx`. **P5-G** added `DIFFICULTY_DEFINITIONS` (display copy only — name/tagline per preset; the literal multiplier numbers shown on the picker are always read live from `BALANCE.difficulty`, never duplicated here). |
+| `startDefinitions.ts` | The starts: `standard` (Junii Bruti, plebeian) and `sergii` (Gens Sergia, patrician) are offered; `duilia`/`manlia` are kept with `hidden: true`. `stateOverrides` is shallow-merged by `gameStore.startGame` and sets `familyRank`. Also `DIFFICULTY_DEFINITIONS`. |
 | `achievementDefinitions.ts` | **Phase 5, Chunk P5-F, new.** `ACHIEVEMENT_DEFINITIONS` — the 18 seed Laurels (`AchievementDef[]`). Content only; detection logic lives in `engine/achievementEngine.ts`. |
 | `traits.ts` | Personality trait definitions + AI personality × action weight tables. |
 | `glossaryTerms.ts` | All `InfoTap`/`GlossaryPopup` term definitions. **Military Overhaul M8** added Donative, Loyalty, Veterancy, War Score (the last is forward-looking content — warScore itself isn't playable until M9). **T10** added Local Support — a real, pre-existing `CitySheet.tsx` stat (0–100, gates provincial client recruitment) the Embassy arc leans on heavily but that had no glossary entry or `InfoTap` at all until this chunk. |

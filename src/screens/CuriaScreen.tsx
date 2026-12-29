@@ -10,8 +10,7 @@ import SubTabBar from '../components/curia/SubTabBar';
 import LegesView from '../components/curia/LegesView';
 import NegotiaView from '../components/curia/NegotiaView';
 import MunificentiaView from '../components/curia/MunificentiaView';
-import SeasonOverlay from '../components/shared/SeasonOverlay';
-import { COLORS, SPACING, CONTENT_PADDING_BOTTOM, RESOURCE_BAR_HEIGHT } from '../utils/theme';
+import { COLORS, SPACING, CONTENT_PADDING_BOTTOM } from '../utils/theme';
 import { getDesperationTier } from '../engine/warEngine';
 import { isWarActiveForCommand } from '../engine/commandEngine';
 import DragSheet from '../components/shared/DragSheet';
@@ -116,13 +115,12 @@ export default function CuriaScreen() {
         {basilicaTrialId && <BasilicaSheet trialId={basilicaTrialId} onClose={closeBasilica} />}
       </DragSheet>
 
-      <SeasonOverlay />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.bg, paddingTop: RESOURCE_BAR_HEIGHT },
+  screen: { flex: 1, backgroundColor: COLORS.bg },
   scroll: { flex: 1, padding: SPACING.md },
 });
 

@@ -6,10 +6,10 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Text, StyleSheet, View, AppState } from 'react-native';
 
 import DomusScreen from './src/screens/DomusScreen';
-import ForumScreen from './src/screens/ForumScreen';
-import CursusScreen from './src/screens/CursusScreen';
-import CuriaScreen from './src/screens/CuriaScreen';
+import FamiliaScreen from './src/screens/FamiliaScreen';
+import RomaScreen from './src/screens/RomaScreen';
 import ProvinciaeScreen from './src/screens/ProvinciaeScreen';
+import SeasonOverlay from './src/components/shared/SeasonOverlay';
 import ResourceBar from './src/components/shared/ResourceBar';
 import EventModal from './src/components/shared/EventModal';
 import CityEventModal from './src/components/provinciae/CityEventModal';
@@ -61,11 +61,11 @@ const eb = StyleSheet.create({
 
 // ─── Tab navigator ────────────────────────────────────────────────────────────
 
-// Campaign Map plan, Chunk C7 — Provinciae's tab-icon badge (unseen campaign
+// Campaign Map plan, Chunk C7 — Orbis's tab-icon badge (unseen campaign
 // activity) needs a live store subscription; the plain renderTabIcon
 // function screenOptions otherwise calls has no React context to read from.
 function TabIcon({ tab, focused }: { tab: TabName; focused: boolean }) {
-  const hasCampaignActivity = useGameStore(s => tab === 'Provinciae' && s.campaignLog !== null);
+  const hasCampaignActivity = useGameStore(s => tab === 'Orbis' && s.campaignLog !== null);
   return (
     <View style={{ flex: 1 }}>
       {renderTabIcon(tab, focused, hasCampaignActivity)}
@@ -99,10 +99,9 @@ function AppNavigator() {
       })}
     >
       <Tab.Screen name="Domus"      component={DomusScreen} />
-      <Tab.Screen name="Forum"      component={ForumScreen} />
-      <Tab.Screen name="Cursus"     component={CursusScreen} />
-      <Tab.Screen name="Provinciae" component={ProvinciaeScreen} />
-      <Tab.Screen name="Curia"      component={CuriaScreen} />
+      <Tab.Screen name="Familia"    component={FamiliaScreen} />
+      <Tab.Screen name="Roma"       component={RomaScreen} />
+      <Tab.Screen name="Orbis"      component={ProvinciaeScreen} />
     </Tab.Navigator>
   );
 }
@@ -164,6 +163,7 @@ function GameRoot() {
   const selectTrialForBasilica = useGameStore(s => s.selectTrialForBasilica);
   const requestCuriaSubTab = useGameStore(s => s.requestCuriaSubTab);
   const requestCuriaBillTarget = useGameStore(s => s.requestCuriaBillTarget);
+  const requestSection = useGameStore(s => s.requestSection);
 
   useEffect(() => {
     if (!uiNavRequest) return;
@@ -171,6 +171,7 @@ function GameRoot() {
 
     // Navigate to the target tab
     navRef.navigate(uiNavRequest.tab as never);
+    if (uiNavRequest.section) requestSection(uiNavRequest.section);
 
     // Apply payload — selectedCharacterId and trialId (Phase 4, P4-D) are the
     // only confirmed store fields so far. provinceId: tab landing only per
@@ -181,17 +182,17 @@ function GameRoot() {
       selectCharacter(uiNavRequest.selectedCharacterId);
     }
     if (uiNavRequest.trialId) {
-      // Curia Tab Redesign, Chunk C4 — trials live in Curia now (NEGOTIA),
+      // Curia Tab Redesign, Chunk C4 — trials live in Roma's Senate section (NEGOTIA),
       // where this deep-link already lands, so CuriaScreen's own effect on
       // selectedTrialId opens the Basilica sheet in place; there is nothing
       // left to un-strand (Finding 13 — basilicaReturnTab retired).
       selectTrialForBasilica(uiNavRequest.trialId);
     }
 
-    // Curia Tab Redesign, Chunk C2 — a Curia deep-link also picks the right
+    // Curia Tab Redesign, Chunk C2 — a Senate deep-link also picks the right
     // sub-tab. billId also carries a specific bill to scroll to/highlight,
     // consumed and cleared by Chunk C3's real LegesView.
-    if (uiNavRequest.tab === 'Curia') {
+    if (uiNavRequest.section === 'senate') {
       if (uiNavRequest.billId)  requestCuriaSubTab('leges');
       if (uiNavRequest.trialId) requestCuriaSubTab('negotia');
       if (uiNavRequest.billId)  requestCuriaBillTarget(uiNavRequest.billId);
@@ -261,6 +262,8 @@ function GameRoot() {
             idiom, self-gated on pendingEngagements[0] — TEMPORARY (see that component's own
             header comment): C8 replaces its single "Trust the Legate" button with a real
             tactical-vs-abstract choice, not this component's mounting or gating. */}
+        {/* Mounted once here, so the season summary shows on every tab. */}
+        <SeasonOverlay />
         <EventModal />
         <CityEventModal />
         <AmbitionSelectionModal />

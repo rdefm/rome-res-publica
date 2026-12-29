@@ -8,7 +8,6 @@ import type { GameState } from '../state/gameStore';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import type { Character } from '../models/character';
 import { calcPlayerElectionScore, calcNpcElectionScore, PLAYER_BASE_SCORE } from '../engine/electionEngine';
-import SeasonOverlay from '../components/shared/SeasonOverlay';
 import ParchmentCard, { PARCHMENT_TEXT } from '../components/shared/ParchmentCard';
 import CandidateHeader from '../components/cursus/CandidateHeader';
 import OfficeCard from '../components/cursus/OfficeCard';
@@ -20,7 +19,7 @@ import FrescoBackground from '../components/shared/FrescoBackground';
 import GildedPanel from '../components/shared/GildedPanel';
 import PortraitRoundel from '../components/shared/PortraitRoundel';
 import { characterPortraitSubject, leaderPortraitSubject } from '../engine/portraitEngine';
-import { COLORS, FONTS, SPACING, RADIUS, CONTENT_PADDING_BOTTOM, RESOURCE_BAR_HEIGHT } from '../utils/theme';
+import { COLORS, FONTS, SPACING, RADIUS, CONTENT_PADDING_BOTTOM } from '../utils/theme';
 import { cursusAssets } from '../utils/cursusAssets';
 import InfoTap from '../components/shared/InfoTap';
 import { ALLIANCES } from '../data/terms';
@@ -400,8 +399,8 @@ const ep = StyleSheet.create({
 // ─── Office action result modal ───────────────────────────────────────────────
 
 function OfficeActionResultModal() {
-  const { lastOfficeActionResult, clearOfficeActionResult } = useGameStore() as any;
-  const result = lastOfficeActionResult as { actionName: string; text: string } | null;
+  const result = useGameStore(s => s.lastOfficeActionResult);
+  const clearOfficeActionResult = useGameStore(s => s.clearOfficeActionResult);
 
   return (
     <Modal
@@ -483,7 +482,11 @@ const orm = StyleSheet.create({
 // ─── CursusScreen ─────────────────────────────────────────────────────────────
 
 export default function CursusScreen() {
-  const { cursusLog, currentOffice, officeSeasons, family } = useGameStore();
+  const cursusLog = useGameStore(s => s.cursusLog);
+  const currentOffice = useGameStore(s => s.currentOffice);
+  const officeSeasons = useGameStore(s => s.officeSeasons);
+  const family = useGameStore(s => s.family);
+  const familyRank = useGameStore(s => s.familyRank);
   const currentOfficeDef = OFFICES.find((o) => o.id === currentOffice);
 
   const player = family.find(c => c.isPlayer);
@@ -496,7 +499,7 @@ export default function CursusScreen() {
     // bar goes on ITS style prop, not on the SafeAreaView, so the image/scrim
     // still render edge-to-edge behind the resource bar while the actual
     // content (header/CandidateHeader/ScrollView) gets pushed down below it.
-    <FrescoBackground style={styles.frescoRoot}>
+    <FrescoBackground style={styles.screen}>
       <SafeAreaView style={styles.screen} edges={['left', 'right']}>
         <View style={styles.header}>
           {currentOffice ? (
@@ -526,9 +529,14 @@ export default function CursusScreen() {
             <OfficeCard key={office.id} officeId={office.id} character={selectedChar} />
           ))}
 
-          {/* Tribune section — parallel path, separate from the ladder */}
-          <Text style={[styles.sectionLabel, { marginTop: SPACING.md }]}>TRIBUNE OF THE PLEBS</Text>
-          {selectedChar && <TribunePanel character={selectedChar} />}
+          {/* Tribune section — parallel path, separate from the ladder.
+              A patrician house is never offered it. */}
+          {familyRank === 'plebeian' && selectedChar && (
+            <>
+              <Text style={[styles.sectionLabel, { marginTop: SPACING.md }]}>TRIBUNE OF THE PLEBS</Text>
+              <TribunePanel character={selectedChar} />
+            </>
+          )}
 
           {cursusLog.length > 0 && (
             <>
@@ -543,7 +551,6 @@ export default function CursusScreen() {
           )}
         </ScrollView>
 
-        <SeasonOverlay />
         <OfficeActionResultModal />
       </SafeAreaView>
     </FrescoBackground>
@@ -551,12 +558,6 @@ export default function CursusScreen() {
 }
 
 const styles = StyleSheet.create({
-  // Chunk C5 fix — paddingTop lives here (FrescoBackground's own root),
-  // NOT on the SafeAreaView below: this is what lets the fresco image/scrim
-  // render edge-to-edge behind the resource bar (absolute-fill is unaffected
-  // by its own container's padding) while everything else still gets pushed
-  // down below it. Matches DomusScreen's ImageBackground/SafeAreaView split.
-  frescoRoot: { flex: 1, paddingTop: RESOURCE_BAR_HEIGHT },
   // No backgroundColor here (matches DomusScreen's own unstyled `safeArea`)
   // — an opaque fill here would paint over FrescoBackground's image/scrim
   // for this entire box, leaving only the thin strip above it (behind the

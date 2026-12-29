@@ -1267,6 +1267,24 @@ export const BALANCE = {
     },
   },
 
+  // ─── v2 new game ──────────────────────────────────────────────────────────
+  // The Junii start on INITIAL_STATE's own figures.
+  newGame: {
+    // PLACEHOLDER figures, not yet tuned: "old name, faded fortunes" — less
+    // money than the Junii, more standing, short of Patron Tier 1 (30).
+    sergii: {
+      startingDenarii: 120,
+      startingFides: 35,
+      startingLifetimeDignitas: 20,
+      startingClanReputations: {
+        cornelii: 10,
+        valerii: 0,
+        fabii: 10,
+        claudii: 0,
+      },
+    },
+  },
+
   // ─── Phase 5, Chunk P5-E — Alternate starting families ───────────────────
   // Brutii's own starts (INITIAL_STATE, gameStore.ts): fides 30, denarii 200,
   // lifetimeDignitas 0. Both alt families are free-start-only sidegrades —

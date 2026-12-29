@@ -2,12 +2,12 @@ import React from 'react';
 import { View, Text, Image, StyleSheet, useWindowDimensions } from 'react-native';
 import { COLORS, FONTS } from '../../utils/theme';
 
+// Familia and Roma reuse v1 art until they get their own.
 const TAB_ICONS: Record<string, ReturnType<typeof require>> = {
-  Domus:      require('../../assets/images/icon-tab-domus.png'),
-  Forum:      require('../../assets/images/icon-tab-forum.png'),
-  Cursus:     require('../../assets/images/icon-tab-cursus.png'),
-  Curia:      require('../../assets/images/icon-tab-curia.png'),
-  Provinciae: require('../../assets/images/icon-tab-provinciae.png'),
+  Domus:   require('../../assets/images/icon-tab-domus.png'),
+  Familia: require('../../assets/images/icon-tab-forum.png'),
+  Roma:    require('../../assets/images/icon-tab-curia.png'),
+  Orbis:   require('../../assets/images/icon-tab-provinciae.png'),
 };
 
 const MARBLE_BG = require('../../assets/images/marble_rectangle.png');
@@ -28,9 +28,9 @@ export function TabBarBackground({ height }: { height: number }): JSX.Element {
 }
 
 /** Campaign Map plan, Chunk C7 — `badge` is a small dot on the icon corner,
- *  used by Provinciae to flag unseen campaign activity (a season's log the
+ *  used by Orbis to flag unseen campaign activity (a season's log the
  *  player hasn't watched/skipped yet). No other tab uses this yet — first
- *  per-tab badge in this codebase, so kept generic rather than Provinciae-
+ *  per-tab badge in this codebase, so kept generic rather than Orbis-
  *  specific in case a future tab wants the same treatment. */
 export function renderTabIcon(
   label: string,

@@ -8,7 +8,6 @@ import {
   TextStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import SeasonOverlay from '../components/shared/SeasonOverlay';
 import DragSheet from '../components/shared/DragSheet';
 import { COLORS, FONTS, SPACING, RADIUS, RESOURCE_BAR_HEIGHT } from '../utils/theme';
 import { useGameStore } from '../state/gameStore';
@@ -199,7 +198,7 @@ export default function ProvinciaeScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>PROVINCIAE</Text>
+        <Text style={styles.title}>ORBIS</Text>
         <View style={styles.imperiumBadge}>
           <Text style={styles.imperiumLabel}>IMPERIUM</Text>
           <Text style={styles.imperiumValue}>{imperium}</Text>
@@ -375,7 +374,6 @@ export default function ProvinciaeScreen() {
         />
       )}
 
-      <SeasonOverlay />
     </SafeAreaView>
   );
 }

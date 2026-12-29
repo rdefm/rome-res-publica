@@ -100,7 +100,7 @@ function genTrials(state: GameState): AgendaItem[] {
         // Curia Tab Redesign, Chunk C4 moves trials back to Curia (NEGOTIA);
         // this C2 edit only retargets the deep-link tab — CuriaScreen still
         // shows a Basilica-navigation stub until C4 lands.
-        target: { tab: 'Curia' as const, trialId: trial.id },
+        target: { tab: 'Roma' as const, section: 'senate' as const, trialId: trial.id },
         sortWeight: resolvesThisSeason ? 0 : 10,
       };
     });
@@ -143,8 +143,8 @@ function genElectionAhead(state: GameState): AgendaItem[] {
     category: 'election' as const,
     severity,
     title: `${charName}'s campaign for ${officeName}`,
-    detail: `Locked votes: ${lockedFor}. Canvass leaders in the Forum before Winter.`,
-    target: { tab: 'Forum' as const },
+    detail: `Locked votes: ${lockedFor}. Canvass leaders under People in Roma before Winter.`,
+    target: { tab: 'Roma' as const, section: 'people' as const },
     sortWeight,
   }];
 }
@@ -207,8 +207,8 @@ function genElectionOpportunity(state: GameState): AgendaItem[] {
     category: 'election' as const,
     severity: 'opportunity',
     title: `${bestChar.name} could stand for ${bestOffice.name}`,
-    detail: `Declare a campaign in the Cursus; elections resolve in Winter.`,
-    target: { tab: 'Cursus' as const, selectedCharacterId: bestChar.id },
+    detail: `Declare a campaign under Offices in Roma; elections resolve in Winter.`,
+    target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: bestChar.id },
     sortWeight: 20,
   }];
 }
@@ -227,7 +227,7 @@ function genSenateIdle(state: GameState): AgendaItem[] {
     severity: n >= 2 ? 'critical' : 'warning',
     title: `The Senate has passed nothing for ${plural(n, 'season')}`,
     detail: 'Crisis escalates when no bills pass. Any bill will do.',
-    target: { tab: 'Curia' as const },
+    target: { tab: 'Roma' as const, section: 'senate' as const },
     sortWeight: n >= 2 ? 0 : 10,
   }];
 }
@@ -243,7 +243,7 @@ function genBillsExpiring(state: GameState): AgendaItem[] {
       severity: 'warning' as const,
       title: `${b.name} is failing`,
       detail: `Expires this season at ${b.support} support.`,
-      target: { tab: 'Curia' as const, billId: b.id },
+      target: { tab: 'Roma' as const, section: 'senate' as const, billId: b.id },
       sortWeight: 0,
     }));
 }
@@ -270,7 +270,7 @@ function genCrisisHot(state: GameState): AgendaItem[] {
       severity,
       title,
       detail,
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: track.tier >= 3 ? 0 : 10,
     });
   }
@@ -301,7 +301,7 @@ function genCorruptionExposure(state: GameState): AgendaItem[] {
       severity,
       title: `${member.name} is exposed`,
       detail: `Corruption ${score}. A hostile clan could bring charges.`,
-      target: { tab: 'Domus' as const, selectedCharacterId: member.id },
+      target: { tab: 'Familia' as const, section: 'family' as const, selectedCharacterId: member.id },
       sortWeight: score > CORRUPTION_TRIAL_THRESHOLD ? 0 : 10,
     });
   }
@@ -326,7 +326,7 @@ function genOfficeTerm(state: GameState): AgendaItem[] {
     severity: 'info',
     title: `${player?.name ?? 'Your'}'s term as ${office?.name ?? state.currentOffice} ends`,
     detail: 'Passive Fides bonus ends with it.',
-    target: { tab: 'Cursus' as const },
+    target: { tab: 'Roma' as const, section: 'offices' as const },
     sortWeight: 0,
   }];
 }
@@ -350,7 +350,7 @@ function genComingOfAge(state: GameState): AgendaItem[] {
       severity: 'opportunity',
       title: `${member.name} comes of age this year`,
       detail: `New offices open at ${newAge}. Consider their path on the Cursus.`,
-      target: { tab: 'Domus' as const, selectedCharacterId: member.id },
+      target: { tab: 'Familia' as const, section: 'family' as const, selectedCharacterId: member.id },
       sortWeight: 20,
     });
   }
@@ -376,7 +376,7 @@ function genAmbitionsExpiring(state: GameState): AgendaItem[] {
       severity: 'warning' as const,
       title: `Ambition at risk: ${a.definitionId.replace(/-/g, ' ')}`,
       detail: `${plural(a.turnsRemaining!, 'season')} left. Failure carries consequences.`,
-      target: { tab: 'Domus' as const },
+      target: { tab: 'Familia' as const, section: 'family' as const },
       sortWeight: a.turnsRemaining! <= 1 ? 0 : 10,
     }));
 }
@@ -396,7 +396,7 @@ function genRomeStatEmergency(state: GameState): AgendaItem[] {
       severity: 'critical',
       title: 'Plebs are rioting',
       detail: 'Unrest escalates faster and Fides income suffers while plebs mood remains below 20.',
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 0,
     });
   }
@@ -408,7 +408,7 @@ function genRomeStatEmergency(state: GameState): AgendaItem[] {
       severity: 'critical',
       title: 'Treasury is bankrupt',
       detail: `Economy crisis escalates and ${MONEY.title} income suffers while treasury remains below 10.`,
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 0,
     });
   }
@@ -420,7 +420,7 @@ function genRomeStatEmergency(state: GameState): AgendaItem[] {
       severity: 'critical',
       title: 'Rome is unstable',
       detail: 'Fides income suffers and crisis escalation is multiplied while stability remains below 20.',
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 0,
     });
   }
@@ -443,7 +443,7 @@ function genSenateResponse(state: GameState): AgendaItem[] {
     severity: 'critical',
     title: 'The Senate moves against your legions',
     detail: `Phase: ${phase}. Disband or legitimise before the consular army marches.`,
-    target: { tab: 'Provinciae' as const },
+    target: { tab: 'Orbis' as const },
     sortWeight: 0,
   }];
 }
@@ -476,7 +476,7 @@ function genGovernorIdle(state: GameState): AgendaItem[] {
       severity: 'opportunity',
       title: `${provinceDisplayName(province.id)} lacks a governor`,
       detail: `${char.name} is eligible. Governorships are the road to wealth.`,
-      target: { tab: 'Provinciae' as const, provinceId: province.id },
+      target: { tab: 'Orbis' as const, provinceId: province.id },
       sortWeight: 20,
     });
   }
@@ -496,7 +496,7 @@ function genHousekeeping(state: GameState): AgendaItem[] {
       severity: 'info',
       title: 'Household matters await',
       detail: 'A birth to name.',
-      target: { tab: 'Domus' as const },
+      target: { tab: 'Familia' as const, section: 'family' as const },
       sortWeight: 10,
     });
   }
@@ -508,7 +508,7 @@ function genHousekeeping(state: GameState): AgendaItem[] {
       severity: 'info',
       title: 'Household matters await',
       detail: 'A new ambition to choose.',
-      target: { tab: 'Domus' as const },
+      target: { tab: 'Familia' as const, section: 'family' as const },
       sortWeight: 10,
     });
   }
@@ -535,7 +535,7 @@ function genPatronTierProximity(state: GameState): AgendaItem[] {
     severity: 'opportunity',
     title: 'The next rung is close',
     detail: `${remaining} Lifetime Dignitas to ${nextTierDef.label}. Laudationes, munificence, and legacy milestones close the gap.`,
-    target: { tab: 'Forum' as const },
+    target: { tab: 'Familia' as const, section: 'clients' as const },
     sortWeight: 20,
   }];
 }
@@ -556,7 +556,7 @@ function genAgingBondedLeader(state: GameState): AgendaItem[] {
           severity: 'warning',
           title: `${leader.name} grows old`,
           detail: `His heir will not inherit your bond. Prepare a second friendship in the ${clan.name}.`,
-          target: { tab: 'Forum' as const, selectedLeaderId: leader.id, expandedClanId: clan.id },
+          target: { tab: 'Roma' as const, section: 'people' as const, selectedLeaderId: leader.id, expandedClanId: clan.id },
           sortWeight: 20,
         });
       }
@@ -592,7 +592,7 @@ function genMunificenceGamesOpportunity(state: GameState): AgendaItem[] {
     severity: 'opportunity',
     title: 'The city wants games',
     detail: 'Bread quiets a street; games quiet a city. The unrest would ease.',
-    target: { tab: 'Curia' as const },
+    target: { tab: 'Roma' as const, section: 'senate' as const },
     sortWeight: 20,
   }];
 }
@@ -617,7 +617,7 @@ function genWarPeaceThreshold(state: GameState): AgendaItem[] {
       detail: winning
         ? `The war has turned decisively enough that ${capitalize(war.enemyId)} may accept terms.`
         : `The war has turned badly enough that terms may soon be forced on Rome.`,
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 0,
     });
   }
@@ -652,7 +652,7 @@ function genWarStatus(state: GameState): AgendaItem[] {
       severity: warTier >= 2 ? 'warning' : 'info',
       title: `The war with ${capitalize(war.enemyId)}`,
       detail: (WAR_PHASE_COPY[war.phase] ?? WAR_PHASE_COPY.escalation) + leaning,
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 40,
     });
   }
@@ -677,7 +677,7 @@ function genSueForPeaceOpportunity(state: GameState): AgendaItem[] {
       severity: 'critical',
       title: `Sue for peace with ${capitalize(war.enemyId)}?`,
       detail: `The war has worn on long enough that a motion to seek terms now — whatever they may be — can pass the Senate.`,
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 0,
     });
   }
@@ -705,7 +705,7 @@ function genRegencyInEffect(state: GameState): AgendaItem[] {
     severity: 'warning',
     title: `${regent ? regent.name : 'A regent'} governs in ${heir.name}'s name`,
     detail: `Income is reduced until ${heir.name} comes of age in ${untilLabel} BC.`,
-    target: { tab: 'Domus' as const },
+    target: { tab: 'Familia' as const, section: 'family' as const },
     sortWeight: 30,
   }];
 }
@@ -724,7 +724,7 @@ function genSecretDemandPending(state: GameState): AgendaItem[] {
     severity: 'critical',
     title: `${leader?.name ?? 'A clan leader'} awaits your answer`,
     detail: 'A demand invoking what they hold on your family is pending — comply or defy it.',
-    target: { tab: 'Forum' as const, selectedLeaderId: leader?.id },
+    target: { tab: 'Roma' as const, section: 'people' as const, selectedLeaderId: leader?.id },
     sortWeight: 0,
   }];
 }
@@ -756,7 +756,7 @@ function genSecretHeldAgainstFamily(state: GameState): AgendaItem[] {
       detail: frozen
         ? 'Stayed by your hand on his own affairs — neither of you can move first.'
         : 'Pay it off or discredit it in the Dossier before he decides to use it.',
-      target: { tab: 'Forum' as const, selectedLeaderId: leader?.id },
+      target: { tab: 'Roma' as const, section: 'people' as const, selectedLeaderId: leader?.id },
       sortWeight: frozen ? 30 : 10,
     });
   }
@@ -791,7 +791,7 @@ function genExtortionActive(state: GameState): AgendaItem[] {
     severity: 'info',
     title: 'Extortion in progress',
     detail: parts.join('; ') + '.',
-    target: { tab: 'Forum' as const },
+    target: { tab: 'Roma' as const, section: 'people' as const },
     sortWeight: 40,
   }];
 }
@@ -818,7 +818,7 @@ function genFiledProsecutionPending(state: GameState): AgendaItem[] {
         title: `Your case against ${defendantName} is building`,
         detail: `${plural(seasonsRemaining, 'season')} left to strengthen it before trial.`,
         // Curia Tab Redesign, Chunk C2 — see genTrials' comment above.
-        target: { tab: 'Curia' as const, trialId: trial.id },
+        target: { tab: 'Roma' as const, section: 'senate' as const, trialId: trial.id },
         sortWeight: 20,
       };
     });
@@ -838,7 +838,7 @@ function genPendingEngagement(state: GameState): AgendaItem[] {
       severity: 'critical' as const,
       title: `The enemy is met at ${region?.name ?? engagement.regionId}`,
       detail: 'The season cannot close until this is resolved.',
-      target: { tab: 'Provinciae' as const },
+      target: { tab: 'Orbis' as const },
       sortWeight: 0,
     };
   });
@@ -857,7 +857,7 @@ function genCommandAssemblyOrExpiring(state: GameState): AgendaItem[] {
         ? 'The command\'s prorogation is being decided'
         : 'The theatre command is being decided',
       detail: 'Canvass for your candidate before the assembly resolves at season\'s end.',
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 0,
     }];
   }
@@ -869,7 +869,7 @@ function genCommandAssemblyOrExpiring(state: GameState): AgendaItem[] {
       severity: 'warning' as const,
       title: 'The theatre command nears its end',
       detail: 'A prorogation vote will open shortly — win record so far will shape it.',
-      target: { tab: 'Curia' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 10,
     }];
   }
@@ -889,7 +889,7 @@ function genArmyUnpaid(state: GameState): AgendaItem[] {
       severity: 'critical' as const,
       title: `${army.name} goes unpaid`,
       detail: `${plural(army.unpaidSeasons, 'season')} owed — loyalty and strength are failing.`,
-      target: { tab: 'Provinciae' as const },
+      target: { tab: 'Orbis' as const },
       sortWeight: 5,
     }));
 }

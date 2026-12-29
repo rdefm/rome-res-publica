@@ -1,6 +1,6 @@
 # CLAUDE.md — Rome: Res Publica
 
-React Native / Expo mobile grand-strategy game. TypeScript throughout. Single Zustand store, five bottom-tab features (Domus, Forum, Cursus, Provinciae, Curia) sharing one turn/season loop.
+React Native / Expo mobile grand-strategy game. TypeScript throughout. Single Zustand store, four bottom tabs (Domus, Familia, Roma, Orbis) sharing one turn/season loop. The v1 Forum, Cursus and Curia screens are sections of Roma; Provinciae is Orbis.
 
 **Full code map:** see `SITEMAP.md` (organized feature-first). Read the relevant feature section before editing unfamiliar areas.
 

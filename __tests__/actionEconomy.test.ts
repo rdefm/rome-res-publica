@@ -109,7 +109,7 @@ describe('actionsThisSeason — excluded actions', () => {
 
   test('navigation/UI actions do not increment', () => {
     useGameStore.getState().selectCharacter('pc-1');
-    useGameStore.getState().requestNavigation({ tab: 'Curia' });
+    useGameStore.getState().requestNavigation({ tab: 'Roma' });
     expect(useGameStore.getState().actionsThisSeason).toBe(0);
   });
 

@@ -17,7 +17,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 10;
+export const CURRENT_SAVE_VERSION = 11;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -212,10 +212,11 @@ export const SaveSchema = z.object({
   // INITIAL_STATE's own 'brutii' defaults with no extra per-field logic
   // needed (unlike wars/trials, this is a plain top-level scalar, not a
   // nested shape change).
-  gensId: z.enum(['brutii', 'duilia', 'manlia']).default('brutii'),
+  gensId: z.enum(['brutii', 'sergii', 'duilia', 'manlia']).default('brutii'),
+  familyRank: z.enum(['patrician', 'plebeian']).default('plebeian'),
   gensSurname: z.string().default('Brutus'),
-  gensName: z.string().default('Brutia'),
-  gensPlural: z.string().default('Brutii'),
+  gensName: z.string().default('Junia'),
+  gensPlural: z.string().default('Junii'),
   // Phase 5, Chunk P5-G — .default() ensures pre-P5-G saves load cleanly.
   // Same discipline as gensId above: parse()'s result is discarded (see
   // load()/importSave() below), so this default only matters for
@@ -250,6 +251,7 @@ export class LocalSaveProvider implements SaveProvider {
       activeBattleBridgeCtx: _abbc,
       selectedTrialId: _sti,
       curiaSubTabRequest: _cstr,
+      sectionRequest: _sr,
       curiaBillTargetRequest: _cbtr,
       ...persistedState
     } = state as any;

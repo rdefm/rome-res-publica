@@ -21,8 +21,8 @@ import type { SenateResponseState } from '../engine/senateResponseEngine';
 import type { CrisisState, CrisisTrackId } from '../models/crisis';
 import type { OfficeActionTargetContext } from '../engine/officeActionEngine';
 // ── Phase 1 (P1-A) ────────────────────────────────────────────────────────────
-import type { StartId, GensId, DifficultyId } from '../models/gameStart';
-import type { AgendaTarget } from '../models/agenda';
+import type { StartId, GensId, FamilyRank, DifficultyId } from '../models/gameStart';
+import type { AgendaTarget, TabSection } from '../models/agenda';
 import type { CuriaSubTab } from '../models/curia';
 import type { SeasonLedger } from '../models/ledger';
 import { calcLevyCost } from '../engine/troopEngine';
@@ -410,6 +410,9 @@ export interface GameState {
    *  CuriaScreen watches it, switches its local sub-tab useState, then
    *  clears it. Excluded from persistence (see saveLoad.ts's transient list). */
   curiaSubTabRequest: CuriaSubTab | null;
+  /** Transient deep-link: which section of Familia or Roma to open. Read and
+   *  cleared by that screen. */
+  sectionRequest: TabSection | null;
   /** Curia Tab Redesign, Chunk C2 — the "close the gap" half of the billId
    *  deep-link: carries the specific bill to scroll to and highlight once
    *  landed on LEGES. Set by App.tsx's uiNavRequest effect alongside
@@ -624,6 +627,8 @@ export interface GameState {
   // rather than computing one from the other.
   /** Stable machine key. 'brutii' for the default family. */
   gensId: GensId;
+  /** Set by the start; inherited by every heir. Patricians cannot be Tribune. */
+  familyRank: FamilyRank;
   /** Masculine surname, e.g. 'Brutus' — used in character full names and
    *  generateSpouse/suggestChildName/generateCadet. */
   gensSurname: string;
@@ -825,6 +830,7 @@ export interface GameActions {
   selectTrialForBasilica: (trialId: string | null) => void;
   /** Curia Tab Redesign, Chunk C2 — see curiaSubTabRequest's field comment. */
   requestCuriaSubTab: (tab: CuriaSubTab | null) => void;
+  requestSection: (section: TabSection | null) => void;
   /** Curia Tab Redesign, Chunk C2 — see curiaBillTargetRequest's field comment. */
   requestCuriaBillTarget: (billId: string | null) => void;
   // Trial day — Phase 4, Chunk P4-E
@@ -1264,6 +1270,7 @@ export const INITIAL_STATE: GameState = {
   selectedCharacterId: 'pc-1',
   selectedTrialId: null,
   curiaSubTabRequest: null,
+  sectionRequest: null,
   curiaBillTargetRequest: null,
   trainedThisSeason: [],
   pendingSuccession: null,
@@ -1344,7 +1351,7 @@ export const INITIAL_STATE: GameState = {
   activeCityEvent: null,
   pendingBirthNaming: null,
 
-  log: [mkLog('264 BC · Spring', 'The Brutii begin their ascent.', 'neutral')],
+  log: [mkLog('264 BC · Spring', 'The Junii begin their ascent.', 'neutral')],
   cursusLog: [],
 
   seasonOverlayVisible: false,
@@ -1409,9 +1416,10 @@ export const INITIAL_STATE: GameState = {
 
   // ── Phase 5, Chunk P5-E — gens identity ────────────────────────────────────
   gensId: 'brutii' as GensId,
+  familyRank: 'plebeian' as FamilyRank,
   gensSurname: 'Brutus',
-  gensName: 'Brutia',
-  gensPlural: 'Brutii',
+  gensName: 'Junia',
+  gensPlural: 'Junii',
 
   // ── Phase 5, Chunk P5-G — Difficulty preset ────────────────────────────────
   difficulty: 'aequus' as DifficultyId,
@@ -1648,9 +1656,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const gensPlural = (stateOverrides.gensPlural as string | undefined) ?? INITIAL_STATE.gensPlural;
     const gensName   = (stateOverrides.gensName   as string | undefined) ?? INITIAL_STATE.gensName;
 
-    // Fired once, only for an alternate family — Philon's one sanctioned
+    // Fired once, only for a v1 alternate family — Philon's one sanctioned
     // family-specific line (see evt-new-house-notice's own comment).
-    if (stateOverrides.gensId && stateOverrides.gensId !== 'brutii') {
+    if (stateOverrides.gensId === 'duilia' || stateOverrides.gensId === 'manlia') {
       pendingGameStart = [
         ...pendingGameStart,
         injectNoticeEvent(
@@ -3245,6 +3253,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   selectTrialForBasilica: (trialId) => set({ selectedTrialId: trialId }),
   requestCuriaSubTab: (tab) => set({ curiaSubTabRequest: tab }),
+  requestSection: (section) => set({ sectionRequest: section }),
   requestCuriaBillTarget: (billId) => set({ curiaBillTargetRequest: billId }),
 
   // ─── Trial day: the beat engine (Phase 4, Chunk P4-E) ──────────────────────
@@ -3660,6 +3669,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       return;
     }
 
+    if (s.familyRank === 'patrician') {
+      console.warn('[declareTribuneCandidate] A patrician cannot be Tribune of the Plebs.');
+      return;
+    }
+
     // Block: character already holds another office.
     // For the player, office is tracked in state.currentOffice (not character.officeId).
     // For non-player family members, it's on character.officeId.
@@ -3788,7 +3802,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // rather than only the first time resolveDeathNotice lazily regenerates
     // one (which works too, but leaves evt-cadet-visit tracking nothing
     // until extinction actually happens).
-    cadetBranch: savedState.cadetBranch ?? generateCadet((savedState as any).gensName ?? 'Brutia', deriveRng(savedState.rngSeed, 0, 'cadet')),
+    cadetBranch: savedState.cadetBranch ?? generateCadet((savedState as any).gensName ?? 'Junia', deriveRng(savedState.rngSeed, 0, 'cadet')),
     // Phase 4, Chunk P4-F — see backfillLegacyObjectives's doc comment.
     legacyObjectives: backfillLegacyObjectives(savedState.legacyObjectives),
     // Phase 4, Chunk P4-G — a save written before the Claudius arc existed
@@ -3866,6 +3880,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     selectedTrialId: null,
     curiaSubTabRequest: null,
     curiaBillTargetRequest: null,
+    sectionRequest: null,
     // The open event survives a reload, so it shows the same card again.
     activeEvent:   savedState.activeEvent ?? null,
     });

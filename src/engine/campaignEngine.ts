@@ -260,7 +260,7 @@ export function resolveCampaignOutcome(
   if (dignitasDelta > 0) rewardParts.push(`+${dignitasDelta} Dignitas`);
   if (dignitasDelta < 0) rewardParts.push(`${dignitasDelta} Dignitas`);
   if (corruptionDelta > 0) rewardParts.push(`+${corruptionDelta} Corruption`);
-  if (triumphAvailable) rewardParts.push('Triumph available in Curia');
+  if (triumphAvailable) rewardParts.push('Triumph available in the Senate');
 
   return {
     outcome,

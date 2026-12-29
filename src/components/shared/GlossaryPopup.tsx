@@ -23,7 +23,7 @@ export default function GlossaryPopup({ termId, visible, onClose }: Props) {
 
   function handleDeepLink() {
     if (!term?.relatedTab) return;
-    requestNavigation({ tab: term.relatedTab });
+    requestNavigation({ tab: term.relatedTab, section: term.relatedSection });
     dismissAgenda();
     onClose();
   }
@@ -40,7 +40,7 @@ export default function GlossaryPopup({ termId, visible, onClose }: Props) {
 
         {term.relatedTab && (
           <TouchableOpacity style={styles.link} onPress={handleDeepLink} activeOpacity={0.75}>
-            <Text style={styles.linkText}>See it in the {term.relatedTab} →</Text>
+            <Text style={styles.linkText}>See it in {term.relatedTab} →</Text>
           </TouchableOpacity>
         )}
 

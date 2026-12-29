@@ -5,12 +5,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGameStore } from '../state/gameStore';
-import SeasonOverlay from '../components/shared/SeasonOverlay';
+import type { GameState } from '../state/gameStore';
 import ClanGridTile from '../components/forum/ClanGridTile';
 import ClanDetailZone from '../components/forum/ClanDetailZone';
 import DossierPanel from '../components/forum/DossierPanel';
 import { forumAssets } from '../utils/forumAssets';
-import { COLORS, FONTS, SPACING, CONTENT_PADDING_BOTTOM, RESOURCE_BAR_HEIGHT, RADIUS } from '../utils/theme';
+import { COLORS, FONTS, SPACING, CONTENT_PADDING_BOTTOM, RADIUS } from '../utils/theme';
 import { OFFICES } from '../data/offices';
 import {
   calcPlayerElectionScore,
@@ -43,11 +43,9 @@ const HEADER_BANNER_HEIGHT = Math.round(FORUM_SCREEN_W / 2);
 // ─── Canvassing Event Modal ───────────────────────────────────────────────────
 
 function CanvassingEventModal({ event }: { event: CanvassingEvent }) {
-  const { fides, denarii, resolveCanvassingEvent } = useGameStore(s => ({
-    fides: s.fides,
-    denarii: s.denarii,
-    resolveCanvassingEvent: s.resolveCanvassingEvent,
-  }));
+  const fides = useGameStore(s => s.fides);
+  const denarii = useGameStore(s => s.denarii);
+  const resolveCanvassingEvent = useGameStore(s => s.resolveCanvassingEvent);
 
   return (
     <Modal visible transparent animationType="fade">
@@ -156,16 +154,20 @@ const cev = StyleSheet.create({
 // ─── Canvassing Panel ─────────────────────────────────────────────────────────
 
 function CanvassingPanel() {
-  const state = useGameStore();
-  const {
-    clans, campaigning, electionRivals, campaignVotes, fides, family, canvassLeader,
-  } = state;
+  const clans = useGameStore(s => s.clans);
+  const clients = useGameStore(s => s.clients);
+  const campaigning = useGameStore(s => s.campaigning);
+  const electionRivals = useGameStore(s => s.electionRivals);
+  const campaignVotes = useGameStore(s => s.campaignVotes);
+  const fides = useGameStore(s => s.fides);
+  const family = useGameStore(s => s.family);
+  const canvassLeader = useGameStore(s => s.canvassLeader);
 
   if (!campaigning) return null;
 
   const office   = OFFICES.find(o => o.id === campaigning);
   const threshold = calcOfficeThreshold(campaigning);
-  const playerScore = calcPlayerElectionScore(state);
+  const playerScore = calcPlayerElectionScore({ clients, clans, campaignVotes } as unknown as GameState);
   const playerChar  = family.find(c => c.isPlayer);
   const rhetoric    = playerChar?.skills.rhetoric ?? 0;
 
@@ -358,13 +360,11 @@ const cp = StyleSheet.create({
 // ─── ForumScreen ──────────────────────────────────────────────────────────────
 
 export default function ForumScreen() {
-  const { clans, campaigning, activeCanvassingEvent, expandedClanId, expandClan } = useGameStore(s => ({
-    clans: s.clans,
-    campaigning: s.campaigning,
-    activeCanvassingEvent: s.activeCanvassingEvent,
-    expandedClanId: s.expandedClanId,
-    expandClan: s.expandClan,
-  }));
+  const clans = useGameStore(s => s.clans);
+  const campaigning = useGameStore(s => s.campaigning);
+  const activeCanvassingEvent = useGameStore(s => s.activeCanvassingEvent);
+  const expandedClanId = useGameStore(s => s.expandedClanId);
+  const expandClan = useGameStore(s => s.expandClan);
 
   // Forum redesign, Chunk C0 — expandedClanId already models "one clan
   // selected at a time" (plans/forum-redesign.md Finding 1); the grid+detail
@@ -433,7 +433,6 @@ export default function ForumScreen() {
         <CanvassingEventModal event={activeCanvassingEvent} />
       )}
 
-      <SeasonOverlay />
     </>
   );
 
@@ -466,7 +465,7 @@ export default function ForumScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.bg, paddingTop: RESOURCE_BAR_HEIGHT },
+  screen: { flex: 1, backgroundColor: COLORS.bg },
   safeContent: { flex: 1 },
   header: { padding: SPACING.md, borderBottomColor: COLORS.border, borderBottomWidth: 1 },
   // Forum redesign, Chunk C1 (revised) — matches forumAssets.headerBanner's
@@ -474,19 +473,9 @@ const styles = StyleSheet.create({
   // above) rather than `aspectRatio` — see that constant's comment for why.
   // Text anchored toward the bottom edge, same "float over the art"
   // treatment DomusScreen's header uses over its fresco.
-  // marginTop: -RESOURCE_BAR_HEIGHT — `styles.screen`'s own paddingTop is
-  // redundant (ResourceBar is a real sibling above the tab navigator in
-  // App.tsx, already occupying that space in normal flow; every screen's
-  // identical paddingTop double-counts it) but invisible everywhere else
-  // since every other header/fallback is flat-colored and blends into the
-  // gap. Scoped to only the image case rather than touching that
-  // widely-shared convention — pulls just the banner up flush against the
-  // resource bar without affecting the plain-header fallback or the rest
-  // of the screen's layout.
   headerBanner: {
     width: '100%',
     height: HEADER_BANNER_HEIGHT,
-    marginTop: -RESOURCE_BAR_HEIGHT,
     justifyContent: 'flex-end',
     padding: SPACING.md,
     overflow: 'hidden',

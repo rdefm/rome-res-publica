@@ -22,10 +22,16 @@ export type AgendaCategory =
  * Tab names match the navigator screen names in App.tsx exactly.
  * Verified against Tab.Screen name props — do not rename without updating App.tsx.
  */
-export type TabName = 'Domus' | 'Forum' | 'Cursus' | 'Provinciae' | 'Curia';
+export type TabName = 'Domus' | 'Familia' | 'Roma' | 'Orbis';
+
+/** Sections inside a tab: Familia has family/clients; Roma has the rest. */
+export type FamiliaSection = 'family' | 'clients';
+export type RomaSection = 'people' | 'senate' | 'offices';
+export type TabSection = FamiliaSection | RomaSection;
 
 export interface AgendaTarget {
   tab: TabName;
+  section?: TabSection;
   // Optional payload fields — mirror existing gameStore UI-helper fields so
   // the navigator can set them with a direct store spread (P1-C).
   selectedCharacterId?: string;

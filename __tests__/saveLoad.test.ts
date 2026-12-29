@@ -123,7 +123,7 @@ describe('saveVersion stamping', () => {
     const stateWithUi = {
       ...useGameStore.getState(),
       agendaVisible: true,
-      uiNavRequest: { tab: 'Domus' },
+      uiNavRequest: { tab: 'Domus' }, sectionRequest: 'family',
       // Curia Tab Redesign, Chunk C2 — same transient pattern as
       // selectedTrialId/basilicaReturnTab, which this test didn't
       // previously cover either; added here alongside the new field.

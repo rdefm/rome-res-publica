@@ -76,10 +76,10 @@ describe('gameStore.startGame — alternate family stateOverrides', () => {
     const s = useGameStore.getState();
     expect(s.gensId).toBe('brutii');
     expect(s.gensSurname).toBe('Brutus');
-    expect(s.gensName).toBe('Brutia');
-    expect(s.gensPlural).toBe('Brutii');
+    expect(s.gensName).toBe('Junia');
+    expect(s.gensPlural).toBe('Junii');
     expect(s.denarii).toBe(INITIAL_STATE.denarii);
-    expect(s.log[0].text).toContain('The Brutii begin their ascent');
+    expect(s.log[0].text).toContain('The Junii begin their ascent');
   });
 
   test('duilia start applies the full stateOverrides bundle', () => {
@@ -161,8 +161,8 @@ describe('gameStore.loadGame — gensId default-spread for pre-P5-E saves', () =
     const s = useGameStore.getState();
     expect(s.gensId).toBe('brutii');
     expect(s.gensSurname).toBe('Brutus');
-    expect(s.gensName).toBe('Brutia');
-    expect(s.gensPlural).toBe('Brutii');
+    expect(s.gensName).toBe('Junia');
+    expect(s.gensPlural).toBe('Junii');
   });
 
   test('a save that already has gens fields (a Duilia run) preserves them on load', () => {
@@ -328,15 +328,15 @@ describe('gens-neutrality sweep — repo-wide regression guard', () => {
   const KNOWN_GOOD_DEFAULTS = [
     // saveLoad.ts schema defaults — every pre-P5-E save really was Brutii.
     `gensSurname: z.string().default('Brutus'),`,
-    `gensName: z.string().default('Brutia'),`,
-    `gensPlural: z.string().default('Brutii'),`,
+    `gensName: z.string().default('Junia'),`,
+    `gensPlural: z.string().default('Junii'),`,
     // gameStore.ts INITIAL_STATE — the base every start shallow-merges over;
     // startGame always overrides `log` dynamically per family (this fix).
     `gensSurname: 'Brutus',`,
-    `gensName: 'Brutia',`,
-    `gensPlural: 'Brutii',`,
-    `log: [mkLog('264 BC · Spring', 'The Brutii begin their ascent.', 'neutral')],`,
-    `cadetBranch: savedState.cadetBranch ?? generateCadet((savedState as any).gensName ?? 'Brutia', deriveRng(savedState.rngSeed, 0, 'cadet')),`,
+    `gensName: 'Junia',`,
+    `gensPlural: 'Junii',`,
+    `log: [mkLog('264 BC · Spring', 'The Junii begin their ascent.', 'neutral')],`,
+    `cadetBranch: savedState.cadetBranch ?? generateCadet((savedState as any).gensName ?? 'Junia', deriveRng(savedState.rngSeed, 0, 'cadet')),`,
   ];
 
   test('no "Brutus|Brutia|Brutii" literal survives outside the sanctioned files/defaults', () => {
