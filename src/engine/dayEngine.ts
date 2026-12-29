@@ -127,9 +127,7 @@ export function sameChoice(a: BlockChoice | null, b: BlockChoice | null): boolea
  *  the choice itself (engine/dinnerEngine). */
 function dinnerOption(state: GameState, choice: BlockChoice): DayOption | null {
   const dinner = paterAtHome(state) && describeDinner(state, choice);
-  return dinner
-    ? { ...dinner, choice, costs: `${dinner.costs} · ${strainText(BALANCE.strain.perChoice[choice.option])}` }
-    : null;
+  return dinner ? { ...dinner, choice } : null;
 }
 
 export function findOption(state: GameState, block: BlockId, choice: BlockChoice): DayOption | null {

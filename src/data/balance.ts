@@ -1639,7 +1639,7 @@ export const BALANCE = {
     max: 100,
     /** Change for each block carried out. */
     perChoice: {
-      'receive-clients': 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 5, 'dinner-favour': 5,
+      'receive-clients': 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 0, 'dinner-favour': 0,
     },
     /** A block taken by a summons or visitor he answers. */
     summons: 8,

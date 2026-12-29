@@ -90,12 +90,13 @@ describe('building a tie', () => {
     expect(store().seasonPlan.evening).toBeNull();
   });
 
-  test('adds to the pater strain', () => {
+  test('adds no strain', () => {
     useGameStore.setState({ family: store().family.map(c => (c.isPlayer ? { ...c, strain: 40 } : c)) });
-    const before = strainForecast(store())!.after;
     store().setBlockChoice('evening', tie(guestIds().slice(0, 1)));
-    expect(strainForecast(store())!.after - before)
-      .toBe(BALANCE.strain.perChoice['dinner-tie'] - BALANCE.strain.emptyBlock);
+    const dined = strainForecast(store())!.after;
+    store().setBlockChoice('evening', null);
+    expect(dined).toBe(strainForecast(store())!.after - BALANCE.strain.emptyBlock);
+    expect(findOption(store(), 'evening', tie(guestIds().slice(0, 1)))!.costs).not.toContain('Strain');
   });
 });
 
