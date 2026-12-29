@@ -287,7 +287,7 @@ function applyConsequences(
         if (!provinceId) break;
         patch = {
           ...patch,
-          // Tutorial redesign, Chunk T6 — this wrote to a `relationship`
+          // This wrote to a `relationship`
           // field that doesn't exist on CityState (the real field is
           // `relationshipScore`, models/city.ts:93), found while wiring
           // road-survey's picker: the consequence was silently inert even

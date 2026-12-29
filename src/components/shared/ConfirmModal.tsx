@@ -2,7 +2,7 @@
 // react-native-web's Alert.alert is a hard no-op (node_modules/react-native-web
 // /dist/exports/Alert/index.js: `static alert() {}`), so every confirm/info
 // dialog built on it was silently unusable when running on web — found while
-// fixing the tutorial's "Philon, I know this" skip flow, which routed
+// fixing a confirm flow that routed
 // through Alert.alert this way. This renders as a real Modal instead, which
 // react-native-web does implement, so behavior is identical on native and web.
 //

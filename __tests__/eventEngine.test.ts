@@ -461,29 +461,6 @@ describe('evalCondition — P1-E new types', () => {
   });
 });
 
-describe('pickRandomEvent — isTutorial exclusion', () => {
-  test('pickRandomEvent never returns an isTutorial event across 1000 trials', () => {
-    const tutorialDef: EventDef = {
-      id: 'test-isTutorial',
-      title: 'Tutorial Test',
-      bodyText: 'Tutorial body.',
-      imageKey: 'portrait-paterfamilias',
-      conditions: [],
-      weight: 999,
-      isTutorial: true,
-      choices: [{ id: 'ok', label: 'OK', successEffect: '', failureEffect: '' }],
-    };
-    const normalDef = makeEventDef('test-normal-pg', 5);
-    const pool = [tutorialDef, normalDef];
-    const state = makeState();
-
-    for (let i = 0; i < 1000; i++) {
-      const picked = pickRandomEvent(pool, state as any);
-      expect(picked?.id).not.toBe('test-isTutorial');
-    }
-  });
-});
-
 describe('getEventDef', () => {
   test('finds an event by id across every pool it searches', () => {
     expect(getEventDef('evt-client-muscle-offer')).toBeDefined();

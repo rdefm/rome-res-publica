@@ -59,7 +59,6 @@ export interface EventDef {
   weight: number;
   choices: EventChoice[];
   seasons?: number[];   // 0=Spring 1=Summer 2=Autumn 3=Winter; absent = season-neutral
-  isTutorial?: boolean; // excluded from pickRandomEvent (P1-G); fires only via explicit injection
 }
 
 // ─── Event instance ──────────────────────────────────────────────────────────

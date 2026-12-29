@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { NavigationContainer, useNavigationContainerRef, useNavigationState } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,44 +22,15 @@ import EpilogueScreen from './src/screens/EpilogueScreen';
 import TrialSessionModal from './src/components/cursus/TrialSessionModal';
 import EngagementInterstitial from './src/components/provinciae/EngagementInterstitial';
 import AchievementToast from './src/components/shared/AchievementToast';
-import TutorialOverlay, { getCaptionDock } from './src/components/shared/TutorialOverlay';
-import TutorialCaption from './src/components/shared/TutorialCaption';
-import TutorialDeflectionToast, { pingSealedTabDeflection } from './src/components/shared/TutorialDeflectionToast';
-import ConfirmModal from './src/components/shared/ConfirmModal';
-import { useTutorialTarget } from './src/components/shared/useTutorialTarget';
-import { getTarget, subscribeTargets } from './src/engine/tutorialTargets';
-import {
-  getStep as getTutorialStep,
-  isStepSatisfied as isTutorialStepSatisfied,
-  isTabSealed,
-  validateTutorialScript,
-  getEligibleLesson,
-} from './src/engine/tutorialEngine';
 import type { TabName } from './src/models/agenda';
 import { generateAgenda } from './src/engine/agendaEngine';
-import { renderTabIcon, renderTabLabel, TabBarBackground, tabBarStyle, SEAL_CEREMONY_MS } from './src/components/shared/TabBar';
+import { renderTabIcon, renderTabLabel, TabBarBackground, tabBarStyle } from './src/components/shared/TabBar';
 import StartMenuScreen from './src/screens/StartMenuScreen';
 import { COLORS } from './src/utils/theme';
 import { useGameStore } from './src/state/gameStore';
 import { loadEarnedAchievements } from './src/state/achievementStore';
 
 const Tab = createBottomTabNavigator();
-
-// Tutorial fix — a step's requiresTab used to auto-navigate the player
-// there the instant it became current (gameStore's uiNavRequest stamp,
-// removed — see startTutorialArc/advanceTutorialStep). Now TutorialLayer
-// spotlights the destination tab button instead and waits for a real tap,
-// same "make the player do it" treatment every other spotlighted control
-// gets. One target id per tab, registered unconditionally in TabIcon below
-// (harmless outside a tab-switch wait — TutorialOverlay only ever renders
-// whichever id the current display state actually asks for).
-const TAB_BAR_TARGET_ID: Record<TabName, string> = {
-  Domus:      'shared.tabbar.domus',
-  Forum:      'shared.tabbar.forum',
-  Cursus:     'shared.tabbar.cursus',
-  Provinciae: 'shared.tabbar.provinciae',
-  Curia:      'shared.tabbar.curia',
-};
 
 // ─── Error boundary ───────────────────────────────────────────────────────────
 
@@ -93,38 +64,11 @@ const eb = StyleSheet.create({
 // Campaign Map plan, Chunk C7 — Provinciae's tab-icon badge (unseen campaign
 // activity) needs a live store subscription; the plain renderTabIcon
 // function screenOptions otherwise calls has no React context to read from.
-// Tutorial redesign, Chunk T3 — generalised to every tab: also computes the
-// sealed/ceremony treatment from tutorial.unlockedTabs, so this one component
-// now covers what ProvinciaeTabIcon used to plus the seal.
 function TabIcon({ tab, focused }: { tab: TabName; focused: boolean }) {
   const hasCampaignActivity = useGameStore(s => tab === 'Provinciae' && s.campaignLog !== null);
-  const unlockedTabs = useGameStore(s => s.tutorial.unlockedTabs);
-  const isUnlocked = unlockedTabs.includes(tab);
-  const sealed = !isUnlocked;
-
-  // Detects the sealed→unsealed transition to fire the ceremony exactly
-  // once, without adding a transient field to persisted TutorialState.
-  const wasUnlockedRef = useRef(isUnlocked);
-  const [ceremonyActive, setCeremonyActive] = useState(false);
-
-  useEffect(() => {
-    if (isUnlocked && !wasUnlockedRef.current) {
-      setCeremonyActive(true);
-      const timer = setTimeout(() => setCeremonyActive(false), SEAL_CEREMONY_MS);
-      wasUnlockedRef.current = true;
-      return () => clearTimeout(timer);
-    }
-    wasUnlockedRef.current = isUnlocked;
-  }, [isUnlocked]);
-
-  // Tutorial fix — see TAB_BAR_TARGET_ID's comment. Measurement only, the
-  // tab button's own press handling is untouched (screenListeners.tabPress
-  // below, and React Navigation's own gesture).
-  const tutorialTarget = useTutorialTarget(TAB_BAR_TARGET_ID[tab]);
-
   return (
-    <View ref={tutorialTarget.ref} onLayout={tutorialTarget.onLayout} style={{ flex: 1 }}>
-      {renderTabIcon(tab, focused, hasCampaignActivity, sealed, ceremonyActive)}
+    <View style={{ flex: 1 }}>
+      {renderTabIcon(tab, focused, hasCampaignActivity)}
     </View>
   );
 }
@@ -153,18 +97,6 @@ function AppNavigator() {
           backgroundColor: 'transparent',
         },
       })}
-      screenListeners={({ route }) => ({
-        // Tutorial redesign, Chunk T3 — block the tap, not the screen: all
-        // five Tab.Screens stay registered (uiNavRequest deep-linking and
-        // navigation state both depend on that), only the bottom-bar gesture
-        // is intercepted for a sealed tab.
-        tabPress: (e) => {
-          if (isTabSealed(route.name as TabName, useGameStore.getState())) {
-            e.preventDefault();
-            pingSealedTabDeflection();
-          }
-        },
-      })}
     >
       <Tab.Screen name="Domus"      component={DomusScreen} />
       <Tab.Screen name="Forum"      component={ForumScreen} />
@@ -172,94 +104,6 @@ function AppNavigator() {
       <Tab.Screen name="Provinciae" component={ProvinciaeScreen} />
       <Tab.Screen name="Curia"      component={CuriaScreen} />
     </Tab.Navigator>
-  );
-}
-
-// ─── Tutorial layer ───────────────────────────────────────────────────────────
-// Renders the spotlight overlay + Philon caption for the tutorial's current
-// step, if any. Self-gated on tutorial.stepId — a Free Start or a
-// fully-skipped guided start renders nothing.
-
-function TutorialLayer() {
-  const tutorial = useGameStore(s => s.tutorial);
-  const [skipConfirmOpen, setSkipConfirmOpen] = useState(false);
-  // Same blocking conditions as the advance-checker effect below (App.tsx's
-  // tutorial director) — that effect already refuses to advance the step
-  // while any of these hold, but nothing gated the OVERLAY ITSELF, so a
-  // `rail: 'hard'` step's swallowing bands stayed mounted (against a target
-  // that's still technically on-screen, just visually buried) and painted
-  // OVER whichever of these took priority. Every other one here is a native
-  // <Modal> that already wins regardless of this component's paint order
-  // (see the comment below), but SeasonOverlay is a plain absolutely-
-  // positioned View rendered inside each screen, not a Modal — with no gate
-  // here, its "Continue" button sat directly under an opaque hard-rail band
-  // with pointerEvents 'auto', unreachable, softlocking Act V's
-  // prologue.act5.end-season step (and every other `shared.end-season` step
-  // in the later arcs) the instant the season-end recap appeared.
-  const blocked = useGameStore(s =>
-    !!s.activeEvent ||
-    s.seasonOverlayVisible ||
-    !!s.pendingBirthNaming ||
-    // Not a bare pendingAmbitionScopes.length check — mirror
-    // AmbitionSelectionModal's own render gate exactly. During a guided run
-    // pendingAmbitionScopes stays non-empty for the ENTIRE tutorial by
-    // design (philonAdvisoryUnlocked's hold-back), so treating any pending
-    // scope as "the modal is covering the screen" made this permanently
-    // true from the very first step — Philon's caption never rendered at
-    // all, even though tabs still locked correctly (a separate gate). Only
-    // actually blocking once the modal would actually show.
-    (s.pendingAmbitionScopes.length > 0 && s.philonAdvisoryUnlocked) ||
-    s.trials.some(t => t.status === 'in_session') ||
-    !!s.activeBattle
-  );
-  const currentStep = tutorial.stepId ? getTutorialStep(tutorial.stepId) : null;
-
-  // Tutorial fix — a step's requiresTab used to auto-navigate the player
-  // there (gameStore's uiNavRequest stamp, now removed). Instead, while the
-  // active tab doesn't match yet, spotlight that tab's button and wait for
-  // a real tap on it — same "make the player do it" treatment as every
-  // other spotlighted control, applied consistently to every tab
-  // transition across every arc, not just the ones that happened to have
-  // their own scripted "go to the Forum" beat.
-  const activeTabName = useNavigationState(state => state?.routes?.[state.index]?.name as TabName | undefined);
-  const needsTabSwitch = !!(currentStep?.requiresTab && activeTabName && activeTabName !== currentStep.requiresTab);
-  const spotlightTargetId = needsTabSwitch ? TAB_BAR_TARGET_ID[currentStep!.requiresTab!] : currentStep?.target;
-
-  const rect = useSyncExternalStore(
-    subscribeTargets,
-    () => (spotlightTargetId ? getTarget(spotlightTargetId) : null),
-  );
-
-  if (!currentStep || blocked) return null;
-
-  return (
-    <>
-      <TutorialOverlay targetId={spotlightTargetId} rail={needsTabSwitch ? 'hard' : currentStep.rail} />
-      <TutorialCaption
-        narration={needsTabSwitch ? `Onward to the ${currentStep.requiresTab}, Domine.` : currentStep.narration}
-        actLabel={currentStep.actLabel}
-        dock={getCaptionDock(rect)}
-        onTapAdvance={
-          !needsTabSwitch && currentStep.advance.kind === 'tap'
-            ? () => useGameStore.getState().advanceTutorialStep()
-            : undefined
-        }
-        onSkipPress={() => setSkipConfirmOpen(true)}
-      />
-      <ConfirmModal
-        visible={skipConfirmOpen}
-        title="Skip this lesson?"
-        message="Philon will stop guiding you — this arc, and everything after it, completes immediately. You can't come back to it."
-        confirmLabel="Skip"
-        cancelLabel="Cancel"
-        destructive
-        onConfirm={() => {
-          setSkipConfirmOpen(false);
-          useGameStore.getState().skipTutorialArc();
-        }}
-        onCancel={() => setSkipConfirmOpen(false)}
-      />
-    </>
   );
 }
 
@@ -365,10 +209,6 @@ function GameRoot() {
     const checkAndMaybeOpen = () => {
       const s = useGameStore.getState();
       if (!s.gameStarted)                              return;
-      // Tutorial redesign — held back for a guided run until Philon's
-      // explicit hand-off (courts.philon-handoff); see
-      // philonAdvisoryUnlocked's own doc comment on GameState.
-      if (!s.philonAdvisoryUnlocked)                   return;
       if (s.agendaVisible)                             return;
       if (s.seasonOverlayVisible)                      return;
       if (s.activeEvent)                               return;
@@ -387,56 +227,6 @@ function GameRoot() {
     return unsub; // clean up on unmount
   }, []); // intentionally empty — subscription lives for component lifetime
 
-  // ── Tutorial director ────────────────────────────────────────────────────────
-  // Same subscription idiom as AgendaTablet auto-open above, for the same
-  // reason (finding 30 / tutorial-redesign-plan.md §2.6): a deps-array effect
-  // fires once per render batch and can miss a same-batch state change, a
-  // subscription fires after every store commit and always reads current
-  // state. Only advances predicate-kind steps — tap/eventResolved steps
-  // advance via TutorialCaption's onTapAdvance or the event-resolution path.
-  useEffect(() => {
-    if (__DEV__) {
-      validateTutorialScript();
-    }
-
-    const checkAndMaybeAdvance = () => {
-      const s = useGameStore.getState();
-      if (!s.gameStarted)                                return;
-      if (s.activeEvent)                                 return;
-      if (s.seasonOverlayVisible)                        return;
-      if (s.pendingBirthNaming)                          return;
-      // See TutorialLayer's `blocked` comment — only actually blocking once
-      // AmbitionSelectionModal would render (its own gate), not just
-      // whenever a scope is pending. A guided run holds scopes pending for
-      // its entire duration by design (philonAdvisoryUnlocked), so the bare
-      // length check here would have permanently frozen every predicate-
-      // driven step (skill trained, Flaccus courted, election won, ...) for
-      // the whole tutorial — this subscription would never get past this
-      // line.
-      if ((s.pendingAmbitionScopes ?? []).length > 0 && s.philonAdvisoryUnlocked) return;
-      if (s.trials.some(t => t.status === 'in_session')) return;
-      if (s.activeBattle)                                return;
-
-      // T10 — just-in-time lessons. Only ever considered while no arc/lesson
-      // is already active (getEligibleLesson's own guard); same blocking
-      // conditions above apply so a lesson never starts on top of a modal.
-      if (!s.tutorial.activeArc) {
-        const lesson = getEligibleLesson(s);
-        if (lesson) s.startTutorialArc(lesson);
-        return;
-      }
-      if (!s.tutorial.stepId) return;
-
-      const currentStep = getTutorialStep(s.tutorial.stepId);
-      if (currentStep && isTutorialStepSatisfied(currentStep, s)) {
-        s.advanceTutorialStep();
-      }
-    };
-
-    const unsub = useGameStore.subscribe(checkAndMaybeAdvance);
-    return unsub;
-  }, []); // intentionally empty — subscription lives for component lifetime
-
   // ── Render ──────────────────────────────────────────────────────────────────
 
   if (!gameStarted) {
@@ -449,15 +239,6 @@ function GameRoot() {
         <StatusBar style="light" backgroundColor={COLORS.bg} />
         <ResourceBar />
         <AppNavigator />
-        {/* TutorialLayer sits above the navigator but below every modal listed
-            next — a real story event, birth, ambition choice, trial day, or
-            battle must always win over a spotlight/caption (tutorial-redesign
-            -plan.md §2.6). It is a plain absolutely-positioned overlay, not a
-            native Modal, but EventModal etc. are native Modals and therefore
-            paint above it regardless of this ordering anyway; ordered here to
-            keep the JSX itself legible as a priority list. */}
-        <TutorialLayer />
-        <TutorialDeflectionToast />
         {/* Modal priority: EventModal → AmbitionSelectionModal → BirthNamingModal → AgendaTablet → WelcomeBackModal.
             BirthNamingModal was imported but never mounted here until this fix — pendingBirthNaming
             was being set correctly by turnSequencer's passive birth check, but with no modal ever

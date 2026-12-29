@@ -874,7 +874,7 @@ export const BALANCE = {
     /** Quaestor's Audit a Rival — moved here from the hardcoded 0.6 in
      *  offices.ts's audit-rival action. */
     auditRivalChance: 0.60,
-    /** Audit a Rival redesign (tutorial-redesign-plan.md T6) — player picks
+    /** Audit a Rival redesign — player picks
      *  any leader; chance scales with the acting character's Intrigus and
      *  the target's corruptionScore instead of a flat roll:
      *    chance = clamp(auditRivalChance - 0.20 + intrigus×auditPerIntrigus

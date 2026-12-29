@@ -79,7 +79,7 @@ export interface OfficeAction {
    * officeActionEngine.resolveOfficeAction routes based on which is present.
    * Optional to support new-style actions that omit it.
    *
-   * Tutorial redesign, Chunk T6 — widened to also receive targetContext and
+   * Widened to also receive targetContext and
    * the acting character's id, so an effect closure needing a player-chosen
    * target (Audit a Rival's leaderId) or the acting character's own stats
    * (its Intrigus) can read them. Backwards-compatible: every existing
@@ -118,7 +118,7 @@ export interface OfficeAction {
   /** Skill check to roll before applying success/failure effect. */
   skillCheck?: SkillCheck;
   /**
-   * Tutorial redesign, Chunk T6 — set when this action needs a player-
+   * Set when this action needs a player-
    * chosen target (a PLAYER_CHOSEN_* consequence, or an effect closure that
    * reads targetContext directly, like Audit a Rival). Drives both which
    * picker OfficeTargetPickerModal renders and whether ActionButton routes

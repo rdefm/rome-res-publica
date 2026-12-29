@@ -82,13 +82,6 @@ describe('gameStore.startGame — alternate family stateOverrides', () => {
     expect(s.log[0].text).toContain('The Brutii begin their ascent');
   });
 
-  test('guided start is always brutii regardless of any override attempt', () => {
-    useGameStore.getState().startGame('guided');
-    const s = useGameStore.getState();
-    expect(s.gensId).toBe('brutii');
-    expect(s.tutorial.activeArc).toBe('prologue'); // guided start begins the tutorial arc
-  });
-
   test('duilia start applies the full stateOverrides bundle', () => {
     useGameStore.getState().startGame('duilia');
     const s = useGameStore.getState();
@@ -227,7 +220,7 @@ describe('gens-neutrality sweep — spot checks on previously-hardcoded function
   });
 
   // generateCommanderCandidates's own gens-neutrality coverage was removed
-  // in tutorial redesign Chunk T8 — the function itself (and the whole
+  // in Chunk T8 — the function itself (and the whole
   // CommanderElectionState system it belonged to) was deleted as confirmed
   // dead code: zero real callers, fed a permanently-null province-scoped
   // election from ProvinciaeScreen.tsx, superseded by the live Curia-level
@@ -320,8 +313,7 @@ describe('Duilia and Manlia — 4 auto-played seasons without crashing', () => {
 describe('gens-neutrality sweep — repo-wide regression guard', () => {
   // Legal survivors (per the P5-E plan): the Brutii data itself and this
   // test file (which legitimately asserts the ABSENCE of 'Brutia' in fixed
-  // strings). tutorialEvents.ts (Brutii-specific by design) was a third
-  // survivor until the tutorial redesign retired it in T4.
+  // strings).
   const LEGAL_SURVIVORS = [
     path.join('src', 'data', 'startingFamily.ts'),
     path.join('__tests__', 'p5e.test.ts'),

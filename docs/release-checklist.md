@@ -46,10 +46,10 @@ No energy systems, no "wait to unlock," no real-money-timer patterns anywhere.
 
 Run this end-to-end once before any release build; re-run the parts that changed after future edits.
 
-1. **Fresh install** — new game (each start: guided, standard, Duilia, Manlia), play 2 seasons, confirm no crash, confirm the difficulty picker appears for every start except guided.
+1. **Fresh install** — new game (each start: standard, Duilia, Manlia), play 2 seasons, confirm no crash, confirm the difficulty picker appears for every start.
 2. **Old-save load** — load each of the four `__tests__/fixtures/` saves through the real app (Import Save in Settings) and confirm each opens into a playable state with no crash. *(Automated equivalent already covered by `__tests__/saveLoad.test.ts`; this step is the live-app confirmation.)*
 3. **Airplane mode** — new game, play 4 seasons (trigger at least one event), save, reload, all in airplane mode. *(Open — pending device session.)*
-4. **Each family boots** — Brutii (guided + standard), Duilia (after unlocking via any completed Hall run), Manlia (after unlocking via a Victory) — confirm correct gens naming everywhere (log, epilogue, agenda, glossary).
+4. **Each family boots** — Brutii, Duilia (after unlocking via any completed Hall run), Manlia (after unlocking via a Victory) — confirm correct gens naming everywhere (log, epilogue, agenda, glossary).
 5. **Each preset boots** — Clemens, Aequus, Ferox — confirm the picker shows the literal numbers, and the Hall/epilogue badge matches the chosen preset.
 6. **Export/import** — export a save mid-run, wipe the app (New Game or reinstall), import the exported file, confirm the exact state returns. *(Open — pending device session for the live share-sheet/file-picker flow; the schema-level round-trip is already automated.)*
 7. **Backup sanity** — confirm `app.json`'s `android.allowBackup: true` survives the next `eas build`/prebuild (spot-check the generated manifest if a native build is run).

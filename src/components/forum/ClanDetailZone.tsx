@@ -16,7 +16,6 @@
 
 import React from 'react';
 import { View, Text, ScrollView, Image, StyleSheet } from 'react-native';
-import type { RefObject } from 'react';
 import type { Clan } from '../../models/clan';
 import { useGameStore } from '../../state/gameStore';
 import LeaderCard from './LeaderCard';
@@ -133,9 +132,8 @@ const rb = StyleSheet.create({
 
 // ─── ClanDetailZone ───────────────────────────────────────────────────────────
 
-export default function ClanDetailZone({ clan, scrollRef }: {
+export default function ClanDetailZone({ clan }: {
   clan: Clan;
-  scrollRef?: RefObject<ScrollView | null>;
 }) {
   const selectedLeaderId = useGameStore(s => s.selectedLeaderId);
   const selectLeader = useGameStore(s => s.selectLeader);
@@ -191,7 +189,7 @@ export default function ClanDetailZone({ clan, scrollRef }: {
       </ParchmentCard>
 
       {selectedLeader && (
-        <LeaderDetailPanel leader={selectedLeader} clanId={clan.id} scrollRef={scrollRef} />
+        <LeaderDetailPanel leader={selectedLeader} clanId={clan.id} />
       )}
     </>
   );

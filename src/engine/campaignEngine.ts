@@ -2,7 +2,7 @@
 // Handles military campaign resolution for both the Medium (Commander) system
 // and the Light (Officer volunteer) system.
 //
-// Chunk T8 (tutorial redesign) removed this file's old commander-election
+// Chunk T8 removed this file's old commander-election
 // pair (generateCommanderCandidates/resolveCommanderElection, CommanderElectionResult)
 // — confirmed zero callers repo-wide (MilitaryTab.tsx's UI for it was fed a
 // permanently-null province-scoped CommanderElectionState from

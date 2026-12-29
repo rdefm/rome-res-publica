@@ -12,7 +12,6 @@ import { useGameStore } from '../../state/gameStore';
 import { computeTotalPrepStrength } from '../../engine/trialEngine';
 import { TRIAL_CHARGE_DEFS } from '../../data/trialCharges';
 import InfoTap from '../shared/InfoTap';
-import { useTutorialTarget } from '../shared/useTutorialTarget';
 
 const OUTCOME_COLORS: Record<string, string> = {
   acquitted: COLORS.laurel, dismissed: COLORS.senatBlue,
@@ -26,7 +25,6 @@ export default function TrialBanner() {
   const clans = useGameStore(s => s.clans);
   const selectTrialForBasilica = useGameStore(s => s.selectTrialForBasilica);
   const activeTrial = trials.find(t => t.status !== 'resolved');
-  const trialBannerTarget = useTutorialTarget('curia.trial-banner');
 
   if (!activeTrial) {
     const resolved = trials.filter(t => t.status === 'resolved' && t.outcome);
@@ -57,7 +55,7 @@ export default function TrialBanner() {
   const playerStrength = computeTotalPrepStrength(activeTrial.playerPrep, activeTrial.approach);
 
   return (
-    <View ref={trialBannerTarget.ref} onLayout={trialBannerTarget.onLayout} style={styles.container}>
+    <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <InfoTap termId="trial">

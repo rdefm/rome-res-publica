@@ -124,11 +124,6 @@ export function evalCondition(cond: EventCondition, state: GameState): boolean {
 export function isEventEligible(def: EventDef, state: GameState): boolean {
   // weight: 0 events fire only via injection — never through random selection.
   if (def.weight === 0) return false;
-  // isTutorial events fire only via explicit injection — never through
-  // random selection (P1-G; the tutorialQueue that used to drive this
-  // firing was retired in the tutorial redesign, T4 — isTutorial's
-  // exclusion-from-random-pool contract is unchanged).
-  if (def.isTutorial) return false;
   return def.conditions.every(cond => evalCondition(cond, state));
 }
 
@@ -206,9 +201,6 @@ export function resolveEventChoice(
 // ─── P1-G: Unified event definition lookup ───────────────────────────────────
 // Searches every event pool so EventModal and resolveEvent can find any
 // injected/scripted event by id, not just ones eligible for random pick.
-// Tutorial redesign, Chunk T4 — the tutorial-264 pool (TUTORIAL_EVENT_DEFS)
-// was retired along with tutorialEvents.ts/checkTutorialGate; a future
-// arc-opener event (isTutorial: true) just needs its pool added back here.
 
 export function getEventDef(defId: string): EventDef | undefined {
   // Lazy-require to avoid circular dependency and keep HMR working in Expo.

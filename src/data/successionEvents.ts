@@ -70,12 +70,11 @@ export const SUCCESSION_EVENT_DEFS: EventDef[] = [
     ],
   },
 
-  // T10 (tutorial redesign) — a NON-paterfamilias family member's natural
+  // A NON-paterfamilias family member's natural
   // death (spouse, sibling, child) previously produced nothing but a plain
   // log line (turnSequencer.ts's step 10, `events.push` only) — no notice,
   // no modal, easy to miss entirely in the season-end log feed. Fixed here
-  // as a real, standalone gameplay gap (not just a tutorial-lesson
-  // dependency): a minimal one-choice notice, same shape as
+  // with a minimal one-choice notice, same shape as
   // evt-succession-death, injected from the same step whenever
   // detectPaterfamiliasDeath's target wasn't the player. No succession, no
   // funeral choice, no chaining — the family simply continues.

@@ -23,7 +23,6 @@ import { characterPortraitSubject, leaderPortraitSubject } from '../engine/portr
 import { COLORS, FONTS, SPACING, RADIUS, CONTENT_PADDING_BOTTOM, RESOURCE_BAR_HEIGHT } from '../utils/theme';
 import { cursusAssets } from '../utils/cursusAssets';
 import InfoTap from '../components/shared/InfoTap';
-import { remeasureAllTargets } from '../engine/tutorialTargets';
 
 // ─── Action button + Office card ───────────────────────────────────────────────
 // Chunk C4 of cursus-visual-redesign-plan.md — both extracted to
@@ -513,8 +512,6 @@ export default function CursusScreen() {
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={{ paddingBottom: CONTENT_PADDING_BOTTOM }}
-          onScrollEndDrag={remeasureAllTargets}
-          onMomentumScrollEnd={remeasureAllTargets}
         >
           {selectedChar && <ElectionPanel character={selectedChar} />}
 

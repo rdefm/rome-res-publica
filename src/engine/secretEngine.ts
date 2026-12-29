@@ -31,7 +31,7 @@ export function gatherChance(agentIntrigus: number, groundwork: number): number 
 }
 
 /**
- * Audit a Rival redesign (tutorial-redesign-plan.md T6) — the number the
+ * Audit a Rival redesign — the number the
  * leader picker UI shows per candidate, before the player commits.
  * corruptionScore defaults to 0 (a clean leader) when absent — see
  * ClanLeader.corruptionScore's own doc comment for why it's optional.
@@ -845,7 +845,7 @@ export interface ResolveClaudiusDefianceResult {
  * through the unified TrialState pipeline), but deliberately NOT that
  * function: this trial's initialNpcStrength is the soft-tuned
  * BALANCE.secrets.claudius.trialSeed, not the general NPC-initiated formula
- * (leader.intrigus × 2 + accused.corruption / 2) — "the tutorialized trial
+ * (leader.intrigus × 2 + accused.corruption / 2) — "the trial
  * the whole phase points at" needs its own, gentler seed. Clears
  * pendingSecretDemand/claudiusPatience itself (unlike resolveSecretDemand,
  * whose caller owns that) since this is invoked from a distinct defId-keyed

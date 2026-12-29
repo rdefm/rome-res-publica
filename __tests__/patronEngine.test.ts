@@ -188,8 +188,7 @@ describe('Relationship decay only applies at the yearly rollover', () => {
   // an exact match to the observed flake, confirming this as the root
   // cause rather than any cross-test pollution. Pinned high (never beats
   // any mortality band, max is band80plus at 0.35) so this describe block
-  // tests decay in isolation, same idiom as tutorialWorldFreeze.test.ts's
-  // own Math.random overrides for suppressing/forcing probabilistic steps.
+  // tests decay in isolation.
   const originalRandom = Math.random;
   afterEach(() => { Math.random = originalRandom; });
 

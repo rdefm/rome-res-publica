@@ -171,15 +171,10 @@ export default function MusterPickerModal({
 
   // Determine levy cost for display.
   // senateAuthorised = character currently holds a formal office.
-  // Tutorial redesign, T8 — character.officeId is only ever written by the
-  // Tribune path; an ordinary magistracy only sets the global currentOffice/
-  // campaigningCharacterId pair. The original T8 fix gated this on
-  // character.isPlayer, which meant a non-player family member holding the
-  // household's one office could never read as authorised regardless of who
-  // actually held it — this modal can be opened for any family member, so
-  // campaigningCharacterId (the real holder) is checked against THIS
-  // character specifically. Mirrors gameStore.raiseLevy's own (matching)
-  // fix, found in a later sweep on a sibling branch.
+  // character.officeId is only ever written by the Tribune path; an ordinary
+  // magistracy only sets the global currentOffice/campaigningCharacterId
+  // pair. Mirrors gameStore.raiseLevy: campaigningCharacterId (the real
+  // holder) is checked against THIS character.
   const senateAuthorised = character?.officeId != null
     || (currentOffice !== null && campaigningCharacterId === character?.id);
   const levyCost = calcLevyCost(60, crisisLevel, senateAuthorised);

@@ -18,12 +18,10 @@
 // on top of this exact same card.
 
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Image, StyleSheet } from 'react-native';
-import type { RefObject } from 'react';
+import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import type { Clan } from '../../models/clan';
 import { useGameStore } from '../../state/gameStore';
 import { getClanStanding } from '../../engine/reputationEngine';
-import { useTutorialTarget } from '../shared/useTutorialTarget';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import { forumAssets } from '../../utils/forumAssets';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
@@ -35,24 +33,15 @@ export const STANDING_COLORS: Record<string, string> = {
   rival:   COLORS.denariiColor,
 };
 
-export default function ClanGridTile({ clan, isSelected, onPress, scrollRef }: {
+export default function ClanGridTile({ clan, isSelected, onPress }: {
   clan: Clan;
   isSelected: boolean;
   onPress: () => void;
-  scrollRef?: RefObject<ScrollView | null>;
 }) {
   const familyReputations = useGameStore(s => s.familyReputations);
   const electionRivals = useGameStore(s => s.electionRivals);
   const standing = getClanStanding(clan.id, familyReputations, electionRivals);
   const standingColor = STANDING_COLORS[standing] ?? COLORS.dust;
-
-  // Tutorial redesign, T5 — only Gens Valeria is ever a spotlight target.
-  // Re-homed here from ClanCard's collapsible header (retired this chunk).
-  // scrollRef kept even though the grid sits high on the page — an active
-  // campaign's CanvassingPanel above it can still push it below the fold on
-  // a small screen (plans/forum-redesign.md Finding 6 — this must not
-  // regress the softlock fixed earlier this session).
-  const tutorialTarget = useTutorialTarget(clan.id === 'valerii' ? 'forum.clan.valeria' : undefined, scrollRef);
 
   // Forum redesign, Chunk C1 — accentColor (models/clan.ts, set in
   // data/startingClans.ts) gives each clan a visual identity even when
@@ -63,8 +52,6 @@ export default function ClanGridTile({ clan, isSelected, onPress, scrollRef }: {
 
   return (
     <TouchableOpacity
-      ref={tutorialTarget.ref}
-      onLayout={tutorialTarget.onLayout}
       onPress={onPress}
       activeOpacity={0.75}
       style={gt.touchable}

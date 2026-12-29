@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity,
   Modal, ImageBackground, Dimensions, ViewStyle, TextStyle,
@@ -21,8 +21,6 @@ import {
 import { leaderPortraitSubject } from '../engine/portraitEngine';
 import PortraitRoundel from '../components/shared/PortraitRoundel';
 import type { CanvassingEvent } from '../data/canvassingEvents';
-import { useTutorialTarget } from '../components/shared/useTutorialTarget';
-import { remeasureAllTargets } from '../engine/tutorialTargets';
 
 // Forum redesign, Chunk C1 (revised) — explicit pixel height computed once
 // from screen width, not `aspectRatio` + `width: '100%'`. That combination
@@ -33,8 +31,7 @@ import { remeasureAllTargets } from '../engine/tutorialTargets';
 // (it works around it by measuring and rendering at an explicit pixel
 // size instead of a percentage/aspectRatio). Same fix here, simpler case:
 // full device width is already known synchronously via Dimensions, so no
-// onLayout measurement round-trip is needed — same idiom as
-// TutorialCaption.tsx's SCREEN_W/CARD_W.
+// onLayout measurement round-trip is needed.
 const { width: FORUM_SCREEN_W } = Dimensions.get('window');
 // Deliberately taller than the source image's own ~10:3 ratio — resizeMode
 // "cover" fills this box by cropping overflow, so a taller box crops more
@@ -162,10 +159,6 @@ function CanvassingPanel() {
   const {
     clans, campaigning, electionRivals, campaignVotes, fides, family, canvassLeader,
   } = state;
-  // Tutorial redesign, T5b — called unconditionally (before the early return
-  // below) so this stays a single, stable hook call; its ref/onLayout are
-  // only ATTACHED to Flaccus's row below, not called conditionally per-leader.
-  const flaccusCanvassTarget = useTutorialTarget('cursus.action.canvass');
 
   if (!campaigning) return null;
 
@@ -233,8 +226,6 @@ function CanvassingPanel() {
                 {leader.relationship >= 0 ? '+' : ''}{leader.relationship}
               </Text>
               <TouchableOpacity
-                ref={leader.id === 'valerius-flaccus' ? flaccusCanvassTarget.ref : undefined}
-                onLayout={leader.id === 'valerius-flaccus' ? flaccusCanvassTarget.onLayout : undefined}
                 style={[cp.canvassBtn, (!canCanvass || pledged) && cp.canvassBtnDisabled]}
                 onPress={() => canvassLeader(leader.id)}
                 disabled={!canCanvass}
@@ -379,12 +370,6 @@ export default function ForumScreen() {
   // split below is a pure layout change, no new store state.
   const selectedClan = clans.find(c => c.id === expandedClanId) ?? null;
 
-  // Tutorial fix — passed down to ClanGridTile/ClanDetailZone/
-  // LeaderDetailPanel so the Gens Valeria tile and the Invite to Dinner
-  // button can scroll themselves into view once they become the tutorial's
-  // active target (see useTutorialTarget.ts's scrollRef param).
-  const scrollRef = useRef<ScrollView>(null);
-
   // Forum redesign, Chunk C1 (revised) — a fixed-height header banner
   // (10:3, forumAssets.headerBanner) instead of a full-screen background
   // (see forumAssets.ts's header comment for why a full-bleed image was
@@ -404,11 +389,8 @@ export default function ForumScreen() {
   const screenContent = (
     <>
       <ScrollView
-        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: CONTENT_PADDING_BOTTOM }}
-        onScrollEndDrag={remeasureAllTargets}
-        onMomentumScrollEnd={remeasureAllTargets}
       >
         {/* Phase 4, Chunk P4-B — self-hides when there's nothing to show */}
         <DossierPanel />
@@ -434,13 +416,12 @@ export default function ForumScreen() {
               clan={clan}
               isSelected={expandedClanId === clan.id}
               onPress={() => expandClan(clan.id)}
-              scrollRef={scrollRef}
             />
           ))}
         </View>
 
         {selectedClan ? (
-          <ClanDetailZone clan={selectedClan} scrollRef={scrollRef} />
+          <ClanDetailZone clan={selectedClan} />
         ) : (
           <Text style={styles.selectHint}>Select a clan above to see its leaders.</Text>
         )}

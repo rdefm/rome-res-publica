@@ -194,14 +194,11 @@ describe('promoteCadetToParterfamilias', () => {
     expect(patch.pendingSuccession).toBeNull();
     expect(patch.regency).toBeNull();
     expect(patch.paterfamiliasGenerations).toBe(2);
-    // Tutorial redesign, T10 — durable trigger for the lesson-succession
-    // just-in-time lesson.
-    expect(patch.flags?.['pending-lesson-succession']).toBe(true);
   });
 });
 
 describe('applySuccession', () => {
-  test('stamps pending-lesson-succession (T10 just-in-time lesson trigger)', () => {
+  test('makes the heir the player and does not touch flags', () => {
     const heir = makeCharacter({ id: 'heir-1', isPlayer: false, age: 25 });
     const stateStub = {
       family: [heir],
@@ -212,7 +209,7 @@ describe('applySuccession', () => {
     } as any;
 
     const patch = applySuccession(stateStub, 'heir-1', false);
-    expect(patch.flags).toEqual({ 'some-other-flag': true, 'pending-lesson-succession': true });
+    expect(patch.flags).toBeUndefined();
     expect(patch.family!.find(c => c.id === 'heir-1')!.isPlayer).toBe(true);
   });
 });

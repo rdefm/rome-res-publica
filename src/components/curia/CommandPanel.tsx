@@ -8,7 +8,6 @@ import { useGameStore } from '../../state/gameStore';
 import { isWarActiveForCommand } from '../../engine/commandEngine';
 import { BALANCE } from '../../data/balance';
 import InfoTap from '../shared/InfoTap';
-import { useTutorialTarget } from '../shared/useTutorialTarget';
 import CommandAssemblyModal from './CommandAssemblyModal';
 
 export default function CommandPanel() {
@@ -20,15 +19,6 @@ export default function CommandPanel() {
   const commandElection = useGameStore(s => s.commandElection);
   const callCommandVote = useGameStore(s => s.callCommandVote);
   const [commandModalVisible, setCommandModalVisible] = useState(false);
-
-  // Tutorial redesign, T8 — same "call unconditionally, target id conditional
-  // on the relevant state" pattern used elsewhere.
-  const proposeCommandVoteTarget = useTutorialTarget(
-    !activeCommand && !commandElection?.active ? 'curia.action.propose-command-vote' : undefined,
-  );
-  const openAssemblyTarget = useTutorialTarget(
-    commandElection?.active ? 'curia.action.open-assembly' : undefined,
-  );
 
   const commandVoteEligible = !activeCommand && !commandElection?.active && isWarActiveForCommand(wars ?? []);
   if (!commandVoteEligible && !activeCommand && !commandElection?.active) return null;
@@ -46,8 +36,6 @@ export default function CommandPanel() {
       </InfoTap>
       {commandElection?.active ? (
         <TouchableOpacity
-          ref={openAssemblyTarget.ref}
-          onLayout={openAssemblyTarget.onLayout}
           style={styles.row}
           onPress={() => setCommandModalVisible(true)}
         >
@@ -72,8 +60,6 @@ export default function CommandPanel() {
         </View>
       ) : (
         <TouchableOpacity
-          ref={proposeCommandVoteTarget.ref}
-          onLayout={proposeCommandVoteTarget.onLayout}
           style={[styles.submitBtn, fides < BALANCE.campaign.command.callVoteFidesCost && styles.submitBtnDisabled]}
           onPress={() => callCommandVote(null)}
           disabled={fides < BALANCE.campaign.command.callVoteFidesCost}

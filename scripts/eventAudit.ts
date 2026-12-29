@@ -12,8 +12,7 @@
 // scenes reached only via nextEventId or force-injection, not the random
 // draw. Scripted/queued-only pools (succession, secret, Claudius arc) never
 // enter pickRandomEvent at all and are reported separately for completeness,
-// not folded into the 80–120 count. (Tutorial redesign, Chunk T4 — the
-// tutorial-264 pool this list used to include is retired.)
+// not folded into the 80–120 count.
 
 import { EVENT_DEFS } from '../src/data/events';
 import { WAR_EVENT_DEFS } from '../src/data/warEvents';
@@ -43,10 +42,9 @@ const SCRIPTED_POOLS: Pool[] = [
 ];
 
 // An event is "in the random draw" iff it's in one of RANDOM_POOLS AND has
-// weight > 0 AND isn't isTutorial (none of these 4 pools set isTutorial
-// today, but the check mirrors eventEngine.isEventEligible exactly).
+// weight > 0 (mirrors eventEngine.isEventEligible).
 function isRandomDrawEligible(def: EventDef): boolean {
-  return def.weight > 0 && !def.isTutorial;
+  return def.weight > 0;
 }
 
 const randomPoolDefs = RANDOM_POOLS.flatMap(p => p.defs.filter(isRandomDrawEligible));

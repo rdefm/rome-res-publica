@@ -8,7 +8,6 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { useGameStore } from '../../state/gameStore';
 import { calcRomeStatVoteModifier } from '../../data/billTemplates';
-import { useTutorialTarget } from '../shared/useTutorialTarget';
 import WaxVerdictSeal from './WaxVerdictSeal';
 import VoteBar from './VoteBar';
 import ActionCluster from './ActionCluster';
@@ -22,14 +21,8 @@ export default function BillCard({ bill }: { bill: Bill }) {
   const romeMod = calcRomeStatVoteModifier(bill, rome);
   const effectiveSupport = (bill.support ?? 0) + romeMod;
 
-  // Tutorial redesign, T5 — 'start-2' (Bellum Punicum) is Act III's teaching
-  // bill; see tutorialEngine.ts's ACT3_BILL_ID comment for why it, not
-  // literal array position, is "first."
-  const isTutorialBill = bill.id === 'start-2';
-  const cardTarget = useTutorialTarget(isTutorialBill ? 'curia.bill-list.first' : undefined);
-
   return (
-    <View ref={cardTarget.ref} onLayout={cardTarget.onLayout} style={styles.card}>
+    <View style={styles.card}>
       <TouchableOpacity activeOpacity={0.75} onPress={() => setDetailVisible(true)}>
         <View style={styles.topRow}>
           <View style={styles.nameWrap}>
@@ -62,7 +55,7 @@ export default function BillCard({ bill }: { bill: Bill }) {
 
       <BillDetailModal bill={bill} visible={detailVisible} onClose={() => setDetailVisible(false)} />
 
-      <ActionCluster bill={bill} isTutorialBill={isTutorialBill} />
+      <ActionCluster bill={bill} />
     </View>
   );
 }

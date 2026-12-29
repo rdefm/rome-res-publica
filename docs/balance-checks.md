@@ -40,13 +40,6 @@ npx jest p5h.test.ts             # after touching trial/war/family-starting-stat
 **Constants:** `BALANCE.actionEconomy.actionBand` — `{ early: [3,4], mid: [4,6], late: [5,8] }`. Stage is derived from Patron Tier alone (`actionEconomyEngine.deriveStage`: tier 0–1 early, 2–3 mid, 4–5 late).
 **Last checked:** P5-H (2026-07). Not evidenced — same reason as #1. Still open.
 
-### #3 — First "oh no" moment ≤ 8 seasons on a fresh guided start
-
-**Why it matters:** the guided/tutorial start should hook the player with a real stake (trial, blackmail demand, lost election, or a crisis spike) early, not just walk them through UI.
-**How to check:** `npx jest p5h.test.ts -t "Target #3"`. Drives 3+10 fresh auto-played guided starts through `gameStore.endSeason` (auto-resolving events with their first no-skill-check choice — same idiom as `gameStore.runIdleSeasons`), and checks headlines/state each season **before** `dismissSeasonOverlay()` clears them (a real bug found during P5-H — checking after silently misses anything that fired-and-resolved same-season).
-**Constants/logic:** the Claudius-arc demand trigger in `turnSequencer.ts` (`yearsSinceStart >= 1` is the pacing floor since P5-H removed the old `tutorialDone` gate); `BALANCE.secrets.claudius`.
-**Last checked:** P5-H (2026-07). Literal target: 3/3 fresh runs pass (usually via a passive War-tier crossing at season 2 — informative but not evidence of authored content specifically). Spirit-of-target (the Claudius arc's own demand specifically): **8/10** runs within 8 seasons. If a future change to the tutorial script length, the generic secrets system's demand frequency, or the Claudius arc's own gate pushes this rate down noticeably, that's a regression worth investigating — the test asserts `hitCount >= 6`.
-
 ### #4 — Election summit curve (low offices easy, Praetor/Consul genuine summits)
 
 **Why it matters:** the Cursus Honorum should read as an actual ladder, not a flat coin-flip at every rung.
@@ -117,7 +110,6 @@ npx jest p5h.test.ts             # after touching trial/war/family-starting-stat
 | Trial constants (`BALANCE.trials`, `BALANCE.secrets.claudius`) | `npx jest p5h.test.ts -t "Target #7"` |
 | War ripeness constants (`BALANCE.war.ripeness`) | `npx jest p5h.test.ts -t "Target #6"` |
 | Alt family starting stats (`BALANCE.altFamilies`) | `npx jest p5h.test.ts -t "Target #9"` |
-| Tutorial script length/content, or the Claudius arc's gate conditions | `npx jest p5h.test.ts -t "Target #3"` |
 | Anything touching pacing/action costs that a real player would feel | Flag for a hand-play pass (targets #1/#2) — nothing here substitutes for it |
 
 ## Levers, in priority order (per the Phase 5 plan)

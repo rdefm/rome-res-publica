@@ -260,7 +260,7 @@ describe('alt families x difficulty — the two P5 chunks compose without clobbe
     expect(s.difficulty).toBe('clemens');
   });
 
-  test('unlike guided, alt families are NOT locked to Aequus', () => {
+  test('alt families honor the passed difficulty', () => {
     useGameStore.getState().startGame('duilia', 'senator', 'ferox');
     expect(useGameStore.getState().difficulty).toBe('ferox');
     useGameStore.getState().startGame('manlia', 'senator', 'ferox');
@@ -282,14 +282,9 @@ describe('alt families x difficulty — the two P5 chunks compose without clobbe
   });
 });
 
-// ─── gameStore.startGame — guided always resolves to Aequus ────────────────
+// ─── gameStore.startGame — difficulty argument ──────────────────
 
-describe('gameStore.startGame — guided ignores any difficulty argument', () => {
-  test('guided always starts at aequus even if a different difficulty is passed', () => {
-    useGameStore.getState().startGame('guided', 'senator', 'ferox' as DifficultyId);
-    expect(useGameStore.getState().difficulty).toBe('aequus');
-  });
-
+describe('gameStore.startGame — difficulty argument', () => {
   test('standard honors the passed difficulty', () => {
     useGameStore.getState().startGame('standard', 'senator', 'ferox');
     expect(useGameStore.getState().difficulty).toBe('ferox');

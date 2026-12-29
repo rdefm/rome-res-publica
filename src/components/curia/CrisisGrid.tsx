@@ -9,7 +9,6 @@ import { useGameStore } from '../../state/gameStore';
 import CrisisTrackModal from '../shared/CrisisTrackModal';
 import CrisisTile from './CrisisTile';
 import type { CrisisTrackId } from '../../models/crisis';
-import { useTutorialTarget } from '../shared/useTutorialTarget';
 
 const TRACK_ORDER: CrisisTrackId[] = ['war', 'unrest', 'constitution', 'economy'];
 
@@ -21,9 +20,6 @@ interface CrisisGridProps {
 export default function CrisisGrid({ collapsed, onToggleCollapse }: CrisisGridProps) {
   const crisis = useGameStore(s => s.crisis);
   const [modalTrack, setModalTrack] = useState<CrisisTrackId | null>(null);
-  // Tutorial redesign, T5 — the War track is the only spotlight target;
-  // re-threaded here from the old CrisisTrackCell in CuriaScreen.tsx.
-  const warTutorialTarget = useTutorialTarget('curia.crisis-track.war');
 
   return (
     <View>
@@ -34,8 +30,6 @@ export default function CrisisGrid({ collapsed, onToggleCollapse }: CrisisGridPr
               key={id}
               onPress={() => setModalTrack(id)}
               style={styles.pipWrap}
-              ref={id === 'war' ? warTutorialTarget.ref : undefined}
-              onLayout={id === 'war' ? warTutorialTarget.onLayout : undefined}
             >
               <View style={[styles.pip, { backgroundColor: pipColor(crisis[id].tier) }]} />
               <Text style={styles.pipNumber}>{Math.round(crisis[id].level)}</Text>
@@ -53,8 +47,6 @@ export default function CrisisGrid({ collapsed, onToggleCollapse }: CrisisGridPr
           {TRACK_ORDER.map(id => (
             <View
               key={id}
-              ref={id === 'war' ? warTutorialTarget.ref : undefined}
-              onLayout={id === 'war' ? warTutorialTarget.onLayout : undefined}
               style={{ flex: 1 }}
             >
               <CrisisTile trackId={id} track={crisis[id]} onPress={() => setModalTrack(id)} />

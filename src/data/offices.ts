@@ -1,7 +1,6 @@
 import type { Office, OfficeAction } from '../models/office';
 import { BALANCE } from './balance';
 import { generateSecret, calcAuditChance } from '../engine/secretEngine';
-import { CLAUDIUS_LEADER_ID } from './claudiusArc';
 
 export const OFFICES: Office[] = [
   // ─── VIGINTIVIRATE ──────────────────────────────────────────────────────────
@@ -93,8 +92,7 @@ export const OFFICES: Office[] = [
         costVal: 5,
         resource: 'fides',
         desc: 'Chance to uncover a criminal Secret on a chosen clan leader. Odds scale with your Intrigus and their corruption — the picker shows the number before you commit.',
-        // Tutorial redesign, Chunk T6 — player picks ANY leader now (no more
-        // auto-select / relationship < 30 filter, finding 17); a leader
+        // The player picks ANY leader; a leader
         // already carrying a player-held Secret shows disabled in the
         // picker, with the reason stated (OfficeTargetPickerModal). Chance
         // scales with the acting character's Intrigus and the target's
@@ -123,19 +121,7 @@ export const OFFICES: Office[] = [
           const actingCharacter = state.family.find((c) => c.id === characterId);
           const chance = calcAuditChance(actingCharacter?.skills.intrigus ?? 0, target.corruptionScore);
 
-          // Tutorial redesign, Act V's audit step (prologue.act5.audit) — a
-          // real roll here would let Philon's scripted "standoff" beat
-          // (claudiusDeterred) simply not happen on an unlucky roll, with no
-          // retry taught and no other way to progress. Guaranteed only for
-          // this exact step, against this exact leader — every other audit,
-          // including a later free-play audit of Claudius himself outside
-          // this step, still rolls for real.
-          const tutorialGuaranteed =
-            state.tutorial?.activeArc === 'prologue' &&
-            state.tutorial?.stepId === 'prologue.act5.audit' &&
-            leaderId === CLAUDIUS_LEADER_ID;
-
-          if (tutorialGuaranteed || Math.random() < chance) {
+          if (Math.random() < chance) {
             const secret = generateSecret(
               { kind: 'leader', leaderId: target.id },
               'player',

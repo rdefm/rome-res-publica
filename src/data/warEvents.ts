@@ -7,7 +7,7 @@
 // Not spread into EVENT_DEFS — turnSequencer.ts's random-pool call site uses
 // [...EVENT_DEFS, ...WAR_EVENT_DEFS] instead (see that file's step 12), and
 // eventEngine.getEventDef / gameStore.resolveEvent's combined lookup both
-// search this pool too, matching TUTORIAL_EVENT_DEFS' existing precedent.
+// search this pool too.
 //
 // Content note: no rome-event-writing-guide.md exists in this repo yet (the
 // plan assumes one) — tone/length/schema below are inferred directly from
@@ -15,7 +15,7 @@
 
 import type { EventDef } from '../models/event';
 
-// Tutorial redesign, Chunk T7 — the envoy's identity in evt-messana-appeal
+// The envoy's identity in evt-messana-appeal
 // depends on whether the player already holds Vibius (mamertine_captain) as
 // a client, which turnSequencer.ts checks at injection time (state, not
 // content, decides this — the event def itself only supplies the fallback).
@@ -33,9 +33,8 @@ export const WAR_EVENT_DEFS: EventDef[] = [
   // ─── Ignition ────────────────────────────────────────────────────────────
   // weight: 0 — never enters the random pool. turnSequencer.ts step 12
   // force-injects this specific defId once (guard: no 'carthage' entry in
-  // state.wars yet AND flags['messanaResolved'] not yet set) as soon as the
-  // tutorial queue is empty, matching the plan's "fires in the first or
-  // second year, after the tutorial completes" gate.
+  // state.wars yet AND flags['messanaResolved'] not yet set) matching the
+  // plan's "fires in the first or second year" gate.
   //
   // Mediterranean-provinces plan, chunk MP-E: this replaces the old
   // evt-war-mamertines (which guaranteed a Carthage war no matter which of

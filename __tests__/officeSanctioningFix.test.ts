@@ -22,7 +22,7 @@ describe('raiseLevy — sanctioning correctly follows the actual officeholder', 
   afterEach(() => useGameStore.setState(INITIAL_STATE));
 
   test('a non-player family member holding the household office is sanctioned when raising THEIR OWN levy', () => {
-    useGameStore.getState().startGame('guided');
+    useGameStore.getState().startGame('standard');
     const player = useGameStore.getState().family.find(c => c.isPlayer)!;
     useGameStore.setState({
       family: [
@@ -40,7 +40,7 @@ describe('raiseLevy — sanctioning correctly follows the actual officeholder', 
   });
 
   test('the player is NOT sanctioned when a different family member holds the household office instead', () => {
-    useGameStore.getState().startGame('guided');
+    useGameStore.getState().startGame('standard');
     const player = useGameStore.getState().family.find(c => c.isPlayer)!;
     useGameStore.setState({
       family: [
@@ -62,7 +62,7 @@ describe('raiseTroops — playerHoldsOffice requires the PLAYER specifically to 
   afterEach(() => useGameStore.setState(INITIAL_STATE));
 
   test('a family member (not the player) holding the household office does NOT sanction the player\'s own regional muster', () => {
-    useGameStore.getState().startGame('guided');
+    useGameStore.getState().startGame('standard');
     const player = useGameStore.getState().family.find(c => c.isPlayer)!;
     useGameStore.setState({
       family: [
@@ -78,7 +78,7 @@ describe('raiseTroops — playerHoldsOffice requires the PLAYER specifically to 
   });
 
   test('the player holding the household office DOES sanction their own regional muster', () => {
-    useGameStore.getState().startGame('guided');
+    useGameStore.getState().startGame('standard');
     const player = useGameStore.getState().family.find(c => c.isPlayer)!;
     useGameStore.setState({
       currentOffice: 'aedile',

@@ -4,43 +4,24 @@ import { ALT_FAMILIES } from './altFamilies';
 // ─── Start definitions ────────────────────────────────────────────────────────
 //
 // One entry per available start. The picker in StartMenuScreen renders these as
-// cards. The new-game store action reads stateOverrides and tutorialScriptId.
+// cards. The new-game store action reads stateOverrides.
 // Adding a new start = one new row here + optional stateOverrides.
-//
-// Tutorial redesign, Chunk T4 — tutorialScriptId is no longer a key into a
-// script registry (TUTORIAL_SCRIPTS/tutorialEvents.ts, both retired this
-// chunk); it's now a plain truthy sentinel gameStore.startGame checks to
-// decide whether this start begins the 'prologue' tutorial arc. Only
-// 'guided' sets it.
 
 export const START_DEFINITIONS: StartDefinition[] = [
   {
-    id: 'guided',
-    name: 'The Guided Path',
-    subtitle: 'Philon will teach you the ways of the Republic',
-    description:
-      'Begin under the eye of Philon, your household secretary. ' +
-      'Events through your first year introduce the Domus, the Forum, the Curia, ' +
-      'and the Cursus — no tutorial screens, only Rome doing what Rome does. ' +
-      'The Tablet opens each season with your priorities.',
-    recommended: true,
-    tutorialScriptId: 'prologue',
-  },
-  {
     id: 'standard',
     name: 'Free Start',
-    subtitle: 'Rome, unexplained. For returning patresfamilias.',
+    subtitle: 'Rome, unexplained.',
     description:
       'Begin immediately with full agency. ' +
-      'All events are available from the first season; no scripted guidance. ' +
+      'All events are available from the first season. ' +
       'The Republic will not wait for you to find your feet.',
     recommended: false,
   },
   // ─── Phase 5, Chunk P5-E — alternate starting families ────────────────────
   // Free-start-only sidegrades (invariant 3/5) unlocked by Hall of Ancestors
-  // records — see altFamilies.ts's isUnlocked predicates. Both reuse the
-  // free start's own agency (no tutorial script), differing only in
-  // stateOverrides.
+  // records — see altFamilies.ts's isUnlocked predicates. Both differ
+  // from the free start only in stateOverrides.
   {
     id: 'duilia',
     name: 'Gens Duilia',
@@ -96,11 +77,7 @@ export const START_DEFINITIONS: StartDefinition[] = [
 // Display copy only — the multiplier values themselves live in
 // BALANCE.difficulty (single source of truth, so the picker's "literal
 // numbers" requirement is always read live, never duplicated as copy text).
-// A step in the new-game flow after family selection, for every start
-// except 'guided' (its tutorial numbers are authored against Aequus, so
-// StartMenuScreen never routes it through the picker — always resolves to
-// 'aequus', enforced again in gameStore.startGame as a belt-and-braces
-// guarantee).
+// A step in the new-game flow after family selection, for every start.
 
 export interface DifficultyDefinition {
   id: DifficultyId;

@@ -1,8 +1,7 @@
 // Curia Tab Redesign, Chunk C1 — one tile in the pinned CrisisGrid.
 // Tier drives the frame (tint/border/glow, from CRISIS_TIER_VISUAL); the
 // track's own icon carries identity — no text label, tap opens
-// CrisisTrackModal for the track's name/tier detail (the prologue tutorial's
-// 'curia.crisis-track.war' step teaches this tap). No StatBar here (Delta 8)
+// CrisisTrackModal for the track's name/tier detail. No StatBar here (Delta 8)
 // — the old CrisisTrackCell's StatBar doesn't fit this tile's budget.
 //
 // Chunk C6, Delta 10 — a one-shot opacity/scale pulse on the damage overlay

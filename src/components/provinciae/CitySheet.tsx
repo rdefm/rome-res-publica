@@ -35,8 +35,6 @@ import type { Bill } from '../../models/bill';
 import type { CampaignAllocation } from '../../engine/campaignEngine';
 import { calcTotalImperium } from '../../engine/troopEngine';
 import { useGameStore } from '../../state/gameStore';
-import { useTutorialTarget } from '../shared/useTutorialTarget';
-import { remeasureAllTargets } from '../../engine/tutorialTargets';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const SHEET_HEIGHT = SCREEN_HEIGHT * 0.72;
@@ -95,18 +93,8 @@ export default function CitySheet({
   const [activeTab, setActiveTab] = useState<SheetTab>('overview');
   const [musterPickerVisible, setMusterPickerVisible] = useState(false);
 
-  // Provinciae tutorial fix — ProvinciaeScreen.tsx mounts one CitySheet
-  // instance shared by every city (no `key` on that call site keyed to
-  // province.id), so switching which city is open (e.g. tapping a new map
-  // marker while the sheet is already up) reuses the same ScrollView and
-  // carries over whatever scroll offset the PREVIOUS city was left at.
-  // Embassy arc bug: the sheet left scrolled down from viewing a Roman
-  // province (e.g. Capua) would then open on Messana still scrolled to
-  // that same offset, hiding Messana's Request Posting button (top of its
-  // ForeignTerritoryView content) even though the tutorial's spotlight
-  // rect for it was measured/registered correctly — the target itself was
-  // just off-screen inside its own ScrollView. Reset to top on every city
-  // change closes this regardless of which two cities are involved.
+  // ProvinciaeScreen mounts one CitySheet shared by every city, so without
+  // this the ScrollView carries the previous city's scroll offset over.
   const scrollRef = useRef<ScrollView>(null);
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -213,8 +201,6 @@ export default function CitySheet({
         style={styles.content}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.contentInner}
-        onScrollEndDrag={remeasureAllTargets}
-        onMomentumScrollEnd={remeasureAllTargets}
       >
         {isHeartland ? (
           <HeartlandView def={def} />
@@ -565,11 +551,6 @@ function ForeignTerritoryView({
 }) {
   const relLabel = getRelationshipLabel(province.relationshipScore);
   const relColour = getRelColour(province.relationshipScore);
-  // Tutorial redesign, T7 — called unconditionally (every foreign city
-  // renders this view), ref/onLayout only attached when this sheet is
-  // actually Messana's, same "call once, attach conditionally" pattern as
-  // MapView's per-marker targets.
-  const requestPostingTarget = useTutorialTarget('provinciae.foreign.request-posting');
   return (
     <View style={styles.heartlandView}>
       <Text style={styles.heartlandIcon}>{province.owner === 'carthage' ? '⚓' : '🛡'}</Text>
@@ -581,8 +562,6 @@ function ForeignTerritoryView({
       </Text>
       {!province.playerAmbassador && (
         <TouchableOpacity
-          ref={def.id === 'messana' ? requestPostingTarget.ref : undefined}
-          onLayout={def.id === 'messana' ? requestPostingTarget.onLayout : undefined}
           style={[styles.actionButton, ambassadorBillPending && styles.incorporationBannerDisabled]}
           onPress={onSeekPosting}
           disabled={ambassadorBillPending}

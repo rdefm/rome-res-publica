@@ -49,7 +49,7 @@ export default function StartMenuScreen() {
   // from the Hall (no separate unlock flag to migrate or lose, per E2).
   const [hallRecords, setHallRecords] = useState<AncestorRecord[]>([]);
   const [debugUnlockAll, setDebugUnlockAll] = useState(false);
-  // Phase 5, Chunk P5-G — the difficulty-picker step. Set once a non-guided
+  // Phase 5, Chunk P5-G — the difficulty-picker step. Set once a
   // family card is tapped; startGame doesn't fire until the picker confirms.
   const [pendingStart, setPendingStart] = useState<{ def: typeof START_DEFINITIONS[number]; mode: 'senator' | 'debug' } | null>(null);
   // Alert.alert no-ops on react-native-web, so these single-button info
@@ -110,14 +110,7 @@ export default function StartMenuScreen() {
   function handleStartPress(def: typeof START_DEFINITIONS[number], unlocked: boolean) {
     if (!unlocked) return; // locked cards are inert without the debug toggle
     const mode = debugUnlockAll ? 'debug' : 'senator';
-    // Phase 5, Chunk P5-G — guided skips the picker entirely (its tutorial
-    // numbers are authored against Aequus; startGame enforces this too).
-    // Every other start routes through the difficulty picker first.
-    if (def.id === 'guided') {
-      startGame(def.id, mode);
-    } else {
-      setPendingStart({ def, mode });
-    }
+    setPendingStart({ def, mode });
   }
 
   return (
@@ -224,8 +217,7 @@ export default function StartMenuScreen() {
 }
 
 // ─── Difficulty picker (Phase 5, Chunk P5-G) ─────────────────────────────────
-// A step in the new-game flow after family selection (every start except
-// 'guided' — see handleStartPress above). Three cards, each showing the
+// A step in the new-game flow after family selection (every start). Three cards, each showing the
 // preset's name, one-line fiction, and its literal multipliers read live
 // from BALANCE.difficulty. Aequus is pre-selected/highlighted by default;
 // fixed for the run once confirmed (design invariant — no mid-run switch

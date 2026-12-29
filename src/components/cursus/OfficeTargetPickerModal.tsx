@@ -1,6 +1,6 @@
 // Generic target picker for office actions carrying a PLAYER_CHOSEN_*
 // consequence (or, for Audit a Rival, an effect closure reading
-// targetContext directly). tutorial-redesign-plan.md T6. Same inline-modal
+// targetContext directly). Same inline-modal
 // idiom as LeaderDetailPanel.tsx's IntelPickerModal — a plain native Modal,
 // not ScrollModal.
 //

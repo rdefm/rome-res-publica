@@ -23,17 +23,6 @@ import type { StartId, GensId, DifficultyId } from '../models/gameStart';
 import type { AgendaTarget } from '../models/agenda';
 import type { CuriaSubTab } from '../models/curia';
 import type { SeasonLedger } from '../models/ledger';
-// ── Tutorial redesign ──────────────────────────────────────────────────────────
-import type { TutorialState, TutorialArcId, TutorialAnyArcId } from '../models/tutorial';
-import { TUTORIAL_ARCS } from '../data/tutorialScript';
-import {
-  getStep as getTutorialStep,
-  getNextStep as getNextTutorialStep,
-  applyTutorialEffect,
-  ALL_TABS as ALL_TUTORIAL_TABS,
-  TUTORIAL_ARC_ORDER,
-  TUTORIAL_CARTHAGE_GARRISON_ID,
-} from '../engine/tutorialEngine';
 import { calcLevyCost } from '../engine/troopEngine';
 import {
   calcConsularArmyStrength,
@@ -614,19 +603,9 @@ export interface GameState {
   /** Populated after any office action resolves. Drives the result modal in CursusScreen. Cleared by clearOfficeActionResult. */
   lastOfficeActionResult: { actionName: string; text: string } | null;
 
-  // ── Phase 1 — Agenda tablet + tutorial (P1-A) ──────────────────────────────
+  // ── Phase 1 — Agenda tablet (P1-A) ─────────────────────────────────────────
   /** Which start configuration launched this game. */
   startId: StartId;
-
-  /**
-   * Tutorial redesign — spotlight-guided arcs (prologue/embassy/war/courts).
-   * Never null; INITIAL_STATE uses the inert value (no active arc, all tabs
-   * unlocked). Replaces the legacy tutorial-264 event-queue system (retired
-   * in the same chunk this comment was written in — see tutorialEngine.ts's
-   * isWorldFrozen and turnSequencer.ts's re-pointed event slot).
-   * tutorial-redesign-plan.md §2.3.
-   */
-  tutorial: TutorialState;
 
   // ── Phase 5, Chunk P5-E — gens identity (alternate starting families) ──────
   // Four grammatical forms, all needed somewhere in the codebase's existing
@@ -634,7 +613,7 @@ export interface GameState {
   // rather than derived, matching STARTING_CLANS' own precedent of storing
   // both `name: 'Gens Cornelia'` and `gensName: 'Cornelius'` side by side
   // rather than computing one from the other.
-  /** Stable machine key. 'brutii' for the original/guided family. */
+  /** Stable machine key. 'brutii' for the default family. */
   gensId: GensId;
   /** Masculine surname, e.g. 'Brutus' — used in character full names and
    *  generateSpouse/suggestChildName/generateCadet. */
@@ -657,18 +636,6 @@ export interface GameState {
   agendaViewedTurn: number;
   /** True while the Agenda Tablet modal is open. */
   agendaVisible: boolean;
-  /**
-   * Gates the Agenda Tablet (Ex Tabulis Philonis, auto-open + badge) and
-   * AmbitionSelectionModal. True for every start except guided, where both
-   * would otherwise surface within the first turn or two — before the
-   * player has any context for either — on top of Philon's own scripted
-   * beats. Set false at guided-start time (startGame), flipped true by
-   * courts.philon-handoff's onCompleteEffectId (the arc's actual last step)
-   * once Philon explicitly hands off — and unconditionally by
-   * skipTutorialArc/skipAllTutorials, so skipping never leaves a save
-   * permanently unable to reach either system.
-   */
-  philonAdvisoryUnlocked: boolean;
   /** Snapshot of the last completed season's resource/crisis/rome deltas. Displayed in SeasonOverlay and welcome-back recap (P1-D). */
   lastSeasonLedger: SeasonLedger | null;
   /** Epoch ms; updated on endSeason and app background. Used for the welcome-back 12-hour threshold (P1-D). */
@@ -868,7 +835,7 @@ export interface GameActions {
   expireLaw: (lawId: string) => void;
 
   // App flow
-  /** Start a new game with the chosen start configuration. Default is standard (no tutorial). */
+  /** Start a new game with the chosen start configuration. Default is standard. */
   startGame: (startId?: StartId, mode?: 'senator' | 'debug', difficulty?: DifficultyId) => void;
 
   // Log
@@ -1099,24 +1066,6 @@ export interface GameActions {
   requestNavigation: (target: AgendaTarget) => void;
   /** Clear a consumed navigation request. Called by App.tsx after the nav executes. */
   clearNavRequest: () => void;
-
-  // ── Tutorial redesign ──────────────────────────────────────────────────────
-  /** Enter an arc at its first step. Used at guided-start time and for each
-   *  later arc's kickoff (embassy/war/courts). Does not touch unlockedTabs
-   *  or completedArcs — those evolve as steps are advanced/skipped. */
-  startTutorialArc: (arc: TutorialAnyArcId) => void;
-  /** Resolve the current step's onCompleteEffectId, move to the next step
-   *  (running its onEnterEffectId) or, past the arc's last step, complete
-   *  the arc. Applies any step's unlocksTab the moment it's passed. */
-  advanceTutorialStep: () => void;
-  /** Completes the active arc and every arc after it in TUTORIAL_ARC_ORDER
-   *  (an arc's later beats depend on earlier ones having "happened"), and
-   *  unlocks every tab. No-op if no arc is active. Confirm via dialog before
-   *  calling — this is a one-way action. */
-  skipTutorialArc: () => void;
-  /** Completes all four arcs and unlocks every tab. Confirm via dialog
-   *  before calling. */
-  skipAllTutorials: () => void;
 
   // ── Phase 1 — Season ledger + autosave (P1-D) ─────────────────────────────
   /**
@@ -1433,7 +1382,7 @@ export const INITIAL_STATE: GameState = {
 
   lastOfficeActionResult: null,
 
-  // ── Phase 1 — Agenda tablet + tutorial (P1-A) ──────────────────────────────
+  // ── Phase 1 — Agenda tablet (P1-A) ─────────────────────────────────────────
   startId: 'standard' as StartId,
 
   // ── Phase 5, Chunk P5-E — gens identity ────────────────────────────────────
@@ -1445,14 +1394,8 @@ export const INITIAL_STATE: GameState = {
   // ── Phase 5, Chunk P5-G — Difficulty preset ────────────────────────────────
   difficulty: 'aequus' as DifficultyId,
 
-  tutorial: {
-    activeArc: null, stepId: null, completedArcs: [],
-    unlockedTabs: ALL_TUTORIAL_TABS, // free start / no active script: all open
-    skipped: false,
-  },
   agendaViewedTurn: -1,
   agendaVisible: false,
-  philonAdvisoryUnlocked: true,
   lastSeasonLedger: null,
   lastActiveAt: Date.now(),
   uiNavRequest: null,
@@ -1646,27 +1589,16 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
   },
 
   startGame: (startId = 'standard', mode = 'senator', difficulty = 'aequus') => {
-    // Phase 5, Chunk P5-G — the guided start's tutorial numbers are authored
-    // against Aequus; StartMenuScreen never routes 'guided' through the
-    // difficulty picker, but this is the belt-and-braces guarantee (same
-    // idiom as guided always being Brutii regardless of a stateOverrides
-    // attempt — P5-E, this same function, a few lines below).
-    const resolvedDifficulty: DifficultyId = startId === 'guided' ? 'aequus' : difficulty;
-
-    // Tutorial redesign, Chunk T4 — tutorialScriptId is now a plain truthy
-    // sentinel (no more TUTORIAL_SCRIPTS registry to resolve against; see
-    // startDefinitions.ts's header comment). Truthy only for 'guided'.
     const { START_DEFINITIONS } = require('../data/startDefinitions');
     const startDef = (START_DEFINITIONS as any[]).find((d: any) => d.id === startId);
-    const scriptId: string | undefined = startDef?.tutorialScriptId;
 
     let pendingGameStart: import('./gameStore').GameState['pendingEvents'] = [];
 
     // Phase 5, Chunk P5-E — stateOverrides was documented on StartDefinition
     // (models/gameStart.ts) but never actually applied here; this is the
     // exact extension point Duilia/Manlia need (family, resources,
-    // familyReputations, ownedAssets, gens identity). Guided/standard set no
-    // overrides, so they're unaffected — this is additive.
+    // familyReputations, ownedAssets, gens identity). The free start sets no
+    // overrides, so it is unaffected — this is additive.
     const stateOverrides = (startDef?.stateOverrides ?? {}) as Partial<GameState>;
     const gensPlural = (stateOverrides.gensPlural as string | undefined) ?? INITIAL_STATE.gensPlural;
     const gensName   = (stateOverrides.gensName   as string | undefined) ?? INITIAL_STATE.gensName;
@@ -1695,42 +1627,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     set({
       ...INITIAL_STATE,
       ...stateOverrides,
-      difficulty: resolvedDifficulty,
+      difficulty,
       gameStarted: true,
       debugMode: mode === 'debug',
       startId: startId as StartId,
-      // Tutorial redesign — a guided start (tutorialScriptId set) begins the
-      // prologue arc hard-railed to Domus only; every other start gets the
-      // inert, fully-unlocked value. tutorial-redesign-plan.md §2.3.
-      tutorial: scriptId
-        ? {
-            activeArc: 'prologue' as TutorialArcId,
-            stepId: TUTORIAL_ARCS.prologue.steps[0]?.id ?? null,
-            completedArcs: [],
-            unlockedTabs: ['Domus'],
-            skipped: false,
-          }
-        : INITIAL_STATE.tutorial,
-      // Tutorial redesign — a guided start begins in Autumn (seasonIndex 2),
-      // not Spring. Acts I-IV never end a season (everything happens within
-      // the same turn while the world is frozen — isWorldFrozen's own
-      // comment), so Act V's single `shared.end-season` tap is the guided
-      // run's first-ever season-end. resolveElection only fires when the
-      // POST-increment season is Winter (turnSequencer.ts, `newSeasonIndex
-      // === 3`) — starting one season early means that first tap lands
-      // directly on Winter and resolves the Quaestor race immediately,
-      // instead of requiring several taps against a caption
-      // (prologue.act5.wait-for-election) that reads identically every
-      // season and gives no sign anything is progressing. Every other start
-      // is unaffected (INITIAL_STATE.seasonIndex, i.e. Spring).
-      seasonIndex: scriptId ? 2 : INITIAL_STATE.seasonIndex,
-      // Held back for a guided start until Philon's explicit hand-off
-      // (courts.philon-handoff, the arc's actual last step) — see this
-      // field's own doc comment on GameState.
-      philonAdvisoryUnlocked: scriptId ? false : INITIAL_STATE.philonAdvisoryUnlocked,
       pendingEvents: pendingGameStart,
       lastActiveAt: Date.now(),
-      log: [mkLog(`264 BC · ${scriptId ? 'Autumn' : 'Spring'}`, `The ${gensPlural} begin their ascent.`, 'neutral')],
+      log: [mkLog('264 BC · Spring', `The ${gensPlural} begin their ascent.`, 'neutral')],
       // P3-D — generated once per run, every start.
       cadetBranch: generateCadet(gensName),
       clans: startingClans,
@@ -3403,8 +3306,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     // step 12) — any of its 3 events firing meant every choice silently
     // no-opped (def lookup failed, activeEvent cleared with zero effect
     // applied). eventEngine.getEventDef already had the correct pool list;
-    // this just matches it. Tutorial redesign, Chunk T4 — TUTORIAL_EVENT_DEFS
-    // dropped along with tutorialEvents.ts/tutorial-264.
+    // this just matches it.
     const allDefs = [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...SECRET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS];
     const def = allDefs.find((d: any) => d.id === s.activeEvent!.defId);
     if (!def) {
@@ -3458,17 +3360,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
 
     set({ ...statePatch, activeEvent: nextEvent, pendingEvents: remainingPending });
 
-    // Tutorial redesign, Chunk T4 — the three P1-G tutorial-264 special-case
-    // handlers (tut-00 open-tablet, tut-03 vote-bill, tut-05 declare-Gaius)
-    // are retired along with tutorialEvents.ts. This was the exact "performs
-    // game actions on the player's behalf" pattern the redesign replaces —
-    // the new prologue arc (Act I-V) requires the player to take these
-    // actions through the real UI; the director just spotlights and waits.
     const defId = s.activeEvent.defId;
 
     // ── Phase 4, Chunk P4-B — NPC secret demand: comply/defy ────────────────
-    // Not a tutorial special case (separate feature area, doesn't count
-    // against the P1-G budget above). Demand events carry no per-instance
+    // Demand events carry no per-instance
     // dynamic data of their own — pendingSecretDemand supplies it (see
     // models/secret.ts's PendingSecretDemand doc comment).
     if (
@@ -3697,135 +3592,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
   dismissAgenda:     () => set({ agendaVisible: false }),
   requestNavigation: (target) => set({ uiNavRequest: target }),
   clearNavRequest:   () => set({ uiNavRequest: null }),
-
-  // ── Tutorial redesign ──────────────────────────────────────────────────────
-
-  startTutorialArc: (arc) => {
-    const s = get();
-    const firstStep = TUTORIAL_ARCS[arc]?.steps[0] ?? null;
-    const enterPatch = applyTutorialEffect(firstStep?.onEnterEffectId, s);
-    set({
-      ...enterPatch,
-      tutorial: { ...s.tutorial, activeArc: arc, stepId: firstStep?.id ?? null },
-      // Tutorial fix — used to auto-navigate here via the agenda deep-link
-      // mechanism (App.tsx's uiNavRequest effect) the instant the step
-      // became current. Removed: the player now has to actually tap the
-      // destination tab themselves — App.tsx's TutorialLayer spotlights
-      // that tab's button and waits for the real press instead of firing
-      // navigation as a side effect of this action. requiresTab is now
-      // read-only metadata for TutorialLayer to compare against the live
-      // navigation state, not something this action acts on.
-    });
-  },
-
-  advanceTutorialStep: () => {
-    const s = get();
-    const { activeArc, stepId } = s.tutorial;
-    if (!activeArc || !stepId) return;
-    const current = getTutorialStep(stepId);
-    if (!current) return;
-
-    const completePatch = applyTutorialEffect(current.onCompleteEffectId, s);
-    const stateAfterComplete: GameState = { ...s, ...completePatch };
-
-    const unlockedTabs =
-      current.unlocksTab && !s.tutorial.unlockedTabs.includes(current.unlocksTab)
-        ? [...s.tutorial.unlockedTabs, current.unlocksTab]
-        : s.tutorial.unlockedTabs;
-
-    const nextStep = getNextTutorialStep(current, stateAfterComplete);
-
-    if (nextStep) {
-      const enterPatch = applyTutorialEffect(nextStep.onEnterEffectId, stateAfterComplete);
-      set({
-        ...completePatch,
-        ...enterPatch,
-        tutorial: { ...s.tutorial, stepId: nextStep.id, unlockedTabs },
-        // See startTutorialArc's identical comment — no more auto-navigate.
-      });
-    } else {
-      // Arc finished — auto-chain into the next arc in TUTORIAL_ARC_ORDER
-      // (mirrors startTutorialArc's own enter logic) rather than going idle,
-      // so the guided run flows prologue -> embassy -> war -> courts without
-      // requiring some other call site to notice completion and re-invoke
-      // startTutorialArc itself. Only truly goes idle once courts finishes.
-      const completedArcs = [...s.tutorial.completedArcs, current.arc];
-      // TUTORIAL_ARC_ORDER only ever lists the four main arcs (T10's
-      // standalone lessons are deliberately excluded — see its own header
-      // comment); .indexOf's signature wants a TutorialArcId, but a lesson
-      // id compares safely against it at runtime (=== comparisons, -1 for
-      // any lesson id), which is exactly the "just finish, don't chain"
-      // behavior a lesson's own arc completion wants.
-      const arcIdx = TUTORIAL_ARC_ORDER.indexOf(current.arc as TutorialArcId);
-      const nextArc = arcIdx === -1 ? undefined : TUTORIAL_ARC_ORDER[arcIdx + 1];
-      const nextArcFirstStep = nextArc ? TUTORIAL_ARCS[nextArc]?.steps[0] ?? null : null;
-
-      if (nextArc && nextArcFirstStep) {
-        const arcEnterPatch = applyTutorialEffect(nextArcFirstStep.onEnterEffectId, stateAfterComplete);
-        set({
-          ...completePatch,
-          ...arcEnterPatch,
-          tutorial: {
-            ...s.tutorial,
-            activeArc: nextArc,
-            stepId: nextArcFirstStep.id,
-            completedArcs,
-            unlockedTabs,
-          },
-          // See startTutorialArc's identical comment — no more auto-navigate.
-        });
-      } else {
-        set({
-          ...completePatch,
-          tutorial: {
-            ...s.tutorial,
-            stepId: null,
-            activeArc: null,
-            completedArcs,
-            unlockedTabs,
-          },
-        });
-      }
-    }
-  },
-
-  skipTutorialArc: () => {
-    const s = get();
-    const { activeArc } = s.tutorial;
-    if (!activeArc) return;
-    const idx = TUTORIAL_ARC_ORDER.indexOf(activeArc as TutorialArcId);
-    const cascaded = idx === -1 ? [activeArc] : TUTORIAL_ARC_ORDER.slice(idx);
-    set({
-      tutorial: {
-        ...s.tutorial,
-        activeArc: null,
-        stepId: null,
-        completedArcs: Array.from(new Set([...s.tutorial.completedArcs, ...cascaded])),
-        unlockedTabs: ALL_TUTORIAL_TABS,
-        skipped: true,
-      },
-      // Skipping cascades past courts.philon-handoff too — its own unlock
-      // (courtsSetCompleteFlag) never fires, so without this a skipped
-      // guided run would leave Ambitions/Ex Tabulis Philonis permanently
-      // dark for that save. Skipping is an explicit "I don't need this
-      // explained" signal either way, so unlocking silently (no hand-off
-      // narration) is correct here.
-      philonAdvisoryUnlocked: true,
-    });
-  },
-
-  skipAllTutorials: () => {
-    set({
-      tutorial: {
-        activeArc: null,
-        stepId: null,
-        completedArcs: [...TUTORIAL_ARC_ORDER],
-        unlockedTabs: ALL_TUTORIAL_TABS,
-        skipped: true,
-      },
-      philonAdvisoryUnlocked: true,
-    });
-  },
 
   // ── Phase 1 — Season ledger + autosave (P1-D) ─────────────────────────────
 
@@ -4296,13 +4062,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     if (!region) return;
 
     const paterfamilias = s.family.find(c => c.isPlayer);
-    // Tutorial redesign, T8 — see ProvinciaeScreen.tsx's identical fix for
+    // See ProvinciaeScreen.tsx's identical check for
     // why this can't be paterfamilias?.officeId alone (always null for any
     // ordinary magistracy — only Tribune ever sets that field). currentOffice
     // alone isn't enough either — it's a single household-wide slot that
     // could be held by a family member instead — so campaigningCharacterId
-    // (the actual holder) must match the player specifically. The original
-    // T8 fix missed this half; found in a later sweep on a sibling branch.
+    // (the actual holder) must match the player specifically.
     const playerHoldsOffice = paterfamilias?.officeId != null
       || (s.currentOffice !== null && s.campaigningCharacterId === paterfamilias?.id);
     const playerHoldsCommand = s.activeCommand?.holderOwner === 'player';
@@ -4532,23 +4297,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const label = turnLabel(s);
     const playerId = s.family.find(c => c.isPlayer)?.id ?? '';
 
-    // Tutorial redesign, T8 — the war arc's single scripted engagement
-    // (against warSeedCarthageGarrison's seeded 'tutorial-carthage-garrison-
-    // lilybaeum') is a genuinely open fight, but the player's own commander
-    // can't be allowed to die in it: T9 (the courts arc) is already planned
-    // around "defendant = Marcus." A real commanderFateRoll can still land
-    // 'wounded'/'captured' here — only 'killed' is downgraded, and only for
-    // this one named engagement. No effect on any other battle, tutorial or
-    // otherwise.
-    if (engagement.attackerArmyId === TUTORIAL_CARTHAGE_GARRISON_ID || engagement.defenderArmyId === TUTORIAL_CARTHAGE_GARRISON_ID) {
-      result = {
-        ...result,
-        commanderFateRolls: result.commanderFateRolls.map(roll =>
-          roll.result === 'killed' ? { ...roll, result: 'wounded' as const } : roll
-        ),
-      };
-    }
-
     let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue } = s;
     const fateNotes: string[] = [];
     for (const roll of result.commanderFateRolls) {
@@ -4710,21 +4458,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     const enemyArmy = s.armies.find(a => a.id === ctx.enemyArmyId) ?? null;
     const playerId = s.family.find(c => c.isPlayer)?.id ?? '';
 
-    // Tutorial redesign, T8 — same shield as resolveEngagementAbstract's
-    // identical comment, for whichever engagement the player chose to take
-    // the field for instead of resolving abstractly. Only downgrades
-    // Rome-side captainOutcomes (romeArmy.commanderId / its captains) —
-    // Carthage's general isn't a Character, so its own 'killed' entries
-    // (if any) are irrelevant and left untouched.
-    const outcomeForRome = ctx.enemyArmyId === TUTORIAL_CARTHAGE_GARRISON_ID
-      ? {
-          ...outcome,
-          captainOutcomes: outcome.captainOutcomes.map(co => co.result === 'killed' ? { ...co, result: 'wounded' as const } : co),
-        }
-      : outcome;
-
     const romeResult = applyArmyBattleOutcome({
-      army: romeArmy, battleState, romeSide: 'attacker', outcome: outcomeForRome,
+      army: romeArmy, battleState, romeSide: 'attacker', outcome,
       turnNumber: ctx.turnNumber, playerCharacterId: playerId, gensName: s.gensName,
       enemyFieldedElephants: ctx.enemyFieldedElephants, activeCommand: s.activeCommand,
       family: s.family, flags: s.flags, pendingEvents: s.pendingEvents,
@@ -4816,16 +4551,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => ({
     if (!character) return;
 
     // senateAuthorised = character currently holds a formal office.
-    // Tutorial redesign, T8 — character.officeId is only ever written by
-    // the Tribune path, so a player (or family member) holding an ordinary
-    // magistracy always read as unauthorised here until now. The original
-    // T8 fix gated this on character.isPlayer, which meant a non-player
-    // family member holding the household's one office (currentOffice)
-    // could NEVER read as authorised at all, regardless of who actually
-    // held it — raiseLevy takes any family member's characterId, so this
-    // checks campaigningCharacterId (the real holder) against THIS
-    // character specifically, not just whether they're the player. Found in
-    // a later sweep on a sibling branch.
+    // character.officeId is only ever written by the Tribune path, so an
+    // ordinary magistracy is read from currentOffice, matched against
+    // campaigningCharacterId (the real holder) — any family member can levy.
     const senateAuthorised = character.officeId != null
       || (s.currentOffice !== null && s.campaigningCharacterId === character.id);
     const cost = calcLevyCost(60, s.crisisLevel, senateAuthorised);

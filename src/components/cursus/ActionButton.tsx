@@ -42,7 +42,7 @@ export default function ActionButton({
 
   function handlePress() {
     if (isDisabled) return;
-    // Tutorial redesign, Chunk T6 — an action needing a player-chosen
+    // An action needing a player-chosen
     // target always routes through takeOfficeAction via the picker, whether
     // it's new-style (successEffect + PLAYER_CHOSEN_* consequences) or
     // legacy-effect (Audit a Rival, whose effect closure reads

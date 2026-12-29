@@ -22,7 +22,6 @@ import * as Haptics from 'expo-haptics';
 import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/theme';
 import { curiaAssets } from '../../utils/curiaAssets';
 import { useGameStore } from '../../state/gameStore';
-import { useTutorialTarget } from '../shared/useTutorialTarget';
 import Tabella from './Tabella';
 import type { Bill } from '../../models/bill';
 
@@ -33,12 +32,9 @@ function hapticImpact(style: Haptics.ImpactFeedbackStyle) {
 
 interface ActionClusterProps {
   bill: Bill;
-  /** Tutorial redesign, T5 — 'start-2' (Bellum Punicum), Act III's teaching
-   *  bill. Only its Vote For tabella is ever a spotlight target. */
-  isTutorialBill: boolean;
 }
 
-export default function ActionCluster({ bill, isTutorialBill }: ActionClusterProps) {
+export default function ActionCluster({ bill }: ActionClusterProps) {
   const fides = useGameStore(s => s.fides);
   const expandBill = useGameStore(s => s.expandBill);
   const expandedBill = useGameStore(s => s._expandedBill);
@@ -46,8 +42,6 @@ export default function ActionCluster({ bill, isTutorialBill }: ActionClusterPro
   const voteBill = useGameStore(s => s.voteBill);
   const speechBill = useGameStore(s => s.speechBill);
   const filibusterBill = useGameStore(s => s.filibusterBill);
-
-  const voteForTarget = useTutorialTarget(isTutorialBill ? 'curia.action.vote-for' : undefined);
 
   const isExpandedVote = expandedBill === bill.id && expandedType === 'vote';
   const isExpandedSpeech = expandedBill === bill.id && expandedType === 'speech';
@@ -122,7 +116,7 @@ export default function ActionCluster({ bill, isTutorialBill }: ActionClusterPro
 
       {isExpandedVote && (
         <View style={styles.expanded}>
-          <View ref={voteForTarget.ref} onLayout={voteForTarget.onLayout}>
+          <View>
             <Tabella
               label={`V·R  Vote For (+${bill.voteForSupport ?? 15} support)`}
               color={COLORS.laurel}

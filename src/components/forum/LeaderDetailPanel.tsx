@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView } from 'react-native';
-import type { RefObject } from 'react';
 import type { ClanLeader } from '../../models/clan';
 import { useGameStore } from '../../state/gameStore';
 import { getUnlockedReputationActions, computeReputationDelta } from '../../engine/reputationEngine';
@@ -12,7 +11,6 @@ import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import { leaderPortraitSubject } from '../../engine/portraitEngine';
-import { useTutorialTarget } from '../shared/useTutorialTarget';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 
 // ─── Gather Intelligence family-member picker (Phase 4, P4-A) ────────────────
@@ -109,7 +107,7 @@ const ip = StyleSheet.create({
 // ─── ForumActionBtn ───────────────────────────────────────────────────────────
 
 export function ForumActionBtn({
-  label, cost, desc, disabled, onPress, locked, lockReason, tutorialTargetId, scrollRef,
+  label, cost, desc, disabled, onPress, locked, lockReason,
 }: {
   label: string;
   cost: string;
@@ -118,21 +116,11 @@ export function ForumActionBtn({
   onPress: () => void;
   locked?: boolean;
   lockReason?: string;
-  tutorialTargetId?: string;
-  // Tutorial fix — the Invite to Dinner button (Act II) sits far enough
-  // down this panel that it never appeared in the initial viewport at all,
-  // a genuine softlock under the hard-rail overlay. Scrolls itself into
-  // view once it becomes the tutorial's active target (see
-  // useTutorialTarget.ts's scrollRef param).
-  scrollRef?: RefObject<ScrollView | null>;
 }) {
   const isDisabled = disabled || !!locked;
-  const tutorialTarget = useTutorialTarget(tutorialTargetId, scrollRef);
 
   return (
     <TouchableOpacity
-      ref={tutorialTarget.ref}
-      onLayout={tutorialTarget.onLayout}
       style={[fab.btn, isDisabled && fab.disabled]}
       onPress={onPress}
       disabled={isDisabled}
@@ -182,10 +170,9 @@ const fab = StyleSheet.create({
 
 // ─── LeaderDetailPanel ────────────────────────────────────────────────────────
 
-function LeaderDetailPanel({ leader, clanId, scrollRef }: {
+function LeaderDetailPanel({ leader, clanId }: {
   leader: ClanLeader;
   clanId: string;
-  scrollRef?: RefObject<ScrollView | null>;
 }) {
   const {
     fides, denarii, campaigning, campaignVotes, familyReputations, clans, secrets, trials,
@@ -267,8 +254,6 @@ function LeaderDetailPanel({ leader, clanId, scrollRef }: {
           desc={`Relationship +8, Favour +. Reputation +${repFor(8)}.`}
           disabled={denarii < 20}
           onPress={() => inviteToDinner(leader.id)}
-          tutorialTargetId={leader.id === 'valerius-flaccus' ? 'forum.action.invite-dinner' : undefined}
-          scrollRef={scrollRef}
         />
         <ForumActionBtn
           label="Forge Alliance"

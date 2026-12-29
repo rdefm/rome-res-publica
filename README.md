@@ -94,7 +94,7 @@ rome-republic-game/
 │   │   ├── startingFamily.ts       # Initial Brutus family
 │   │   ├── startingClans.ts        # 4 starting clans (Cornelii, Valerii, Fabii, Claudii)
 │   │   ├── offices.ts              # Full Cursus Honorum, all 8 offices with in-office actions
-│   │   ├── events.ts               # Full random event pool; tutorialEvents.ts is the scripted-only pool
+│   │   ├── events.ts               # Full random event pool
 │   │   ├── billTemplates.ts        # Player-submittable + auto-injected bill templates
 │   │   ├── glossaryTerms.ts        # All in-app glossary/InfoTap definitions
 │   │   ├── traits.ts               # AI weight tables (personality × action)
@@ -141,7 +141,7 @@ Each season: player spends Fides/Denarii across all five tabs → **End Season**
 - **Provinciae** — province map, per-province sheets (Overview/Assets/Military/Diplomacy), governor policy (Taxation/Security/Development), military campaigns (Commander + Officer-volunteer systems), commander elections, ambassadors, provincial clients
 - **Curia** — Rome macro stats, 4-track crisis panel, bill voting/speech/filibuster, bill submission
 - Ambitions system (family- and character-scoped goals with rewards/consequences)
-- Random + scripted tutorial event pools, Agenda Tablet (season to-do list), glossary/InfoTap system throughout
+- Random event pools, Agenda Tablet (season to-do list), glossary/InfoTap system throughout
 - Season-end orchestration with transition overlay, autosave, and "welcome back" recap after long absences
 
 ### Not yet built / known gaps

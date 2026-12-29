@@ -5,18 +5,16 @@
  * Phase 5, Chunk P5-E added 'duilia'/'manlia' — the anticipated "alternate
  * family" extension this type's own comment predicted. `startId` is written
  * to GameState but never read/compared anywhere else in the codebase
- * (verified) beyond the two hooks below, so extending this union is safe:
- *   (1) the new-game store action seeds the tutorial arc slice (or not) via
- *       StartDefinition.tutorialScriptId
- *   (2) StartMenuScreen renders a picker card per definition.
+ * (verified) — StartMenuScreen just renders a picker card per definition —
+ * so extending this union is safe.
  */
-export type StartId = 'guided' | 'standard' | 'duilia' | 'manlia';
+export type StartId = 'standard' | 'duilia' | 'manlia';
 
 // ─── Gens ID (Phase 5, Chunk P5-E) ───────────────────────────────────────────
 
 /**
  * Which starting family a run uses. Stored on GameState directly (not
- * derived from StartId at read time) since 'guided' and 'standard' are both
+ * derived from StartId at read time) since 'standard' is
  * 'brutii' — see src/data/altFamilies.ts for Duilia/Manlia's full data and
  * unlock predicates.
  */
@@ -56,15 +54,8 @@ export interface StartDefinition {
    */
   stateOverrides?: Record<string, unknown>;
   /**
-   * Tutorial redesign, Chunk T4 — no longer a registry key (TUTORIAL_SCRIPTS/
-   * tutorialEvents.ts are retired). A plain truthy sentinel: when set, the
-   * new-game action begins the 'prologue' tutorial arc. Only the 'guided'
-   * start sets this.
-   */
-  tutorialScriptId?: string;
-  /**
    * Phase 5, Chunk P5-E — plain-language unlock condition shown on a locked
-   * start-menu card. Absent = always available (guided/standard).
+   * start-menu card. Absent = always available (standard).
    */
   unlockCondition?: string;
   /**
