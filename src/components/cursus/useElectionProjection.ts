@@ -14,6 +14,7 @@ export function useElectionProjection(
     house: s.house, munificenceUsage: s.munificenceUsage, turnNumber: s.turnNumber,
     familyRank: s.familyRank, family: s.family, year: s.year, campaigning: s.campaigning,
     campaigningCharacterId: s.campaigningCharacterId, campaignVotes: s.campaignVotes, flags: s.flags,
+    campaignEfforts: s.campaignEfforts, tribuneCandidateId: s.tribuneCandidateId,
     grandGamesVoteBonus: s.grandGamesVoteBonus, crisis: s.crisis, rngSeed: s.rngSeed,
   })));
 

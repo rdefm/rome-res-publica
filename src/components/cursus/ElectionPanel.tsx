@@ -14,6 +14,8 @@ import type { OfficeId } from '../../models/office';
 import GildedPanel from '../shared/GildedPanel';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import InfoTap from '../shared/InfoTap';
+import CampaignMoves from './CampaignMoves';
+import { effortOf, raceOf, seasonsToCount } from '../../engine/campaignMovesEngine';
 import { useElectionProjection } from './useElectionProjection';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
@@ -27,6 +29,7 @@ export default function ElectionPanel({ character, officeId }: Props) {
   const seasonIndex = useGameStore(s => s.seasonIndex);
   const house = useGameStore(s => s.house);
   const turnNumber = useGameStore(s => s.turnNumber);
+  const effort = useGameStore(s => effortOf(s, raceOf(officeId)));
 
   const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === officeId);
   if (!projection || !office) return null;
@@ -34,11 +37,10 @@ export default function ElectionPanel({ character, officeId }: Props) {
   const { rows, seats, line, cutOff, playerRank, large } = projection;
   const winning = playerRank <= seats;
   const player = rows[playerRank - 1];
-  // Tribunes are chosen at the next season's end; the other offices in Winter.
-  const seasonsToWinter = (3 - seasonIndex + 4) % 4;
-  const when = officeId === 'tribune' || seasonsToWinter === 0
+  const until = seasonsToCount(effort, seasonIndex);
+  const when = until === 1
     ? '⏳ Election resolves this season'
-    : `⏳ ${seasonsToWinter} Season${seasonsToWinter !== 1 ? 's' : ''} Remaining`;
+    : `⏳ Election in ${until} seasons`;
   const spoils = getSpoilsBonus(house, turnNumber).votes > 0;
   const ancestry = getAncestryVotes(house) > 0;
   const barScale = Math.max(line, ...rows.map(r => r.units), 1);
@@ -121,6 +123,7 @@ export default function ElectionPanel({ character, officeId }: Props) {
           })}
         </View>
       )}
+      <CampaignMoves race={raceOf(officeId)} />
     </GildedPanel>
   );
 }

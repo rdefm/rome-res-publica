@@ -136,8 +136,6 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     log: [], cursusLog: [],
     seasonOverlayVisible: false, seasonOverlayEvents: [],
     cities: [], senateResponse: null,
-    activeCanvassingEvent: null, canvassingEventResult: null,
-    pendingCanvassLeaderId: null, pendingCanvassRoll: 0, pendingCanvassThreshold: 0,
     npcConsul: null,
     tribuneHolder: null, tribuneImmunity: false, tribuneSeasonsServed: 0, tribuneHostilityDebt: {},
     lastOfficeActionResult: null,

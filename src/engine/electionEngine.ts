@@ -1,5 +1,6 @@
 import type { RngFn } from '../utils/seededRng';
-import { getBlockStandings, type StandingState } from './standingEngine';
+import { getBlockStandings, outsiderWeight, type StandingState } from './standingEngine';
+import { EMPTY_EFFORT, calledFavourPull, effortOf, pledgedIds, raceOf, runningRace } from './campaignMovesEngine';
 import { countElection, expectedUnits, winningLine } from './voteEngine';
 import type { ElectionRival, OfficeId } from '../models/office';
 import type { Clan, ClanLeader } from '../models/clan';
@@ -12,30 +13,17 @@ import type { AssemblyId, Election, ElectionLeans, VoteBlockId } from '../models
 import { getTierFromLevel } from '../models/crisis';
 import {
   PLAYER_BASE_SCORE,
-  CANVASS_FIDES_COST,
   CANVASS_MIN_RELATIONSHIP,
-  CANVASS_EVENT_CHANCE,
   OFFICE_PRESTIGE,
   RIVAL_STRENGTH_BY_OFFICE_RANK,
-  CANVASS_FIDES_COST_BY_OFFICE_RANK,
 } from '../data/electionConstants';
 
 export {
   PLAYER_BASE_SCORE,
-  CANVASS_FIDES_COST,
   CANVASS_MIN_RELATIONSHIP,
-  CANVASS_EVENT_CHANCE,
   OFFICE_PRESTIGE,
   RIVAL_STRENGTH_BY_OFFICE_RANK,
-  CANVASS_FIDES_COST_BY_OFFICE_RANK,
 };
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-export function getCanvassFidesCost(officeId: OfficeId | null): number {
-  if (!officeId) return CANVASS_FIDES_COST;
-  return CANVASS_FIDES_COST_BY_OFFICE_RANK[officeId] ?? CANVASS_FIDES_COST;
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -53,13 +41,6 @@ export function getHighestOffice(heldOffices: string[]): string | null {
     if (p > highestPrestige) { highest = id; highestPrestige = p; }
   }
   return highest;
-}
-
-// ─── Office threshold (canvassing) ────────────────────────────────────────────
-
-export function calcOfficeThreshold(officeId: OfficeId): number {
-  const idx = OFFICES.findIndex(o => o.id === officeId);
-  return 40 + Math.max(0, idx) * 5;
 }
 
 // ─── Canvass roll ─────────────────────────────────────────────────────────────
@@ -191,7 +172,8 @@ export function tickNpcCareers(clans: Clan[], seasonIndex: number, rng: RngFn): 
 
 /** Everything an election reads from the game. */
 export type ElectionState = StandingState & Pick<GameState,
-  | 'family' | 'year' | 'campaigning' | 'campaigningCharacterId' | 'campaignVotes' | 'flags'
+  | 'family' | 'year' | 'campaigning' | 'campaigningCharacterId' | 'campaignVotes' | 'campaignEfforts'
+  | 'tribuneCandidateId' | 'flags'
   | 'grandGamesVoteBonus' | 'crisis'>;
 
 /** The player's candidate in a count. */
@@ -239,16 +221,25 @@ export function getYouthFactor(age: number, officeId: OfficeId): number {
 
 /** What the player has won for this contest beyond standing, in one block.
  *  Clients are not here: standing already counts each in their own blocks. */
-function campaignPull(state: ElectionState, officeId: OfficeId, blockId: VoteBlockId): number {
-  // Canvassed pledges belong to the campaign they were won in.
-  const pledged = state.campaigning !== officeId ? 0 : state.clans
-    .flatMap(c => c.leaders)
-    .filter(l => state.campaignVotes[l.id] === 'for')
+function campaignPull(
+  state: ElectionState, officeId: OfficeId, assembly: AssemblyId, blockId: VoteBlockId,
+): number {
+  const leaders = state.clans.flatMap(c => c.leaders);
+  // What was won belongs to the race it was won in.
+  const running = runningRace(state, raceOf(officeId))?.officeId === officeId;
+  const effort = running ? effortOf(state, raceOf(officeId)) : EMPTY_EFFORT;
+  const ids = running ? pledgedIds(state, raceOf(officeId)) : [];
+  const pledged = leaders
+    .filter(l => ids.includes(l.id))
     .reduce((sum, l) => sum + l.votes, 0);
+  const favours = leaders
+    .filter(l => effort.favoursCalled.includes(l.id))
+    .reduce((sum, l) => sum + calledFavourPull(l), 0) * outsiderWeight(state, assembly);
   // Games and popular favour sway the city, as money spent in public does.
   const city = (state.grandGamesVoteBonus ?? 0)
     + (state.flags['peoples-champion'] ? BALANCE.elections.peoplesChampionPull : 0);
-  return BALANCE.elections.playerBaseScore + pledged + city * (CITY_BLOCKS[blockId] ?? 0);
+  return BALANCE.elections.playerBaseScore + pledged + favours + (effort.blockSway[blockId] ?? 0)
+    + city * (CITY_BLOCKS[blockId] ?? 0);
 }
 
 export function buildElection(state: ElectionState, { officeId, characterId }: Candidacy): BuiltElection {
@@ -281,7 +272,7 @@ export function buildElection(state: ElectionState, { officeId, characterId }: C
   const youth = character ? getYouthFactor(character.age, officeId) : 1;
   const leans: ElectionLeans = Object.fromEntries(
     getBlockStandings(state, office.assembly).map(({ block, sway }) => [block.id, Object.fromEntries([
-      [PLAYER_CANDIDATE_ID, (campaignPull(state, officeId, block.id) + sway) * youth],
+      [PLAYER_CANDIDATE_ID, Math.max(0, campaignPull(state, officeId, office.assembly, block.id) + sway) * youth],
       ...field.slice(1).map((entry, i) => [entry.id, pulls[i]]),
     ])]),
   );

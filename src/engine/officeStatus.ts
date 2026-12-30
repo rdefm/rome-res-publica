@@ -31,6 +31,7 @@ export interface OfficeStatusGameState {
   heldOffices: OfficeId[];
   campaigning: OfficeId | null;
   campaigningCharacterId: string | null;
+  tribuneCandidateId?: string | null;
 }
 
 export function getOfficeStatus(
@@ -63,6 +64,11 @@ export function getOfficeStatus(
   }
   if (!noCampaignActive) {
     return { status: 'locked', reason: 'Another campaign in progress' };
+  }
+
+  // No man stands in both races.
+  if (state.tribuneCandidateId === character.id) {
+    return { status: 'locked', reason: 'Standing for Tribune' };
   }
 
   return { status: 'eligible' };

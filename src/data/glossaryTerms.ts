@@ -253,7 +253,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'election',
     term: 'Elections',
-    definition: 'Each office is filled by its assembly: consuls, the praetor and censors by the centuries, quaestors and aediles by the tribes, Tribunes by the plebs. Your standing with the blocks and your canvassing decide your pull. No age bars a candidate, but a young one sways fewer. Offices are filled in Winter, Tribunes at the next season end. Losing costs what you spent and some Dignitas.',
+    definition: 'Each office is filled by its assembly: consuls, the praetor and censors by the centuries, quaestors and aediles by the tribes, Tribunes by the plebs. Your standing with the blocks and your canvassing decide your pull. No age bars a candidate, but a young one sways fewer. You may stand at any time; all offices, Tribunes too, are filled in Winter. Losing costs what you spent and some Dignitas.',
     relatedTab: 'Roma',
     relatedSection: 'offices',
   },
@@ -277,6 +277,11 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     definition: "The Basilica's third preparation section — character and standing: invoking your ancestors' record, and (its corrupt shadow) bribing jurors or the presiding Praetor.",
     relatedTab: 'Roma',
     relatedSection: 'senate',
+  },
+  {
+    id: 'campaign-moves',
+    term: 'Canvassing',
+    definition: `While a kinsman stands for office, a midday can canvass one voter block, and dinner guests can be asked for their votes. Before the count you may also speak once, call in favours owed to you and bribe a block, at the risk of being seen. A house with a man in office can name an ill omen to put the count off a season.`,
   },
   {
     id: 'favours',

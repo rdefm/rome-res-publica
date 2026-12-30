@@ -5,6 +5,7 @@
 
 import type { GameState } from '../state/gameStore';
 import type { Army, ArmyUnit } from '../models/army';
+import type { Character } from '../models/character';
 import { BALANCE } from '../data/balance';
 import { REGIONS } from '../data/theatreMap';
 import { armyPowerOf, armyStrength } from './armyEngine';
@@ -12,6 +13,14 @@ import { getAdjacent } from './theatreEngine';
 
 /** Rome's own region: an army here has not left home. */
 export const HOME_REGION = 'latium';
+
+/** Captives, posted family members and commanders in the field are away. */
+export function isAtHome(state: Pick<GameState, 'cities' | 'armies'>, c: Character): boolean {
+  if (c.captivity) return false;
+  const posted = state.cities?.some(city =>
+    city.playerGovernor?.characterId === c.id || city.playerAmbassador?.characterId === c.id);
+  return !posted && !state.armies?.some(a => a.commanderId === c.id && a.location !== HOME_REGION);
+}
 
 /** The armies the pater has with him in the field. */
 export function campArmies(state: GameState, paterId: string): Army[] {

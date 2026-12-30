@@ -7422,7 +7422,8 @@
     "targetCharacterId": "cadet-1",
     "bodyText": "Gaius takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
    }
-  ]
+  ],
+  "campaignEfforts": {}
  },
  "corruption+5": {
   "family": [
@@ -25177,7 +25178,8 @@
     "targetCharacterId": "pc-1",
     "bodyText": "Marcus Brutus takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nOf these, need winning over (receive them in the morning): The muscle.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
    }
-  ]
+  ],
+  "campaignEfforts": {}
  },
  "succeedPaterfamilias:default": {
   "family": [
@@ -25834,7 +25836,8 @@
     "targetCharacterId": "pc-1",
     "bodyText": "Marcus Brutus takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nOf these, need winning over (receive them in the morning): The muscle.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
    }
-  ]
+  ],
+  "campaignEfforts": {}
  },
  "treasury+20|plebs-8|crisis-economy-12": {
   "rome": {

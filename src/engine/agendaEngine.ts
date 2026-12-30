@@ -11,7 +11,8 @@ import { computeExtortionDrain } from './secretEngine';
 import type { AgendaItem, AgendaSeverity } from '../models/agenda';
 import type { CrisisTrackId } from '../models/crisis';
 import { SEVERITY_ORDER } from '../models/agenda';
-import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
+import { OFFICES } from '../data/offices';
+import { effortOf, pledgedIds, runningRaces, seasonsToCount } from './campaignMovesEngine';
 import { CORRUPTION_TRIAL_THRESHOLD, computeTotalPrepStrength } from './trialEngine';
 import { getClanStanding } from './reputationEngine';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
@@ -116,44 +117,30 @@ function genTrials(state: GameState): AgendaItem[] {
 // ─── Generator 2 — Election ahead ────────────────────────────────────────────
 
 function genElectionAhead(state: GameState): AgendaItem[] {
-  if (!state.campaigning) return [];
+  return runningRaces(state).map(({ race, officeName, characterId }) => {
+    const char = state.family.find(c => (characterId ? c.id === characterId : c.isPlayer));
+    const until = seasonsToCount(effortOf(state, race), state.seasonIndex);
 
-  const char = state.family.find(c =>
-    state.campaigningCharacterId
-      ? c.id === state.campaigningCharacterId
-      : c.isPlayer
-  );
-  const charName = char?.name ?? 'Your candidate';
+    let severity: AgendaSeverity;
+    let sortWeight: number;
+    if (until === 1) {
+      severity = 'critical'; sortWeight = 0;    // the count comes this season
+    } else if (until === 2) {
+      severity = 'warning';  sortWeight = 10;
+    } else {
+      severity = 'info';     sortWeight = 20;
+    }
 
-  // lockedFor: count leaders committed to vote for the campaign
-  const lockedFor = Object.values(state.campaignVotes ?? {})
-    .filter(v => v === 'for').length;
-
-  let severity: AgendaSeverity;
-  let sortWeight: number;
-  if (state.seasonIndex === 3) {
-    severity = 'critical'; sortWeight = 0;    // Winter — election this season
-  } else if (state.seasonIndex === 2) {
-    severity = 'warning';  sortWeight = 10;   // Autumn — one season to go
-  } else {
-    severity = 'info';     sortWeight = 20;   // Spring/Summer — time remains
-  }
-
-  const officeName =
-    OFFICES.find(o => o.id === state.campaigning)?.name ??
-    (state.campaigning === TRIBUNE_OFFICE.id ? TRIBUNE_OFFICE.name : null) ??
-    state.campaigning ??
-    'office';
-
-  return [{
-    id: `agenda-election-${state.campaigningCharacterId ?? 'player'}`,
-    category: 'election' as const,
-    severity,
-    title: `${charName}'s campaign for ${officeName}`,
-    detail: `Locked votes: ${lockedFor}. Canvass leaders under People in Roma before Winter.`,
-    target: { tab: 'Roma' as const, section: 'people' as const },
-    sortWeight,
-  }];
+    return {
+      id: `agenda-election-${characterId ?? 'player'}`,
+      category: 'election' as const,
+      severity,
+      title: `${char?.name ?? 'Your candidate'}'s campaign for ${officeName}`,
+      detail: `Leaders pledged: ${pledgedIds(state, race).length}. Canvass at midday and dine with leaders before the count.`,
+      target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: char?.id },
+      sortWeight,
+    };
+  });
 }
 
 // ─── Generator 3 — Election opportunity ──────────────────────────────────────

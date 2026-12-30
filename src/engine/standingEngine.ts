@@ -87,13 +87,19 @@ function citySources(state: StandingState): ReachingSource[] {
   });
 }
 
+/** The share of his sway a house keeps in an assembly. A patrician has no vote
+ *  of his own in the plebs: only his clients and his ties with plebeians (a
+ *  favour is one) speak for him, and for less. */
+export function outsiderWeight(state: Pick<GameState, 'familyRank'>, assembly: AssemblyId): number {
+  const outsider = !VOTE_ASSEMBLIES[assembly].patriciansVote && state.familyRank === 'patrician';
+  return outsider ? BALANCE.standing.patricianPlebsWeight : 1;
+}
+
 /** The player's sway with each block of an assembly, in voting order. */
 export function getBlockStandings(state: StandingState, assembly: AssemblyId): BlockStanding[] {
-  const { patriciansVote, blocks } = VOTE_ASSEMBLIES[assembly];
-  // A patrician has no vote of his own here: only his clients and his ties
-  // with plebeians (a favour is one) speak for him, and for less.
-  const outsider = !patriciansVote && state.familyRank === 'patrician';
-  const weight = outsider ? BALANCE.standing.patricianPlebsWeight : 1;
+  const { blocks } = VOTE_ASSEMBLIES[assembly];
+  const weight = outsiderWeight(state, assembly);
+  const outsider = weight < 1;
   const reaching = [
     ...clientSources(state), ...leaderSources(state, outsider),
     ...(outsider ? [] : [...familySources(state), ...citySources(state)]),

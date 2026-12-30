@@ -1,4 +1,5 @@
 import { heirSeat } from './censorEngine';
+import { clearEffort } from './campaignMovesEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { Character, CharacterSkills, PendingSuccession, Regency, CadetBranch, PersonalityTrait } from '../models/character';
 import type { HonouredDead } from '../models/house';
@@ -406,6 +407,7 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
     campaigning: null,
     campaigningCharacterId: null,
     campaignVotes: {},
+    campaignEfforts: clearEffort(state, 'magistracy').campaignEfforts,
     electionRivals: [],
     highestOfficeEverHeld: getHighestOffice(
       [state.highestOfficeEverHeld, ...state.heldOffices].filter((id): id is string => !!id)
@@ -635,6 +637,7 @@ export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameStat
     campaigning: null,
     campaigningCharacterId: null,
     campaignVotes: {},
+    campaignEfforts: clearEffort(state, 'magistracy').campaignEfforts,
     electionRivals: [],
     highestOfficeEverHeld: getHighestOffice(
       [state.highestOfficeEverHeld, ...state.heldOffices].filter((id): id is string => !!id)

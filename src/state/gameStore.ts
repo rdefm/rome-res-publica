@@ -35,18 +35,12 @@ import {
   calcConsularArmyArrivalTurn,
 } from '../engine/senateResponseEngine';
 import {
-  calcOfficeThreshold,
   calcCanvassRoll,
   CANVASS_MIN_RELATIONSHIP,
-  CANVASS_EVENT_CHANCE,
   generateRivals,
-  resolveElection,
-  describeDefeat,
-  dignitasAfterDefeat,
-  getCanvassFidesCost,
 } from '../engine/electionEngine';
-import { CANVASSING_EVENTS } from '../data/canvassingEvents';
-import type { CanvassingEvent, CanvassingEventResult } from '../data/canvassingEvents';
+import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
+import type { CampaignEfforts, RaceId, SpeechTarget, VoteBlockId } from '../models/vote';
 import { STARTING_FAMILY } from '../data/startingFamily';
 import { STARTING_CLANS } from '../data/startingClans';
 import type { Obligation } from '../models/relationship';
@@ -582,11 +576,8 @@ export interface GameState {
   activeBattleBridgeCtx: BattleBridgeContext | CampaignBattleBridgeContext | null;
 
   // ── Canvassing ──────────────────────────────────────────────────────────
-  activeCanvassingEvent: CanvassingEvent | null;
-  canvassingEventResult: CanvassingEventResult | null;
-  pendingCanvassLeaderId: string | null;
-  pendingCanvassRoll: number;
-  pendingCanvassThreshold: number;
+  /** What has been done for each race before its count (campaignMovesEngine). */
+  campaignEfforts: CampaignEfforts;
 
   // ── NPC Co-Consul (Chunk 1B) ─────────────────────────────────────────────
   npcConsul: {
@@ -1095,9 +1086,10 @@ export interface GameActions {
   tableTreaty: (warId: string, termIds: string[]) => void;
 
   // ── Canvassing ──────────────────────────────────────────────────────────
-  canvassLeader: (leaderId: string) => void;
-  resolveCanvassingEvent: (optionId: string) => void;
-  dismissCanvassingResult: () => void;
+  speakForCampaign: (race: RaceId, target: SpeechTarget) => void;
+  callCampaignFavour: (race: RaceId, leaderId: string) => void;
+  bribeBlock: (race: RaceId, blockId: VoteBlockId) => void;
+  nameOmen: (race: RaceId) => void;
 
   // ── Office actions (Chunk 1B) ─────────────────────────────────────────────
   /**
@@ -1447,12 +1439,7 @@ export const INITIAL_STATE: GameState = {
   activeBattle: null,
   activeBattleBridgeCtx: null,
 
-  // Canvassing
-  activeCanvassingEvent: null,
-  canvassingEventResult: null,
-  pendingCanvassLeaderId: null,
-  pendingCanvassRoll: 0,
-  pendingCanvassThreshold: 0,
+  campaignEfforts: {},
 
   // ── Chunk 1B ────────────────────────────────────────────────────────────
   npcConsul: null,
@@ -1703,6 +1690,24 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     return () => (rng ??= actionRng(key))();
   };
 
+  /** A move made for a race before its count, logged with what came of it. */
+  const runCampaignMove = (
+    move: (s: GameState) => { state: GameState; outcome: string; success?: boolean } | null,
+  ) => {
+    const s = get();
+    const result = move(s);
+    if (!result) return;
+    const tone = result.success === undefined ? 'neutral' : result.success ? 'good' : 'bad';
+    set({
+      ...result.state,
+      // The move's roll was counted after `s` was read.
+      rngDraws: get().rngDraws,
+      ...bumpSpend(s, { denarii: s.denarii - result.state.denarii }),
+      log: [...s.log, mkLog(turnLabel(s), result.outcome, tone)],
+      ...bumpActions(s),
+    });
+  };
+
   return {
   ...INITIAL_STATE,
 
@@ -1790,55 +1795,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       const { assignNpcConsul } = require('../engine/npcConsulEngine');
       const npcPatch = assignNpcConsul(finalState);
       finalState = { ...finalState, ...npcPatch };
-    }
-
-    // Resolve a pending Tribune candidacy: the plebs elect ten.
-    if (finalState.tribuneCandidateId) {
-      const tribuneCharId = finalState.tribuneCandidateId;
-      const candidate = finalState.family.find(c => c.id === tribuneCharId);
-      if (candidate) {
-        const result = resolveElection(
-          finalState,
-          deriveRng(finalState.rngSeed, finalState.turnNumber, 'vote:tribune'),
-          { officeId: 'tribune', characterId: tribuneCharId },
-        );
-        const won = result.won;
-
-        if (won) {
-          finalState = {
-            ...finalState,
-            tribuneHolder:        tribuneCharId,
-            tribuneCandidateId:   null,
-            tribuneImmunity:      true,
-            tribuneSeasonsServed: 0,
-            tribuneHostilityDebt: {},
-            family: finalState.family.map(c =>
-              c.id === tribuneCharId
-                ? {
-                    ...c,
-                    officeId: 'tribune' as any,
-                    // Phase 4, Chunk P4-A — Tribune is a parallel office (its own
-                    // tribuneHolder id, not the currentOffice/campaigning slot),
-                    // so it's recorded here rather than the election-win branch.
-                    heldOffices: (c.heldOffices ?? []).includes('tribune')
-                      ? c.heldOffices ?? []
-                      : [...(c.heldOffices ?? []), 'tribune' as OfficeId],
-                  }
-                : c
-            ),
-          };
-          seasonEvents.push(
-            `${candidate.name} is elected Tribune of the Plebs by the Concilium Plebis. Sacrosanctity granted.`
-          );
-        } else {
-          finalState = {
-            ...finalState,
-            tribuneCandidateId: null,
-            lifetimeDignitas: dignitasAfterDefeat(finalState.lifetimeDignitas),
-          };
-          seasonEvents.push(`${candidate.name} is not returned as Tribune. ${describeDefeat(result)}`);
-        }
-      }
     }
 
     // ── P1-D: season ledger ──────────────────────────────────────────────────
@@ -2733,12 +2689,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   declareCampaign: (officeId) => {
     const s = get();
+    if (s.tribuneCandidateId === 'pc-1') return;
     const label = turnLabel(s);
     set({
       campaigning: officeId,
       campaigningCharacterId: 'pc-1',
       electionRivals: generateRivals(officeId, s),
       campaignVotes: {},
+      campaignEfforts: clearEffort(s, 'magistracy').campaignEfforts,
       log: [...s.log, mkLog(label, `Campaign for ${officeId} declared.`, 'neutral')],
     });
   },
@@ -3680,12 +3638,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   declareFamilyCampaign: (characterId, officeId) => {
     const s = get();
+    if (s.tribuneCandidateId === characterId) return;
     const label = turnLabel(s);
     set({
       campaigning: officeId,
       campaigningCharacterId: characterId,
       electionRivals: generateRivals(officeId, s),
       campaignVotes: {},
+      campaignEfforts: clearEffort(s, 'magistracy').campaignEfforts,
       log: [...s.log, mkLog(label, `Family member declared campaign for ${officeId}.`, 'neutral')],
     });
   },
@@ -3794,9 +3754,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       return;
     }
 
-    // Block: a family member already holds Tribune
-    if (s.tribuneHolder !== null) {
-      console.warn(`[declareTribuneCandidate] Tribune already held by character ${s.tribuneHolder}`);
+    // Block: no man stands in both races.
+    if (s.campaigning && s.campaigningCharacterId === characterId) {
+      console.warn(`[declareTribuneCandidate] ${character.name} is already standing for office.`);
       return;
     }
 
@@ -3808,14 +3768,15 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const label = turnLabel(s);
 
-    // Set pending candidacy — election resolves at the next season end in endSeason().
+    // The plebs vote with the other assemblies, in Winter (processSeason).
     set({
       tribuneCandidateId: characterId,
+      campaignEfforts: clearEffort(s, 'tribune').campaignEfforts,
       log: [
         ...s.log,
         mkLog(
           label,
-          `${character.name} declares candidacy for Tribune of the Plebs. The Concilium Plebis will vote at the next season end.`,
+          `${character.name} declares candidacy for Tribune of the Plebs. The Concilium Plebis votes in Winter.`,
           'neutral',
         ),
       ],
@@ -5430,128 +5391,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   // ── Canvassing ─────────────────────────────────────────────────────────────
 
-  canvassLeader: (leaderId) => {
-    const s = get();
-    if (!s.campaigning) return;
-    const canvassCost = getCanvassFidesCost(s.campaigning); // P2-E: scaled by office band
-    if (s.fides < canvassCost) return;
-    if (s.campaignVotes[leaderId] === 'for') return;
-
-    let foundLeader: (typeof s.clans[0]['leaders'][0]) | null = null;
-    let foundClanId: string | null = null;
-    for (const clan of s.clans) {
-      const l = clan.leaders.find(l => l.id === leaderId);
-      if (l) { foundLeader = l; foundClanId = clan.id; break; }
-    }
-    if (!foundLeader || !foundClanId) return;
-    if (foundLeader.relationship < CANVASS_MIN_RELATIONSHIP) return;
-
-    const clanHasRival = s.electionRivals.some(r => r.clanId === foundClanId);
-    const threshold = calcOfficeThreshold(s.campaigning);
-    const effectiveThreshold = clanHasRival ? threshold * 2 : threshold;
-
-    const playerChar = s.family.find(c => c.isPlayer);
-    const rhetoric = playerChar?.skills.rhetoric ?? 0;
-    const canvassRng = actionRng(`canvass:${leaderId}`);
-    const roll = calcCanvassRoll(rhetoric, foundLeader.relationship, canvassRng);
-    const newFides = s.fides - canvassCost;
-    const label = turnLabel(s);
-
-    if (canvassRng() < CANVASS_EVENT_CHANCE && !s.activeCanvassingEvent) {
-      const event = CANVASSING_EVENTS[Math.floor(canvassRng() * CANVASSING_EVENTS.length)];
-      set({
-        fides:                   newFides,
-        activeCanvassingEvent:   event,
-        pendingCanvassLeaderId:  leaderId,
-        pendingCanvassRoll:      roll,
-        pendingCanvassThreshold: effectiveThreshold,
-        ...bumpActions(s),
-        ...bumpSpend(s, { fides: canvassCost }),
-      });
-      return;
-    }
-
-    const success = roll >= effectiveThreshold;
-    set({
-      fides: newFides,
-      campaignVotes: success
-        ? { ...s.campaignVotes, [leaderId]: 'for' as const }
-        : s.campaignVotes,
-      log: [...s.log, mkLog(
-        label,
-        success
-          ? `${foundLeader.name} pledges their support to your campaign.`
-          : `${foundLeader.name} was not persuaded.${clanHasRival ? ' Their gens backs a rival candidate.' : ''}`,
-        success ? 'good' : 'neutral',
-      )],
-      ...bumpActions(s),
-      ...bumpSpend(s, { fides: canvassCost }),
-    });
-  },
-
-  resolveCanvassingEvent: (optionId) => {
-    const s = get();
-    const event = s.activeCanvassingEvent;
-    const leaderId = s.pendingCanvassLeaderId;
-    if (!event || !leaderId) return;
-
-    const option = event.options.find(o => o.id === optionId);
-    if (!option) return;
-    if (option.cost?.resource === 'fides'   && s.fides   < option.cost.amount) return;
-    if (option.cost?.resource === 'denarii' && s.denarii < option.cost.amount) return;
-
-    let foundLeader: (typeof s.clans[0]['leaders'][0]) | null = null;
-    for (const clan of s.clans) {
-      const l = clan.leaders.find(l => l.id === leaderId);
-      if (l) { foundLeader = l; break; }
-    }
-    if (!foundLeader) return;
-
-    let rollBonus = 0;
-    let flavour = '';
-
-    if (option.skillCheck) {
-      const playerChar = s.family.find(c => c.isPlayer);
-      const rhetoric = playerChar?.skills.rhetoric ?? 0;
-      const checkRoll = actionRng(`canvassOption:${leaderId}`)() * 100 + rhetoric * 5;
-      const checkSuccess = checkRoll >= option.skillCheck.difficulty;
-      rollBonus = checkSuccess
-        ? option.skillCheck.bonusOnSuccess
-        : option.skillCheck.penaltyOnFail;
-      flavour = checkSuccess ? option.flavorSuccess : (option.flavorFail ?? '');
-    } else {
-      flavour = option.flavorSuccess;
-    }
-
-    const finalRoll = s.pendingCanvassRoll + rollBonus;
-    const success = !!(option.immediateSuccess) || (finalRoll >= s.pendingCanvassThreshold);
-    const label = turnLabel(s);
-
-    const result: CanvassingEventResult = {
-      success,
-      leaderName: foundLeader.name,
-      flavour,
-    };
-
-    set({
-      fides:   s.fides   - (option.cost?.resource === 'fides'   ? option.cost.amount : 0),
-      denarii: s.denarii - (option.cost?.resource === 'denarii' ? option.cost.amount : 0),
-      campaignVotes: success
-        ? { ...s.campaignVotes, [leaderId]: 'for' as const }
-        : s.campaignVotes,
-      activeCanvassingEvent:   null,
-      canvassingEventResult:   result,
-      pendingCanvassLeaderId:  null,
-      pendingCanvassRoll:      0,
-      pendingCanvassThreshold: 0,
-      log: [...s.log, mkLog(
-        label,
-        `${foundLeader.name}: ${flavour}${success ? ' They pledge their support.' : ''}`,
-        success ? 'good' : 'neutral',
-      )],
-    });
-  },
-
-  dismissCanvassingResult: () => set({ canvassingEventResult: null }),
+  speakForCampaign: (race, target) =>
+    runCampaignMove(s => speak(s, race, target, lazyActionRng(`campaign:speak:${race}:${target}`))),
+  callCampaignFavour: (race, leaderId) => runCampaignMove(s => callFavour(s, race, leaderId)),
+  bribeBlock: (race, blockId) =>
+    runCampaignMove(s => bribe(s, race, blockId, lazyActionRng(`campaign:bribe:${race}:${blockId}`))),
+  nameOmen: (race) => runCampaignMove(s => nameOmen(s, race)),
   };
 });

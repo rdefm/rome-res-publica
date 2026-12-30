@@ -87,3 +87,29 @@ export interface ElectionCount {
   elected: string[];
   stopped: boolean;
 }
+
+// ─── Campaigns ───────────────────────────────────────────────────────────────
+
+/** A house may run one magistracy race and one Tribune race at once. */
+export type RaceId = 'magistracy' | 'tribune';
+
+/** Where a speech is aimed. */
+export type SpeechTarget = VoteBlockId | 'all';
+
+/** What has been done for one race. Persisted. */
+export interface CampaignEffort {
+  /** Sway won or lost per block by canvassing, speaking and bribes. */
+  blockSway: Partial<Record<VoteBlockId, number>>;
+  /** Leaders pledged to a Tribune race; a magistracy's are in campaignVotes. */
+  pledges: string[];
+  spoke: boolean;
+  /** Leaders whose favour was called in. */
+  favoursCalled: string[];
+  bribed: VoteBlockId[];
+  /** An omen put the count off by one season. */
+  omen: boolean;
+  /** The Winter it was due has passed, so it is counted at the next season end. */
+  countOwed: boolean;
+}
+
+export type CampaignEfforts = Partial<Record<RaceId, CampaignEffort>>;

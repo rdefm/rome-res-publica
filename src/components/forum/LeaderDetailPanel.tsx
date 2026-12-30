@@ -4,7 +4,6 @@ import type { ClanLeader } from '../../models/clan';
 import { useGameStore } from '../../state/gameStore';
 import { getUnlockedReputationActions, computeReputationDelta } from '../../engine/reputationEngine';
 import { gatherChance, isDeterred } from '../../engine/secretEngine';
-import { getCanvassFidesCost, CANVASS_MIN_RELATIONSHIP } from '../../engine/electionEngine';
 import { commandCanvassFidesCost, COMMAND_CANVASS_MIN_RELATIONSHIP } from '../../engine/commandEngine';
 import { FileProsecutionPickerModal } from './DossierPanel';
 import { BALANCE } from '../../data/balance';
@@ -178,8 +177,6 @@ function LeaderDetailPanel({ leader, clanId }: {
   clanId: string;
 }) {
   const fides = useGameStore(s => s.fides);
-  const campaigning = useGameStore(s => s.campaigning);
-  const campaignVotes = useGameStore(s => s.campaignVotes);
   const familyReputations = useGameStore(s => s.familyReputations);
   const clans = useGameStore(s => s.clans);
   const secrets = useGameStore(s => s.secrets);
@@ -188,13 +185,11 @@ function LeaderDetailPanel({ leader, clanId }: {
   const forgeAlliance = useGameStore(s => s.forgeAlliance);
   const arrangeMarriageForum = useGameStore(s => s.arrangeMarriageForum);
   const gatherIntelligence = useGameStore(s => s.gatherIntelligence);
-  const canvassLeader = useGameStore(s => s.canvassLeader);
   const commandElection = useGameStore(s => s.commandElection);
   const canvassForCommand = useGameStore(s => s.canvassForCommand);
   const [intelPickerOpen, setIntelPickerOpen] = useState(false);
   const [prosecutionPickerOpen, setProsecutionPickerOpen] = useState(false);
 
-  const canvassed = !!campaignVotes[leader.id];
   const repScore = familyReputations[clanId] ?? 0;
   const unlockedActions = getUnlockedReputationActions(repScore);
 
@@ -287,23 +282,6 @@ function LeaderDetailPanel({ leader, clanId }: {
           disabled={fides < BALANCE.secrets.gatherCostFides}
           onPress={() => setIntelPickerOpen(true)}
         />
-        {campaigning && (() => {
-          const canvassCost = getCanvassFidesCost(campaigning);
-          const tooLowRel = leader.relationship < CANVASS_MIN_RELATIONSHIP;
-          return (
-            <ForumActionBtn
-              label={canvassed ? `Canvassed: ${campaignVotes[leader.id]}` : 'Canvass for Votes'}
-              cost={`${canvassCost} Fides`}
-              desc={
-                tooLowRel
-                  ? `Requires standing ≥ ${CANVASS_MIN_RELATIONSHIP} (current: ${leader.relationship}).`
-                  : "A real chance to lock this leader's support — scales with your Rhetoric, not guaranteed."
-              }
-              disabled={fides < canvassCost || canvassed || tooLowRel}
-              onPress={() => canvassLeader(leader.id)}
-            />
-          );
-        })()}
         {commandElection?.active && (() => {
           const commandCanvassCost = commandCanvassFidesCost();
           const commandCanvassed = commandElection.votes[leader.id] === 'for';

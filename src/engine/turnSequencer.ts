@@ -21,6 +21,7 @@ import {
 } from './crisisEngine';
 import { getTierFromLevel } from '../models/crisis';
 import { tickNpcCareers, resolveElection, describeDefeat, dignitasAfterDefeat } from './electionEngine';
+import { clearEffort, takeCount } from './campaignMovesEngine';
 import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
 import type { Schedulable } from './eventEngine';
 import { fillCast, dueFollowUps, castIntact } from './castEngine';
@@ -248,8 +249,20 @@ export function processSeason(state: GameState): {
   // 2a. NPC career tick — decrement terms every season, advance careers in Winter
   s = { ...s, clans: tickNpcCareers(s.clans, newSeasonIndex, stream('careers')) };
 
-  // 2b. Resolve player election (Winter only)
-  if (newSeasonIndex === 3 && s.campaigning) {
+  // 2b. Resolve player election (Winter, or the season after if an omen put it off)
+  let magistracyDue = false;
+  // A candidate who has died takes his campaign with him.
+  if (s.campaigning && s.campaigningCharacterId && !s.family.some(c => c.id === s.campaigningCharacterId)) {
+    s = clearEffort({ ...s, campaigning: null, campaignVotes: {}, electionRivals: [] }, 'magistracy');
+    events.push('With your candidate gone, the campaign is abandoned.');
+  }
+  if (s.campaigning) {
+    const taken = takeCount(s, 'magistracy', newSeasonIndex);
+    s = taken.state;
+    magistracyDue = taken.due;
+    if (taken.putOff) events.push('The omens are ill: the elections are put off a season.');
+  }
+  if (magistracyDue) {
     const result = resolveElection(s, stream(`vote:${s.campaigning}`));
     if (result.won) {
       const office = OFFICES.find((o) => o.id === s.campaigning);
@@ -308,6 +321,8 @@ export function processSeason(state: GameState): {
       events.push(describeDefeat(result));
     }
   }
+
+  if (magistracyDue) s = clearEffort(s, 'magistracy');
 
   // 2c. Campaign Map plan, Chunk C3 — reset each region's yearly muster pool
   // at the Winter→Spring crossing (same crossedNewYear gate used by every
@@ -569,6 +584,48 @@ export function processSeason(state: GameState): {
       events.push(`${exTribuneName}'s term as Tribune of the Plebs has ended.`);
     } else {
       s = { ...s, tribuneSeasonsServed: newTribSeasons };
+    }
+  }
+
+  // 3b-i. The plebs elect ten Tribunes, counted like the other offices. After
+  // the term tick, so a new Tribune's first season is not spent at once.
+  if (s.tribuneCandidateId) {
+    const taken = takeCount(s, 'tribune', newSeasonIndex);
+    s = taken.state;
+    if (taken.putOff) events.push('The omens are ill: the plebs will not meet until next season.');
+    const tribuneCharId = s.tribuneCandidateId!;
+    const candidate = s.family.find(c => c.id === tribuneCharId);
+    if (!candidate) {
+      s = clearEffort({ ...s, tribuneCandidateId: null }, 'tribune');
+    } else if (taken.due) {
+      const result = resolveElection(s, stream('vote:tribune'), { officeId: 'tribune', characterId: tribuneCharId });
+      if (result.won) {
+        const previous = s.tribuneHolder;
+        s = {
+          ...s,
+          tribuneHolder:        tribuneCharId,
+          tribuneImmunity:      true,
+          tribuneSeasonsServed: 0,
+          tribuneHostilityDebt: {},
+          family: s.family.map(c => {
+            if (c.id !== tribuneCharId) return c.id === previous ? { ...c, officeId: null } : c;
+            // Tribune is a parallel office (tribuneHolder, not the
+            // currentOffice slot), so it is recorded here.
+            return {
+              ...c,
+              officeId: 'tribune',
+              heldOffices: (c.heldOffices ?? []).includes('tribune')
+                ? c.heldOffices ?? []
+                : [...(c.heldOffices ?? []), 'tribune'],
+            };
+          }),
+        };
+        events.push(`${candidate.name} is elected Tribune of the Plebs by the Concilium Plebis. Sacrosanctity granted.`);
+      } else {
+        s = { ...s, lifetimeDignitas: dignitasAfterDefeat(s.lifetimeDignitas) };
+        events.push(`${candidate.name} is not returned as Tribune. ${describeDefeat(result)}`);
+      }
+      s = clearEffort({ ...s, tribuneCandidateId: null }, 'tribune');
     }
   }
 

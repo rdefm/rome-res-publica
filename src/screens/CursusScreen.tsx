@@ -50,6 +50,8 @@ function TribunePanel({ character }: { character: Character }) {
     setIconBoxSize({ width, height });
   };
 
+  const campaigning = useGameStore(s => s.campaigning);
+  const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
   const isHolder      = tribuneHolder === character.id;
   const isCandidate   = tribuneCandidateId === character.id;
   const someoneElseHolds    = tribuneHolder !== null && tribuneHolder !== character.id;
@@ -65,8 +67,11 @@ function TribunePanel({ character }: { character: Character }) {
   // No age bars a candidate.
   const noOtherOffice = character.officeId === null &&
     !(character.isPlayer && currentOffice !== null);
-  const tribuneFree   = tribuneHolder === null && tribuneCandidateId === null;
-  const isEligible    = noOtherOffice && tribuneFree && !isHolder && !isCandidate;
+  // A kinsman may stand while another still holds it: that term ends before the count.
+  const tribuneFree   = tribuneCandidateId === null;
+  // No man stands in both races.
+  const standingElsewhere = campaigning !== null && campaigningCharacterId === character.id;
+  const isEligible    = noOtherOffice && tribuneFree && !standingElsewhere && !isHolder && !isCandidate;
 
   const seasonsLeft = isHolder ? Math.max(0, TRIBUNE_OFFICE.termSeasons - (tribuneSeasonsServed ?? 0)) : 0;
   const tribuneIconImg = cursusAssets.officeIcon(TRIBUNE_OFFICE.id);
@@ -91,7 +96,9 @@ function TribunePanel({ character }: { character: Character }) {
         ? `${candidateName} running`
         : !noOtherOffice
           ? 'Already holds an office'
-          : undefined;
+          : standingElsewhere
+            ? 'Standing for another office'
+            : undefined;
   }
 
   return (
@@ -176,7 +183,7 @@ function TribunePanel({ character }: { character: Character }) {
               {isCandidate && (
                 <View style={tp.pending}>
                   <Text style={tp.pendingText}>
-                    ⏳ Candidacy declared — the plebs vote by tribes at next season end.
+                    ⏳ Candidacy declared — the plebs vote by tribes in Winter.
                   </Text>
                   <Text style={tp.pendingSub}>
                     Your standing with the city and country tribes decides it.

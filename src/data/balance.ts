@@ -23,12 +23,9 @@
 
 import {
   PLAYER_BASE_SCORE,
-  CANVASS_FIDES_COST,
   CANVASS_MIN_RELATIONSHIP,
-  CANVASS_EVENT_CHANCE,
   OFFICE_PRESTIGE,
   RIVAL_STRENGTH_BY_OFFICE_RANK,
-  CANVASS_FIDES_COST_BY_OFFICE_RANK,
 } from './electionConstants';
 import type { UnitClass, Veterancy, FormationId, TerrainMod } from '../models/battle';
 
@@ -93,18 +90,39 @@ export const BALANCE = {
     submitBillFidesCost: 10,
   },
 
+  // v2 ticket 42 — canvassing and the moves before the count. PLACEHOLDERS.
+  canvassing: {
+    /** Sway a midday's canvassing wins with one block. */
+    canvassSway: 6,
+    speech: {
+      blockBase: 40,
+      /** Speaking to everyone is harder to pull off. */
+      allBase: 20,
+      oddsPerRhetoric: 6,
+      /** A leader at this regard or better speaks for the candidate. */
+      friendRegard: 50,
+      oddsPerFriend: 5,
+      maxFriends: 3,
+      minOdds: 5,
+      maxOdds: 95,
+      blockSway: 12,
+      allSway: 8,
+      failSway: 6,
+    },
+    /** Replaces the passive favourPointsPerVote once the favour is called. */
+    calledFavourPointsPerVote: 1.5,
+    bribe: { asses: 100, sway: 15, exposureChance: 0.3, exposedDignitas: 5, exposedSway: 8 },
+  },
+
   // ─── Elections ──────────────────────────────────────────────────────────
   // See indirection policy above — numbers live in data/electionConstants.ts.
   elections: {
     playerBaseScore: PLAYER_BASE_SCORE,
-    canvassFidesCost: CANVASS_FIDES_COST,
     canvassMinRelationship: CANVASS_MIN_RELATIONSHIP,
-    canvassEventChance: CANVASS_EVENT_CHANCE,
     officePrestige: OFFICE_PRESTIGE,
     // P2-E summit-curve levers — FIRST-PASS/UNVERIFIED, see data/electionConstants.ts's
     // comments and the plan's "## Tuning log" appendix.
     rivalStrengthByOfficeRank: RIVAL_STRENGTH_BY_OFFICE_RANK,
-    canvassFidesCostByOfficeRank: CANVASS_FIDES_COST_BY_OFFICE_RANK,
     // v2 ticket 41 — elections on the vote engine. PLACEHOLDERS.
     /** Sway lost for each year younger than the office's usual age. */
     youthPenaltyPerYear: 0.03,
@@ -1731,7 +1749,7 @@ export const BALANCE = {
     max: 100,
     /** Change for each block carried out. */
     perChoice: {
-      'receive-clients': 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 0, 'dinner-favour': 0,
+      'receive-clients': 6, canvass: 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 0, 'dinner-favour': 0,
       'inspect-troops': 6, 'plan-strategy': 7, 'send-scouts': 6, drill: 8, supplies: 8,
       'letter-clients': 4, 'letter-accounts': 5, 'letter-son': 4, 'letter-favour': 0,
     },

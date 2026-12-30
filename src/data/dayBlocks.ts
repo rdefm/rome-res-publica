@@ -1,8 +1,10 @@
 import type { BlockId, DayOptionId, SeasonPlan } from '../models/day';
 
-/** `{son}` is filled with the name of the son being taught. */
+/** `{son}` is filled with the name of the son being taught, `{block}` with the
+ *  voter block being canvassed. */
 export const DAY_OPTION_TITLES: Record<DayOptionId, string> = {
   'receive-clients': 'Receive your clients',
+  'canvass':         'Canvass {block}',
   'accounts':        'Go over the accounts',
   'teach-son':       'Teach {son}',
   'rest':            'Rest in the garden',

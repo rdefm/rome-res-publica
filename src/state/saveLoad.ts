@@ -21,7 +21,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 23;
+export const CURRENT_SAVE_VERSION = 24;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -97,6 +97,16 @@ const SeasonPlanSchema = z.object({
   evening: BlockChoiceSchema,
 });
 
+const CampaignEffortSchema = z.object({
+  blockSway: z.record(z.string(), z.number()),
+  pledges: z.array(z.string()),
+  spoke: z.boolean(),
+  favoursCalled: z.array(z.string()),
+  bribed: z.array(z.string()),
+  omen: z.boolean(),
+  countOwed: z.boolean(),
+});
+
 const SummonsSchema = z.object({
   defId: z.string(),
   block: BlockIdSchema,
@@ -116,6 +126,10 @@ export const SaveSchema = z.object({
   turnNumber: z.number(),
   seasonIndex: z.number().min(0).max(3),
   rngSeed: z.number(),
+  campaignEfforts: z.object({
+    magistracy: CampaignEffortSchema.optional(),
+    tribune: CampaignEffortSchema.optional(),
+  }).default({}),
   rngDraws: z.record(z.string(), z.number()).default({}),
   activeEvent: EventInstanceSchema.nullable().default(null),
   pendingEvents: z.array(EventInstanceSchema).default([]),

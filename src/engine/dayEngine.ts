@@ -21,17 +21,12 @@ import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
 import { describeDinner, guestNames, hasGuests, resolveDinner } from './dinnerEngine';
 import {
-  HOME_REGION, campArmies, drillMen, inspectTroops, planStrategy, scoutReport, sendScouts, standDownPreparations,
+  campArmies, drillMen, isAtHome, inspectTroops, planStrategy, scoutReport, sendScouts, standDownPreparations,
 } from './campEngine';
 import { getLessonBonus, getRestRelief } from './houseEngine';
+import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
 
-/** Captives, posted family members and commanders in the field are away. */
-export function isAtHome(state: GameState, c: Character): boolean {
-  if (c.captivity) return false;
-  const posted = state.cities?.some(city =>
-    city.playerGovernor?.characterId === c.id || city.playerAmbassador?.characterId === c.id);
-  return !posted && !state.armies?.some(a => a.commanderId === c.id && a.location !== HOME_REGION);
-}
+export { isAtHome };
 
 const SKILL_LABELS: Record<keyof CharacterSkills, string> = {
   rhetoric: 'Rhetoric',
@@ -121,6 +116,16 @@ function clientOptions(state: GameState, id: 'receive-clients' | 'letter-clients
   )];
 }
 
+/** One block of one race a day, worked in the Forum. */
+function canvassOptions(state: GameState): DayOption[] {
+  return canvassTargets(state).map(({ race, block, gain }) => option(
+    { option: 'canvass', targetId: canvassTargetId(race.race, block.id) },
+    DAY_OPTION_TITLES.canvass.replace('{block}', `the ${block.name.toLowerCase()}`),
+    `Sway +${gain} for ${race.officeName}`,
+    'Your midday',
+  ));
+}
+
 function accountsOption(id: 'accounts' | 'letter-accounts', time: string): DayOption {
   return option({ option: id }, DAY_OPTION_TITLES[id], `${MONEY.title} +${BALANCE.day.accounts.asses}`, time);
 }
@@ -137,6 +142,7 @@ function restOption(state: GameState, title: string, gains: string): DayOption {
 
 function homeOptions(state: GameState, pater: Character, block: BlockId): DayOption[] {
   if (block === 'morning') return clientOptions(state, 'receive-clients', 'Your morning');
+  if (block === 'midday') return canvassOptions(state);
   if (block !== 'afternoon') return [];
   return [
     accountsOption('accounts', 'Your afternoon'),
@@ -231,6 +237,7 @@ function lostTitle(state: GameState, choice: BlockChoice): string {
   const son = state.family.find(c => c.id === choice.targetId);
   return DAY_OPTION_TITLES[choice.option]
     .replace('{son}', son?.name ?? 'your son')
+    .replace('{block}', 'a voter block')
     .replace('{guests}', guestNames(state, choice.guestIds) || 'your guest');
 }
 
@@ -387,6 +394,9 @@ export function resolveSeasonPlan(
         }
         break;
       }
+      case 'canvass':
+        ({ state: s, outcome } = canvass(s, choice.targetId!));
+        break;
       case 'rest':
         outcome = 'You rested.';
         break;

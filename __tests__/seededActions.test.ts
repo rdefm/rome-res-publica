@@ -64,7 +64,10 @@ function reloadAndRepeat(save: GameState, act: () => void) {
 describe('mid-season actions after a reload', () => {
   function actionSave(): GameState {
     const base = newGame(99);
-    useGameStore.setState({ fides: 500, denarii: 5000, campaigning: 'quaestor' });
+    useGameStore.setState({
+      fides: 500, denarii: 5000, campaigning: 'quaestor',
+      campaigningCharacterId: base.family.find(c => c.isPlayer)!.id,
+    });
     return { ...base, ...useGameStore.getState() };
   }
 
@@ -75,11 +78,11 @@ describe('mid-season actions after a reload', () => {
     ['training', s => useGameStore.getState().trainCharacter(player(s).id, 'rhetoric')],
     ['a speech on a bill', s => useGameStore.getState().speechBill(s.bills[0].id, 'for')],
     ['gathering intelligence', s => useGameStore.getState().gatherIntelligence(leaderId(s), player(s).id)],
-    ['canvassing', s => {
-      useGameStore.setState({
-        clans: s.clans.map(c => ({ ...c, leaders: c.leaders.map(l => ({ ...l, relationship: 60 })) })),
-      });
-      useGameStore.getState().canvassLeader(leaderId(s));
+    ['a campaign speech', () => {
+      useGameStore.getState().speakForCampaign('magistracy', 'all');
+    }],
+    ['a bribe', () => {
+      useGameStore.getState().bribeBlock('magistracy', 'country');
     }],
   ];
 

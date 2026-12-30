@@ -1,9 +1,7 @@
 import type { ClanLeader, Clan } from '../src/models/clan';
 import {
   calcNpcElectionScore,
-  getCanvassFidesCost,
   generateRivals,
-  CANVASS_FIDES_COST,
   RIVAL_STRENGTH_BY_OFFICE_RANK,
 } from '../src/engine/electionEngine';
 
@@ -46,16 +44,6 @@ describe('calcNpcElectionScore — rank multiplier', () => {
     const leader = makeLeader();
     expect(calcNpcElectionScore(leader, 50, 'not-a-real-office' as any))
       .toBe(calcNpcElectionScore(leader, 50));
-  });
-});
-
-describe('getCanvassFidesCost — office band scaling', () => {
-  test('null campaigning context falls back to the flat cost', () => {
-    expect(getCanvassFidesCost(null)).toBe(CANVASS_FIDES_COST);
-  });
-
-  test('consul costs more to canvass for than vigintivirate', () => {
-    expect(getCanvassFidesCost('consul')).toBeGreaterThan(getCanvassFidesCost('vigintivirate'));
   });
 });
 

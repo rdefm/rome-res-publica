@@ -17,6 +17,7 @@ import { judgementPenalties } from './strainEngine';
 import { getTableBonuses } from './houseEngine';
 import { addObligation, openObligation, regardFor, wantOf } from './relationshipEngine';
 import { adjustReputation, computeReputationDelta } from './reputationEngine';
+import { addPledge, pledgedIds, runningRaces } from './campaignMovesEngine';
 
 export interface Guest {
   id: string;
@@ -38,6 +39,9 @@ export interface FavourOption {
   /** Why it cannot be asked; absent when it can. */
   locked?: string;
 }
+
+/** The favour that asks for a man's votes, in each race. */
+const VOTE_FAVOURS = { magistracy: 'votes', tribune: 'tribune-votes' } as const;
 
 /** Dinners, and the favour asked by letter from away. */
 export const hasGuests = (choice: BlockChoice) =>
@@ -115,10 +119,10 @@ export function favourOptions(state: GameState, guestId: string, byLetter = fals
     ({ id, label, gains, ...oddsFor(state, leader, byLetter, base), locked: owing ?? locked });
 
   return [
-    ...(state.campaigning ? [option(
-      'votes', 'His votes', `${leader.votes} votes pledged to you`, undefined,
-      state.campaignVotes[guestId] === 'for' ? `${leader.name} is already pledged to you.` : undefined,
-    )] : []),
+    ...runningRaces(state).map(({ race, officeName }) => option(
+      VOTE_FAVOURS[race], `His votes for ${officeName}`, `${leader.votes} votes pledged to you`, undefined,
+      pledgedIds(state, race).includes(guestId) ? `${leader.name} is already pledged to you.` : undefined,
+    )),
     option('loan', 'A loan', `${MONEY.title} +${dinner().loanAsses}`),
     ...writtenFavours(state, guestId).map(p => {
       const guest = { guest: { source: 'leader' as const, id: leader.id, name: leader.name } };
@@ -207,8 +211,8 @@ export function resolveDinner(
   let next = paid;
   let reason: string;
   let outcome: string;
-  if (favour.id === 'votes') {
-    next = { ...next, campaignVotes: { ...next.campaignVotes, [id]: 'for' } };
+  if (favour.id === VOTE_FAVOURS.magistracy || favour.id === VOTE_FAVOURS.tribune) {
+    next = addPledge(next, favour.id === VOTE_FAVOURS.tribune ? 'tribune' : 'magistracy', id);
     reason = `He pledged his votes to you ${how}`;
     outcome = `${name} pledged his votes.`;
   } else if (favour.id === 'loan') {
