@@ -16,7 +16,7 @@ import { SUMMONSES } from '../data/summonses';
 import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
 import { describeDinner, guestNames, isDinner, resolveDinner } from './dinnerEngine';
-import { getRestRelief } from './houseEngine';
+import { getLessonBonus, getRestRelief } from './houseEngine';
 
 const HOME_REGION = 'latium';
 
@@ -43,6 +43,11 @@ function lessonFor(father: Character, son: Character): keyof CharacterSkills | n
     .filter(k => son.skills[k] < cap)
     .sort((a, b) => (father.skills[b] - son.skills[b]) - (father.skills[a] - son.skills[a]));
   return open[0] ?? null;
+}
+
+/** The chance a lesson takes in this house. */
+function lessonOdds(state: GameState): number {
+  return Math.min(1, BALANCE.day.teachSon.chance + getLessonBonus(state.house));
 }
 
 /** The pater, if he is in Rome to spend a day there. Camp days are not yet
@@ -94,7 +99,7 @@ export function listBlockOptions(state: GameState, block: BlockId): DayOption[] 
       lessons.push({
         choice: { option: 'teach-son', targetId: son.id },
         title: DAY_OPTION_TITLES['teach-son'].replace('{son}', son.name),
-        gains: `${SKILL_LABELS[skill]} +1 (${Math.round(day.teachSon.chance * 100)}% chance)`,
+        gains: `${SKILL_LABELS[skill]} +1 (${Math.round(lessonOdds(state) * 100)}% chance)`,
         costs: `Your afternoon · ${strainText(strain['teach-son'])}`,
         risks: 'The lesson may not take',
       });
@@ -278,7 +283,7 @@ export function resolveSeasonPlan(
       case 'teach-son': {
         const son = s.family.find(c => c.id === choice.targetId)!;
         const skill = lessonFor(pater, son)!;
-        if (rng() < day.teachSon.chance) {
+        if (rng() < lessonOdds(s)) {
           s = {
             ...s,
             family: s.family.map(c =>

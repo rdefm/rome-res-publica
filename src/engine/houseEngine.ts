@@ -58,6 +58,11 @@ export function getIllnessReduction(house: OwnedHouse | null | undefined): numbe
   return Math.min(1, furnishingTotal(house, 'illnessReduction'));
 }
 
+/** Added to the chance that a son's lesson takes. */
+export function getLessonBonus(house: OwnedHouse | null | undefined): number {
+  return furnishingTotal(house, 'lessonBonus');
+}
+
 /** Whether there is a loom, and a wife or grown daughter at home to work it. */
 export function hasWeaver(state: GameState): boolean {
   return furnishingTotal(state.house, 'weavingFides') > 0 && state.family.some(c =>

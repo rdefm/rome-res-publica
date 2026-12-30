@@ -172,3 +172,47 @@ describe('ending the season', () => {
     expect((await saveProvider.load())!.seasonPlan.afternoon).toEqual(lessonChoice);
   });
 });
+
+describe('a corner for lessons', () => {
+  const furnish = () => {
+    useGameStore.setState({ denarii: 1000 });
+    store().buyFurnishing('lesson-corner');
+  };
+  const lesson = () => listBlockOptions(store(), 'afternoon').find(o => o.choice.option === 'teach-son');
+
+  test('the lesson shows better odds', () => {
+    const bare = lesson()!.gains;
+    furnish();
+    expect(lesson()!.gains).not.toBe(bare);
+  });
+
+  test('more lessons take', () => {
+    const total = (k: Character['skills']) => k.rhetoric + k.martial + k.intrigus;
+    const taken = () => {
+      let n = 0;
+      for (let seed = 1; seed <= 30; seed++) {
+        useGameStore.setState({
+          rngSeed: seed, summonses: [], pendingSuccession: null,
+          family: [...store().family.filter(c => c.role !== 'son'), SON],
+        });
+        store().setBlockChoice('afternoon', lessonChoice);
+        store().endSeason();
+        const { skills } = store().family.find(c => c.id === SON.id)!;
+        if (total(skills) > total(SON.skills)) n++;
+      }
+      return n;
+    };
+    const bare = taken();
+    furnish();
+    expect(taken()).toBeGreaterThan(bare);
+  });
+
+  test('it offers no lesson for a son too young to learn', () => {
+    useGameStore.setState({
+      family: store().family.map(c => (c.id === SON.id ? { ...c, age: BALANCE.childGrowth.minTrainingAge - 1 } : c)),
+    });
+    const bare = listBlockOptions(store(), 'afternoon');
+    furnish();
+    expect(listBlockOptions(store(), 'afternoon')).toEqual(bare);
+  });
+});

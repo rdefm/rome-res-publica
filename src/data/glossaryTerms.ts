@@ -300,6 +300,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'lessons-at-home',
+    term: 'Lessons at home',
+    definition: 'A Roman son of this time was mostly taught at home, often by his own father. A corner of the sons\u2019 bedchamber set aside for it makes each lesson more likely to take.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'grain-jars',
     term: 'Grain jars',
     definition: 'Great earthenware jars in the stores. In some seasons grain is dear and the house pays to feed itself, much less if the jars still hold some. A measure can be given to a client who is waiting on you, which meets their need and earns Fides. The harvest fills the jars each autumn.',

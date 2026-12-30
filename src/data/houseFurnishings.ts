@@ -21,6 +21,7 @@ const JAR_MEASURES = 3; // PLACEHOLDER
 const JAR_SHORTAGE_RELIEF = 0.75; // PLACEHOLDER
 const GARDEN_REST_RELIEF = 6; // PLACEHOLDER
 const GARDEN_ILLNESS_REDUCTION = 0.5; // PLACEHOLDER
+const CORNER_LESSON_CHANCE = 0.25; // PLACEHOLDER
 
 export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
   {
@@ -124,6 +125,18 @@ export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
     description: 'A shaded seat among beds of rue, sage and mint, where a tired man can sit out of reach of callers. The herbs serve the household as remedies.',
     effectText: `A rest block removes ${GARDEN_REST_RELIEF} more strain, and strain is ${GARDEN_ILLNESS_REDUCTION * 100}% less likely to bring illness`,
     effect: { restRelief: GARDEN_REST_RELIEF, illnessReduction: GARDEN_ILLNESS_REDUCTION },
+  },
+  // A Greek tutor was not usual this early, so these are lessons at home.
+  {
+    id: 'lesson-corner',
+    roomId: 'cubiculum-sons',
+    name: 'A corner for lessons',
+    planLabel: 'lessons',
+    cost: 80, // PLACEHOLDER
+    description: 'A corner of the sons\u2019 bedchamber with a stool, a lamp and wax tablets, where lessons at home can go on undisturbed.',
+    effectText: `+${CORNER_LESSON_CHANCE * 100}% chance that a lesson with a son takes`,
+    effect: { lessonBonus: CORNER_LESSON_CHANCE },
+    glossaryTermId: 'lessons-at-home',
   },
 ];
 

@@ -144,6 +144,8 @@ export interface FurnishingEffect {
   restRelief?: number;
   /** Share (0–1) taken off the chance that strain brings illness. */
   illnessReduction?: number;
+  /** Added (0–1) to the chance that a son's lesson takes. */
+  lessonBonus?: number;
   /** Measures of grain it lets the house lay by. */
   grainStore?: number;
   /** Share (0–1) of the price of dear grain the house is spared while it has
