@@ -61,7 +61,7 @@ import { computePatronTier, processFavourCallIns } from './patronEngine';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
 import { BALANCE } from '../data/balance';
 import { computeTotalAssetBonuses } from './assetEngine';
-import { computeHouseBonuses, tickRoof, tickTabernaFires, tickHousehold, getSpoilsBonus, reduceHouseLoss } from './houseEngine';
+import { computeHouseBonuses, tickRoof, tickTabernaFires, tickHousehold, getSpoilsBonus, reduceHouseLoss, getIllnessReduction } from './houseEngine';
 import { tickAllCities } from './cityEngine';
 import { applyTroopAttrition, calcMilitaryImperium } from './troopEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
@@ -1786,7 +1786,7 @@ export function processSeason(state: GameState): {
       let wornOut = false;
       const pater = aged.find(c => c.isPlayer);
       if (pater) {
-        const toll = rollStrain(pater, strain, stream('strain'));
+        const toll = rollStrain(pater, strain, stream('strain'), getIllnessReduction(s.house));
         family = aged.map(c => (c.id === pater.id ? { ...c, illSeasons: toll.illSeasons } : c));
         if (toll.dies) {
           deceased = pater;

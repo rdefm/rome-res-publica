@@ -17,6 +17,8 @@ const PLATE_ODDS = 10; // PLACEHOLDER
 const COOK_REGARD = 2; // PLACEHOLDER
 const COOK_ODDS = 5; // PLACEHOLDER
 const COOK_YEARLY = 40; // PLACEHOLDER
+const GARDEN_REST_RELIEF = 6; // PLACEHOLDER
+const GARDEN_ILLNESS_REDUCTION = 0.5; // PLACEHOLDER
 
 export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
   {
@@ -99,6 +101,16 @@ export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
     effectText: `+${COOK_REGARD} regard with each guest, and a favour is +${COOK_ODDS} more likely. Costs ${COOK_YEARLY} ${MONEY.many} every year, and he is sold if you cannot pay`,
     effect: { dinnerRegard: COOK_REGARD, dinnerOdds: COOK_ODDS, display: 1 },
     glossaryTermId: 'household-cook',
+  },
+  {
+    id: 'garden-bench',
+    roomId: 'hortus',
+    name: 'A bench and herb beds',
+    planLabel: 'bench · herbs',
+    cost: 90, // PLACEHOLDER
+    description: 'A shaded seat among beds of rue, sage and mint, where a tired man can sit out of reach of callers. The herbs serve the household as remedies.',
+    effectText: `A rest block removes ${GARDEN_REST_RELIEF} more strain, and strain is ${GARDEN_ILLNESS_REDUCTION * 100}% less likely to bring illness`,
+    effect: { restRelief: GARDEN_REST_RELIEF, illnessReduction: GARDEN_ILLNESS_REDUCTION },
   },
 ];
 

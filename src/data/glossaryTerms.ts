@@ -362,7 +362,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'hortus',
     term: 'Hortus',
-    definition: 'The walled garden at the back of the house, used to grow vegetables and herbs.',
+    definition: 'The walled garden at the back of the house, used to grow vegetables and herbs. With a bench and herb beds, resting there eases strain more and illness from strain is less likely.',
     relatedTab: 'Domus',
   },
   {

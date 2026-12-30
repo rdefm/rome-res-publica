@@ -36,14 +36,15 @@ export function dangerText(): string {
 }
 
 /** One season's end for the living pater: whether it kills him, and the
- *  seasons of illness left to him. */
+ *  seasons of illness left to him. illnessReduction: the share (0–1) the
+ *  house takes off the chance of illness. */
 export function rollStrain(
-  pater: Character, change: StrainChange | null, rng: RngFn,
+  pater: Character, change: StrainChange | null, rng: RngFn, illnessReduction = 0,
 ): { dies: boolean; fellIll: boolean; illSeasons: number } {
   const r = BALANCE.strain;
   const illSeasons = Math.max(0, (pater.illSeasons ?? 0) - 1);
   if (!change || !harmPossible(change)) return { dies: false, fellIll: false, illSeasons };
   if (rng() < r.deathChance) return { dies: true, fellIll: false, illSeasons };
-  const fallsIll = !illSeasons && rng() < r.illnessChance;
+  const fallsIll = !illSeasons && rng() < r.illnessChance * (1 - illnessReduction);
   return { dies: false, fellIll: fallsIll, illSeasons: fallsIll ? r.illnessSeasons : illSeasons };
 }

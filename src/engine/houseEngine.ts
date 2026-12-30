@@ -48,6 +48,16 @@ export function reduceMisfortune(house: OwnedHouse | null | undefined, amount: n
   return Math.floor(amount * Math.max(0, 1 - furnishingTotal(house, 'misfortuneReduction')));
 }
 
+/** Strain a rest block removes beyond the usual. */
+export function getRestRelief(house: OwnedHouse | null | undefined): number {
+  return furnishingTotal(house, 'restRelief');
+}
+
+/** Share (0–1) taken off the chance that strain brings illness. */
+export function getIllnessReduction(house: OwnedHouse | null | undefined): number {
+  return Math.min(1, furnishingTotal(house, 'illnessReduction'));
+}
+
 /** Whether there is a loom, and a wife or grown daughter at home to work it. */
 export function hasWeaver(state: GameState): boolean {
   return furnishingTotal(state.house, 'weavingFides') > 0 && state.family.some(c =>

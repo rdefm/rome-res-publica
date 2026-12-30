@@ -16,6 +16,7 @@ import { SUMMONSES } from '../data/summonses';
 import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
 import { describeDinner, guestNames, isDinner, resolveDinner } from './dinnerEngine';
+import { getRestRelief } from './houseEngine';
 
 const HOME_REGION = 'latium';
 
@@ -53,6 +54,11 @@ export function paterAtHome(state: GameState): Character | null {
 
 function receptionFides(state: GameState): number {
   return state.clients.length * BALANCE.day.receiveClients.fidesPerClient;
+}
+
+/** What a rest block does to strain in this house. */
+function restStrain(state: GameState): number {
+  return BALANCE.strain.perChoice.rest - getRestRelief(state.house);
 }
 
 /** A strain change as the player is told it. */
@@ -105,7 +111,7 @@ export function listBlockOptions(state: GameState, block: BlockId): DayOption[] 
       {
         choice: { option: 'rest' },
         title: DAY_OPTION_TITLES.rest,
-        gains: `A quiet afternoon · ${strainText(strain.rest)}`,
+        gains: `A quiet afternoon · ${strainText(restStrain(state))}`,
         costs: 'Your afternoon',
         risks: 'None',
       },
@@ -211,7 +217,11 @@ export function strainForecast(state: GameState): StrainChange | null {
     // Work on a case adds no strain, and is not the rest an empty block gives.
     if (caseWorkOn(state, id)) continue;
     const choice = state.seasonPlan?.[id];
-    after += choice && findOption(state, id, choice) ? r.perChoice[choice.option] : r.emptyBlock;
+    if (choice && findOption(state, id, choice)) {
+      after += choice.option === 'rest' ? restStrain(state) : r.perChoice[choice.option];
+    } else {
+      after += r.emptyBlock;
+    }
   }
   return { before, after: Math.min(r.max, Math.max(0, after)) };
 }

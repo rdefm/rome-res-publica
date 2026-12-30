@@ -7,7 +7,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
-import { strainForecast } from '../src/engine/dayEngine';
+import { listBlockOptions, strainForecast, strainText } from '../src/engine/dayEngine';
+import { rollStrain } from '../src/engine/strainEngine';
+import { getIllnessReduction } from '../src/engine/houseEngine';
 import { viewCard } from '../src/engine/cardRunner';
 import { generateAgenda } from '../src/engine/agendaEngine';
 import { BALANCE } from '../src/data/balance';
@@ -169,4 +171,59 @@ test('strain and illness survive a save', async () => {
   await saveProvider.save(store());
   const loaded = await saveProvider.load();
   expect(loaded!.family.find(c => c.isPlayer)).toMatchObject({ strain: 33, illSeasons: 2 });
+});
+
+describe('a bench and herb beds in the garden', () => {
+  const furnish = () => {
+    useGameStore.setState({ denarii: 1000 });
+    store().buyFurnishing('garden-bench');
+  };
+
+  test('a rest block removes more strain, as the choice says', () => {
+    setPater({ strain: 60 });
+    plan(RESTFUL);
+    const bare = strainForecast(store())!.after;
+    furnish();
+    const { after } = strainForecast(store())!;
+    expect(after).toBeLessThan(bare);
+    const rest = listBlockOptions(store(), 'afternoon').find(o => o.choice.option === 'rest')!;
+    expect(rest.gains).toContain(strainText(BALANCE.strain.perChoice.rest - (bare - after)));
+
+    store().endSeason();
+    expect(pater().strain).toBe(after);
+  });
+
+  test('an empty block is no different', () => {
+    setPater({ strain: 60 });
+    const bare = strainForecast(store());
+    furnish();
+    expect(strainForecast(store())).toEqual(bare);
+  });
+
+  test('illness from strain is less likely', () => {
+    const rng = () => 0.15;
+    const change = { before: 90, after: 90 };
+    Object.assign(tune, { deathChance: 0, illnessChance: 0.2 });
+    expect(rollStrain(pater(), change, rng).fellIll).toBe(true);
+    furnish();
+    expect(rollStrain(pater(), change, rng, getIllnessReduction(store().house)).fellIll).toBe(false);
+  });
+
+  test('the season end rolls illness with the garden counted', () => {
+    // Certain without the garden; the seeded roll falls between the two odds.
+    Object.assign(tune, { deathChance: 0, illnessChance: 1 });
+    const fellIll = () => {
+      let ill = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        setPater({ strain: 90, illSeasons: 0 });
+        useGameStore.setState({ rngSeed: seed, summonses: [], seasonPlan: BUSY, pendingSuccession: null });
+        store().endSeason();
+        if (pater().illSeasons) ill++;
+      }
+      return ill;
+    };
+    expect(fellIll()).toBe(20);
+    furnish();
+    expect(fellIll()).toBeLessThan(20);
+  });
 });

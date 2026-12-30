@@ -32,5 +32,5 @@ export const HOUSE_PLAN: RoomPlan[] = [
   { id: 'kitchen', caption: 'the hearth', name: 'Kitchen', col: 0, row: 5, colSpan: 1, rowSpan: 1,
     description: 'A hearth, a few pots and the smoke of the day.' },
   { id: 'hortus', caption: 'kitchen garden', name: 'Hortus', col: 1, row: 5, colSpan: 3, rowSpan: 1,
-    description: 'The walled kitchen garden, with a quiet bench.', glossaryTermId: 'hortus' },
+    description: 'The walled kitchen garden.', glossaryTermId: 'hortus' },
 ];

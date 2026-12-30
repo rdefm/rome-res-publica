@@ -138,6 +138,10 @@ export interface FurnishingEffect {
   dinnerRegard?: number;
   /** Points added to a favour's odds when it is asked over dinner. */
   dinnerOdds?: number;
+  /** Strain a rest block removes beyond the usual. */
+  restRelief?: number;
+  /** Share (0–1) taken off the chance that strain brings illness. */
+  illnessReduction?: number;
   /** How much of a show it makes. Enough of it risks censure. */
   display?: number;
 }
