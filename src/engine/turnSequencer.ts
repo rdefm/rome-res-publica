@@ -105,7 +105,7 @@ import {
   applyCarthageReinforcement,
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
-import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome, freePater } from './dayEngine';
+import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome, freePater, LETTER_BLOCKS } from './dayEngine';
 import { closeCaseSeason } from './caseEngine';
 import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
@@ -211,7 +211,7 @@ export function processSeason(state: GameState): {
     const tended = tendClients(
       s.clients,
       spent.carriedOut.morning?.option === 'receive-clients'
-        || spent.carriedOut.evening?.option === 'letter-clients',
+        || LETTER_BLOCKS.some(id => spent.carriedOut[id]?.option === 'letter-clients'),
       atHome ? 1 : BALANCE.clients.attention.awayWear,
     );
     s = { ...s, clients: tended.clients };

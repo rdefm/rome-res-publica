@@ -4580,12 +4580,23 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // .fatiguePenaltyMult) for consistency between the two paths, even
     // though the mechanism differs (there's no single shared "power" number
     // in a real tactical battle to scale instead).
-    const romeUnits = romeArmy.units.map(u => {
+    const projectUnits = (army: Army, strengthMult: number) => army.units.map(u => {
       const battleUnit = armyUnitToBattleUnit(u);
-      return romeArmy.fatigued
-        ? { ...battleUnit, strength: Math.round(battleUnit.strength * BALANCE.campaign.abstract.fatiguePenaltyMult) }
-        : battleUnit;
+      return strengthMult === 1
+        ? battleUnit
+        : { ...battleUnit, strength: Math.round(battleUnit.strength * strengthMult) };
     });
+    // A raid order that ran into a garrison escalates into this same "Take
+    // the Field" path (campaignResolver's move loop, Engagement.raiding): the
+    // defender, whichever side that is, is caught flat-footed unless its
+    // scouts are out. Scaled pre-deployment like fatigue, since battleEngine
+    // has no "surprise" concept either.
+    const surpriseMult = (army: Army) =>
+      engagement.raiding && army.id === engagement.defenderArmyId && !army.scouted
+        ? BALANCE.campaign.abstract.raidSurpriseDefenderPenaltyMult
+        : 1;
+    const fatigueMult = romeArmy.fatigued ? BALANCE.campaign.abstract.fatiguePenaltyMult : 1;
+    const romeUnits = projectUnits(romeArmy, fatigueMult * surpriseMult(romeArmy));
     const captains = getEligibleFamilyCaptains(s.family, romeArmy.commanderId!, s.flags);
     const romeRoster: Record<string, number> = {};
     const romeCommanderCharacter = s.family.find(c => c.id === romeArmy.commanderId);
@@ -4595,20 +4606,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     for (const c of captains) romeRoster[c.characterId] = c.martial;
     const romeHand = drawStratagemHand(commanderMartial, romeUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
 
-    // A raid order that ran into a garrison escalates into this same "Take
-    // the Field" tactical path (campaignResolver's move loop, Engagement
-    // .raiding) — the defender is caught flat-footed, same
-    // BALANCE.campaign.abstract.raidSurpriseDefenderPenaltyMult the abstract
-    // path multiplies power by, reused here as a flat strength scale-down
-    // pre-deployment (same mechanism/precedent as the fatigue scale-down
-    // just above — battleEngine has no native "surprise" concept either).
     const generalProfile = profileForCarthageArmy(enemyArmy);
-    const enemyUnits = enemyArmy.units.map(u => {
-      const battleUnit = armyUnitToBattleUnit(u);
-      return engagement.raiding
-        ? { ...battleUnit, strength: Math.round(battleUnit.strength * BALANCE.campaign.abstract.raidSurpriseDefenderPenaltyMult) }
-        : battleUnit;
-    });
+    const enemyUnits = projectUnits(enemyArmy, surpriseMult(enemyArmy));
     const enemyHand = drawStratagemHand(generalProfile.martial, enemyUnits, terrain, makeSeededRng(seed ^ 0x2545f491));
     const aiDeployment = chooseDeployment(generalProfile, enemyUnits, terrain, enemyHand, makeSeededRng(seed ^ 0x9e3779b9));
 

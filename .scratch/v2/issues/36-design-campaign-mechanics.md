@@ -15,7 +15,7 @@
 
 ## Already settled (ticket 34)
 
-- Camp morning: inspect the troops, plan strategy or send out scouts. Afternoon: drill, see to supplies or rest. Evening: one letter home.
+- Camp morning: inspect the troops, plan strategy or send out scouts. Afternoon: drill, see to supplies or rest. Midday and evening: a letter home in each.
 - For now planning and scouting give a combat bonus: planning adds to the commander's martial, scouting reports the enemy nearby and stops raid surprise. Both last one season.
 - Client neglect runs slower on campaign and stays frozen in captivity.
 
@@ -30,7 +30,7 @@
 - What should drill raise? Today it restores unit strength.
 
 **The season**
-- What fills the midday block, and which summonses or visitors come to a camp?
+- Which summonses or visitors come to a camp?
 - Which events can a camp choice lead to?
 
 **Home**

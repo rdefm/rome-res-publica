@@ -28,7 +28,7 @@ export const AWAY_REST_TITLE = 'Rest';
 /** What the blocks are called while the pater is away from Rome. */
 export const AWAY_BLOCK_TEXT: Record<BlockId, { label: string; emptyText: string }> = {
   morning:   { label: 'MORNING',          emptyText: 'No troops answer to you this morning.' },
-  midday:    { label: 'MIDDAY',           emptyText: 'The Forum is far away.' },
+  midday:    { label: 'MIDDAY · LETTERS', emptyText: 'No letter goes to Rome.' },
   afternoon: { label: 'AFTERNOON',        emptyText: 'The afternoon is unspoken for.' },
   evening:   { label: 'EVENING · LETTERS', emptyText: 'No letter goes to Rome.' },
 };

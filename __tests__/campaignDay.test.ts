@@ -56,7 +56,7 @@ describe('the camp menu', () => {
   test('offers military choices and letters, and no city business', () => {
     takeTheField();
     expect(offered('morning')).toEqual(['inspect-troops', 'plan-strategy', 'send-scouts']);
-    expect(offered('midday')).toEqual([]);
+    expect(offered('midday')).toEqual(offered('evening'));
     expect(offered('afternoon')).toEqual(['drill', 'supplies', 'rest']);
     expect(offered('evening')).toEqual(expect.arrayContaining(['letter-clients', 'letter-accounts']));
     expect(findOption(store(), 'evening', { option: 'dinner-tie', guestIds: ['x'] })).toBeNull();
@@ -175,6 +175,63 @@ describe('clients while away', () => {
     capture();
     season();
     expect(attention()).toBe(max);
+  });
+});
+
+describe('two letters a season', () => {
+  test('a lesson by each letter cannot take a son past his limit', () => {
+    takeTheField();
+    const son = { ...pater(), id: 'son', name: 'Titus', role: 'son' as const, isPlayer: false, age: 20,
+      skills: { rhetoric: 10, intrigus: 10, martial: 9 } };
+    useGameStore.setState({ family: [...store().family.filter(c => c.role !== 'son'), son] });
+    for (let seed = 1; seed <= 10; seed++) {
+      useGameStore.setState({ rngSeed: seed, summonses: [], pendingSuccession: null });
+      store().setBlockChoice('midday', { option: 'letter-son', targetId: 'son' });
+      store().setBlockChoice('evening', { option: 'letter-son', targetId: 'son' });
+      store().endSeason();
+    }
+    expect(store().family.find(c => c.id === 'son')!.skills.martial).toBe(10);
+  });
+
+  test('one man is asked a favour once, whichever letter', () => {
+    takeTheField();
+    const [a, b] = store().clans.map(c => c.leaders[0].id);
+    const loan = (id: string): BlockChoice => ({ option: 'letter-favour', guestIds: [id], favourId: 'loan' });
+    store().setBlockChoice('midday', loan(a));
+    expect(findOption(store(), 'evening', loan(a))).toBeNull();
+    expect(findOption(store(), 'evening', loan(b))).not.toBeNull();
+  });
+});
+
+describe('a raid taken into the field', () => {
+  /** Strength each side deploys when \`raider\` falls on the other. */
+  const deploy = (raider: 'mine' | 'foe', mineOverrides: Partial<Army> = {}) => {
+    const defender = raider === 'mine' ? 'foe' : 'mine';
+    useGameStore.setState({
+      armies: [
+        army({ owner: 'player', commanderId: pater().id, ...mineOverrides }),
+        army({ id: 'foe', owner: 'carthage', units: [{ ...unit, id: 'u2' }] }),
+      ],
+      pendingEngagements: [
+        { id: 'e', regionId: 'campania', attackerArmyId: raider, defenderArmyId: defender, raiding: true },
+      ],
+    });
+    store().takeTheFieldForEngagement('e');
+    const { attackerInput, defenderInput } = store().activeBattleSetup!;
+    const strength = (side: typeof attackerInput) => [
+      ...Object.values(side.deployment.lanes).flatMap(l => l.units), ...side.deployment.reserve,
+    ][0].strength;
+    return { rome: strength(attackerInput), carthage: strength(defenderInput) };
+  };
+  const surprised = Math.round(unit.strength * BALANCE.campaign.abstract.raidSurpriseDefenderPenaltyMult);
+
+  test('surprises whoever is raided', () => {
+    expect(deploy('foe')).toEqual({ rome: surprised, carthage: unit.strength });
+    expect(deploy('mine')).toEqual({ rome: unit.strength, carthage: surprised });
+  });
+
+  test('does not surprise a scouted army', () => {
+    expect(deploy('foe', { scouted: true })).toEqual({ rome: unit.strength, carthage: unit.strength });
   });
 });
 

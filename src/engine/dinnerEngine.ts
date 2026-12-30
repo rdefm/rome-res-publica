@@ -5,7 +5,7 @@
 
 import type { GameState } from '../state/gameStore';
 import type { Clan, ClanLeader } from '../models/clan';
-import type { BlockChoice, DayOption } from '../models/day';
+import type { BlockChoice, BlockId, DayOption } from '../models/day';
 import type { EventPackage } from '../models/eventPackage';
 import type { RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
@@ -130,7 +130,9 @@ export function favourOptions(state: GameState, guestId: string, byLetter = fals
 }
 
 /** The dinner as a day option, or null if it cannot be held as chosen. */
-export function describeDinner(state: GameState, choice: BlockChoice): Omit<DayOption, 'choice'> | null {
+export function describeDinner(
+  state: GameState, choice: BlockChoice, block: BlockId = 'evening',
+): Omit<DayOption, 'choice'> | null {
   const ids = choice.guestIds ?? [];
   const byLetter = choice.option === 'letter-favour';
   const max = choice.option === 'dinner-tie' ? dinner().maxGuests : 1;
@@ -155,7 +157,7 @@ export function describeDinner(state: GameState, choice: BlockChoice): Omit<DayO
   return {
     title: `${byLetter ? `Write to ${names}` : `Ask ${names} a favour`}: ${favour.label}`,
     gains: `${favour.gains} (${favour.odds}% chance)`,
-    costs: `${byLetter ? 'Your evening' : costs} · you will owe him if he agrees`,
+    costs: `${byLetter ? `Your ${block}` : costs} · you will owe him if he agrees`,
     risks: 'He may refuse',
   };
 }

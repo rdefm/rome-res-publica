@@ -143,7 +143,11 @@ function homeOptions(state: GameState, pater: Character, block: BlockId): DayOpt
   ];
 }
 
-/** Away from Rome: camp routine by day, and one letter home in the evening. */
+/** The blocks a letter home can be written in while away. */
+export const LETTER_BLOCKS: BlockId[] = ['midday', 'evening'];
+
+/** Away from Rome: camp routine, and a letter home at midday and another in the
+ *  evening. */
 function awayOptions(state: GameState, pater: Character, block: BlockId): DayOption[] {
   const camp = BALANCE.day.camp;
   const hasArmy = campArmies(state, pater.id).length > 0;
@@ -172,11 +176,12 @@ function awayOptions(state: GameState, pater: Character, block: BlockId): DayOpt
     ];
   }
 
-  if (block === 'evening') {
+  if (LETTER_BLOCKS.includes(block)) {
+    const time = `Your ${block}`;
     return [
-      ...clientOptions(state, 'letter-clients', 'Your evening'),
-      accountsOption('letter-accounts', 'Your evening'),
-      ...lessonOptions(state, pater, 'letter-son', 'Your evening'),
+      ...clientOptions(state, 'letter-clients', time),
+      accountsOption('letter-accounts', time),
+      ...lessonOptions(state, pater, 'letter-son', time),
     ];
   }
 
@@ -199,16 +204,23 @@ export function sameChoice(a: BlockChoice | null, b: BlockChoice | null): boolea
 }
 
 /** The choices naming a guest are too many to list, so each is described from
- *  the choice itself (engine/dinnerEngine). Dinners are in Rome; a favour is
- *  asked by letter only from away. */
-function guestOption(state: GameState, choice: BlockChoice): DayOption | null {
-  const there = choice.option === 'letter-favour' ? paterAway(state) : paterAtHome(state);
-  const described = there && describeDinner(state, choice);
+ *  the choice itself (engine/dinnerEngine). Dinners are in Rome, in the
+ *  evening; a favour is asked by letter only from away, and of one man once a
+ *  season, the midday letter going first. */
+function guestOption(state: GameState, block: BlockId, choice: BlockChoice): DayOption | null {
+  const byLetter = choice.option === 'letter-favour';
+  if (!(byLetter ? LETTER_BLOCKS.includes(block) : block === 'evening')) return null;
+  if (byLetter && block === 'evening') {
+    const earlier = state.seasonPlan?.midday;
+    if (earlier?.option === 'letter-favour' && earlier.guestIds?.[0] === choice.guestIds?.[0]) return null;
+  }
+  const there = byLetter ? paterAway(state) : paterAtHome(state);
+  const described = there && describeDinner(state, choice, block);
   return described ? { ...described, choice } : null;
 }
 
 export function findOption(state: GameState, block: BlockId, choice: BlockChoice): DayOption | null {
-  if (hasGuests(choice)) return block === 'evening' ? guestOption(state, choice) : null;
+  if (hasGuests(choice)) return guestOption(state, block, choice);
   return listBlockOptions(state, block).find(o => sameChoice(o.choice, choice)) ?? null;
 }
 
@@ -351,8 +363,11 @@ export function resolveSeasonPlan(
       case 'teach-son':
       case 'letter-son': {
         const son = s.family.find(c => c.id === choice.targetId)!;
-        const skill = lessonFor(pater, son)!;
-        if (rng() < lessonOdds(s)) {
+        const skill = lessonFor(pater, son);
+        // A first letter may have taught him all there was left to learn.
+        if (!skill) {
+          outcome = `${son.name} has nothing more to learn this year.`;
+        } else if (rng() < lessonOdds(s)) {
           s = {
             ...s,
             family: s.family.map(c =>

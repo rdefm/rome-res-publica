@@ -96,7 +96,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'camp-day',
     term: 'The day away from Rome',
-    definition: 'While the paterfamilias commands or serves away from Rome the day is spent on camp routine, and one letter home each evening does a thing he would have done in person. Clients left unwritten drift away, but more slowly. A captive has no day of his own.',
+    definition: 'While the paterfamilias commands or serves away from Rome the day is spent on camp routine, and a letter home at midday and another in the evening each do a thing he would have done in person. Clients left unwritten drift away, but more slowly. A captive has no day of his own.',
     relatedTab: 'Domus',
   },
   {

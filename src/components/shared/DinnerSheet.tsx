@@ -1,6 +1,6 @@
 // DinnerSheet — the evening's guests: who to invite, and whether the night is
 // for building a tie or asking a favour. Away from Rome it asks the favour by
-// letter instead.
+// letter instead, in either letter block.
 
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
@@ -10,7 +10,7 @@ import { findOption } from '../../engine/dayEngine';
 import { dinnerCost, favourOptions, guestList } from '../../engine/dinnerEngine';
 import { BALANCE } from '../../data/balance';
 import { MONEY } from '../../data/terms';
-import type { BlockChoice } from '../../models/day';
+import type { BlockChoice, BlockId } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from './ScrollModal';
 import InfoTap from './InfoTap';
@@ -18,9 +18,16 @@ import InfoTap from './InfoTap';
 type Purpose = 'dinner-tie' | 'dinner-favour' | 'letter-favour';
 
 /** Rendered inside SeasonPlanModal, which re-renders it when what it reads changes. */
-export default function DinnerSheet({ onClose, byLetter = false }: { onClose: () => void; byLetter?: boolean }) {
+interface Props {
+  onClose: () => void;
+  byLetter?: boolean;
+  /** The block being filled; a dinner is always the evening's. */
+  block?: BlockId;
+}
+
+export default function DinnerSheet({ onClose, byLetter = false, block = 'evening' }: Props) {
   const state = useGameStore.getState();
-  const current = state.seasonPlan.evening;
+  const current = state.seasonPlan[block];
   const [purpose, setPurpose] = useState<Purpose>(
     byLetter ? 'letter-favour' : current?.option === 'dinner-favour' ? 'dinner-favour' : 'dinner-tie',
   );
@@ -34,7 +41,7 @@ export default function DinnerSheet({ onClose, byLetter = false }: { onClose: ()
   const choice: BlockChoice = asking
     ? { option: purpose, guestIds: guests, favourId }
     : { option: purpose, guestIds: guests };
-  const option = guests.length ? findOption(state, 'evening', choice) : null;
+  const option = guests.length ? findOption(state, block, choice) : null;
   const cost = byLetter ? 0 : dinnerCost(guests.length);
 
   function toggle(id: string) {
@@ -44,7 +51,7 @@ export default function DinnerSheet({ onClose, byLetter = false }: { onClose: ()
   }
 
   function set(next: BlockChoice | null) {
-    state.setBlockChoice('evening', next);
+    state.setBlockChoice(block, next);
     onClose();
   }
 
@@ -129,6 +136,7 @@ export default function DinnerSheet({ onClose, byLetter = false }: { onClose: ()
           <Text style={styles.detail}>
             {cost > state.denarii ? `You do not have ${cost} ${MONEY.many}.`
               : !guests.length ? (byLetter ? 'Choose who to write to.' : 'Choose a guest.')
+              : byLetter && favourId ? 'That cannot be sent. You may already be writing to him at midday.'
               : 'Choose a favour.'}
           </Text>
         )}
@@ -142,7 +150,7 @@ export default function DinnerSheet({ onClose, byLetter = false }: { onClose: ()
         <Text style={styles.confirmText}>{byLetter ? 'SEND THE LETTER' : 'SET THE EVENING'}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.back} onPress={() => set(null)}>
-        <Text style={styles.backText}>Leave the evening empty</Text>
+        <Text style={styles.backText}>Leave the {block} empty</Text>
       </TouchableOpacity>
     </SafeAreaView>
   );

@@ -749,7 +749,7 @@ Lets a Victory epilogue resume the same save past 241 BC instead of ending the r
 | `SectionTabs.tsx` | The sub-tab bar inside Familia and Roma, plus `useSection`, which opens the section a deep link asks for (`sectionRequest`). |
 | `EndSeasonButton.tsx` | **v2 ticket 10.** "End the season" at the foot of the season plan; shows Philon's warning for critical agenda items, then calls `endSeason`. |
 | `SeasonPlanModal.tsx` | **v2 ticket 10.** The season plan: four blocks of the pater's day, one choice each, opened by `ResourceBar`'s PLAN SEASON button. **Ticket 12:** a summoned block is marked and explained. |
-| `DinnerSheet.tsx` | **v2 ticket 15.** The evening's guests and purpose, shown inside `SeasonPlanModal`. **Ticket 34:** `byLetter` asks one man a favour by letter from away. |
+| `DinnerSheet.tsx` | **v2 ticket 15.** The evening's guests and purpose, shown inside `SeasonPlanModal`. **Ticket 34:** `byLetter` asks one man a favour by letter from away, for the midday or evening block. |
 | `SeasonOverlay.tsx` | Full-screen season-transition overlay showing the `SeasonLedger` delta summary. |
 | `LedgerBlock.tsx` | Renders non-zero resource/crisis/Rome deltas from a `SeasonLedger`; used by `SeasonOverlay` and `WelcomeBackModal`. |
 | `WelcomeBackModal.tsx` | **Live version** — "while you were away" recap shown after 12+ hrs absence. |

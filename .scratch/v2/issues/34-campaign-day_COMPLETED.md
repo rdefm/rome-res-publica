@@ -22,5 +22,5 @@
 
 **Answers to the open questions (design lead):**
 - Morning: inspect the troops, plan strategy or send out scouts. Afternoon: drill, see to supplies or rest. Planning and scouting give a combat bonus for now; ticket 36 designs the rest.
-- By letter: receive clients, go over accounts, ask a favour, teach a son. One letter a season, in the evening.
+- By letter: receive clients, go over accounts, ask a favour, teach a son. Two letters a season, at midday and in the evening; one man is asked only one favour.
 - Neglect runs slower on campaign (half as fast, a placeholder) and stays frozen in captivity.

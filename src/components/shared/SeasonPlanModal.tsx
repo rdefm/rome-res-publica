@@ -6,7 +6,7 @@ import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'rea
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import {
-  caseWorkOn, findOption, listBlockOptions, paterAtHome, paterAway, reconcilePlan, refusalText, sameChoice,
+  LETTER_BLOCKS, caseWorkOn, findOption, listBlockOptions, paterAtHome, paterAway, reconcilePlan, refusalText, sameChoice,
   strainForecast, strainText, summonsFor,
 } from '../../engine/dayEngine';
 import { guestList } from '../../engine/dinnerEngine';
@@ -54,12 +54,13 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   useGameStore(s => JSON.stringify([
     s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.caseWork, s.seasonIndex, s.year,
     DAY_BLOCKS.map(b => listBlockOptions(s, b.id)), strainForecast(s),
-    s.seasonPlan.evening && findOption(s, 'evening', s.seasonPlan.evening),
+    LETTER_BLOCKS.map(id => s.seasonPlan[id] && findOption(s, id, s.seasonPlan[id]!)),
   ]));
   const state = useGameStore.getState();
   const [openBlock, setOpenBlock] = useState<BlockId | null>(null);
 
-  const [dining, setDining] = useState(false);
+  /** The block being filled on the guest sheet. */
+  const [dining, setDining] = useState<BlockId | null>(null);
 
   const { plan, cleared } = reconcilePlan(state, state.seasonPlan);
   const notices = { ...state.planNotices, ...cleared };
@@ -80,7 +81,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
     setOpenBlock(null);
   }
 
-  if (dining) return <DinnerSheet byLetter={away} onClose={() => setDining(false)} />;
+  if (dining) return <DinnerSheet block={dining} byLetter={away} onClose={() => setDining(null)} />;
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -127,7 +128,8 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
           const chosen = choice ? findOption(state, block.id, choice) : null;
           // At home the evening is chosen on its own sheet, guest by guest;
           // away, only a favour asked by letter is.
-          const canInvite = block.id === 'evening' && guestList(state).length > 0;
+          const canInvite = (away ? LETTER_BLOCKS.includes(block.id) : block.id === 'evening')
+            && guestList(state).length > 0;
           const evening = block.id === 'evening' && atHome;
           const canChoose = evening ? canInvite : options.length > 0;
           const tag = !chosen
@@ -223,7 +225,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                 </TouchableOpacity>
               ))}
               {open && away && canInvite && (
-                <TouchableOpacity style={styles.option} onPress={() => { setOpenBlock(null); setDining(true); }}>
+                <TouchableOpacity style={styles.option} onPress={() => { setOpenBlock(null); setDining(block.id); }}>
                   <Text style={styles.title}>Ask a favour by letter</Text>
                   <Text style={styles.detail}>Choose who to write to, and what to ask.</Text>
                 </TouchableOpacity>
@@ -238,7 +240,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
               {canChoose && (
                 <TouchableOpacity
                   style={styles.change}
-                  onPress={() => (evening ? setDining(true) : setOpenBlock(open ? null : block.id))}
+                  onPress={() => (evening ? setDining(block.id) : setOpenBlock(open ? null : block.id))}
                 >
                   <Text style={styles.changeText}>{open ? 'Close' : chosen ? 'Change' : 'Choose'}</Text>
                 </TouchableOpacity>
