@@ -19,7 +19,7 @@ function makeHouse(overrides: Partial<OwnedHouse> = {}): OwnedHouse {
     storedFurnishings: [],
     recentlyShown: [],
     improvedShops: [],
-    roofLeaking: false, spoils: [],
+    roofLeaking: false, spoils: [], grain: 0,
     ...overrides,
   };
 }

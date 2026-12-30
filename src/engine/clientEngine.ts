@@ -113,6 +113,13 @@ export function clientStanding(client: Client): { standing: ClientStanding; atte
   return { standing: attention < max ? 'waiting' : 'attended', attention };
 }
 
+/** One at hand in Rome who is not already fully attended, and so has a need a
+ *  measure of grain can meet. */
+export function isWaitingOnHouse(client: Client): boolean {
+  const { standing } = clientStanding(client);
+  return standing === 'waiting' || standing === 'warned';
+}
+
 /** One season at the door: receiving keeps every client, neglect wears them
  *  down. `warned` are those now close to leaving, `left` those who have gone. */
 export function tendClients(

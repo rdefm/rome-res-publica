@@ -300,6 +300,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'grain-jars',
+    term: 'Grain jars',
+    definition: 'Great earthenware jars in the stores. In some seasons grain is dear and the house pays to feed itself, much less if the jars still hold some. A measure can be given to a client who is waiting on you, which meets their need and earns Fides. The harvest fills the jars each autumn.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'household-shrine',
     term: 'Household shrine',
     definition: 'The shrine of the Lar, the guardian spirit of the house, who received offerings from the family. A finer one earns a little Fides each season and softens the Fides lost to an ill omen or a death.',

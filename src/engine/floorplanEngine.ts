@@ -11,7 +11,8 @@ import { HOUSE_PLAN } from '../data/houseRooms';
 import { HOUSE_FURNISHINGS } from '../data/houseFurnishings';
 import { generateAgenda } from './agendaEngine';
 import { isAtHome } from './dayEngine';
-import { furnishingsInUse } from './houseEngine';
+import { furnishingsInUse, getGrainCapacity } from './houseEngine';
+import { BALANCE } from '../data/balance';
 
 export interface FloorplanRoom extends RoomPlan {
   /** One short line under the room's name. */
@@ -64,6 +65,11 @@ function caption(room: RoomPlan, state: GameState): string {
   }
   if (room.id === 'ala-right' && spoils) return plural(spoils, 'set') + ' of spoils';
   if (room.id === 'ala-left') return masks ? plural(masks, 'ancestor mask') : 'no masks yet';
+  if (room.id === 'stores' && getGrainCapacity(state.house) > 0) {
+    const { grain } = state.house;
+    if (grain === 0) return 'grain gone';
+    return grain <= BALANCE.house.grain.lowAt ? 'grain low' : `${grain} measures of grain`;
+  }
   return room.caption ?? '';
 }
 

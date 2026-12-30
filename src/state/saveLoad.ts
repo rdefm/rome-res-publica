@@ -184,6 +184,7 @@ export const SaveSchema = z.object({
     recentlyShown: z.array(z.string()).default([]),
     improvedShops: z.array(z.number()).default([]),
     roofLeaking: z.boolean().default(false),
+    grain: z.number().default(0),
     spoils: z.array(z.object({
       id: z.string(),
       battleName: z.string(),

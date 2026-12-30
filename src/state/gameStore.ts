@@ -128,6 +128,7 @@ import {
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getFurnishingDefinition } from '../data/houseFurnishings';
 import { getClientLimit, awardSpoils, earnsSpoils, putAway, bringOut, dismiss } from '../engine/houseEngine';
+import { isWaitingOnHouse } from '../engine/clientEngine';
 import { getCityClientDef } from '../data/cityClients';
 import { getEventsForContext, getCityEventDef } from '../data/cityEvents';
 import { BALANCE } from '../data/balance';
@@ -829,6 +830,9 @@ export interface GameActions {
   bringOutFurnishing: (furnishingId: string) => void;
   dismissFurnishing: (furnishingId: string) => void;
   mendRoof: () => void;
+  /** A measure from the stores to a client in Rome who is waiting on the
+   *  house: it meets their need and earns Fides. */
+  giveGrain: (clientId: string) => void;
 
   // Cursus — family member campaigns
   declareFamilyCampaign: (characterId: string, officeId: OfficeId) => void;
@@ -1376,6 +1380,7 @@ export const INITIAL_STATE: GameState = {
     recentlyShown: [],
     spoils: [],
     roofLeaking: false,
+    grain: 0,
   },
   familyReputations: INITIAL_FAMILY_REPUTATIONS,
   ambitions: [],
@@ -2985,7 +2990,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     set({
       denarii: s.denarii - furnishing.cost,
-      house: { ...s.house, furnishings: [...s.house.furnishings, furnishingId] },
+      house: {
+        ...s.house,
+        furnishings: [...s.house.furnishings, furnishingId],
+        // Jars are bought full.
+        grain: s.house.grain + (furnishing.effect.grainStore ?? 0),
+      },
       log: [...s.log, mkLog(turnLabel(s), `${furnishing.name}: the house is fitted out.`, 'good')],
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: furnishing.cost }),
@@ -3014,6 +3024,21 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (house === s.house) return;
     const { name } = getFurnishingDefinition(furnishingId)!;
     set({ house, log: [...s.log, mkLog(turnLabel(s), `${name}: dismissed.`, 'neutral')] });
+  },
+
+  giveGrain: (clientId) => {
+    const s = get();
+    const client = s.clients.find(c => c.id === clientId);
+    if (!client || s.house.grain <= 0 || !isWaitingOnHouse(client)) return;
+    const { handoutFides } = BALANCE.house.grain;
+
+    set({
+      clients: s.clients.map(c => (c.id === clientId ? { ...c, attention: BALANCE.clients.attention.max } : c)),
+      house: { ...s.house, grain: s.house.grain - 1 },
+      fides: s.fides + handoutFides,
+      log: [...s.log, mkLog(turnLabel(s), `${client.name} is given grain from your stores: +${handoutFides} Fides.`, 'good')],
+      ...bumpActions(s),
+    });
   },
 
   mendRoof: () => {

@@ -17,6 +17,8 @@ const PLATE_ODDS = 10; // PLACEHOLDER
 const COOK_REGARD = 2; // PLACEHOLDER
 const COOK_ODDS = 5; // PLACEHOLDER
 const COOK_YEARLY = 40; // PLACEHOLDER
+const JAR_MEASURES = 3; // PLACEHOLDER
+const JAR_SHORTAGE_RELIEF = 0.75; // PLACEHOLDER
 const GARDEN_REST_RELIEF = 6; // PLACEHOLDER
 const GARDEN_ILLNESS_REDUCTION = 0.5; // PLACEHOLDER
 
@@ -101,6 +103,17 @@ export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
     effectText: `+${COOK_REGARD} regard with each guest, and a favour is +${COOK_ODDS} more likely. Costs ${COOK_YEARLY} ${MONEY.many} every year, and he is sold if you cannot pay`,
     effect: { dinnerRegard: COOK_REGARD, dinnerOdds: COOK_ODDS, display: 1 },
     glossaryTermId: 'household-cook',
+  },
+  {
+    id: 'grain-jars',
+    roomId: 'stores',
+    name: 'Larger grain jars',
+    planLabel: 'great jars',
+    cost: 110, // PLACEHOLDER
+    description: 'Great earthenware jars sunk into the floor, to lay by grain against a dear season. They are filled when bought, and again from each harvest.',
+    effectText: `Holds ${JAR_MEASURES} measures of grain. Dear grain costs ${JAR_SHORTAGE_RELIEF * 100}% less while any is left, and a measure can be given to a client`,
+    effect: { grainStore: JAR_MEASURES, shortageRelief: JAR_SHORTAGE_RELIEF },
+    glossaryTermId: 'grain-jars',
   },
   {
     id: 'garden-bench',

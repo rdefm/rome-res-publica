@@ -103,6 +103,8 @@ export interface OwnedHouse {
   improvedShops: number[];
   /** The roof over the rain basin has failed and is not yet mended. */
   roofLeaking: boolean;
+  /** Measures of grain in the stores' jars. */
+  grain: number;
   /** War spoils fixed up in the house, oldest first. Won, never bought, and
    *  never taken down. */
   spoils: WarSpoils[];
@@ -142,6 +144,11 @@ export interface FurnishingEffect {
   restRelief?: number;
   /** Share (0–1) taken off the chance that strain brings illness. */
   illnessReduction?: number;
+  /** Measures of grain it lets the house lay by. */
+  grainStore?: number;
+  /** Share (0–1) of the price of dear grain the house is spared while it has
+   *  grain laid by. */
+  shortageRelief?: number;
   /** How much of a show it makes. Enough of it risks censure. */
   display?: number;
 }

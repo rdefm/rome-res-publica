@@ -204,6 +204,50 @@ export function awardSpoils(house: OwnedHouse, battleName: string, wonBy: string
   };
 }
 
+// ─── The stores ───────────────────────────────────────────────────────────────
+
+/** Measures of grain the house can lay by; 0 without the jars for it. */
+export function getGrainCapacity(house: OwnedHouse | null | undefined): number {
+  return furnishingTotal(house, 'grainStore');
+}
+
+export interface StoresTick {
+  house: OwnedHouse;
+  denarii: number;
+  /** The season summary's lines, if the stores have anything to report. */
+  report: string[];
+}
+
+/** One season for the stores. The harvest fills the jars, and grain is never
+ *  dear in that season. Otherwise it may be (roll, 0–1): the house pays to
+ *  feed itself, much less if it can draw a measure from its jars. */
+export function tickStores(house: OwnedHouse, denarii: number, roll: number, harvest: boolean): StoresTick {
+  const capacity = getGrainCapacity(house);
+  if (harvest) {
+    return house.grain < capacity
+      ? { house: { ...house, grain: capacity }, denarii, report: ['The harvest is in, and the grain jars are filled.'] }
+      : { house, denarii, report: [] };
+  }
+  const { shortageChancePerSeason, shortageCost } = BALANCE.house.grain;
+  if (roll >= shortageChancePerSeason) return { house, denarii, report: [] };
+
+  const fromJars = house.grain > 0 && capacity > 0;
+  const relief = fromJars ? Math.min(1, furnishingTotal(house, 'shortageRelief')) : 0;
+  // An empty or overdrawn purse pays nothing and is left as it stands.
+  const paid = Math.max(0, Math.min(denarii, Math.round(shortageCost * (1 - relief))));
+  let line: string;
+  if (fromJars) {
+    line = `The house draws on its jars${paid ? ` and pays only ${paid} ${MONEY.many}` : ''}.`;
+  } else {
+    line = paid ? `-${paid} ${MONEY.many} to feed the house.` : 'The house has no coin to lay in more.';
+  }
+  return {
+    house: fromJars ? { ...house, grain: house.grain - 1 } : house,
+    denarii: denarii - paid,
+    report: [`Grain is dear this season. ${line}`],
+  };
+}
+
 // ─── The roof ─────────────────────────────────────────────────────────────────
 
 export interface RoofTick {

@@ -13,7 +13,8 @@ import InfoTap from '../shared/InfoTap';
 import { domusAssets } from '../../utils/domusAssets';
 import { BIAS_LABELS, MONEY } from '../../data/terms';
 import { BALANCE } from '../../data/balance';
-import { getSpoilsValue, isHeavyDisplay } from '../../engine/houseEngine';
+import { getGrainCapacity, getSpoilsValue, isHeavyDisplay } from '../../engine/houseEngine';
+import { isWaitingOnHouse, clientNeed } from '../../engine/clientEngine';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 /** Where each room leads. Rooms with nothing to do yet have no entry. */
@@ -71,6 +72,48 @@ function RoofRepair() {
           {canMend ? `Mend for ${cost} ${MONEY.title}` : `${cost} ${MONEY.title} (need ${cost - denarii} more)`}
         </Text>
       </TouchableOpacity>
+    </View>
+  );
+}
+
+/** What the jars hold, and the clients in Rome it can be given to. */
+function GrainStores() {
+  const house = useGameStore(s => s.house);
+  const clients = useGameStore(s => s.clients);
+  const giveGrain = useGameStore(s => s.giveGrain);
+  const capacity = getGrainCapacity(house);
+  if (capacity === 0) return null;
+  const { lowAt, handoutFides } = BALANCE.house.grain;
+  const inRome = clients.filter(c => !c.isProvincialClient);
+
+  return (
+    <View>
+      <InfoTap termId="grain-jars">
+        <Text style={[styles.rowTitle, styles.heading]}>Grain: {house.grain} of {capacity} measures</Text>
+      </InfoTap>
+      {house.grain <= lowAt && (
+        <Text style={styles.warning}>
+          {house.grain === 0 ? 'The jars are empty' : 'Grain is low'}. The next harvest fills them.
+        </Text>
+      )}
+      {inRome.map(c => {
+        const waiting = isWaitingOnHouse(c);
+        const enabled = waiting && house.grain > 0;
+        return (
+          <TouchableOpacity
+            key={c.id}
+            style={[styles.row, !enabled && styles.rowDisabled]}
+            disabled={!enabled}
+            onPress={() => giveGrain(c.id)}
+          >
+            <Text style={styles.rowTitle}>{c.name}</Text>
+            <Text style={styles.body}>{clientNeed(c)}</Text>
+            <Text style={styles.link}>
+              {!waiting ? 'Attended' : enabled ? `Give a measure (+${handoutFides} Fides)` : 'No grain to give'}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
@@ -242,6 +285,8 @@ export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProp
       ))}
 
       {room.id === 'atrium' && <RoofRepair />}
+
+      {room.id === 'stores' && <GrainStores />}
 
       {(room.id === 'door' || room.id === 'ala-right') && <Spoils roomId={room.id} />}
 

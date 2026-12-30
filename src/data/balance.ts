@@ -203,6 +203,13 @@ export const BALANCE = {
       goldPerSeason: 4,
       fireChancePerSeason: 0.04,
     },
+    /** Grain (houseEngine.tickStores, gameStore.giveGrain). ALL PLACEHOLDERS. */
+    grain: {
+      shortageChancePerSeason: 0.1, // how often grain is dear, harvest aside
+      shortageCost: 40,             // denarii a house without grain laid by pays
+      lowAt: 1,                     // measures at which the stores are low
+      handoutFides: 2,              // earned by giving a client a measure
+    },
     /** Heavy display at table (houseEngine.tickHousehold): from the threshold
      *  of display points, each new year risks censure. ALL PLACEHOLDERS. */
     display: {

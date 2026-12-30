@@ -61,7 +61,7 @@ import { computePatronTier, processFavourCallIns } from './patronEngine';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
 import { BALANCE } from '../data/balance';
 import { computeTotalAssetBonuses } from './assetEngine';
-import { computeHouseBonuses, tickRoof, tickTabernaFires, tickHousehold, getSpoilsBonus, reduceHouseLoss, getIllnessReduction } from './houseEngine';
+import { computeHouseBonuses, tickRoof, tickTabernaFires, tickHousehold, getSpoilsBonus, reduceHouseLoss, getIllnessReduction, tickStores } from './houseEngine';
 import { tickAllCities } from './cityEngine';
 import { applyTroopAttrition, calcMilitaryImperium } from './troopEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
@@ -987,6 +987,16 @@ export function processSeason(state: GameState): {
         })),
       };
     }
+  }
+
+  // Family House — the harvest, or a season of dear grain.
+  if (s.house) {
+    const harvest = newSeasonIndex === 2;
+    const stores = tickStores(s.house, s.denarii, stream('grain')(), harvest);
+    s = { ...s, house: stores.house, denarii: stores.denarii };
+    // The harvest is routine, so it does not take one of the recap's headlines.
+    if (harvest) events.push(...stores.report);
+    else events.unshift(...stores.report);
   }
 
   // Family House — the roof over the rain basin.
