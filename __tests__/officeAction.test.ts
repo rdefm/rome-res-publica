@@ -73,7 +73,6 @@ function makeState(overrides: Record<string, any> = {}) {
     anyCityHasRoads: false,
     triumphBillInQueue: false,
     npcConsulExists: false,
-    consultatumUsedThisTerm: false,
     senatePacked: false,
     dictatorOverstaySeasons: 0,
     // QA Audit Fix Plan, Chunk E — a real GameState field (gameStore.ts's
@@ -133,7 +132,6 @@ describe('resolveOfficeAction — extreme actions add +3 to Constitution', () =>
         constitution: makeCrisisTrack('constitution', 0),
         economy:      makeCrisisTrack('economy',      0),
       },
-      flags: { consultatumUsedThisTerm: false },
     });
 
     // senatus-consultum is NOT extreme (isExtreme not set)

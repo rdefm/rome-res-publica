@@ -619,9 +619,7 @@ export interface GameState {
   /** True when npcConsul is non-null. */
   npcConsulExists: boolean;
 
-  // ── Term-scoped flags — persisted, reset per office term by turnSequencer (Chunk 1B) ─
-  /** True once senatus-consultum has been used this Consul term. */
-  consultatumUsedThisTerm: boolean;
+  // ── Direct fields synced from flags — persisted (Chunk 1B) ─────────────────
   /**
    * True when the Senate has been packed (pack-senate or lectio-senatus).
    * Adds +15 support to all player-sponsored bills while active.
@@ -1459,7 +1457,6 @@ export const INITIAL_STATE: GameState = {
   triumphBillInQueue: false,
   npcConsulExists: false,
 
-  consultatumUsedThisTerm: false,
   senatePacked: false,
   dictatorOverstaySeasons: 0,
 
@@ -3728,11 +3725,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // depose-fellow-tribune sets flag to false
     if (flags['npcTribuneActive'] === false) {
       syncedPatch.npcTribuneActive = false;
-    }
-
-    // senatus-consultum sets flag by the same name
-    if ('consultatumUsedThisTerm' in flags) {
-      syncedPatch.consultatumUsedThisTerm = Boolean(flags['consultatumUsedThisTerm']);
     }
 
     // Recompute computed flags after all patches applied

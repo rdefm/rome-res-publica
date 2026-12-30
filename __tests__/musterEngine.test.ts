@@ -78,7 +78,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     lastOfficeActionResult: null,
     consulAuthorityActive: false, consulAuthoritySeasonsRemaining: 0, npcTribuneActive: false,
     activeCampaignExists: false, familyHasTroops: false, anyProvinceHasRoads: false,
-    triumphBillInQueue: false, npcConsulExists: false, consultatumUsedThisTerm: false,
+    triumphBillInQueue: false, npcConsulExists: false,
     senatePacked: false, dictatorOverstaySeasons: 0,
   };
   return { ...base, ...overrides } as unknown as GameState;

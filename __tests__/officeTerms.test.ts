@@ -5,10 +5,11 @@ import { calcResourceIncome } from '../src/engine/resourceEngine';
 import { useGameStore, GameState } from '../src/state/gameStore';
 import { calcLevyCost } from '../src/engine/troopEngine';
 import { BALANCE } from '../src/data/balance';
+import { OFFICES } from '../src/data/offices';
 import { generateAgenda } from '../src/engine/agendaEngine';
 import { isAedileActive } from '../src/engine/munificenceEngine';
 import { checkCondition } from '../src/engine/ambitionEngine';
-import { resolveOfficeAction } from '../src/engine/officeActionEngine';
+import { evaluateGates, resolveOfficeAction } from '../src/engine/officeActionEngine';
 import { officeHolderFor, officeEventMan, resolveEventChoice } from '../src/engine/eventEngine';
 import { EVENT_DEFS } from '../src/data/events';
 import { applyEffectString } from '../src/engine/resourceEngine';
@@ -230,5 +231,37 @@ describe('personal results are the man\'s own', () => {
       Object.entries(base.crisis).map(([id, track]) => [id, { ...track, level: 80 }]),
     ) as GameState['crisis'];
     expect(scores(processSeason({ ...base, crisis }).nextState.family)).toEqual({ pater: 12, son: 10 });
+  });
+});
+
+describe.each([
+  ['dictator', 'resolve-crisis'],
+  ['consul', 'senatus-consultum'],
+] as const)('once per term: the %s\'s %s', (officeId, actionId) => {
+  const action = OFFICES.find(o => o.id === officeId)!.inOfficeActions!.find(a => a.id === actionId)!;
+  const paterId = () => pater(useGameStore.getState()).id;
+  const use = () => useGameStore.getState().takeOfficeAction(actionId, paterId());
+  const allowed = () => evaluateGates(action, paterId(), useGameStore.getState()).allowed;
+
+  beforeEach(() => {
+    const s = fresh();
+    useGameStore.setState({ fides: 100, family: grantOffice(s.family, pater(s).id, officeId, 4) });
+  });
+
+  test('can be used once, from a new game\'s flags', () => {
+    expect(allowed()).toBe(true);
+    use();
+    expect(useGameStore.getState().fides).toBe(100 - action.spend!.fides!);
+    expect(allowed()).toBe(false);
+    use();
+    expect(useGameStore.getState().fides).toBe(100 - action.spend!.fides!);
+  });
+
+  test('is still used after a season, and available again in a new term', () => {
+    use();
+    useGameStore.setState({ family: tickOfficeTerms(useGameStore.getState().family).family });
+    expect(allowed()).toBe(false);
+    useGameStore.setState({ family: grantOffice(useGameStore.getState().family, paterId(), officeId, 4) });
+    expect(allowed()).toBe(true);
   });
 });

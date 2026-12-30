@@ -48,6 +48,9 @@ export interface Character {
   officeId: string | null;                      // his own office (null if none)
   /** Seasons left in his term. Absent for the Tribunate, counted apart. */
   officeSeasons?: number;
+  /** Ids of once-per-term office actions he has used. Cleared by grantOffice,
+   *  so each new term starts fresh. */
+  termActionsUsed?: string[];
   /** Phase 4, Chunk P4-A — historical record of offices this character has won,
    *  appended at the same moment GameState.heldOffices is (election victory in
    *  turnSequencer.ts / Tribune grant in gameStore.ts), not at term end. Feeds

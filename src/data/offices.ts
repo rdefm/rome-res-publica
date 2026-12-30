@@ -515,8 +515,8 @@ export const OFFICES: Office[] = [
         resource: 'fides',
         desc: 'A formal consular decree with immediate legal effect. Can be used once per term.',
         spend: { fides: 20 },
-        gate: [{ type: 'flag', key: 'consultatumUsedThisTerm', op: 'eq', value: false }],
-        successEffect: 'stability+12|setFlag:consultatumUsedThisTerm:true',
+        oncePerTerm: true,
+        successEffect: 'stability+12',
         isExtreme: false,
       },
       {
@@ -746,8 +746,7 @@ export const OFFICES: Office[] = [
         resource: 'fides',
         desc: 'Focus all state resources on the primary crisis. Applies −20 to the highest crisis track. Can only be used once per term.',
         spend: { fides: 15 },
-        gate: [{ type: 'flag', key: 'crisisResolutionUsedThisTerm', op: 'eq', value: false }],
-        successEffect: 'setFlag:crisisResolutionUsedThisTerm:true',
+        oncePerTerm: true,
         consequences: [
           { type: 'crisisTrack', targetId: 'HIGHEST_CRISIS_TRACK', delta: -20, description: 'State resources focused on the primary threat' },
         ],

@@ -109,6 +109,8 @@ export interface OfficeAction {
    * in addition to any explicit consequences.
    */
   isExtreme?: boolean;
+  /** Usable once in each term of the man using it. */
+  oncePerTerm?: boolean;
   /**
    * Numeric spend costs. Named 'spend' to avoid collision with the display
    * string in 'cost'. Processed by officeActionEngine before effect application.

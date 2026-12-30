@@ -190,6 +190,10 @@ export function evaluateGates(
   const character = state.family.find(c => c.id === characterId);
   if (!character) return { allowed: false, blockedReason: 'Character not found' };
 
+  if (action.oncePerTerm && character.termActionsUsed?.includes(action.id)) {
+    return { allowed: false, blockedReason: 'Already used this term' };
+  }
+
   for (const gate of action.gate ?? []) {
     const { pass, reason } = evaluateGateItem(gate, character, state);
     if (!pass) return { allowed: false, blockedReason: reason };
@@ -499,6 +503,12 @@ export function resolveOfficeAction(
       ...patch,
       crisis: { ...currentCrisis, constitution: applyTrackDelta(currentCrisis.constitution, 3) },
     };
+  }
+
+  if (action.oncePerTerm) {
+    patch.family = (patch.family ?? state.family).map(c =>
+      c.id !== characterId ? c : { ...c, termActionsUsed: [...(c.termActionsUsed ?? []), action.id] },
+    );
   }
 
   const result: ResolvedActionPatch = { ...patch };

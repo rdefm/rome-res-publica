@@ -109,7 +109,6 @@ function makeState(overrides: Record<string, any> = {}) {
     anyProvinceHasRoads: false,
     triumphBillInQueue: false,
     npcConsulExists: false,
-    consultatumUsedThisTerm: false,
     senatePacked: false,
     dictatorOverstaySeasons: 0,
     ambitions: [],

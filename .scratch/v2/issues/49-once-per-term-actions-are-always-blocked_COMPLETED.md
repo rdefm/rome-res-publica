@@ -8,10 +8,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] The Dictator's Emergency Crisis Resolution can be used once in a term
-- [ ] The consul's `consultatumUsedThisTerm` action can be used once in a term
-- [ ] Both are available again in a new term
-- [ ] A test uses each action from a new game's flags, without setting the flag first
+- [x] The Dictator's Emergency Crisis Resolution can be used once in a term
+- [x] The consul's `consultatumUsedThisTerm` action can be used once in a term
+- [x] Both are available again in a new term
+- [x] A test uses each action from a new game's flags, without setting the flag first
 
 ## Cause (found in ticket 45, 30 Dec 2026)
 

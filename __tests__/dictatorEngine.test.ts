@@ -177,7 +177,7 @@ describe('refusing to resign', () => {
   });
 
   test('opens as soon as the Dictator\'s own action ends the emergency', () => {
-    useGameStore.setState(sitting({ crisis: crisis(threshold + 5), flags: { crisisResolutionUsedThisTerm: false } }) as never);
+    useGameStore.setState(sitting({ crisis: crisis(threshold + 5) }) as never);
     useGameStore.setState({ fides: 100 });
     useGameStore.getState().takeOfficeAction('resolve-crisis', 'pc-1');
     expect(useGameStore.getState().flags.dictatorshipCrisisResolved).toBe(true);

@@ -38,14 +38,14 @@ export default function ActionButton({
   const isLocked = !gateResult.allowed;
   const isDisabled = isLocked || !canAfford;
   const isExtreme = action.isExtreme === true;
-  // New-style actions use successEffect; legacy actions use effect function
-  const isNewStyle = action.successEffect !== undefined || action.failureEffect !== undefined;
+  // Resolver actions carry effect strings or oncePerTerm; legacy ones only an effect function
+  const usesResolver = action.successEffect !== undefined || action.failureEffect !== undefined || !!action.oncePerTerm;
 
   function handlePress() {
     if (isDisabled) return;
     // An action needing a player-chosen
     // target always routes through takeOfficeAction via the picker, whether
-    // it's new-style (successEffect + PLAYER_CHOSEN_* consequences) or
+    // it uses the resolver (successEffect + PLAYER_CHOSEN_* consequences) or
     // legacy-effect (Audit a Rival, whose effect closure reads
     // targetContext.leaderId directly) — the picker is what used to be
     // missing, not the routing.
@@ -53,7 +53,7 @@ export default function ActionButton({
       setPickerOpen(true);
       return;
     }
-    if (isNewStyle) {
+    if (usesResolver) {
       (takeOfficeAction as any)(action.id, character.id, undefined);
     } else {
       useOfficeAction(action.id);

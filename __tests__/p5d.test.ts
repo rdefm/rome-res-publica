@@ -139,7 +139,7 @@ function makeSeasonState(overrides: Record<string, any> = {}) {
     tribuneHostilityDebt: {}, consulAuthorityActive: false, consulAuthoritySeasonsRemaining: 0,
     npcTribuneActive: false, npcConsul: null, activeCampaignExists: false, familyHasTroops: false,
     anyProvinceHasRoads: false, triumphBillInQueue: false, npcConsulExists: false,
-    consultatumUsedThisTerm: false, senatePacked: false, dictatorOverstaySeasons: 0,
+    senatePacked: false, dictatorOverstaySeasons: 0,
     ambitions: [], pendingAmbitionScopes: [], legacyObjectives: [], patronTier: 0, trialQueue: [],
     trials: [], secrets: [], campaigning: null, campaignVotes: {}, electionRivals: [],
     pendingBirthNaming: null, activeLaws: [], log: [], cursusLog: [],

@@ -197,7 +197,7 @@ function makeSequencerState(overrides: Record<string, any> = {}) {
     tribuneHostilityDebt: {}, consulAuthorityActive: false, consulAuthoritySeasonsRemaining: 0,
     npcTribuneActive: false, npcConsul: null, activeCampaignExists: false, familyHasTroops: false,
     anyProvinceHasRoads: false, triumphBillInQueue: false, npcConsulExists: false,
-    consultatumUsedThisTerm: false, senatePacked: false, dictatorOverstaySeasons: 0,
+    senatePacked: false, dictatorOverstaySeasons: 0,
     ambitions: [], pendingAmbitionScopes: [], legacyObjectives: [], patronTier: 0, trialQueue: [],
     selectedCharacterId: 'pc-1', expandedClanId: null, selectedLeaderId: null,
     heldOffices: [], campaigning: null, campaignVotes: {},

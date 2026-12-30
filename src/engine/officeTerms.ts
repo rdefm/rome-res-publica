@@ -16,6 +16,7 @@ export function grantOffice(family: Character[], manId: string | null, officeId:
       ...c,
       officeId,
       officeSeasons: seasons,
+      termActionsUsed: [],
       heldOffices: held.includes(officeId) ? held : [...held, officeId],
     };
   });

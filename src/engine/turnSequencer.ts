@@ -412,6 +412,7 @@ export function processSeason(state: GameState): {
             return {
               ...c,
               officeId: 'tribune',
+              termActionsUsed: [],
               heldOffices: (c.heldOffices ?? []).includes('tribune')
                 ? c.heldOffices ?? []
                 : [...(c.heldOffices ?? []), 'tribune'],
