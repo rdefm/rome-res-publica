@@ -155,13 +155,14 @@ describe('endowment income (resourceEngine)', () => {
 // ─── Grand Games vote bonus — decaying standing bonus (electionEngine) ──────
 
 describe('Grand Games vote bonus in an election', () => {
-  test('a standing bonus adds to the player\'s pull with every block', () => {
+  test('a standing bonus adds to the player\'s pull with the city, not the country', () => {
     useGameStore.getState().startGame('standard');
-    const pull = (grandGamesVoteBonus: number) => buildElection(
+    const leans = (grandGamesVoteBonus: number) => buildElection(
       { ...useGameStore.getState(), grandGamesVoteBonus },
       { officeId: 'quaestor', characterId: null },
-    ).leans.city!.player;
-    expect(pull(8) - pull(0)).toBe(8);
+    ).leans;
+    expect(leans(8).city!.player - leans(0).city!.player).toBe(8);
+    expect(leans(8).country!.player).toBe(leans(0).country!.player);
   });
 });
 

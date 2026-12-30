@@ -15,7 +15,7 @@ import GildedPanel from '../shared/GildedPanel';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import InfoTap from '../shared/InfoTap';
 import { useElectionProjection } from './useElectionProjection';
-import { COLORS, FONTS, SPACING } from '../../utils/theme';
+import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 interface Props {
   character: Character;
@@ -129,14 +129,14 @@ const styles = StyleSheet.create({
   panel: { marginBottom: SPACING.md },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.xs },
   title: { flex: 1, color: COLORS.gold, fontFamily: FONTS.display, fontSize: 15, letterSpacing: 0.5, fontWeight: '700', marginRight: SPACING.sm },
-  rankBadge: { fontFamily: FONTS.display, fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  rankBadgeWin: { color: COLORS.laurel, backgroundColor: 'rgba(80,140,60,0.2)' },
-  rankBadgeLose: { color: COLORS.crimson, backgroundColor: 'rgba(160,40,40,0.2)' },
+  rankBadge: { fontFamily: FONTS.display, fontSize: 11, fontWeight: '700', paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, borderRadius: RADIUS.sm },
+  rankBadgeWin: { color: COLORS.laurel, backgroundColor: COLORS.laurel + '33' },
+  rankBadgeLose: { color: COLORS.crimson, backgroundColor: COLORS.crimson + '33' },
   metaText: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11 },
   summary: { marginTop: SPACING.sm },
   summaryText: { color: COLORS.marble, fontFamily: FONTS.display, fontSize: 13, marginTop: 2 },
   board: { marginTop: SPACING.sm },
-  candidateRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: SPACING.sm },
+  candidateRow: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.sm, gap: SPACING.sm },
   candidateInfo: { width: 100 },
   candidateName: { color: COLORS.marble, fontFamily: FONTS.display, fontSize: 12 },
   candidateClan: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 9, letterSpacing: 0.3 },
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', borderRadius: 3 },
   lineMark: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: COLORS.marble },
   units: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11, width: 30, textAlign: 'right' },
-  seatDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: 4 },
+  seatDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: SPACING.xs },
   seatDividerLine: { flex: 1, height: 1, backgroundColor: COLORS.border },
-  seatDividerLabel: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 8, letterSpacing: 0.5, marginHorizontal: 4 },
+  seatDividerLabel: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 8, letterSpacing: 0.5, marginHorizontal: SPACING.xs },
 });

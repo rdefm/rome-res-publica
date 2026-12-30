@@ -44,7 +44,7 @@ npx jest p5h.test.ts             # after touching trial/war/family-starting-stat
 
 **Why it matters:** the Cursus Honorum should read as an actual ladder, not a flat coin-flip at every rung.
 **How to check:** `npm run sim:elections`. Prints win rate / contested rate / median votes per office, under three player-investment postures (none / light canvassing / heavy canvassing + clients + Grand Games).
-**Constants:** `RIVAL_STRENGTH_BY_OFFICE_RANK`, `CANVASS_FIDES_COST_BY_OFFICE_RANK` (both `electionEngine.ts`).
+**Constants:** `RIVAL_STRENGTH_BY_OFFICE_RANK`, `CANVASS_FIDES_COST_BY_OFFICE_RANK` (both `data/electionConstants.ts`).
 **Tooling:** `src/engine/electionSim.ts` (pure `simulateElections` harness, mirrors `engine/battle/battleSim.ts`'s idiom) + `scripts/electionSim.ts` (the runner — edit `rivalField()`/`BANDS` there to change the synthetic rival pool or investment postures). Its player postures predate the vote engine: they give the player no standing with the voter blocks, so they understate the player. The figures below are from v1's score ranking and have not been re-checked since v2 ticket 41.
 **Last checked:** P5-H (2026-07). Shape holds through Praetor: no investment wins nothing (Quaestor's 100%-at-zero-investment result is a pool-size artifact of the test's 6-rival fixture vs. its 8 seats, not a real signal — don't read too much into it), light investment wins Vigintivirate, heavy investment wins through Praetor. **Consul stayed at 0% even under heavy investment — an open evidence gap, not a confirmed bug.** The test's Consul rival pool (6 leaders who *all* already hold Praetor) is denser than `tickNpcCareers`' slow probabilistic advancement likely produces in a real run by the time a player reaches Consul eligibility. Closing this gap needs either a real multi-season `tickNpcCareers` sample (build a harness that runs many seasons and snapshots how many NPCs are actually Consul-eligible by, say, turn 40) or real hand-play data — don't retune `RIVAL_STRENGTH_BY_OFFICE_RANK` off the current synthetic pool alone.
 
@@ -96,8 +96,6 @@ npx jest p5h.test.ts             # after touching trial/war/family-starting-stat
 | DebugPanel → Pace tab | Shows `seasonStatsHistory` averaged per stage (early/mid/late) against `BALANCE.actionEconomy` bands — the only source of targets #1/#2's real data | In-app only |
 | `__tests__/p5g.test.ts` | Regression suite for the two difficulty seams (income, crisis escalation) and preset ordering | `npx jest p5g.test.ts` |
 | `__tests__/p5h.test.ts` | Regression suite for targets #3, #6, #7, #8, #9 | `npx jest p5h.test.ts` |
-
-**A note on the election harness's circular-import workaround:** `scripts/electionSim.ts` imports `../src/data/balance` first, before anything else. This isn't stylistic — `balance.ts` and `electionEngine.ts` (via `data/offices.ts`) have a load-order-dependent circular import that Jest's CJS transform tolerates silently but `tsx`'s stricter ESM semantics don't (a real TDZ crash if `electionEngine.ts` loads first). If you write a new standalone script that touches `electionEngine.ts`, either copy this same first-import trick or import `gameStore.ts` first (anything that pulls `balance.ts` in before `electionEngine.ts` gets a chance to). This is a pre-existing repo quirk, harmless in the shipped app (nothing reads the affected `BALANCE.elections` re-export), not something in scope to fix here.
 
 ## When to re-run what
 

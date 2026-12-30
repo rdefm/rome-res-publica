@@ -7,7 +7,8 @@ import type { GameState } from '../state/gameStore';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { OTHER_CANDIDATES } from '../data/electionCandidates';
 import { BALANCE } from '../data/balance';
-import type { AssemblyId, Election, ElectionLeans } from '../models/vote';
+import { CITY_BLOCKS } from '../data/voteStanding';
+import type { AssemblyId, Election, ElectionLeans, VoteBlockId } from '../models/vote';
 import { getTierFromLevel } from '../models/crisis';
 import {
   PLAYER_BASE_SCORE,
@@ -105,7 +106,7 @@ export function generateRivals(officeId: OfficeId, state: GameState): ElectionRi
 
   const candidates = state.clans.flatMap(clan =>
     clan.leaders
-      .filter(l => isNpcEligibleForOffice(l, officeId))
+      .filter(l => !l.proscribed && isNpcEligibleForOffice(l, officeId))
       .map(l => ({ leader: l, clanId: clan.id, clanName: clan.name, clanInfluence: clan.influence }))
   );
 
@@ -236,19 +237,18 @@ export function getYouthFactor(age: number, officeId: OfficeId): number {
   return Math.max(youthFloor, 1 - Math.max(0, short) * youthPenaltyPerYear);
 }
 
-/** What the player has won for this contest beyond standing, felt by every block. */
-function campaignPull(state: ElectionState, officeId: OfficeId): number {
-  const votingSway = state.clients
-    .filter(c => c.type === 'votingSway')
-    .reduce((sum, c) => sum + (c.bonus.votingSwayBonus ?? 1), 0);
+/** What the player has won for this contest beyond standing, in one block.
+ *  Clients are not here: standing already counts each in their own blocks. */
+function campaignPull(state: ElectionState, officeId: OfficeId, blockId: VoteBlockId): number {
   // Canvassed pledges belong to the campaign they were won in.
   const pledged = state.campaigning !== officeId ? 0 : state.clans
     .flatMap(c => c.leaders)
     .filter(l => state.campaignVotes[l.id] === 'for')
     .reduce((sum, l) => sum + l.votes, 0);
-  return BALANCE.elections.playerBaseScore + votingSway + pledged
-    + (state.flags['peoples-champion'] ? BALANCE.elections.peoplesChampionPull : 0)
-    + (state.grandGamesVoteBonus ?? 0);
+  // Games and popular favour sway the city, as money spent in public does.
+  const city = (state.grandGamesVoteBonus ?? 0)
+    + (state.flags['peoples-champion'] ? BALANCE.elections.peoplesChampionPull : 0);
+  return BALANCE.elections.playerBaseScore + pledged + city * (CITY_BLOCKS[blockId] ?? 0);
 }
 
 export function buildElection(state: ElectionState, { officeId, characterId }: Candidacy): BuiltElection {
@@ -278,11 +278,10 @@ export function buildElection(state: ElectionState, { officeId, characterId }: C
     pulls.push(other.strength * rankMultiplier);
   }
 
-  const base = campaignPull(state, officeId);
   const youth = character ? getYouthFactor(character.age, officeId) : 1;
   const leans: ElectionLeans = Object.fromEntries(
     getBlockStandings(state, office.assembly).map(({ block, sway }) => [block.id, Object.fromEntries([
-      [PLAYER_CANDIDATE_ID, (base + sway) * youth],
+      [PLAYER_CANDIDATE_ID, (campaignPull(state, officeId, block.id) + sway) * youth],
       ...field.slice(1).map((entry, i) => [entry.id, pulls[i]]),
     ])]),
   );
@@ -356,6 +355,11 @@ export function resolveElection(state: ElectionState, rng: RngFn, candidacy?: Ca
     large:         isLargeBoard(field),
     contested,
   };
+}
+
+/** What was spent is already gone; a defeat costs some standing on top. */
+export function dignitasAfterDefeat(dignitas: number): number {
+  return Math.max(0, dignitas - BALANCE.elections.defeatDignitasLoss);
 }
 
 export function describeDefeat(result: ElectionResult): string {

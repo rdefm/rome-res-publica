@@ -20,7 +20,7 @@ import {
   checkMilitaryBillPressure,
 } from './crisisEngine';
 import { getTierFromLevel } from '../models/crisis';
-import { tickNpcCareers, resolveElection, describeDefeat } from './electionEngine';
+import { tickNpcCareers, resolveElection, describeDefeat, dignitasAfterDefeat } from './electionEngine';
 import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
 import type { Schedulable } from './eventEngine';
 import { fillCast, dueFollowUps, castIntact } from './castEngine';
@@ -301,10 +301,9 @@ export function processSeason(state: GameState): {
         events.push('Your election result is being contested by rivals.');
       }
     } else {
-      // What was spent on the campaign is already gone; defeat costs standing too.
       s = {
         ...s, campaigning: null, campaignVotes: {}, electionRivals: [],
-        lifetimeDignitas: Math.max(0, s.lifetimeDignitas - BALANCE.elections.defeatDignitasLoss),
+        lifetimeDignitas: dignitasAfterDefeat(s.lifetimeDignitas),
       };
       events.push(describeDefeat(result));
     }

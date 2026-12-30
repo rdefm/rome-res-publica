@@ -160,7 +160,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'client',
     term: 'Clients',
-    definition: 'Dependants in your network who provide passive bonuses each season. Muscle aids trials; Public Support raises Fides income; Voting Sway clients add to your pull with every voter block. Receive them in the morning to keep them: a client neglected for too long warns you and then leaves. Provincial clients never drift.',
+    definition: 'Dependants in your network who provide passive bonuses each season. Muscle aids trials; Public Support raises Fides income; Voting Sway clients, like any client, count at elections in their own class and tribe. Receive them in the morning to keep them: a client neglected for too long warns you and then leaves. Provincial clients never drift.',
     relatedTab: 'Familia',
     relatedSection: 'clients',
   },

@@ -156,7 +156,6 @@ const cev = StyleSheet.create({
 
 function CanvassingPanel() {
   const clans = useGameStore(s => s.clans);
-  const clients = useGameStore(s => s.clients);
   const campaigning = useGameStore(s => s.campaigning);
   const electionRivals = useGameStore(s => s.electionRivals);
   const campaignVotes = useGameStore(s => s.campaignVotes);

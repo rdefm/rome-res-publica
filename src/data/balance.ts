@@ -94,15 +94,15 @@ export const BALANCE = {
   },
 
   // ─── Elections ──────────────────────────────────────────────────────────
-  // See indirection policy above — numbers live in engine/electionEngine.ts.
+  // See indirection policy above — numbers live in data/electionConstants.ts.
   elections: {
     playerBaseScore: PLAYER_BASE_SCORE,
     canvassFidesCost: CANVASS_FIDES_COST,
     canvassMinRelationship: CANVASS_MIN_RELATIONSHIP,
     canvassEventChance: CANVASS_EVENT_CHANCE,
     officePrestige: OFFICE_PRESTIGE,
-    // P2-E summit-curve levers — FIRST-PASS/UNVERIFIED, see electionEngine.ts's
-    // constant comments and the plan's "## Tuning log" appendix.
+    // P2-E summit-curve levers — FIRST-PASS/UNVERIFIED, see data/electionConstants.ts's
+    // comments and the plan's "## Tuning log" appendix.
     rivalStrengthByOfficeRank: RIVAL_STRENGTH_BY_OFFICE_RANK,
     canvassFidesCostByOfficeRank: CANVASS_FIDES_COST_BY_OFFICE_RANK,
     // v2 ticket 41 — elections on the vote engine. PLACEHOLDERS.

@@ -42,6 +42,7 @@ import {
   generateRivals,
   resolveElection,
   describeDefeat,
+  dignitasAfterDefeat,
   getCanvassFidesCost,
 } from '../engine/electionEngine';
 import { CANVASSING_EVENTS } from '../data/canvassingEvents';
@@ -1833,7 +1834,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
           finalState = {
             ...finalState,
             tribuneCandidateId: null,
-            lifetimeDignitas: Math.max(0, finalState.lifetimeDignitas - BALANCE.elections.defeatDignitasLoss),
+            lifetimeDignitas: dignitasAfterDefeat(finalState.lifetimeDignitas),
           };
           seasonEvents.push(`${candidate.name} is not returned as Tribune. ${describeDefeat(result)}`);
         }
