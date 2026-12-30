@@ -79,7 +79,7 @@ describe('deep links', () => {
       Domus: [undefined],
       Orbis: [undefined],
       Familia: ['family', 'clients'],
-      Roma: ['people', 'senate', 'offices'],
+      Roma: ['people', 'senate', 'offices', 'voters'],
     };
     for (const term of GLOSSARY_TERMS.filter(t => t.relatedTab)) {
       expect(sections[term.relatedTab!]).toContain(term.relatedSection);

@@ -261,6 +261,29 @@ export const BALANCE = {
     successorRelationshipRetention: 0.4,
   },
 
+  /** v2 ticket 39 — sway with the voter blocks. PLACEHOLDERS. Points of lean. */
+  standing: {
+    pointsPerClient: 3,
+    /** Share of a client's weight that still counts, by how attended they are. */
+    clientWeight: { attended: 1, waiting: 0.6, warned: 0.3, distant: 0 },
+    /** Points per vote a leader who owes a favour controls. */
+    favourPointsPerVote: 0.5,
+    /** Points per vote of a leader bound to the house by marriage or alliance. */
+    tiePointsPerVote: 0.25,
+    pointsPerAncestor: 2,
+    pointsPerAncestryVote: 1,
+    pointsPerSpoilsVote: 0.5,
+    denariiPerPoint: 100,
+    moneyCap: 8,
+    games: { 'fund-the-ludi': 5, 'grand-games': 12 } as Record<string, number>,
+    /** Seasons until games are forgotten. */
+    gamesFadeSeasons: 8,
+    /** A patrician's weight in the plebs, against 1 elsewhere. */
+    patricianPlebsWeight: 0.25,
+    minLean: 0.05,
+    maxLean: 0.95,
+  },
+
   // ─── P2-F — Munificence acts ────────────────────────────────────────────────
   munificence: {
     publicFeast: { denarii: 40, plebs: 3, fides: 2, cooldownSeasons: 2 },

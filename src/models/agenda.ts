@@ -26,7 +26,7 @@ export type TabName = 'Domus' | 'Familia' | 'Roma' | 'Orbis';
 
 /** Sections inside a tab: Familia has family/clients; Roma has the rest. */
 export type FamiliaSection = 'family' | 'clients';
-export type RomaSection = 'people' | 'senate' | 'offices';
+export type RomaSection = 'people' | 'senate' | 'offices' | 'voters';
 export type TabSection = FamiliaSection | RomaSection;
 
 export interface AgendaTarget {

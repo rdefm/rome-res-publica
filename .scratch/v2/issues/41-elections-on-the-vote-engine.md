@@ -16,3 +16,9 @@
 - [ ] The family tree counts in every election
 - [ ] Candidates show against the winning line; large boards show only the player's place and the cut-off
 - [ ] Losing costs what was spent and some standing
+
+## Notes from ticket 38 (vote engine)
+
+- `voteEngine` does not apply the plebs rules: `patriciansVote` is only a flag. Apply the exclusion and the patrician's reduced weight through the leans passed in.
+- `countElection` draws depend on the order of `candidates`. Build the list in a stable order, or a reload can give a different result.
+- From ticket 39: `standingEngine.getBlockStandings` gives the player's sway per block with the patrician weight already applied; `standingLeans` turns it into yes-or-no leans. Elections need it turned into `ElectionLeans` pulls.

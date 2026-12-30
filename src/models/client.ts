@@ -1,4 +1,12 @@
+import type { VoteBlockId } from './vote';
+
 export type ClientType = 'muscle' | 'publicSupport' | 'votingSway';
+
+/** The property class a client votes with in the centuries. */
+export type ClientWealthClass = Extract<VoteBlockId, 'first' | 'second' | 'third' | 'fourth' | 'fifth' | 'unarmed'>;
+
+/** Which tribes a client votes in. */
+export type VoterDistrict = Extract<VoteBlockId, 'city' | 'country'>;
 
 export interface ClientBonus {
   gold?: number;

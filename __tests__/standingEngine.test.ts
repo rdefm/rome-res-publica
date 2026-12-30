@@ -1,0 +1,115 @@
+import { VOTE_ASSEMBLIES } from '../src/data/voteBlocks';
+import { VOTE_TYPES } from '../src/data/voteStanding';
+import { getBlockStandings, standingLeans, clientVote, StandingState } from '../src/engine/standingEngine';
+import type { AssemblyId, VoteBlockId } from '../src/models/vote';
+import type { Client } from '../src/models/client';
+
+const client = (over: Partial<Client> = {}): Client => ({
+  id: 'c1', name: 'Titus Volusius', type: 'muscle', flavourTitle: 'Veteran', flavourText: '',
+  bonus: {}, acquiredTurn: 1, ...over,
+});
+
+const state = (over: Partial<StandingState> = {}): StandingState => ({
+  clients: [], obligations: [], clans: [], honouredDead: [], house: null as any,
+  denarii: 0, munificenceUsage: {}, turnNumber: 10, familyRank: 'plebeian', ...over,
+});
+
+const sway = (s: StandingState, assembly: AssemblyId, block: VoteBlockId) =>
+  getBlockStandings(s, assembly).find(b => b.block.id === block)!.sway;
+
+const leader = (over: object = {}) => ({ id: 'l1', name: 'M. Valerius', votes: 16, ...over });
+const clans = (l = leader()) => [{ id: 'valerii', leaders: [l] }] as any;
+const owed = [{ id: 'o1', personId: 'l1', direction: 'theyOwe' }] as any;
+
+describe('standingEngine', () => {
+  test('returns the assembly blocks in voting order, unmoved with nothing built', () => {
+    for (const id of ['centuries', 'tribes', 'plebs'] as AssemblyId[]) {
+      const standings = getBlockStandings(state(), id);
+      expect(standings.map(b => b.block.id)).toEqual(VOTE_ASSEMBLIES[id].blocks.map(b => b.id));
+      expect(standings.every(b => b.sway === 0 && b.sources.length === 0)).toBe(true);
+    }
+  });
+
+  test('every vote type names a real assembly', () => {
+    for (const type of VOTE_TYPES) expect(VOTE_ASSEMBLIES[type.assembly]).toBeDefined();
+  });
+
+  test('a client counts in their own class and district only', () => {
+    const s = state({ clients: [client()] });
+    expect(clientVote(client())).toEqual({ wealthClass: 'third', district: 'country' });
+    expect(sway(s, 'centuries', 'third')).toBeGreaterThan(0);
+    expect(sway(s, 'centuries', 'fifth')).toBe(0);
+    expect(sway(s, 'tribes', 'country')).toBeGreaterThan(0);
+    expect(sway(s, 'tribes', 'city')).toBe(0);
+  });
+
+  test('a neglected client counts less, and a provincial one not at all', () => {
+    const full = sway(state({ clients: [client()] }), 'tribes', 'country');
+    const neglected = sway(state({ clients: [client({ attention: 1 })] }), 'tribes', 'country');
+    expect(neglected).toBeGreaterThan(0);
+    expect(neglected).toBeLessThan(full);
+    const far = client({ type: 'provincial' as any, isProvincialClient: true });
+    expect(clientVote(far)).toBeNull();
+    expect(sway(state({ clients: [far] }), 'tribes', 'country')).toBe(0);
+  });
+
+  test('an owed favour brings the leader\'s followers to every block', () => {
+    const s = state({ clans: clans(), obligations: owed });
+    expect(getBlockStandings(s, 'centuries').every(b => b.sway > 0)).toBe(true);
+    const youOwe = [{ ...owed[0], direction: 'youOwe' }];
+    expect(sway(state({ clans: clans(), obligations: youOwe }), 'centuries', 'first')).toBe(0);
+    const spent = [{ ...owed[0], settled: { how: 'spent', turn: 2 } }];
+    expect(sway(state({ clans: clans(), obligations: spent }), 'centuries', 'first')).toBe(0);
+  });
+
+  test('a marriage tie brings followers too, and a proscribed leader brings none', () => {
+    expect(sway(state({ clans: clans(leader({ married: true })) }), 'tribes', 'city')).toBeGreaterThan(0);
+    const gone = clans(leader({ married: true, proscribed: true }));
+    expect(sway(state({ clans: gone, obligations: owed }), 'tribes', 'city')).toBe(0);
+  });
+
+  test('ancestors and spoils sway the rich, not the city', () => {
+    const ancestors = state({ honouredDead: [{ id: 'a' } as any] });
+    const spoils = state({
+      house: { furnishings: [], storedFurnishings: [], spoils: [{ id: 's', turnNumber: 10 }] } as any,
+    });
+    for (const s of [ancestors, spoils]) {
+      expect(sway(s, 'centuries', 'first')).toBeGreaterThan(0);
+      expect(sway(s, 'centuries', 'unarmed')).toBe(0);
+      expect(sway(s, 'tribes', 'country')).toBeGreaterThan(0);
+      expect(sway(s, 'tribes', 'city')).toBe(0);
+    }
+  });
+
+  test('money and games sway the city, and games are forgotten', () => {
+    const money = state({ denarii: 500 });
+    const games = state({ munificenceUsage: { 'grand-games': { lastUsedTurn: 10 } } });
+    for (const s of [money, games]) {
+      expect(sway(s, 'tribes', 'city')).toBeGreaterThan(0);
+      expect(sway(s, 'tribes', 'country')).toBe(0);
+      expect(sway(s, 'centuries', 'unarmed')).toBeGreaterThan(0);
+      expect(sway(s, 'centuries', 'first')).toBe(0);
+    }
+    const later = { ...games, turnNumber: 40 };
+    expect(sway(later, 'tribes', 'city')).toBe(0);
+  });
+
+  test('a patrician moves the plebs with much less weight, and only there', () => {
+    const base = { clients: [client()], clans: clans(), obligations: owed };
+    const plebeian = state(base);
+    const patrician = state({ ...base, familyRank: 'patrician' });
+    expect(sway(patrician, 'plebs', 'country')).toBeGreaterThan(0);
+    expect(sway(patrician, 'plebs', 'country')).toBeLessThan(sway(plebeian, 'plebs', 'country') / 2);
+    expect(sway(patrician, 'tribes', 'country')).toBe(sway(plebeian, 'tribes', 'country'));
+    const rich = state({ familyRank: 'patrician', honouredDead: [{ id: 'a' } as any], denarii: 500 });
+    expect(getBlockStandings(rich, 'plebs').every(b => b.sway === 0)).toBe(true);
+  });
+
+  test('leans add the sway to the block, held within bounds', () => {
+    const leans = standingLeans(getBlockStandings(state({ clients: [client()] }), 'tribes'));
+    expect(leans.city).toBe(0.5);
+    expect(leans.country).toBeGreaterThan(0.5);
+    const huge = state({ clients: Array.from({ length: 50 }, (_, i) => client({ id: `c${i}` })) });
+    expect(standingLeans(getBlockStandings(huge, 'tribes')).country).toBe(0.95);
+  });
+});

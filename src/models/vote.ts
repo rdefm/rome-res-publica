@@ -4,6 +4,25 @@ export type VoteBlockId =
   | 'cavalry' | 'first' | 'second' | 'third' | 'fourth' | 'fifth' | 'unarmed'
   | 'city' | 'country';
 
+/** What can be put to a vote. data/voteStanding.ts says who decides each. */
+export type VoteType = 'consul' | 'war' | 'capital' | 'quaestor' | 'law' | 'tribune' | 'plebiscite';
+
+export type SwaySourceKind = 'clients' | 'favour' | 'tie' | 'ancestors' | 'spoils' | 'money' | 'games';
+
+export interface SwaySource {
+  kind: SwaySourceKind;
+  label: string;
+  /** Points of lean: 10 moves a block's chance of a yes by 10%. */
+  points: number;
+}
+
+/** The player's sway with one block. */
+export interface BlockStanding {
+  block: VoteBlock;
+  sway: number;
+  sources: SwaySource[];
+}
+
 export interface VoteBlock {
   id: VoteBlockId;
   name: string;
