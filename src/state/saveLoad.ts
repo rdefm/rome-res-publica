@@ -180,6 +180,8 @@ export const SaveSchema = z.object({
     shops: z.array(z.string().nullable()),
     turnAcquired: z.number(),
     furnishings: z.array(z.string()).default([]),
+    storedFurnishings: z.array(z.string()).default([]),
+    recentlyShown: z.array(z.string()).default([]),
     improvedShops: z.array(z.number()).default([]),
     roofLeaking: z.boolean().default(false),
     spoils: z.array(z.object({

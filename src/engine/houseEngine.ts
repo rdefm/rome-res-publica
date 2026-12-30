@@ -18,9 +18,14 @@ import { isAtHome } from './dayEngine';
 
 // ─── Furnishings ──────────────────────────────────────────────────────────────
 
-/** One effect summed over everything the house has been fitted with. */
+/** The furnishings the house owns and has not put away. */
+export function furnishingsInUse(house: OwnedHouse | null | undefined): string[] {
+  return (house?.furnishings ?? []).filter(id => !house!.storedFurnishings.includes(id));
+}
+
+/** One effect summed over every furnishing in use. */
 function furnishingTotal(house: OwnedHouse | null | undefined, effect: keyof FurnishingEffect): number {
-  return (house?.furnishings ?? []).reduce(
+  return furnishingsInUse(house).reduce(
     (total, id) => total + (getFurnishingDefinition(id)?.effect[effect] ?? 0),
     0,
   );
@@ -59,18 +64,46 @@ export interface TableBonus {
 
 /** What each furnishing the house owns adds to a dinner. */
 export function getTableBonuses(house: OwnedHouse | null | undefined): TableBonus[] {
-  return (house?.furnishings ?? []).flatMap(id => {
+  return furnishingsInUse(house).flatMap(id => {
     const f = getFurnishingDefinition(id);
     const { dinnerRegard: regard = 0, dinnerOdds: odds = 0 } = f?.effect ?? {};
     return f && (regard || odds) ? [{ label: f.name, regard, odds }] : [];
   });
 }
 
-/** Whether the house, with one more furnishing if given, makes so much of a
- *  show that it risks censure. */
+/** Whether the house, with one more furnishing in use if given, makes so much
+ *  of a show that it risks censure. What was put away or dismissed since the
+ *  last new year still counts: talk lingers. */
 export function isHeavyDisplay(house: OwnedHouse | null | undefined, adding?: string): boolean {
-  const extra = adding ? getFurnishingDefinition(adding)?.effect.display ?? 0 : 0;
-  return furnishingTotal(house, 'display') + extra >= BALANCE.house.display.censureThreshold;
+  const shown = new Set([...furnishingsInUse(house), ...(house?.recentlyShown ?? [])]);
+  if (adding) shown.add(adding);
+  const display = [...shown].reduce((sum, id) => sum + (getFurnishingDefinition(id)?.effect.display ?? 0), 0);
+  return display >= BALANCE.house.display.censureThreshold;
+}
+
+/** Puts a furnishing away, where it can be; otherwise the house is unchanged. */
+export function putAway(house: OwnedHouse, id: string): OwnedHouse {
+  if (getFurnishingDefinition(id)?.removal !== 'store' || !furnishingsInUse(house).includes(id)) return house;
+  return {
+    ...house,
+    storedFurnishings: [...house.storedFurnishings, id],
+    recentlyShown: [...house.recentlyShown, id],
+  };
+}
+
+export function bringOut(house: OwnedHouse, id: string): OwnedHouse {
+  if (!house.storedFurnishings.includes(id)) return house;
+  return { ...house, storedFurnishings: house.storedFurnishings.filter(x => x !== id) };
+}
+
+/** Lets a furnishing go for good, where it can be. */
+export function dismiss(house: OwnedHouse, id: string): OwnedHouse {
+  if (getFurnishingDefinition(id)?.removal !== 'dismiss' || !house.furnishings.includes(id)) return house;
+  return {
+    ...house,
+    furnishings: house.furnishings.filter(x => x !== id),
+    recentlyShown: [...house.recentlyShown, id],
+  };
 }
 
 export interface HouseholdTick {
@@ -104,8 +137,10 @@ export function tickHousehold(house: OwnedHouse, denarii: number, roll: number):
     return false;
   });
 
+  const changed = furnishings.length !== house.furnishings.length || house.recentlyShown.length > 0;
   return {
-    house: furnishings.length === house.furnishings.length ? house : { ...house, furnishings },
+    // The year has been judged, so what was shown in it is forgotten.
+    house: changed ? { ...house, furnishings, recentlyShown: [] } : house,
     denarii: left,
     dignitasLost,
     reports,

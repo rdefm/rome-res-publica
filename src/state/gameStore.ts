@@ -127,7 +127,7 @@ import {
 } from '../engine/cityEngine';
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getFurnishingDefinition } from '../data/houseFurnishings';
-import { getClientLimit, awardSpoils, earnsSpoils } from '../engine/houseEngine';
+import { getClientLimit, awardSpoils, earnsSpoils, putAway, bringOut, dismiss } from '../engine/houseEngine';
 import { getCityClientDef } from '../data/cityClients';
 import { getEventsForContext, getCityEventDef } from '../data/cityEvents';
 import { BALANCE } from '../data/balance';
@@ -825,6 +825,9 @@ export interface GameActions {
   vacateShop: (slotIndex: number) => void;
   improveShop: (slotIndex: number) => void;
   buyFurnishing: (furnishingId: string) => void;
+  putAwayFurnishing: (furnishingId: string) => void;
+  bringOutFurnishing: (furnishingId: string) => void;
+  dismissFurnishing: (furnishingId: string) => void;
   mendRoof: () => void;
 
   // Cursus — family member campaigns
@@ -1369,6 +1372,8 @@ export const INITIAL_STATE: GameState = {
     turnAcquired: 1,
     improvedShops: [],
     furnishings: [],
+    storedFurnishings: [],
+    recentlyShown: [],
     spoils: [],
     roofLeaking: false,
   },
@@ -2985,6 +2990,30 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       ...bumpActions(s),
       ...bumpSpend(s, { denarii: furnishing.cost }),
     });
+  },
+
+  putAwayFurnishing: (furnishingId) => {
+    const s = get();
+    const house = putAway(s.house, furnishingId);
+    if (house === s.house) return;
+    const { name } = getFurnishingDefinition(furnishingId)!;
+    set({ house, log: [...s.log, mkLog(turnLabel(s), `${name}: put away.`, 'neutral')] });
+  },
+
+  bringOutFurnishing: (furnishingId) => {
+    const s = get();
+    const house = bringOut(s.house, furnishingId);
+    if (house === s.house) return;
+    const { name } = getFurnishingDefinition(furnishingId)!;
+    set({ house, log: [...s.log, mkLog(turnLabel(s), `${name}: brought out again.`, 'neutral')] });
+  },
+
+  dismissFurnishing: (furnishingId) => {
+    const s = get();
+    const house = dismiss(s.house, furnishingId);
+    if (house === s.house) return;
+    const { name } = getFurnishingDefinition(furnishingId)!;
+    set({ house, log: [...s.log, mkLog(turnLabel(s), `${name}: dismissed.`, 'neutral')] });
   },
 
   mendRoof: () => {

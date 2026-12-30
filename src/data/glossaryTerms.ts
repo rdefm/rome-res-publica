@@ -314,7 +314,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'display-censure',
     term: 'Display and censure',
-    definition: 'Romans of this age were expected to live plainly: in 275 BC the censors struck a former consul from the Senate for owning ten pounds of silver plate. Silver, fine couches and a cook all help at dinner, but enough of them together make a heavy show, which each new year may earn censure and cost Dignitas.',
+    definition: 'Romans of this age were expected to live plainly: in 275 BC the censors struck a former consul from the Senate for owning ten pounds of silver plate. Silver, fine couches and a cook all help at dinner, but enough of them together make a heavy show, which each new year may earn censure and cost Dignitas. You may put the silver away or dismiss the cook, but talk lingers: what was shown during the year still counts when it ends.',
     relatedTab: 'Domus',
   },
   {

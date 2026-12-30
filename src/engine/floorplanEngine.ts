@@ -11,6 +11,7 @@ import { HOUSE_PLAN } from '../data/houseRooms';
 import { HOUSE_FURNISHINGS } from '../data/houseFurnishings';
 import { generateAgenda } from './agendaEngine';
 import { isAtHome } from './dayEngine';
+import { furnishingsInUse } from './houseEngine';
 
 export interface FloorplanRoom extends RoomPlan {
   /** One short line under the room's name. */
@@ -71,11 +72,13 @@ export function describeHouse(state: GameState): FloorplanRoom[] {
   const roomOf = new Map(home.map(c => [c.id, homeRoom(c)]));
   const alerts = generateAgenda(state).map(item => ({ item, room: alertRoom(item, roomOf) }));
 
+  const inUse = furnishingsInUse(state.house);
+
   return HOUSE_PLAN.map(plan => ({
     ...plan,
     caption: caption(plan, state),
     occupants: home.filter(c => roomOf.get(c.id) === plan.id),
     alerts: alerts.filter(a => a.room === plan.id).map(a => a.item),
-    furnishings: HOUSE_FURNISHINGS.filter(x => x.roomId === plan.id && state.house.furnishings.includes(x.id)),
+    furnishings: HOUSE_FURNISHINGS.filter(x => x.roomId === plan.id && inUse.includes(x.id)),
   }));
 }

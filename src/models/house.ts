@@ -94,6 +94,11 @@ export interface OwnedHouse {
   turnAcquired: number;
   /** Ids of the furnishings bought for the house (data/houseFurnishings.ts). */
   furnishings: string[];
+  /** Owned furnishings put away out of use: no effect and no show. */
+  storedFurnishings: string[];
+  /** Furnishings put away or dismissed since the last new year. Their show
+   *  still counts when censure is next judged. */
+  recentlyShown: string[];
   /** Shop slots whose rented taberna has been improved. */
   improvedShops: number[];
   /** The roof over the rain basin has failed and is not yet mended. */
@@ -146,6 +151,9 @@ export interface FurnishingDefinition {
   cost: number;
   /** Paid at each new year; what it buys is lost if the house cannot pay. */
   yearlyCost?: number;
+  /** How the house can cut back on it: put it away and keep it ('store'), or
+   *  let it go for good with nothing back ('dismiss'). */
+  removal?: 'store' | 'dismiss';
   description: string;
   /** The effect in words, shown in the room sheet. */
   effectText: string;

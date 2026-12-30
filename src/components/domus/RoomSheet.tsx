@@ -113,6 +113,10 @@ function Spoils({ roomId }: { roomId: RoomId }) {
 function Furnishings({ roomId }: { roomId: RoomId }) {
   const house = useGameStore(s => s.house);
   const owned = house.furnishings;
+  const stored = house.storedFurnishings;
+  const putAwayFurnishing = useGameStore(s => s.putAwayFurnishing);
+  const bringOutFurnishing = useGameStore(s => s.bringOutFurnishing);
+  const dismissFurnishing = useGameStore(s => s.dismissFurnishing);
   const { censureChancePerYear, censureDignitas } = BALANCE.house.display;
   const denarii = useGameStore(s => s.denarii);
   const buyFurnishing = useGameStore(s => s.buyFurnishing);
@@ -126,6 +130,7 @@ function Furnishings({ roomId }: { roomId: RoomId }) {
       </InfoTap>
       {offered.map(f => {
         const bought = owned.includes(f.id);
+        const away = stored.includes(f.id);
         const canBuy = !bought && denarii >= f.cost;
         const title = <Text style={styles.rowTitle}>{f.name}</Text>;
         return (
@@ -138,16 +143,33 @@ function Furnishings({ roomId }: { roomId: RoomId }) {
             {f.glossaryTermId ? <InfoTap termId={f.glossaryTermId}>{title}</InfoTap> : title}
             <Text style={styles.body}>{f.description}</Text>
             <Text style={styles.bonus}>{f.effectText}</Text>
-            {!bought && !!f.effect.display && isHeavyDisplay(house, f.id) && (
+            {(!bought || away) && !!f.effect.display && isHeavyDisplay(house, f.id) && (
               <Text style={styles.warning}>
-                Warning: with this your house makes a heavy show. Each new year there is a {Math.round(censureChancePerYear * 100)}% chance of censure: -{censureDignitas} Dignitas. What is bought cannot be put away again.
+                Warning: with this your house makes a heavy show. Each new year there is a {Math.round(censureChancePerYear * 100)}% chance of censure: -{censureDignitas} Dignitas.
+                {f.removal ? ' Cutting back on it only counts after the coming new year.' : ' What is bought cannot be put away again.'}
               </Text>
             )}
+            {house.recentlyShown.includes(f.id) && (away || !bought) && !!f.effect.display && (
+              <Text style={styles.body}>Talk of it still counts until the new year.</Text>
+            )}
             <Text style={styles.link}>
-              {bought ? 'Bought'
+              {away ? 'Put away'
+                : bought ? 'Bought'
                 : canBuy ? `Buy for ${f.cost} ${MONEY.title}`
                 : `${f.cost} ${MONEY.title} (need ${f.cost - denarii} more)`}
             </Text>
+            {bought && f.removal && (
+              <TouchableOpacity
+                style={styles.action}
+                onPress={() => (f.removal === 'dismiss' ? dismissFurnishing
+                  : away ? bringOutFurnishing : putAwayFurnishing)(f.id)}
+              >
+                <Text style={styles.vacate}>
+                  {f.removal === 'dismiss' ? `Dismiss (nothing back; ${f.cost} ${MONEY.title} to replace)`
+                    : away ? 'Bring out again' : 'Put away'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </TouchableOpacity>
         );
       })}
@@ -310,6 +332,7 @@ const styles = StyleSheet.create({
   alertRow: { borderColor: COLORS.crimson },
   rowDisabled: { opacity: 0.5 },
   heading: { marginTop: SPACING.md },
+  action: { minHeight: 44, justifyContent: 'center' },
   warning: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 11, marginBottom: SPACING.xs },
   rowTitle: { color: PARCHMENT.heading, fontFamily: FONTS.display, fontSize: 14, fontWeight: '700' },
   link: { color: PARCHMENT.gold, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },

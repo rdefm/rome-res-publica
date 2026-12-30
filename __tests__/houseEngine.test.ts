@@ -2,10 +2,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
-import { computeHouseBonuses, isHeavyDisplay, rollTraining, tickHousehold, tickRoof } from '../src/engine/houseEngine';
+import { bringOut, computeHouseBonuses, dismiss, getTableBonuses, isHeavyDisplay, putAway, rollTraining, tickHousehold, tickRoof } from '../src/engine/houseEngine';
 import { getFurnishingDefinition } from '../src/data/houseFurnishings';
 import { processSeason } from '../src/engine/turnSequencer';
 import { useGameStore } from '../src/state/gameStore';
+import { saveProvider } from '../src/state/saveLoad';
 import { BALANCE } from '../src/data/balance';
 import type { OwnedHouse } from '../src/models/house';
 
@@ -15,6 +16,8 @@ function makeHouse(overrides: Partial<OwnedHouse> = {}): OwnedHouse {
     shops: [null, null, null, null],
     turnAcquired: 1,
     furnishings: [],
+    storedFurnishings: [],
+    recentlyShown: [],
     improvedShops: [],
     roofLeaking: false, spoils: [],
     ...overrides,
@@ -76,6 +79,45 @@ describe('tickHousehold', () => {
     expect(result.denarii).toBe(cook - 1);
     expect(result.house.furnishings).toEqual([]);
     expect(result.reports).toEqual([expect.stringContaining('sold')]);
+  });
+});
+
+describe('cutting back', () => {
+  const heavy = makeHouse({ furnishings: ['dining-couches', 'silver-plate', 'kitchen-cook'] });
+
+  test('silver put away is kept but does nothing at dinner', () => {
+    const house = putAway(heavy, 'silver-plate');
+    expect(house.furnishings).toContain('silver-plate');
+    expect(getTableBonuses(house).map(t => t.label)).not.toContain('Silver on the table');
+    expect(getTableBonuses(bringOut(house, 'silver-plate'))).toEqual(getTableBonuses(heavy));
+  });
+
+  test('only what can be put away or dismissed is', () => {
+    expect(putAway(heavy, 'dining-couches')).toBe(heavy);
+    expect(dismiss(heavy, 'silver-plate')).toBe(heavy);
+  });
+
+  test('talk lingers until the new year has judged it', () => {
+    const house = dismiss(putAway(heavy, 'silver-plate'), 'kitchen-cook');
+    expect(house.furnishings).not.toContain('kitchen-cook');
+    expect(isHeavyDisplay(house)).toBe(true);
+
+    const first = tickHousehold(house, 0, 0);
+    expect(first.dignitasLost).toBeGreaterThan(0);
+    expect(isHeavyDisplay(first.house)).toBe(false);
+    expect(tickHousehold(first.house, 0, 0).dignitasLost).toBe(0);
+  });
+
+  test('the store actions change the house, and it survives a save and load', async () => {
+    const store = () => useGameStore.getState();
+    store().startGame('standard');
+    useGameStore.setState({ house: { ...store().house, furnishings: ['silver-plate', 'kitchen-cook'] } });
+    store().putAwayFurnishing('silver-plate');
+    store().dismissFurnishing('kitchen-cook');
+    await saveProvider.save(store());
+    const loaded = (await saveProvider.load())!.house!;
+    expect(loaded.storedFurnishings).toEqual(['silver-plate']);
+    expect(loaded.recentlyShown).toEqual(['silver-plate', 'kitchen-cook']);
   });
 });
 

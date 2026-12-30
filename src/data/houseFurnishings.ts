@@ -84,6 +84,7 @@ export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
     description: 'Silver cups and dishes in place of earthenware. A guest sees at once what kind of house is asking.',
     effectText: `A favour asked over dinner is +${PLATE_ODDS} more likely`,
     effect: { dinnerOdds: PLATE_ODDS, display: 2 },
+    removal: 'store',
     glossaryTermId: 'display-censure',
   },
   {
@@ -93,6 +94,7 @@ export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
     planLabel: 'cook',
     cost: 120, // PLACEHOLDER
     yearlyCost: COOK_YEARLY,
+    removal: 'dismiss',
     description: 'A slave who knows the hearth and can feed guests properly. His keep and supplies are paid at each new year.',
     effectText: `+${COOK_REGARD} regard with each guest, and a favour is +${COOK_ODDS} more likely. Costs ${COOK_YEARLY} ${MONEY.many} every year, and he is sold if you cannot pay`,
     effect: { dinnerRegard: COOK_REGARD, dinnerOdds: COOK_ODDS, display: 1 },
