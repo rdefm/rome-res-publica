@@ -28,6 +28,12 @@ export const MESSANA_APPEAL_BODY_VIBIUS =
   'not charity, but help." Everyone in the Curia understands what answering him means: a fleet ' +
   'across the strait, and very likely a war with Carthage that no one alive has yet had to fight.';
 
+// Said instead when the Senate has just debated the aid and not agreed.
+export const MAMERTINE_APPEAL_BODY_AFTER_DEBATE =
+  'The Senate could not agree whether to aid Messana, and gave no advice. The consuls take it to the ' +
+  'people, with the Mamertine envoys beside them in the Forum. Answering them means a fleet across ' +
+  'the strait, and very likely a war with Carthage that no one alive has yet had to fight.';
+
 export const WAR_EVENT_DEFS: EventDef[] = [
 
   // ─── Ignition ────────────────────────────────────────────────────────────

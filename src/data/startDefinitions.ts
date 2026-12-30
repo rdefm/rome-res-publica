@@ -1,3 +1,4 @@
+import { MAMERTINE_SUMMONS_ID } from './senateDebate';
 import type { StartDefinition, DifficultyId } from '../models/gameStart';
 import { SERGII_FAMILY } from './startingFamily';
 import { BALANCE } from './balance';
@@ -48,6 +49,8 @@ export const START_DEFINITIONS: StartDefinition[] = [
         { id: 'sergius-fidenas-manius', name: 'Manius Sergius Fidenas', turnNumber: 0, rememberedDetail: 'twice military tribune with consular power' },
       ],
       gensId: 'sergii',
+      // Only the Sergii pater sits in the Senate, so only he is called.
+      summonses: [{ defId: MAMERTINE_SUMMONS_ID, block: 'midday', declined: false }],
       gensSurname: 'Sergius',
       gensName: 'Sergia',
       gensPlural: 'Sergii',

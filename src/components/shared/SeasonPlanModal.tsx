@@ -11,6 +11,8 @@ import {
 } from '../../engine/dayEngine';
 import { guestList } from '../../engine/dinnerEngine';
 import DinnerSheet from './DinnerSheet';
+import DebateSheet from './DebateSheet';
+import { MAMERTINE_SUMMONS_ID } from '../../data/senateDebate';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
 import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, DAY_BLOCKS } from '../../data/dayBlocks';
@@ -52,7 +54,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   // The options derive from much of the state, so subscribe to what would be
   // drawn and read the rest when that changes.
   useGameStore(s => JSON.stringify([
-    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.caseWork, s.seasonIndex, s.year,
+    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.senateMove, s.caseWork, s.seasonIndex, s.year,
     DAY_BLOCKS.map(b => listBlockOptions(s, b.id)), strainForecast(s),
     LETTER_BLOCKS.map(id => s.seasonPlan[id] && findOption(s, id, s.seasonPlan[id]!)),
   ]));
@@ -61,6 +63,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
 
   /** The block being filled on the guest sheet. */
   const [dining, setDining] = useState<BlockId | null>(null);
+  const [inSenate, setInSenate] = useState(false);
 
   const { plan, cleared } = reconcilePlan(state, state.seasonPlan);
   const notices = { ...state.planNotices, ...cleared };
@@ -81,6 +84,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
     setOpenBlock(null);
   }
 
+  if (inSenate) return <DebateSheet onClose={() => setInSenate(false)} />;
   if (dining) return <DinnerSheet block={dining} byLetter={away} onClose={() => setDining(null)} />;
 
   return (
@@ -141,6 +145,9 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
 
           if (called?.forced) {
             const { title, reason, refusal } = called.def;
+            const debate = called.def.id === MAMERTINE_SUMMONS_ID;
+            // Once he has taken his turn he has been seen, and cannot stay away.
+            const moved = debate && state.senateMove !== null;
             return (
               <View key={block.id} style={[styles.card, styles.cardForced]}>
                 <View style={styles.cardHead}>
@@ -154,7 +161,12 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                 <Text style={styles.detail}>Strain +{BALANCE.strain.summons}</Text>
                 {notices[block.id] && <Text style={styles.notice}>{notices[block.id]}</Text>}
                 {chosen && <Text style={styles.detail}>{chosen.title} returns next season.</Text>}
-                {refusal && (
+                {debate && (
+                  <TouchableOpacity style={styles.change} onPress={() => setInSenate(true)}>
+                    <Text style={styles.changeText}>{moved ? 'See the session' : 'Attend the session'}</Text>
+                  </TouchableOpacity>
+                )}
+                {refusal && !moved && (
                   <>
                     <Text style={styles.detail}>Staying away costs: {refusalText(refusal)}</Text>
                     <TouchableOpacity style={styles.change} onPress={() => state.setSummonsDeclined(block.id, true)}>

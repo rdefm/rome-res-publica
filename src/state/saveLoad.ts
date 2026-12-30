@@ -20,7 +20,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 21;
+export const CURRENT_SAVE_VERSION = 22;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -308,6 +308,14 @@ export const SaveSchema = z.object({
   // nested shape change).
   gensId: z.enum(['brutii', 'sergii']).default('brutii'),
   familyRank: z.enum(['patrician', 'plebeian']).default('plebeian'),
+  senateMove: z.object({
+    debateId: z.string(),
+    turn: z.number(),
+    kind: z.enum(['cross', 'speak']),
+    side: z.enum(['for', 'against']),
+    speakerId: z.string().optional(),
+    success: z.boolean().optional(),
+  }).nullable().default(null),
   gensSurname: z.string().default('Brutus'),
   gensName: z.string().default('Junia'),
   gensPlural: z.string().default('Junii'),

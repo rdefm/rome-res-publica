@@ -1,4 +1,5 @@
 import type { SummonsDef } from '../models/day';
+import { MAMERTINE_SUMMONS_ID } from './senateDebate';
 
 // Chances and costs are PLACEHOLDERS until the design lead sets real numbers.
 // They live here because this module is loaded before BALANCE exists (balance.ts
@@ -6,6 +7,19 @@ import type { SummonsDef } from '../models/day';
 
 /** Order is precedence: where two want the same block, the first has it. */
 export const SUMMONSES: SummonsDef[] = [
+  // The opening question. Never dealt by chance: the Sergii start with it
+  // standing (data/startDefinitions.ts).
+  {
+    id: MAMERTINE_SUMMONS_ID,
+    block: 'midday',
+    kind: 'summons',
+    title: 'The Senate debates the Mamertines',
+    reason: 'The consul asks the fathers whether Rome will aid Messana. Staying away will be noticed.',
+    attended: 'You took your place among the fathers.',
+    conditions: [],
+    chance: 0,
+    refusal: { dignitas: 5 },
+  },
   {
     id: 'senate-session',
     block: 'midday',

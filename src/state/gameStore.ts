@@ -25,6 +25,9 @@ import type { StartId, GensId, FamilyRank, DifficultyId } from '../models/gameSt
 import type { AgendaTarget, TabSection } from '../models/agenda';
 import type { CuriaSubTab } from '../models/curia';
 import type { SeasonLedger } from '../models/ledger';
+import type { SenateMove, SenateMoveChoice } from '../models/senate';
+import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
+import { makeSenateMove } from '../engine/senateDebateEngine';
 import { calcLevyCost } from '../engine/troopEngine';
 import {
   calcConsularArmyStrength,
@@ -402,6 +405,8 @@ export interface GameState {
   // null in practice — a starter house is granted at game start (see
   // INITIAL_STATE below) so the player is never "homeless."
   house: OwnedHouse;
+  /** The pater's move in the Senate's debate, once made. */
+  senateMove: SenateMove | null;
   /** The family's curule dead, oldest first — the ancestor masks in the alae. */
   honouredDead: HonouredDead[];
 
@@ -778,6 +783,8 @@ export interface GameActions {
   setBlockChoice: (block: BlockId, choice: BlockChoice | null) => void;
   /** Stay away from a refusable summons, or think better of it. */
   setSummonsDeclined: (block: BlockId, declined: boolean) => void;
+  /** Take the pater's turn in the Senate. Saying nothing calls nothing. */
+  makeSenateMove: (choice: SenateMoveChoice) => void;
   commissionLaudatio: () => void;
   performAdrogatio: () => void;
   arrangeMarriageDomus: () => void;
@@ -1374,6 +1381,7 @@ export const INITIAL_STATE: GameState = {
   // never "homeless"). shopSlots read from the location
   // def itself rather than hardcoded, so it can't drift out of sync.
   honouredDead: [],
+  senateMove: null,
   house: {
     locationId: 'subura',
     shops: Array(getHouseLocationDefinition('subura')?.shopSlots ?? 0).fill(null),
@@ -2101,9 +2109,26 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({ seasonPlan: { ...s.seasonPlan, [block]: choice }, planNotices });
   },
 
+  makeSenateMove: (choice) => {
+    const s = get();
+    if (summonsFor(s, 'midday')?.defId !== MAMERTINE_SUMMONS_ID) return;
+    const result = makeSenateMove(s, choice, deriveRng(s.rngSeed, s.turnNumber, 'debate'));
+    if (!result) return;
+    const label = `${Math.abs(s.year)} BC · ${SEASON_NAMES[s.seasonIndex]}`;
+    set({
+      clans: result.state.clans,
+      lifetimeDignitas: result.state.lifetimeDignitas,
+      senateMove: result.state.senateMove,
+      log: [...s.log, mkLog(label, result.report, 'neutral')],
+    });
+  },
+
   setSummonsDeclined: (block, declined) => {
     const s = get();
-    if (!summonsFor(s, block)?.def.refusal) return;
+    const called = summonsFor(s, block);
+    if (!called?.def.refusal) return;
+    // He cannot be absent from a session he has already taken his turn in.
+    if (declined && s.senateMove && called.defId === MAMERTINE_SUMMONS_ID) return;
     // The time he stayed away for has gone on a case.
     if (!declined && caseWorkOn(s, block)) return;
     set({ summonses: s.summonses.map(x => (x.block === block ? { ...x, declined } : x)) });

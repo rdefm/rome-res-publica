@@ -79,7 +79,8 @@ import {
 } from './secretEngine';
 import { CLAUDIUS_ARC_SECRET_ID, CLAUDIUS_LEADER_ID, CLAUDIUS_CLAN_ID } from '../data/claudiusArc';
 import { EVENT_DEFS } from '../data/events';
-import { WAR_EVENT_DEFS, MESSANA_APPEAL_BODY_VIBIUS } from '../data/warEvents';
+import { WAR_EVENT_DEFS, MESSANA_APPEAL_BODY_VIBIUS, MAMERTINE_APPEAL_BODY_AFTER_DEBATE } from '../data/warEvents';
+import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { CADET_EVENT_DEFS } from '../data/cadetEvents';
 import { COMPROMISING_EVENT_DEFS } from '../data/compromisingEvents';
 import { OFFICES } from '../data/offices';
@@ -1983,9 +1984,9 @@ export function processSeason(state: GameState): {
       // holds him (mamertine_captain) as a client. Falls back to the def's own generic bodyText
       // otherwise, same override mechanism EventCard already reads for
       // every other dynamically-worded event.
-      const messanaAppealBody = chosenDef.id === 'evt-messana-appeal'
-        && s.clients.some(c => c.provincialClientDefId === 'mamertine_captain')
-        ? MESSANA_APPEAL_BODY_VIBIUS
+      const messanaAppealBody = chosenDef.id !== 'evt-messana-appeal' ? undefined
+        : s.clients.some(c => c.provincialClientDefId === 'mamertine_captain') ? MESSANA_APPEAL_BODY_VIBIUS
+        : s.summonses?.some(x => x.defId === MAMERTINE_SUMMONS_ID) ? MAMERTINE_APPEAL_BODY_AFTER_DEBATE
         : undefined;
       const instance: EventInstance = {
         defId: chosenDef.id,

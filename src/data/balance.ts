@@ -1690,6 +1690,19 @@ export const BALANCE = {
     },
   },
 
+  /** The player's turn in the Senate (engine/senateDebateEngine.ts). Every
+   *  number here is a placeholder. */
+  senateDebate: {
+    crossGoodwill: 10,
+    /** Lost with each speaker on the other side. */
+    illWill: 5,
+    speak: { base: 30, perRhetoric: 5, min: 5, max: 95, goodwill: 8, dignitas: 5, failDignitas: 3 },
+    /** Percent of the house for the aid before the player moves. */
+    houseFor: 47,
+    /** Percent his move carries with him; never enough to settle it. */
+    swing: { cross: 1, speak: 3 },
+  },
+
   // ─── The pater's strain ─────────────────────────────────────────────────────
   // ALL PLACEHOLDERS. Consequences need the pater to have been warned when the
   // season was planned, so keep a season's likely rise under dangerAt − warnAt.

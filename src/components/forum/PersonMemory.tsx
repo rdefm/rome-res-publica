@@ -7,6 +7,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import type { ClanLeader } from '../../models/clan';
 import type { Obligation } from '../../models/relationship';
 import { useGameStore } from '../../state/gameStore';
+import { senateMemory } from '../../engine/senateDebateEngine';
 import { wantOf, regardFor, isFading, memoryWith } from '../../engine/relationshipEngine';
 import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import InfoTap from '../shared/InfoTap';
@@ -26,6 +27,7 @@ export default function PersonMemory({ leader, clanId }: { leader: ClanLeader; c
   const obligations = useGameStore(s => s.obligations);
   const clans = useGameStore(s => s.clans);
   const turnNumber = useGameStore(s => s.turnNumber);
+  const session = senateMemory(useGameStore(s => s.senateMove), leader.id);
   const livingIds = new Set(clans.flatMap(c => c.leaders.map(l => l.id)));
   const memory = memoryWith(obligations, leader.id, clanId, livingIds);
 
@@ -37,7 +39,8 @@ export default function PersonMemory({ leader, clanId }: { leader: ClanLeader; c
       <InfoTap termId="favours">
         <Text style={pm.heading}>WHAT IS REMEMBERED</Text>
       </InfoTap>
-      {memory.length === 0 && <Text style={pm.empty}>Nothing yet is owed either way.</Text>}
+      {session && <Text style={pm.reason}>{session}</Text>}
+      {memory.length === 0 && !session && <Text style={pm.empty}>Nothing yet is owed either way.</Text>}
       {memory.map(o => {
         const gone = !livingIds.has(o.personId);
         const dim = !!o.settled || gone || isFading(o, turnNumber);

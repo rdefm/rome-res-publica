@@ -9,6 +9,8 @@ import type {
   BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan, StrainChange, Summons, SummonsDef,
 } from '../models/day';
 import type { RngFn } from '../utils/seededRng';
+import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
+import { moveReport } from './senateDebateEngine';
 import {
   AWAY_REST_TITLE, CASE_WORK_TITLE, DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN,
 } from '../data/dayBlocks';
@@ -323,7 +325,8 @@ export function resolveSeasonPlan(
   for (const { id } of DAY_BLOCKS) {
     const called = summonsFor(s, id);
     if (called?.forced) {
-      results.push({ block: id, title: called.def.title, outcome: called.def.attended });
+      const outcome = called.def.id === MAMERTINE_SUMMONS_ID ? moveReport(s, s.senateMove) : called.def.attended;
+      results.push({ block: id, title: called.def.title, outcome });
       continue;
     }
     if (called?.def.refusal) {

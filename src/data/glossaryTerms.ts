@@ -100,6 +100,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'speaking-order',
+    term: 'Speaking Order',
+    definition: 'The Senate advises; it does not make law or declare war. A magistrate puts a question and senators are asked their opinion by rank, the foremost first. A junior senator is rarely asked: he gives his view by crossing the floor to stand by a man who has spoken, or asks to speak and risks being heard badly. He may also say nothing.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'summons',
     term: 'Summons',
     definition: 'A call on one part of the day that replaces what you had planned for it. Some can be refused, at a stated cost; your usual choice returns the next season.',
