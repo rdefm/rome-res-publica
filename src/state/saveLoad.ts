@@ -138,6 +138,8 @@ export const SaveSchema = z.object({
     type: z.enum(['muscle', 'publicSupport', 'votingSway', 'provincial']),
     acquiredTurn: z.number(),
     attention: z.number().optional(),
+    isProvincialClient: z.boolean().optional(),
+    provincialClientDefId: z.string().optional(),
   })).default([]),
   ownedAssets: z.array(z.object({
     definitionId: z.string(),

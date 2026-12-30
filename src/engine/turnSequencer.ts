@@ -1954,7 +1954,7 @@ export function processSeason(state: GameState): {
       // otherwise, same override mechanism EventCard already reads for
       // every other dynamically-worded event.
       const messanaAppealBody = chosenDef.id === 'evt-messana-appeal'
-        && s.clients.some(c => (c as any).provincialClientDefId === 'mamertine_captain')
+        && s.clients.some(c => c.provincialClientDefId === 'mamertine_captain')
         ? MESSANA_APPEAL_BODY_VIBIUS
         : undefined;
       const instance: EventInstance = {

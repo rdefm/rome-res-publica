@@ -6,8 +6,6 @@
 
 **Relevant files:** `src/models/client.ts`, `src/engine/clientEngine.ts`, `src/data/clientNames.ts`, `src/components/domus/ClientelaPanel.tsx`, `src/state/saveLoad.ts`
 
-**Status:** done
-
 - [x] Client shows need, use and how attended they are
 - [x] Attention comes from block choices
 - [x] A warning comes before a client leaves

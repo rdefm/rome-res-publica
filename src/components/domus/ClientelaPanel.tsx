@@ -89,7 +89,7 @@ function BonusPills({ bonus }: { bonus: ClientBonus }) {
 const STANDING_LABELS: Record<ClientStanding, string> = {
   attended: 'Attended',
   waiting:  'Waiting to be received',
-  warned:   'Neglected · will leave if not received',
+  warned:   'Neglected · close to leaving',
   distant:  'In their province · needs no greeting',
 };
 
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.ui,
     fontSize: 11,
     color: COLORS.dust,
-    marginTop: 4,
+    marginTop: SPACING.xs,
   },
   clientWarned: {
     color: COLORS.crimson,

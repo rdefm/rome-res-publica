@@ -4085,7 +4085,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (city.localSupport < clientDef.supportRequired) return;
     if (city.relationshipScore < clientDef.relationshipRequired) return;
 
-    if (s.clients.some(c => (c as any).provincialClientDefId === clientId)) return;
+    if (s.clients.some(c => c.provincialClientDefId === clientId)) return;
 
     if (s.fides < 20) return;
 

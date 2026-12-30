@@ -122,8 +122,8 @@ export default function ProvinciaeScreen() {
   const governorMartial = governorCharacter?.skills.martial ?? 0;
 
   const recruitedClientIds = clients
-    .filter(c => (c as any).isProvincialClient)
-    .map(c => (c as any).provincialClientDefId ?? c.id);
+    .filter(c => c.isProvincialClient)
+    .map(c => c.provincialClientDefId ?? c.id);
 
   const playerPostings = provinces.filter(p => p.playerGovernor || p.playerAmbassador);
 

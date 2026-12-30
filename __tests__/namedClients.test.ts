@@ -70,6 +70,14 @@ test('nothing moves while the pater is away', () => {
   expect(marcus()!.attention).toBeUndefined();
 });
 
+test('no warning is raised while the pater cannot receive', () => {
+  for (let i = 0; i < max - warnAt; i++) season(false);
+  useGameStore.setState({
+    family: store().family.map(c => (c.isPlayer ? { ...c, captivity: { captorName: 'Carthage' } as never } : c)),
+  });
+  expect(agendaWarning()).toBeUndefined();
+});
+
 test('a provincial client never drifts', () => {
   useGameStore.setState({ clients: [client('Marcus', { isProvincialClient: true })] });
   for (let i = 0; i < max + 1; i++) season(false);

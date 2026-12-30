@@ -122,7 +122,8 @@ export function tendClients(
   const tended = clients.map(c => (c.isProvincialClient
     ? c
     : { ...c, attention: received ? max : (c.attention ?? max) - 1 }));
-  const gone = (c: Client) => (c.attention ?? max) <= 0 && !c.isProvincialClient;
+  // Provincial clients are never worn down, so they never reach 0.
+  const gone = (c: Client) => (c.attention ?? max) <= 0;
   const kept = tended.filter(c => !gone(c));
   return {
     clients: kept,

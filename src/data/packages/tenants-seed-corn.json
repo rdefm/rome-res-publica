@@ -14,8 +14,8 @@
       "choices": [
         {
           "id": "pay",
-          "label": "Pay what he owes",
-          "detail": "He keeps his ox and remembers it",
+          "label": "Lend him what he owes",
+          "detail": "He keeps his ox and owes you instead",
           "cost": { "denarii": 60 },
           "success": { "effects": "fides+6|setFlag:tenantSeedCornHeard:true", "next": "grateful" }
         },

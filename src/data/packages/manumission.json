@@ -9,14 +9,14 @@
     {
       "id": "ask",
       "title": "The price of Syrus",
-      "body": "Syrus has kept your household's tallies since he was a boy. He has saved what he was allowed to keep, and asks whether it is enough to buy his freedom.",
+      "body": "Syrus has kept your household's tallies since he was a boy. He has saved what he was allowed to keep, and asks whether he may have his freedom.",
       "image": "portrait-paterfamilias",
       "choices": [
         {
           "id": "free",
           "label": "Free him before the praetor",
           "detail": "He will take your name",
-          "success": { "effects": "denarii+30|setFlag:manumissionHeard:true|addClient:publicSupport:Freedman:Syrus", "next": "freed" }
+          "success": { "effects": "setFlag:manumissionHeard:true|addClient:publicSupport:Freedman:Syrus", "next": "freed" }
         },
         {
           "id": "keep",
