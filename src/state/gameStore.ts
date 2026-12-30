@@ -222,6 +222,9 @@ export interface CampaignBattleBridgeContext {
    *  resolves (arbitrarily many rounds later). */
   enemyFieldedElephants: boolean;
   turnNumber: number;
+  /** Strength a surprised side deployed without, by unit id. Handed back once
+   *  the battle is over: surprise lasts only the fight. */
+  surpriseHeld: Record<string, number>;
 }
 
 export interface GameState {
@@ -4586,17 +4589,22 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         ? battleUnit
         : { ...battleUnit, strength: Math.round(battleUnit.strength * strengthMult) };
     });
+    const surpriseHeld: Record<string, number> = {};
     // A raid order that ran into a garrison escalates into this same "Take
     // the Field" path (campaignResolver's move loop, Engagement.raiding): the
     // defender, whichever side that is, is caught flat-footed unless its
     // scouts are out. Scaled pre-deployment like fatigue, since battleEngine
-    // has no "surprise" concept either.
-    const surpriseMult = (army: Army) =>
-      engagement.raiding && army.id === engagement.defenderArmyId && !army.scouted
-        ? BALANCE.campaign.abstract.raidSurpriseDefenderPenaltyMult
-        : 1;
+    // has no "surprise" concept either, but noted in `surpriseHeld` to be
+    // given back afterwards, which fatigue's share is not.
+    const deploy = (army: Army, strengthMult: number) => {
+      const ready = projectUnits(army, strengthMult);
+      if (!engagement.raiding || army.id !== engagement.defenderArmyId || army.scouted) return ready;
+      const caught = projectUnits(army, strengthMult * BALANCE.campaign.abstract.raidSurpriseDefenderPenaltyMult);
+      caught.forEach((u, i) => { surpriseHeld[u.id] = ready[i].strength - u.strength; });
+      return caught;
+    };
     const fatigueMult = romeArmy.fatigued ? BALANCE.campaign.abstract.fatiguePenaltyMult : 1;
-    const romeUnits = projectUnits(romeArmy, fatigueMult * surpriseMult(romeArmy));
+    const romeUnits = deploy(romeArmy, fatigueMult);
     const captains = getEligibleFamilyCaptains(s.family, romeArmy.commanderId!, s.flags);
     const romeRoster: Record<string, number> = {};
     const romeCommanderCharacter = s.family.find(c => c.id === romeArmy.commanderId);
@@ -4607,7 +4615,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const romeHand = drawStratagemHand(commanderMartial, romeUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
 
     const generalProfile = profileForCarthageArmy(enemyArmy);
-    const enemyUnits = projectUnits(enemyArmy, surpriseMult(enemyArmy));
+    const enemyUnits = deploy(enemyArmy, 1);
     const enemyHand = drawStratagemHand(generalProfile.martial, enemyUnits, terrain, makeSeededRng(seed ^ 0x2545f491));
     const aiDeployment = chooseDeployment(generalProfile, enemyUnits, terrain, enemyHand, makeSeededRng(seed ^ 0x9e3779b9));
 
@@ -4635,6 +4643,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       romeIsCampaignAttacker: romeIsAttacker,
       enemyFieldedElephants: enemyArmy.units.some(u => u.unitClass === 'elephant'),
       turnNumber: s.turnNumber,
+      surpriseHeld,
     };
 
     set({
@@ -4678,10 +4687,19 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
     }) : null;
 
+    // Units the battle destroyed stay destroyed; survivors get back what
+    // surprise kept from them.
+    const recovered = (army: Army | null): Army | null => army && {
+      ...army,
+      units: army.units.map(u => ({ ...u, strength: Math.min(100, u.strength + (ctx.surpriseHeld[u.id] ?? 0)) })),
+    };
+    const romeAfter = recovered(romeResult.army);
+    const enemyAfter = recovered(enemyResult?.army ?? null);
+
     const romeWon = outcome.victor === 'attacker';
     const winnerIsCampaignAttacker = ctx.romeIsCampaignAttacker ? romeWon : !romeWon;
-    const winnerArmy = romeWon ? romeResult.army : enemyResult?.army ?? null;
-    const loserArmy = romeWon ? enemyResult?.army ?? null : romeResult.army;
+    const winnerArmy = romeWon ? romeAfter : enemyAfter;
+    const loserArmy = romeWon ? enemyAfter : romeAfter;
     const loserArmyMeta = romeWon
       ? { id: enemyArmy?.id ?? ctx.enemyArmyId, name: enemyArmy?.name ?? 'The enemy army', owner: enemyArmy?.owner ?? 'carthage' as const }
       : { id: romeArmy.id, name: romeArmy.name, owner: romeArmy.owner };
@@ -4696,8 +4714,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const armiesAfterBattle = s.armies
       .map(a => {
-        if (a.id === romeArmy.id) return romeResult.army;
-        if (enemyArmy && a.id === enemyArmy.id) return enemyResult?.army ?? null;
+        if (a.id === romeArmy.id) return romeAfter;
+        if (enemyArmy && a.id === enemyArmy.id) return enemyAfter;
         return a;
       })
       .filter((a): a is Army => a !== null);

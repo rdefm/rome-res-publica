@@ -4,7 +4,8 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
-import { useGameStore } from '../src/state/gameStore';
+import { useGameStore, type CampaignBattleBridgeContext } from '../src/state/gameStore';
+import type { BattleOutcome, BattleState } from '../src/models/battle';
 import { saveProvider } from '../src/state/saveLoad';
 import { findOption, listBlockOptions, strainForecast } from '../src/engine/dayEngine';
 import { resolveEngagement } from '../src/engine/campaignResolver';
@@ -228,6 +229,41 @@ describe('a raid taken into the field', () => {
   test('surprises whoever is raided', () => {
     expect(deploy('foe')).toEqual({ rome: surprised, carthage: unit.strength });
     expect(deploy('mine')).toEqual({ rome: unit.strength, carthage: surprised });
+  });
+
+  /** Fight the staged battle out with nobody losing a man, and give the
+   *  winner's strength. The beaten army may scatter. */
+  const fought = (victor: 'mine' | 'foe') => {
+    const { attackerInput, defenderInput, bridgeCtx } = store().activeBattleSetup!;
+    const units = (side: typeof attackerInput) =>
+      [...Object.values(side.deployment.lanes).flatMap(l => l.units), ...side.deployment.reserve];
+    const wings = { left: { units: [] }, centre: { units: [] }, right: { units: [] } };
+    const battle = {
+      seed: 1,
+      log: [],
+      attacker: { wings, reserve: units(attackerInput), withdrawn: [] },
+      defender: { wings, reserve: units(defenderInput), withdrawn: [] },
+    };
+    const outcome = {
+      victor: victor === 'mine' ? 'attacker' : 'defender', tier: 'marginal', captainOutcomes: [],
+      casualtiesAttacker: {}, casualtiesDefender: {}, veterancyGains: {}, loyaltyDeltas: {},
+    };
+    store().resolveCampaignBattleOutcome(
+      battle as unknown as BattleState, outcome as unknown as BattleOutcome, bridgeCtx as CampaignBattleBridgeContext,
+    );
+    return store().armies.find(a => a.id === victor)!.units[0].strength;
+  };
+
+  test('surprise is gone once the battle is over, for either side', () => {
+    deploy('foe');
+    expect(fought('mine')).toBe(unit.strength);
+    deploy('mine');
+    expect(fought('foe')).toBe(unit.strength);
+  });
+
+  test('fatigue is not', () => {
+    deploy('foe', { fatigued: true });
+    expect(fought('mine')).toBe(Math.round(unit.strength * BALANCE.campaign.abstract.fatiguePenaltyMult));
   });
 
   test('does not surprise a scouted army', () => {
