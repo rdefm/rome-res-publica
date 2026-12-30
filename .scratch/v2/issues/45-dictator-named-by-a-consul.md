@@ -25,3 +25,8 @@
 - What decides whether the player is named (regard, favours, service, martial skill?).
 - Whether Dictators named only to hold elections are in the game.
 - The vigintivirate stays elected by the tribes (decided 30 Dec 2026), a simplification of the minor boards.
+
+## Notes from ticket 42 (canvassing)
+
+- While the dictatorship can still be declared as a campaign it also gets canvassing and every move before the count (`campaignMovesEngine.runningRace`). Removing it from elections removes those too.
+- `officeStatus.getOfficeStatus` now also takes `tribuneCandidateId`: no man stands in two races.

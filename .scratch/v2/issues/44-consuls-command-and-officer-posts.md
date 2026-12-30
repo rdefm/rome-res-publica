@@ -16,3 +16,8 @@
 - [ ] Extending a command is a Senate question
 
 What an officer does on campaign is ticket 36.
+
+## Notes from ticket 42 (canvassing)
+
+- The command vote is now the only user of the old canvassing pieces: `canvassForCommand`, `calcCanvassRoll`, `CANVASS_MIN_RELATIONSHIP`, `BALANCE.campaign.command.canvassFidesCost` and the buttons in `LeaderDetailPanel.tsx` and `CommandAssemblyModal.tsx`. They can go with it.
+- A favour is spent with `settleObligation(..., 'theyOwe', 'spent', turn)`; calling one for votes is in `campaignMovesEngine.callFavour`.

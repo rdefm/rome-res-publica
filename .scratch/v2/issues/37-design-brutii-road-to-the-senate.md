@@ -42,3 +42,12 @@
 - What does a Tribune see of the Senate before he is a member?
 - Does this replace the v1 guided tutorial (open decision 9), and do the Sergii need their own?
 - Is the *pater* or an heir the one who gets in, if the *pater* dies on the way?
+
+## Notes from ticket 42 (canvassing)
+
+What the tutorial would now be teaching (step 1 is the Tribunate):
+
+- A candidate may be declared in any season. Every office, the Tribunate too, is counted in Winter, so a campaign lasts one to four seasons (an omen adds one).
+- Midday canvasses a voter block; dinners ask leaders for votes. Before the count: one speech, called favours, a bribe per block, and omens for a house with a man in office.
+- A house may run a Tribune race and a magistracy race together, but not with the same man.
+- A sitting Tribune cannot declare again until the term ends, after that Winter's count, so back-to-back terms are not possible. Decide whether they should be.

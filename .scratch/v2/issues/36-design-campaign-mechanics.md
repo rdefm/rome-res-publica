@@ -45,3 +45,9 @@
 
 **Postings**
 - Does a governor or ambassador get a menu of their own?
+
+## Notes from ticket 42 (canvassing)
+
+- Midday canvassing is offered only while the *pater* is in Rome, even when a son is the candidate. A *pater* in camp can still ask for votes by letter, speak for no one who is away, and call favours, bribe or name omens from the election panel. Decide whether that is right for a campaign season.
+- A speech needs the candidate (not the *pater*) in Rome.
+- `isAtHome` now lives in `campEngine.ts` (`dayEngine` re-exports it).
