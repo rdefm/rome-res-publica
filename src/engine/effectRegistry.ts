@@ -6,6 +6,7 @@
 
 import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
 import { debateTally } from './senateDebateEngine';
+import { failedThisYear, sideFixed } from './assemblyEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Client, ClientType } from '../models/client';
@@ -470,12 +471,20 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
         : w
     );
   }),
-  // The answer to evt-messana-appeal: the consul takes the question to the
-  // centuries, and the house backs the side it chose.
+  // The answer to evt-messana-appeal: the house backs a side on the question
+  // the consul is taking to the centuries.
   raiseMamertineQuestion: colon([oneOf('side', ['yes', 'no'])], ({ state, patch }, [side]) => {
     const bills = patch.bills ?? state.bills;
-    if (bills.some(b => b.id.startsWith(MAMERTINE_QUESTION_ID))) return;
-    patch.bills = [...bills, buildMamertineQuestion(state, side as 'yes' | 'no')];
+    const playerSide = side as 'yes' | 'no';
+    const raised = bills.find(b => b.id.startsWith(MAMERTINE_QUESTION_ID));
+    if (!raised) {
+      // Struck out this year already: the card answers nothing.
+      if (!failedThisYear(state, MAMERTINE_QUESTION_NAME)) {
+        patch.bills = [...bills, buildMamertineQuestion(state, playerSide)];
+      }
+    } else if (!sideFixed(state, raised.id)) {
+      patch.bills = bills.map(b => (b === raised ? { ...b, playerSide } : b));
+    }
   }),
 
   // ── Cities ────────────────────────────────────────────────────────────────
@@ -499,7 +508,7 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
 
 /** The Senate's weight on it is how the debate divided the house. */
 export function buildMamertineQuestion(
-  state: Pick<GameState, 'turnNumber' | 'senateMove'>, side: 'yes' | 'no',
+  state: Pick<GameState, 'turnNumber' | 'senateMove'>, side?: 'yes' | 'no',
 ): Bill {
   const tally = debateTally(state.senateMove);
   return {

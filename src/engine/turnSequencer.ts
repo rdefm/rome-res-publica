@@ -87,6 +87,7 @@ import { CADET_EVENT_DEFS } from '../data/cadetEvents';
 import { COMPROMISING_EVENT_DEFS } from '../data/compromisingEvents';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { assemblyOf, contestOf, failedThisYear, senateAdvice, settleQuestion, vetoQuestion } from './assemblyEngine';
+import { buildMamertineQuestion } from './effectRegistry';
 import { npcVeto } from './vetoEngine';
 import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
 import { AUTO_BILL_TEMPLATES, BILL_TEMPLATES, HISTORICAL_BILL_TEMPLATES } from '../data/billTemplates';
@@ -666,6 +667,9 @@ export function processSeason(state: GameState): {
     if (struck) {
       s = vetoQuestion(s, struck.bill, state.year, struck.leader.name);
       s = { ...s, lastNpcVeto: { leaderId: struck.leader.id, year: state.year } };
+      if (struck.bill.id.startsWith(MAMERTINE_QUESTION_ID)) {
+        s = { ...s, pendingEvents: s.pendingEvents.filter(e => e.defId !== 'evt-messana-appeal') };
+      }
       resolvedLogs.push(`✗ At the urging of ${struck.leader.name}, a Tribune vetoes ${struck.bill.name}. `
         + 'It may be raised again next year.');
     }
@@ -706,6 +710,8 @@ export function processSeason(state: GameState): {
       if (carried) carry(bill); else lose(bill);
       resolvedLogs.push(settled.summary);
       if (bill.id.startsWith(MAMERTINE_QUESTION_ID)) {
+        // The question is settled: an unanswered card has nothing left to ask.
+        s = { ...s, pendingEvents: s.pendingEvents.filter(e => e.defId !== 'evt-messana-appeal') };
         billOutcomeNotices.push(injectNoticeEvent(
           carried ? 'evt-mamertine-carried' : 'evt-mamertine-rejected', s.turnNumber, playerId));
       }
@@ -2016,8 +2022,9 @@ export function processSeason(state: GameState): {
   {
     let forced: Schedulable | undefined;
 
-    // The Mamertines ask until the city answers yes. A war voted down leaves
-    // the question to be put again the next year.
+    // The Mamertines ask until the city answers yes. The consul takes it to the
+    // centuries whether or not the house answers the card. A war voted down
+    // leaves the question to be put again the next year.
     if (
       !(s.wars ?? []).some(w => w.enemyId === 'carthage') &&
       !s.flags['messanaResolved'] &&
@@ -2027,6 +2034,7 @@ export function processSeason(state: GameState): {
     ) {
       // Guaranteed once eligible, not weighted into the random pool.
       forced = getEventDef('evt-messana-appeal');
+      s = { ...s, bills: [...s.bills, buildMamertineQuestion(s)] };
     }
 
     const seasonPackages = EVENT_PACKAGES.filter(p => p.trigger === 'season');

@@ -99,29 +99,28 @@ describe('Target #7 — trial verdict math', () => {
 // ─── Target #8 — preset spread magnitude (Ferox vs. Clemens over 12 seasons) ──
 
 describe('Target #8 — preset spread magnitude', () => {
-  test('Ferox aggregate crisis lands >=15 points above Clemens, and income is visibly leaner, over 12 seasons from an identical seed', () => {
-    function seed(difficulty: 'clemens' | 'aequus' | 'ferox'): GameState {
+  // Assembly counts swing a single run a long way, so the spread is judged on
+  // the average of many, each seed played at both difficulties.
+  const SEEDS = 40;
+
+  test('Ferox aggregate crisis lands >=15 points above Clemens on average over 12 seasons', () => {
+    function aggregate(difficulty: 'clemens' | 'ferox', rngSeed: number): number {
       useGameStore.getState().startGame('standard', 'senator', difficulty);
-      return {
+      let s = {
         ...useGameStore.getState(),
-        rngSeed: 1,
+        rngSeed,
         rome: { stability: 50, plebs: 15, treasury: 8 }, // sustained pressure, same recipe as p5g.test.ts
       } as unknown as GameState;
-    }
-    function run12(state: GameState) {
-      let s = state;
       for (let i = 0; i < 12; i++) s = processSeason(s).nextState;
-      return s;
+      return s.crisis.war.level + s.crisis.unrest.level + s.crisis.constitution.level + s.crisis.economy.level;
     }
 
-    const clemensEnd = run12(seed('clemens'));
-    const feroxEnd = run12(seed('ferox'));
-
-    const clemensAggCrisis = (clemensEnd.crisis.war.level + clemensEnd.crisis.unrest.level + clemensEnd.crisis.constitution.level + clemensEnd.crisis.economy.level);
-    const feroxAggCrisis = (feroxEnd.crisis.war.level + feroxEnd.crisis.unrest.level + feroxEnd.crisis.constitution.level + feroxEnd.crisis.economy.level);
+    let total = 0;
+    for (let seed = 1; seed <= SEEDS; seed++) total += aggregate('ferox', seed) - aggregate('clemens', seed);
+    const gap = total / SEEDS;
     // eslint-disable-next-line no-console
-    console.log('Target #8 — 12-season aggregate crisis:', { clemensAggCrisis, feroxAggCrisis, gap: feroxAggCrisis - clemensAggCrisis });
+    console.log('Target #8 — mean 12-season crisis gap:', gap);
 
-    expect(feroxAggCrisis - clemensAggCrisis).toBeGreaterThanOrEqual(15);
+    expect(gap).toBeGreaterThanOrEqual(15);
   });
 });

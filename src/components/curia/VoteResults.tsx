@@ -51,7 +51,9 @@ export default function VoteResults() {
       {results.map(result => (
         <View key={result.billId} style={styles.card}>
           <Text style={styles.name}>{result.name}: {OUTCOME[result.outcome]}</Text>
-          <Text style={styles.advice}>The Senate advised {result.senateFor ? 'for' : 'against'}</Text>
+          <Text style={styles.advice}>
+            {result.advice === 'divided' ? 'The Senate was divided' : `The Senate advised ${result.advice}`}
+          </Text>
           {result.vetoedBy && <Text style={styles.meta}>A Tribune acted for {result.vetoedBy}.</Text>}
           <Count result={result} />
         </View>

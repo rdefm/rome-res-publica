@@ -6,7 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
-import { carryOdds, contestOf, senateAdvice, sideFixed, sideOf } from '../../engine/assemblyEngine';
+import { adviceOn, carryOdds, contestOf, sideFixed, sideOf } from '../../engine/assemblyEngine';
 import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
 import type { Bill } from '../../models/bill';
 import type { AssemblyId } from '../../models/vote';
@@ -25,12 +25,13 @@ export default function QuestionPanel({ bill, assembly }: { bill: Bill; assembly
   const side = sideOf(bill);
   const odds = Math.round(carryOdds(state, bill) * 100);
   const fixed = sideFixed(state, bill.id);
+  const advice = adviceOn(state, bill);
 
   return (
     <View style={styles.panel}>
       <InfoTap termId="senate-advice">
         <Text style={styles.advice}>
-          The Senate advises {senateAdvice(state, bill) ? 'FOR' : 'AGAINST'}
+          {advice === 'divided' ? 'The Senate is DIVIDED' : `The Senate advises ${advice.toUpperCase()}`}
         </Text>
       </InfoTap>
       <Text style={styles.meta}>

@@ -270,6 +270,7 @@ Decided in ticket 35. Research: `plans/v2/roman-assemblies-research.md`.
 - A patrician cannot vote in the plebs. He can influence those votes through his plebeian clients and ties, at much less weight than in other votes.
 - Every election uses the one engine, so the family tree counts in all of them. Losing costs what was spent and some standing.
 - A passed law applies the effect named on it; a failed one can be raised again the next year. When the people go against the Senate's advice the law still passes, and senators think less of its proposer and backers: those already ill disposed to him, and any who spoke against it (decided in ticket 43, 30 Dec 2026).
+- With no action from the player the Senate is divided on aid to the Mamertines and the question goes to the people, whether or not the player answers the envoys (decided 30 Dec 2026).
 - A veto is never left to chance (ticket 43). A powerful enemy has a Tribune veto what the player backs and he is against, one such veto a year in all and no leader two years running. The player's own veto, as Tribune, angers those for the measure and pleases those against. A leader's view is the side he took in debate, else his bias.
 - There is one praetor at the start; a second arrives around 242 BC.
 - The censors' review recurs: it can move the player up the speaking order or strike them off.

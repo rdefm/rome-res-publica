@@ -121,7 +121,7 @@ export const BALANCE = {
     veto: {
       /** A leader with at least these votes, at this regard or worse, has a Tribune veto. */
       enemyVotes: 14,
-      enemyRegard: -30,
+      enemyRegard: -50,
       /** What the player's veto does to those for and against the measure. */
       supporterRegard: -15,
       opponentRegard: 15,
@@ -1732,7 +1732,7 @@ export const BALANCE = {
     illWill: 5,
     speak: { base: 30, perRhetoric: 5, min: 5, max: 95, goodwill: 8, dignitas: 5, failDignitas: 3 },
     /** Percent of the house for the aid before the player moves. */
-    houseFor: 47,
+    houseFor: 50,
     /** Percent his move carries with him; never enough to settle it. */
     swing: { cross: 1, speak: 3 },
   },

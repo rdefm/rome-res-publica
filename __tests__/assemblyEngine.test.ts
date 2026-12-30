@@ -5,7 +5,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { useGameStore } from '../src/state/gameStore';
-import { assemblyOf, carryOdds, senateAdvice } from '../src/engine/assemblyEngine';
+import { adviceOn, assemblyOf, carryOdds } from '../src/engine/assemblyEngine';
 import { favourCallOptions, speechOptions } from '../src/engine/campaignMovesEngine';
 import { processSeason } from '../src/engine/turnSequencer';
 import { getEventDef } from '../src/engine/eventEngine';
@@ -46,7 +46,7 @@ describe('the count', () => {
     store().endSeason();
 
     const result = store().voteResults[0];
-    expect(result).toMatchObject({ name: 'Lex Testis', assembly: 'tribes', senateFor: true, outcome: 'carried' });
+    expect(result).toMatchObject({ name: 'Lex Testis', assembly: 'tribes', advice: 'for', outcome: 'carried' });
     expect(result.count!.steps.length).toBeGreaterThan(0);
     expect(store().bills.some(b => b.id === 'q-1')).toBe(false);
     expect(store().passedBills.map(b => b.id)).toContain('q-1');
@@ -85,7 +85,7 @@ describe('the count', () => {
     const regard = () => store().clans.flatMap(c => c.leaders).map(l => l.relationship);
     const after = (playerSide: 'yes' | 'no') => {
       // Support of 0 is advice against; heavy sway toward yes carries it anyway.
-      start([question({ playerSide })], {
+      start([question({ playerSide, support: -2 })], {
         campaignEfforts: { 'bill:q-1': {
           blockSway: playerSide === 'yes' ? { city: 200, country: 200 } : { city: -200, country: -200 },
           pledges: [], spoke: false, favoursCalled: [], bribed: [], omen: false, countOwed: false,
@@ -93,7 +93,7 @@ describe('the count', () => {
       });
       const before = regard();
       const { nextState } = processSeason(store());
-      expect(nextState.voteResults[0]).toMatchObject({ senateFor: false, outcome: 'carried' });
+      expect(nextState.voteResults[0]).toMatchObject({ advice: 'against', outcome: 'carried' });
       return nextState.clans.flatMap(c => c.leaders).map((l, i) => l.relationship - before[i]);
     };
     const backed = after('yes');
@@ -196,12 +196,20 @@ describe('what a veto costs', () => {
 });
 
 describe('an enemy’s veto', () => {
+  const soured = () => useGameStore.setState({
+    clans: store().clans.map(c => ({
+      ...c,
+      leaders: c.leaders.map(l => (l.id === 'claudius-pulcher' || l.id === 'fabius-maximus'
+        ? { ...l, relationship: -60 } : l)),
+    })),
+  });
   const backed = (id: string) => question({ id, name: id, playerSide: 'yes', type: 'populist' });
   const vetoes = () => store().voteResults.filter(r => r.outcome === 'vetoed');
   const raise = (id: string) => useGameStore.setState({ bills: [backed(id)], npcTribuneActive: true });
 
   test('strikes what the house backs, one a year, and no one two years running', () => {
     start([backed('first'), backed('second')], { npcTribuneActive: true });
+    soured();
     store().endSeason();
     // Claudius has 16 votes to Fabius's 14.
     expect(vetoes()).toMatchObject([{ name: 'first', vetoedBy: 'Ap. Claudius Pulcher' }]);
@@ -225,6 +233,12 @@ describe('an enemy’s veto', () => {
 
   test('leaves alone what the house does not back', () => {
     start([question()], { npcTribuneActive: true });
+    store().endSeason();
+    expect(vetoes()).toEqual([]);
+  });
+
+  test('no one is enemy enough at the start', () => {
+    start([backed('first')], { npcTribuneActive: true });
     store().endSeason();
     expect(vetoes()).toEqual([]);
   });
@@ -256,9 +270,20 @@ describe('the Mamertine question', () => {
     expect(war()).toBe(store().voteResults[0].outcome === 'carried');
   });
 
-  test('the Senate, left to itself, advises against', () => {
-    choose('sergii', 'yes');
-    expect(senateAdvice(store(), store().bills[0])).toBe(false);
+  test.each(['standard', 'sergii'] as const)('with nothing done, a divided Senate sends it to the people: %s', startId => {
+    store().startGame(startId, 'senator');
+    useGameStore.setState({ rngSeed: 7 });
+    store().endSeason();
+    const raised = store().bills.find(b => b.name === 'Aid to the Mamertines')!;
+    expect(raised.playerSide).toBeUndefined();
+    expect(adviceOn(store(), raised)).toBe('divided');
+
+    store().endSeason();
+    const result = store().voteResults.find(r => r.name === 'Aid to the Mamertines')!;
+    expect(result).toMatchObject({ assembly: 'centuries', advice: 'divided' });
+    expect(result.outcome).not.toBe('vetoed');
+    expect(war()).toBe(result.outcome === 'carried');
+    expect(store().pendingEvents.some(e => e.defId === 'evt-messana-appeal')).toBe(false);
   });
 
   test('a No leaves the peace, and Messana asks again the next year', () => {

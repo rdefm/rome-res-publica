@@ -117,13 +117,15 @@ export type ContestId = RaceId | `bill:${string}`;
 
 export type CampaignEfforts = Partial<Record<ContestId, CampaignEffort>>;
 
+export type SenateAdvice = 'for' | 'against' | 'divided';
+
 /** A question as it was last settled, kept for the season so the count can be read. */
 export interface QuestionResult {
   billId: string;
   name: string;
   /** Null for a matter the Senate alone decides (only ever a veto). */
   assembly: AssemblyId | null;
-  senateFor: boolean;
+  advice: SenateAdvice;
   outcome: 'carried' | 'rejected' | 'vetoed';
   playerSide?: 'yes' | 'no';
   /** The enemy behind an NPC Tribune's veto; absent for the player's own. */

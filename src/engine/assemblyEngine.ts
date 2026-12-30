@@ -6,7 +6,7 @@
 
 import type { GameState } from '../state/gameStore';
 import type { Bill } from '../models/bill';
-import type { AssemblyId, ContestId, QuestionLeans, QuestionResult, VoteType } from '../models/vote';
+import type { AssemblyId, ContestId, QuestionLeans, QuestionResult, SenateAdvice, VoteType } from '../models/vote';
 import type { RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
 import { MAMERTINE_DEBATE, MAMERTINE_QUESTION_ID } from '../data/senateDebate';
@@ -47,6 +47,16 @@ export function senateAdvice(state: Pick<GameState, 'crisis'>, bill: Bill): bool
   const bar = tier >= 4 ? 15 : tier >= 3 ? 10 : tier >= 2 ? 5 : 0;
   return support > bar;
 }
+
+/** What the Senate says of a question before an assembly: an even house gives
+ *  no advice either way. */
+export function adviceOn(state: Pick<GameState, 'crisis'>, bill: Bill): SenateAdvice {
+  if (assemblyOf(bill) && bill.support === 0) return 'divided';
+  return senateAdvice(state, bill) ? 'for' : 'against';
+}
+
+export const describeAdvice = (advice: SenateAdvice): string =>
+  advice === 'divided' ? 'the Senate was divided' : `the Senate advised ${advice}`;
 
 /** What a question's leans are read from. */
 export type QuestionState = StandingState & Pick<GameState, 'campaignEfforts'>;
@@ -93,9 +103,9 @@ function recordFailure(state: GameState, name: string, year: number): GameState 
 /** A house that proposed or backed a measure carried against the Senate's
  *  advice is thought less of by those it goes against: leaders already ill
  *  disposed, and any who spoke against it. */
-function resentAdviceDefied(state: GameState, bill: Bill, senateFor: boolean): GameState {
+function resentAdviceDefied(state: GameState, bill: Bill, advice: SenateAdvice): GameState {
   const backed = bill.playerSubmitted || sideOf(bill) === 'yes';
-  if (senateFor || !backed) return state;
+  if (advice !== 'against' || !backed) return state;
   const spoke = bill.id.startsWith(MAMERTINE_QUESTION_ID)
     ? MAMERTINE_DEBATE.speakers.filter(s => s.side === 'against').map(s => s.leaderId)
     : [];
@@ -125,7 +135,7 @@ export function vetoQuestion(
   state: GameState, bill: Bill, year: number = state.year, vetoedBy?: string,
 ): GameState {
   const result: QuestionResult = {
-    billId: bill.id, name: bill.name, assembly: assemblyOf(bill), senateFor: senateAdvice(state, bill),
+    billId: bill.id, name: bill.name, assembly: assemblyOf(bill), advice: adviceOn(state, bill),
     outcome: 'vetoed', playerSide: sideOf(bill) ?? undefined, vetoedBy,
   };
   const next = recordFailure(clearEffort(state, contestOf(bill.id)), bill.name, year);
@@ -138,16 +148,16 @@ export function settleQuestion(
   state: GameState, bill: Bill, rng: RngFn, year: number = state.year,
 ): { state: GameState; result: QuestionResult; summary: string } {
   const assembly = assemblyOf(bill)!;
-  const senateFor = senateAdvice(state, bill);
+  const advice = adviceOn(state, bill);
   const count = countQuestion(assembly, questionLeans(state, bill), rng);
   const carried = count.carried === true;
   const result: QuestionResult = {
-    billId: bill.id, name: bill.name, assembly, senateFor, count,
+    billId: bill.id, name: bill.name, assembly, advice, count,
     outcome: carried ? 'carried' : 'rejected', playerSide: sideOf(bill) ?? undefined,
   };
 
   let next = clearEffort(state, contestOf(bill.id));
-  next = carried ? resentAdviceDefied(next, bill, senateFor) : recordFailure(next, bill.name, year);
+  next = carried ? resentAdviceDefied(next, bill, advice) : recordFailure(next, bill.name, year);
   next = { ...next, voteResults: [...(next.voteResults ?? []), result] };
 
   const last = count.steps[count.steps.length - 1];
@@ -156,6 +166,6 @@ export function settleQuestion(
     state: next,
     result,
     summary: `${carried ? '✓' : '✗'} ${bill.name}: the ${body} vote ${carried ? 'yes' : 'no'}, `
-      + `${last.yesTotal} to ${last.noTotal} (the Senate advised ${senateFor ? 'for' : 'against'}).`,
+      + `${last.yesTotal} to ${last.noTotal} (${describeAdvice(advice)}).`,
   };
 }

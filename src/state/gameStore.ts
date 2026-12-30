@@ -42,6 +42,7 @@ import {
 import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
 import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
 import { applyVetoRegard } from '../engine/vetoEngine';
+import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
 import { assemblyOf, failedThisYear, playerIsTribune, sideFixed, sideOf, vetoQuestion } from '../engine/assemblyEngine';
 import { STARTING_FAMILY } from '../data/startingFamily';
 import { STARTING_CLANS } from '../data/startingClans';
@@ -5446,6 +5447,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       // Those for the measure resent the veto; those against are grateful.
       ...applyVetoRegard(vetoQuestion(s, bill), bill),
       bills: s.bills.filter(b => b.id !== billId),
+      // A card asking about the struck question goes with it.
+      pendingEvents: billId.startsWith(MAMERTINE_QUESTION_ID)
+        ? s.pendingEvents.filter(e => e.defId !== 'evt-messana-appeal')
+        : s.pendingEvents,
       log: [...s.log, mkLog(turnLabel(s), `Your veto strikes out ${bill.name}. It may be raised again next year.`, 'neutral')],
       ...bumpActions(s),
     });

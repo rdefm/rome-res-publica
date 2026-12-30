@@ -29,4 +29,4 @@ What an officer does on campaign is ticket 36.
 - Give the new bill a `name`: vetoed and failed questions are remembered by name (`failedThisYear`).
 - `vetoEngine.stanceOf` says who is for or against a measure.
 - `CampaignMoves` and `campaignMovesEngine` now take a `ContestId` (a race or `bill:<id>`).
-- The save version is 26.
+- The save version is 27.
