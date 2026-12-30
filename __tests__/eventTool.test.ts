@@ -17,6 +17,8 @@ import {
   addToIndex, listEvents, problemsWith, publishEvent, readEvent, saveDraft,
 } from '../tools/event-tool/files';
 import type { Folders } from '../tools/event-tool/files';
+import { addImage, readImages } from '../tools/event-tool/images';
+import { EVENT_IMAGES } from '../src/data/eventImages';
 import { sampleCast, sampleState } from '../tools/event-tool/sample';
 
 const image = 'marius-plumber';
@@ -149,6 +151,29 @@ describe('problems in plain words', () => {
   test('an id another event has is a problem', () => {
     expect(problemsWith(folders, 'new', { ...fresh(), id: 'pkg-one' }))
       .toEqual(["pkg-one: another event already has the id 'pkg-one'"]);
+  });
+});
+
+describe('adding an image', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+
+  test('every image the game lists is found', () => {
+    const list = path.join(__dirname, '../src/data/eventImages.ts');
+    expect(Object.keys(readImages({ list, folder: '' }))).toEqual(Object.keys(EVENT_IMAGES));
+  });
+
+  test('copies it into the game under a free name and lists it', () => {
+    const root = path.dirname(folders.live);
+    const images = { list: path.join(root, 'data', 'eventImages.ts'), folder: path.join(root, 'assets') };
+    fs.mkdirSync(path.dirname(images.list));
+    fs.mkdirSync(images.folder);
+    fs.writeFileSync(images.list, 'export const EVENT_IMAGES = {\n};\n');
+    expect(addImage(images, 'The Old Mill!.PNG', PNG)).toBe('the-old-mill');
+    expect(addImage(images, 'the old mill.png', PNG)).toBe('the-old-mill-2');
+    expect(fs.readFileSync(images.list, 'utf8'))
+      .toContain("  'the-old-mill': require('../assets/the-old-mill.png'),\n");
+    expect(readImages(images)['the-old-mill-2']).toBe(path.join(images.folder, 'the-old-mill-2.png'));
+    expect(() => addImage(images, 'notes.png', Buffer.from('hello'))).toThrow('PNG or JPG');
   });
 });
 

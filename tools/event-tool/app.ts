@@ -231,6 +231,29 @@ function flowchart(pkg: EventPackage, list: string[]) {
 
 // ─── Card editor ─────────────────────────────────────────────────────────────
 
+/** Opens the file chooser, adds the picture to the game and puts it on the card. */
+function addImageFor(card: PackageCard) {
+  const picker = el('input', { type: 'file', accept: 'image/png,image/jpeg' });
+  picker.onchange = () => {
+    const file = picker.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const response = await fetch('/api/image', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: file.name, data: String(reader.result).split(',')[1] }),
+      });
+      const result: { key?: string; error?: string } = await response.json();
+      if (!result.key) return alert(`Image not added: ${result.error}`);
+      await reload();
+      change(() => { card.image = result.key!; });
+    };
+    reader.readAsDataURL(file);
+  };
+  picker.click();
+}
+
 const cardOptions = (pkg: EventPackage, none: string): Array<[string, string]> =>
   [['', none], ...pkg.cards.map(c => [c.id, c.title || c.id] as [string, string])];
 
@@ -383,6 +406,7 @@ function cardEditor(pkg: EventPackage, card: PackageCard) {
     field('Text', area('card.body', card.body, v => change(() => { card.body = v; }))),
     field('Image', el('div', { className: 'images' }, images.map(key =>
       button('', () => change(() => { card.image = key; }), { className: card.image === key ? 'on' : '', title: key })))),
+    button('Add image…', () => addImageFor(card), { className: 'small' }),
     field('Comment for Claude', area('card.comments', card.comments, v => put(card, 'comments', v))),
     field('Private notes', area('card.private', card.privateNotes, v => put(card, 'privateNotes', v))),
     ...card.choices.map((choice, i) => choiceEditor(card, choice, i)),

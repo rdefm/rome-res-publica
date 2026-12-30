@@ -6,18 +6,20 @@ import * as fs from 'fs';
 import * as http from 'http';
 import * as path from 'path';
 import { build } from 'esbuild';
-
-// The game names its images with require(); outside Metro that is the file path.
-require.extensions['.png'] = (module: any, filename: string) => { module.exports = filename; };
-const { EVENT_IMAGES } = require('../../src/data/eventImages') as { EVENT_IMAGES: Record<string, unknown> };
-const { listEvents, publishEvent, saveDraft } = require('./files') as typeof import('./files');
+import { listEvents, publishEvent, saveDraft } from './files';
+import { addImage, readImages } from './images';
 
 const ROOT = path.join(__dirname, '../..');
-const folders = {
+const images = {
+  list: path.join(ROOT, 'src/data/eventImages.ts'),
+  folder: path.join(ROOT, 'src/assets/images'),
+};
+/** Read each time, so an image just added is there. */
+const folders = () => ({
   live: path.join(ROOT, 'src/data/packages'),
   drafts: path.join(__dirname, 'drafts'),
-  images: Object.keys(EVENT_IMAGES),
-};
+  images: Object.keys(readImages(images)),
+});
 const PORT = Number(process.env.PORT ?? 4318);
 
 async function bundle(): Promise<string> {
@@ -40,12 +42,14 @@ const json = (res: http.ServerResponse, code: number, value: unknown) =>
   send(res, code, 'application/json', JSON.stringify(value));
 
 function body(req: http.IncomingMessage): Promise<string> {
+  // Room for a large picture, sent as text.
+  const limit = 16 * 1024 * 1024;
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > 4 * 1024 * 1024) { reject(new Error('too large')); req.destroy(); } else chunks.push(chunk);
+      if (size > limit) { reject(new Error('too large')); req.destroy(); } else chunks.push(chunk);
     });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
@@ -61,19 +65,21 @@ http.createServer(async (req, res) => {
 
     if (req.method === 'POST') {
       if (req.headers['content-type'] !== 'application/json') return json(res, 415, { error: 'json only' });
-      const { name, pkg, base, force } = JSON.parse(await body(req));
-      if (url.pathname === '/api/draft') return json(res, 200, saveDraft(folders, name, pkg, base, force === true));
-      if (url.pathname === '/api/publish') return json(res, 200, publishEvent(folders, name, pkg, base));
+      const { name, pkg, base, force, data } = JSON.parse(await body(req));
+      if (url.pathname === '/api/image') return json(res, 200, { key: addImage(images, name, Buffer.from(data, 'base64')) });
+      if (url.pathname === '/api/draft') return json(res, 200, saveDraft(folders(), name, pkg, base, force === true));
+      if (url.pathname === '/api/publish') return json(res, 200, publishEvent(folders(), name, pkg, base));
     } else if (url.pathname === '/') {
       return send(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(__dirname, 'index.html')));
     } else if (url.pathname === '/app.js') {
       return send(res, 200, 'text/javascript; charset=utf-8', await bundle());
     } else if (url.pathname === '/api/state') {
-      return json(res, 200, { events: listEvents(folders), images: folders.images });
+      const now = folders();
+      return json(res, 200, { events: listEvents(now), images: now.images });
     } else if (url.pathname.startsWith('/image/')) {
       const key = decodeURIComponent(url.pathname.slice('/image/'.length));
-      const file = folders.images.includes(key) ? EVENT_IMAGES[key] as string : undefined;
-      if (file) return send(res, 200, 'image/png', fs.readFileSync(file));
+      const file = readImages(images)[key];
+      if (file) return send(res, 200, file.endsWith('.jpg') ? 'image/jpeg' : 'image/png', fs.readFileSync(file));
     }
     json(res, 404, { error: 'not found' });
   } catch (error) {
