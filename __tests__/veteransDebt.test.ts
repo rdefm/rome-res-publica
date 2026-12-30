@@ -97,19 +97,20 @@ describe('leads', () => {
     expect(store().seasonPlan.afternoon).toEqual({ option: 'accounts' });
   });
 
-  test('the spent block replaces its habit for that season only', () => {
+  test('the spent block replaces its habit for that season only, and adds no strain', () => {
     take();
     store().setBlockChoice('afternoon', { option: 'accounts' });
     follow('tablets');
     follow('farm');
     const before = store().denarii;
+    useGameStore.setState(s => ({ family: s.family.map(c => (c.isPlayer ? { ...c, strain: 20 } : c)) }));
     const pater = store().family.find(c => c.isPlayer)!;
     endSeason();
     expect(store().lastSeasonLedger!.blocks).toEqual(expect.arrayContaining([
       expect.objectContaining({ block: 'afternoon', title: 'Work on the case' }),
     ]));
     expect(store().family.find(c => c.isPlayer)!.strain)
-      .toBe((pater.strain ?? 0) + 2 * BALANCE.strain.caseWork + 2 * BALANCE.strain.emptyBlock);
+      .toBe(Math.max(0, (pater.strain ?? 0) + 2 * BALANCE.strain.emptyBlock));
     expect(store().denarii).not.toBe(before + BALANCE.day.accounts.asses);
     expect(store().caseWork).toEqual([]);
     expect(store().seasonPlan.afternoon).toEqual({ option: 'accounts' });

@@ -1653,8 +1653,6 @@ export const BALANCE = {
     },
     /** A block taken by a summons or visitor he answers. */
     summons: 8,
-    /** A block spent following a case lead. */
-    caseWork: 8,
     /** A block left empty. */
     emptyBlock: -3,
     /** The player is warned from here. */

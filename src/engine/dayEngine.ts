@@ -208,10 +208,8 @@ export function strainForecast(state: GameState): StrainChange | null {
       after += r.summons;
       continue;
     }
-    if (caseWorkOn(state, id)) {
-      after += r.caseWork;
-      continue;
-    }
+    // Work on a case adds no strain, and is not the rest an empty block gives.
+    if (caseWorkOn(state, id)) continue;
     const choice = state.seasonPlan?.[id];
     after += choice && findOption(state, id, choice) ? r.perChoice[choice.option] : r.emptyBlock;
   }

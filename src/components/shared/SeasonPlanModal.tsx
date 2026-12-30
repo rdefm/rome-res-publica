@@ -166,7 +166,6 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                 </View>
                 <Text style={styles.title}>{CASE_WORK_TITLE}</Text>
                 <Text style={styles.detail}>{work.lead}</Text>
-                <Text style={styles.detail}>Strain +{BALANCE.strain.caseWork}</Text>
                 {called?.def.refusal && (
                   <Text style={styles.notice}>
                     You will stay away: {called.def.title}. {refusalText(called.def.refusal)}
