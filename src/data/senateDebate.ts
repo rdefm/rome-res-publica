@@ -28,5 +28,4 @@ export const MAMERTINE_DEBATE: SenateDebate = {
     },
   ],
   others: { places: '4–40', label: 'Former praetors and aediles', quote: 'Split. Most assent to a man above them.' },
-  playerPlace: 41,
 };

@@ -25,9 +25,10 @@ import type { StartId, GensId, FamilyRank, DifficultyId } from '../models/gameSt
 import type { AgendaTarget, TabSection } from '../models/agenda';
 import type { CuriaSubTab } from '../models/curia';
 import type { SeasonLedger } from '../models/ledger';
-import type { SenateMove, SenateMoveChoice } from '../models/senate';
+import type { SenateMove, SenateMoveChoice, SenateSeat } from '../models/senate';
 import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { makeSenateMove } from '../engine/senateDebateEngine';
+import { outsideSeat } from '../engine/censorEngine';
 import { calcLevyCost } from '../engine/troopEngine';
 import {
   calcConsularArmyStrength,
@@ -407,6 +408,8 @@ export interface GameState {
   house: OwnedHouse;
   /** The pater's move in the Senate's debate, once made. */
   senateMove: SenateMove | null;
+  /** The paterfamilias's place on the Senate roll. */
+  senate: SenateSeat;
   /** The family's curule dead, oldest first — the ancestor masks in the alae. */
   honouredDead: HonouredDead[];
 
@@ -1382,6 +1385,7 @@ export const INITIAL_STATE: GameState = {
   // def itself rather than hardcoded, so it can't drift out of sync.
   honouredDead: [],
   senateMove: null,
+  senate: outsideSeat(),
   house: {
     locationId: 'subura',
     shops: Array(getHouseLocationDefinition('subura')?.shopSlots ?? 0).fill(null),
@@ -1769,7 +1773,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   endSeason: () => {
     const s = get();
-    const { nextState, events, blockResults } = processSeason(s);
+    const { nextState, events, blockResults, censors } = processSeason(s);
     const seasonEvents = [...events];
 
     let finalState = nextState;
@@ -1860,9 +1864,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         plebs:     finalState.rome.plebs     - s.rome.plebs,
         treasury:  finalState.rome.treasury  - s.rome.treasury,
       },
-      headlines: seasonEvents.slice(0, 5),
+      // The censors' lines have their own place in the ledger.
+      headlines: seasonEvents.filter(e => !censors.includes(e)).slice(0, 5),
       blocks: blockResults,
       ...(paterAfter ? { strain: { before: paterBefore!.strain ?? 0, after: paterAfter.strain ?? 0 } } : {}),
+      censors,
       earnedLaurels: [], // patched below, after epilogue detection (P5-F)
     };
 

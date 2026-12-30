@@ -18,8 +18,25 @@ export interface SenateDebate {
   speakers: DebateSpeaker[];
   /** The rest of the house between the last speaker and the player. */
   others: { places: string; label: string; quote: string };
-  /** The player's number in the speaking order. */
-  playerPlace: number;
+}
+
+// ─── The family's seat (v2 ticket 40) ────────────────────────────────────────
+
+export type SenateRank =
+  | 'junior' | 'quaestorian' | 'aedilician' | 'praetorian' | 'consular' | 'censorian';
+
+/** The paterfamilias's place on the Senate roll. */
+export interface SenateSeat {
+  status: 'member' | 'struck' | 'outside';
+  rank: SenateRank;
+  /** Whose seat it is now; null until the first season has run, or an heir has
+   *  been confirmed. */
+  holderId: string | null;
+  nextReviewTurn: number;
+  /** What the censors have heard against him, if anything. */
+  scandal: string | null;
+  /** When he was warned of it, and the Dignitas he then had. */
+  warning: { turn: number; dignitas: number } | null;
 }
 
 /** What the player can do when his turn comes. Saying nothing is doing none. */

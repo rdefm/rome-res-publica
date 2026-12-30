@@ -1,3 +1,4 @@
+import { outsideSeat } from '../engine/censorEngine';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -20,7 +21,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 22;
+export const CURRENT_SAVE_VERSION = 23;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -316,6 +317,14 @@ export const SaveSchema = z.object({
     speakerId: z.string().optional(),
     success: z.boolean().optional(),
   }).nullable().default(null),
+  senate: z.object({
+    status: z.enum(['member', 'struck', 'outside']),
+    rank: z.enum(['junior', 'quaestorian', 'aedilician', 'praetorian', 'consular', 'censorian']),
+    holderId: z.string().nullable(),
+    nextReviewTurn: z.number(),
+    scandal: z.string().nullable(),
+    warning: z.object({ turn: z.number(), dignitas: z.number() }).nullable(),
+  }).default(outsideSeat),
   gensSurname: z.string().default('Brutus'),
   gensName: z.string().default('Junia'),
   gensPlural: z.string().default('Junii'),

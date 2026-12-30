@@ -53,4 +53,6 @@ export interface SeasonLedger {
    *  narration, so AchievementToast renders them itself by looking each id
    *  up in ACHIEVEMENT_DEFINITIONS rather than this ledger carrying prose. */
   earnedLaurels: string[];
+  /** The censors' warnings and rulings this season. */
+  censors: string[];
 }

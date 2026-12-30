@@ -20,6 +20,7 @@ export function speakOdds(state: GameState): number {
 /** Whether the pater has a turn to take this season. */
 export function awaitsTurn(state: GameState): boolean {
   return state.senateMove === null
+    && state.senate?.status === 'member'
     && state.summonses.some(s => s.defId === MAMERTINE_SUMMONS_ID && !s.declined);
 }
 

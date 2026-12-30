@@ -9,6 +9,7 @@
  * `TrialState` via `buildTrialState`. No store access.
  */
 
+import { noteScandal } from './censorEngine';
 import type { RngFn } from '../utils/seededRng';
 import type {
   TrialState, TrialOutcome, TrialParty, TrialTarget, PrepRecord, Witness,
@@ -416,6 +417,12 @@ export function resolveTrialOutcome(
         })),
       };
     }
+  }
+
+  // A conviction of the paterfamilias is a scandal the censors will hear of.
+  if (trial.seat === 'defense' && defendant.kind === 'family'
+      && outcome !== 'acquitted' && outcome !== 'dismissed') {
+    s = noteScandal(s, defendant.characterId, 'your conviction');
   }
 
   // ── Calumnia (losing a player-filed prosecution) ────────────────────────

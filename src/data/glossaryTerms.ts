@@ -153,7 +153,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'censor',
     term: 'Censor',
-    definition: 'A senior magistracy giving power over the census rolls and public contracts. Requires having held the Consulship and serves a multi-season term.',
+    definition: 'A senior magistracy giving power over the census rolls and public contracts. Requires having held the Consulship and serves a multi-season term. About every five years the censors revise the Senate roll: a senator may move up the speaking order, by the offices he has held, or be struck off after a scandal he has not answered. You are warned first.',
     relatedTab: 'Roma',
     relatedSection: 'offices',
   },

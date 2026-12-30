@@ -17,10 +17,13 @@ const store = () => useGameStore.getState();
 const SENATE = SUMMONSES.find(d => d.id === 'senate-session')!;
 const GUEST = SUMMONSES.find(d => d.id === 'guest-friend')!;
 
-beforeEach(() => {
+// The Brutii, given a seat so that the Senate can call them.
+const seated = () => {
   store().startGame('standard');
-  useGameStore.setState({ rngSeed: 1 });
-});
+  useGameStore.setState({ rngSeed: 1, senate: { ...store().senate, status: 'member' } });
+};
+
+beforeEach(seated);
 
 const summon = (def: SummonsDef) =>
   useGameStore.setState({ summonses: [{ defId: def.id, block: def.block, declined: false }] });
@@ -45,11 +48,17 @@ describe('dealing summonses', () => {
     expect(dealSummonses(store(), always)).toEqual([]);
   });
 
+  test('a house outside the Senate is not called to it', () => {
+    store().startGame('standard');
+    expect(dealSummonses(store(), always).map(s => s.defId)).toEqual([GUEST.id]);
+  });
+
   test('a season end deals them for the season to come, from the seed', () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 30; seed++) {
-      store().startGame('standard');
-      useGameStore.setState({ rngSeed: seed });
+      store().startGame('sergii');
+      // Past the opening debate, which the start stands for them.
+      useGameStore.setState({ rngSeed: seed, summonses: [] });
       store().endSeason();
       const expected = dealSummonses(store(), deriveRng(seed, store().turnNumber, 'summons'));
       expect(store().summonses).toEqual(expected);
@@ -99,8 +108,8 @@ describe('a refusable summons', () => {
     store().endSeason();
     const attending = store().lastSeasonLedger!.resourceDeltas.lifetimeDignitas;
 
-    store().startGame('standard');
-    useGameStore.setState({ rngSeed: 1, lifetimeDignitas: 50 });
+    seated();
+    useGameStore.setState({ lifetimeDignitas: 50 });
     summon(SENATE);
     store().setSummonsDeclined('midday', true);
     store().endSeason();

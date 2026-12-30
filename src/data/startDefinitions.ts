@@ -2,6 +2,7 @@ import { MAMERTINE_SUMMONS_ID } from './senateDebate';
 import type { StartDefinition, DifficultyId } from '../models/gameStart';
 import { SERGII_FAMILY } from './startingFamily';
 import { BALANCE } from './balance';
+import { outsideSeat } from '../engine/censorEngine';
 
 // ─── Start definitions ────────────────────────────────────────────────────────
 //
@@ -51,6 +52,8 @@ export const START_DEFINITIONS: StartDefinition[] = [
       gensId: 'sergii',
       // Only the Sergii pater sits in the Senate, so only he is called.
       summonses: [{ defId: MAMERTINE_SUMMONS_ID, block: 'midday', declined: false }],
+      // Junior senators from the start; the Brutii are outside the Senate.
+      senate: { ...outsideSeat(), status: 'member' },
       gensSurname: 'Sergius',
       gensName: 'Sergia',
       gensPlural: 'Sergii',

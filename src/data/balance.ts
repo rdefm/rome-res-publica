@@ -1703,6 +1703,27 @@ export const BALANCE = {
     swing: { cross: 1, speak: 3 },
   },
 
+  /** The censors' review (engine/censorEngine.ts). Every number here is a
+   *  placeholder. */
+  censors: {
+    firstReviewTurn: 20,
+    /** About five years. */
+    intervalSeasons: 20,
+    /** A warning must be at least this old at a review for the censors to act on it. */
+    noticeSeasons: 4,
+    /** Dignitas won back since the warning that answers a scandal. */
+    recoveryDignitas: 15,
+    /** Number in the speaking order for each rank; 1 speaks first. */
+    places: {
+      junior: 41,
+      quaestorian: 30,
+      aedilician: 20,
+      praetorian: 12,
+      consular: 6,
+      censorian: 2,
+    },
+  },
+
   // ─── The pater's strain ─────────────────────────────────────────────────────
   // ALL PLACEHOLDERS. Consequences need the pater to have been warned when the
   // season was planned, so keep a season's likely rise under dangerAt − warnAt.

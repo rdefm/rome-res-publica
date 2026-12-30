@@ -64,6 +64,7 @@ import { computeTotalAssetBonuses } from './assetEngine';
 import { computeHouseBonuses, tickRoof, tickTabernaFires, tickHousehold, getSpoilsBonus, reduceHouseLoss, getIllnessReduction, tickStores } from './houseEngine';
 import { tickAllCities } from './cityEngine';
 import { applyTroopAttrition, calcMilitaryImperium } from './troopEngine';
+import { noteScandal, tickCensors } from './censorEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
 import { tickSenateResponse } from './senateResponseEngine';
 import { calcAntagonismLevel, tickNpcConsul } from './npcConsulEngine';
@@ -169,6 +170,8 @@ export function processSeason(state: GameState): {
   events: string[];
   /** What each block of the pater's day led to. */
   blockResults: BlockResult[];
+  /** The censors' warnings and rulings, for the season ledger. */
+  censors: string[];
 } {
   const events: string[] = [];
   let s = { ...state };
@@ -1032,6 +1035,10 @@ export function processSeason(state: GameState): {
       lifetimeDignitas: Math.max(0, s.lifetimeDignitas - household.dignitasLost),
     };
     events.unshift(...household.reports);
+    if (household.dignitasLost > 0) {
+      const pater = s.family.find(c => c.isPlayer);
+      if (pater) s = noteScandal(s, pater.id, 'the extravagance of your table');
+    }
   }
 
   // 7b. NPC consul tick (Chunk 1C) ────────────────────────────────────────────
@@ -1886,6 +1893,13 @@ export function processSeason(state: GameState): {
     s = { ...s, cadetBranch: rollsDead(aged, stream('cadet')) ? { ...aged, alive: false } : aged };
   }
 
+  // 10e. The censors: a warning when a scandal threatens the pater's seat, and
+  // at each review a move up the speaking order or a striking off. After the
+  // deaths, so a new pater is the one judged.
+  const census = tickCensors(s);
+  s = census.state;
+  events.push(...census.reports);
+
   // 11. Auto-inject bills
   {
     const economyTier = getTierFromLevel(s.crisis.economy.level);
@@ -2434,5 +2448,5 @@ export function processSeason(state: GameState): {
   // What will take a block of the coming season, known before it is planned.
   s = { ...s, summonses: dealSummonses(s, stream('summons')) };
 
-  return { nextState: s, events, blockResults: spent.results };
+  return { nextState: s, events, blockResults: spent.results, censors: census.reports };
 }

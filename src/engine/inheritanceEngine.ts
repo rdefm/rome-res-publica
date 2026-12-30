@@ -1,3 +1,4 @@
+import { heirSeat } from './censorEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { Character, CharacterSkills, PendingSuccession, Regency, CadetBranch, PersonalityTrait } from '../models/character';
 import type { HonouredDead } from '../models/house';
@@ -438,7 +439,7 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
 // Character.
 
 export interface Inheritance {
-  patch: Pick<GameState, 'clans' | 'obligations' | 'clients' | 'summonses'>;
+  patch: Pick<GameState, 'clans' | 'obligations' | 'clients' | 'summonses'> & Partial<Pick<GameState, 'senate'>>;
   /** Ids of the clients who must be received before they will stay. */
   waveringIds: string[];
 }
@@ -465,6 +466,8 @@ export function inheritTies(state: GameState, rng: RngFn): Inheritance {
       obligations: (state.obligations ?? []).map(o => (o.settled ? o : { ...o, inherited: true })),
       // Staying away was the dead man's decision, not the heir's.
       summonses: (state.summonses ?? []).map(s => ({ ...s, declined: false })),
+      // Only a sitting member's seat has anything of his own on it.
+      ...(state.senate?.status === 'member' ? { senate: heirSeat(state.senate) } : {}),
     },
   };
 }

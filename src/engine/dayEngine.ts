@@ -252,13 +252,18 @@ export function refusalText(refusal: NonNullable<SummonsDef['refusal']>): string
   return `Dignitas −${refusal.dignitas}`;
 }
 
+/** A summons to the Senate reaches only a house that sits there. */
+function reaches(def: SummonsDef, state: GameState): boolean {
+  return !def.senatorsOnly || state.senate?.status === 'member';
+}
+
 /** The summonses for the season `state` is in, at most one to a block. */
 export function dealSummonses(state: GameState, rng: RngFn, defs: SummonsDef[] = SUMMONSES): Summons[] {
   if (!paterAtHome(state)) return [];
   const dealt: Summons[] = [];
   for (const def of defs) {
     if (dealt.some(s => s.block === def.block)) continue;
-    if (!def.conditions.every(c => evalCondition(c, state))) continue;
+    if (!reaches(def, state) || !def.conditions.every(c => evalCondition(c, state))) continue;
     if (rng() < def.chance) dealt.push({ defId: def.id, block: def.block, declined: false });
   }
   return dealt;
@@ -271,7 +276,7 @@ export function summonsFor(
 ): (Summons & { def: SummonsDef; forced: boolean }) | null {
   const summons = state.summonses?.find(s => s.block === block);
   const def = summons && SUMMONSES.find(d => d.id === summons.defId);
-  return def && paterAtHome(state) ? { ...summons, def, forced: !summons.declined } : null;
+  return def && reaches(def, state) && paterAtHome(state) ? { ...summons, def, forced: !summons.declined } : null;
 }
 
 /** The blocks a case lead could still take this season: not taken by a summons

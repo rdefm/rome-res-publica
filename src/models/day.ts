@@ -48,6 +48,8 @@ export interface SummonsDef {
   /** The season summary's line when the pater answers it. */
   attended: string;
   conditions: EventCondition[];
+  /** Comes only to a pater who sits in the Senate. */
+  senatorsOnly?: boolean;
   /** Chance of coming in any one season, 0–1. */
   chance: number;
   /** What staying away costs. Absent means it cannot be refused. */

@@ -6,6 +6,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import { debateTally, moveReport, speakOdds } from '../../engine/senateDebateEngine';
+import { speakingPlace } from '../../engine/censorEngine';
 import { MAMERTINE_DEBATE } from '../../data/senateDebate';
 import { BALANCE } from '../../data/balance';
 import type { DebateSide } from '../../models/senate';
@@ -55,7 +56,7 @@ export default function DebateSheet({ onClose }: { onClose: () => void }) {
         </View>
 
         <View style={styles.turn}>
-          <Text style={styles.turnHead}>{debate.playerPlace}. YOU, {pater?.name}</Text>
+          <Text style={styles.turnHead}>{speakingPlace(state.senate)}. YOU, {pater?.name}</Text>
           {senateMove ? (
             <Text style={styles.turnText}>{moveReport(state, senateMove)}</Text>
           ) : (
