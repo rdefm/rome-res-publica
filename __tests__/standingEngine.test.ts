@@ -14,7 +14,7 @@ const client = (over: Partial<Client> = {}): Client => ({
 
 const state = (over: Partial<StandingState> = {}): StandingState => ({
   clients: [], obligations: [], clans: [], honouredDead: [], house: null as any,
-  denarii: 0, munificenceUsage: {}, turnNumber: 10, familyRank: 'plebeian', ...over,
+  munificenceUsage: {}, turnNumber: 10, familyRank: 'plebeian', ...over,
 });
 
 const sway = (s: StandingState, assembly: AssemblyId, block: VoteBlockId) =>
@@ -89,17 +89,17 @@ describe('standingEngine', () => {
     }
   });
 
-  test('money and games sway the city, and games are forgotten', () => {
-    const money = state({ denarii: 500 });
+  test('money spent in public sways the city, and is forgotten', () => {
+    const feast = state({ munificenceUsage: { 'public-feast': { lastUsedTurn: 10 } } });
     const games = state({ munificenceUsage: { 'grand-games': { lastUsedTurn: 10 } } });
-    for (const s of [money, games]) {
+    for (const s of [feast, games]) {
       expect(sway(s, 'tribes', 'city')).toBeGreaterThan(0);
       expect(sway(s, 'tribes', 'country')).toBe(0);
       expect(sway(s, 'centuries', 'unarmed')).toBeGreaterThan(0);
       expect(sway(s, 'centuries', 'first')).toBe(0);
     }
-    const later = { ...games, turnNumber: 40 };
-    expect(sway(later, 'tribes', 'city')).toBe(0);
+    expect(sway(games, 'tribes', 'city')).toBeGreaterThan(sway(feast, 'tribes', 'city'));
+    expect(sway({ ...games, turnNumber: 40 }, 'tribes', 'city')).toBe(0);
   });
 
   test('a patrician moves the plebs with much less weight, and only there', () => {
@@ -109,7 +109,7 @@ describe('standingEngine', () => {
     expect(sway(patrician, 'plebs', 'country')).toBeGreaterThan(0);
     expect(sway(patrician, 'plebs', 'country')).toBeLessThan(sway(plebeian, 'plebs', 'country') / 2);
     expect(sway(patrician, 'tribes', 'country')).toBe(sway(plebeian, 'tribes', 'country'));
-    const rich = state({ familyRank: 'patrician', honouredDead: [{ id: 'a' } as any], denarii: 500 });
+    const rich = state({ familyRank: 'patrician', honouredDead: [{ id: 'a' } as any], munificenceUsage: { 'public-feast': { lastUsedTurn: 10 } } });
     expect(getBlockStandings(rich, 'plebs').every(b => b.sway === 0)).toBe(true);
   });
 

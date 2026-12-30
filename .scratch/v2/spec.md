@@ -265,7 +265,7 @@ Decided in ticket 35. Research: `plans/v2/roman-assemblies-research.md`.
 - The player has a standing with each voter block. Relationships, clients, ancestors, spoils, money and games built in ordinary play move it, ahead of any vote. Canvassing adds to it.
 - A client counts in their own wealth class and district, less if neglected. A favour brings a clan leader's followers. Ancestors and spoils sway the rich; money and games sway the city.
 - Elections take one or two seasons of canvassing (midday) and dinners (evening). Laws and war votes resolve in the season they are raised.
-- A leader's regard for the player makes them more likely to vote as the player asks, and to argue for the player's side in a speech. Favours owed to the player are granted by specific events.
+- A leader's regard for the player makes them more likely to vote as the player asks, and to argue for the player's side in a speech. Favours owed to the player are granted by specific events. Money sways the city only once spent in public, and fades; coin kept at home does not count.
 - Player moves come before the count: speak, call in favours, bribe. A Tribune can veto, an office-holder can use omens, and a man on a capital charge can go into exile mid-count.
 - A patrician cannot vote in the plebs. He can influence those votes through his plebeian clients and ties, at much less weight than in other votes.
 - Every election uses the one engine, so the family tree counts in all of them. Losing costs what was spent and some standing.

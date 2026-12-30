@@ -35,7 +35,7 @@ export const CLIENT_VOTE_BY_TYPE: Record<ClientType, ClientVote> = {
 };
 
 /** How much of each source reaches each block, 0–1. A block left out gets none.
- *  Ancestors and spoils sway the rich; money and games sway the city, which in
+ *  Ancestors and spoils sway the rich; money spent in public and games sway the city, which in
  *  the centuries means the poorer classes. */
 export const RICH_BLOCKS: Partial<Record<VoteBlockId, number>> = {
   cavalry: 1, first: 1, second: 0.5, country: 0.5,

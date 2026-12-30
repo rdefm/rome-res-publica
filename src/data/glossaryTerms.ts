@@ -813,7 +813,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'sway',
     term: 'Sway',
-    definition: 'How far a voter block leans to you before anyone canvasses. Clients, favours, ties, ancestors, spoils, money and games build it.',
+    definition: 'How far a voter block leans to you before anyone canvasses. Clients, favours, ties, ancestors, spoils, and money spent in public on feasts, grain and games build it.',
     relatedTab: 'Roma',
     relatedSection: 'voters',
   },

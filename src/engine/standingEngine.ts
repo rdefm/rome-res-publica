@@ -5,7 +5,6 @@ import { VOTE_ASSEMBLIES } from '../data/voteBlocks';
 import { CITY_BLOCKS, RICH_BLOCKS } from '../data/voteStanding';
 import { MUNIFICENCE_ACTS } from '../data/munificence';
 import { BALANCE } from '../data/balance';
-import { MONEY } from '../data/terms';
 import { clientStanding } from './clientEngine';
 import { getAncestryVotes, getSpoilsBonus } from './houseEngine';
 import type { GameState } from '../state/gameStore';
@@ -13,7 +12,7 @@ import type { AssemblyId, BlockStanding, QuestionLeans, SwaySource, VoteBlockId 
 
 export type StandingState = Pick<GameState,
   | 'clients' | 'obligations' | 'clans' | 'honouredDead' | 'house'
-  | 'denarii' | 'munificenceUsage' | 'turnNumber' | 'familyRank'>;
+  | 'munificenceUsage' | 'turnNumber' | 'familyRank'>;
 
 /** A source before it is shared out: how much of it each block feels. */
 interface ReachingSource extends SwaySource {
@@ -76,20 +75,16 @@ function familySources(state: StandingState): ReachingSource[] {
   ];
 }
 
+/** What was spent in public, fading as it is forgotten. Coin kept at home moves no one. */
 function citySources(state: StandingState): ReachingSource[] {
-  const cfg = BALANCE.standing;
-  const money: ReachingSource = {
-    kind: 'money', label: `Your ${MONEY.many}`, reach: city,
-    points: Math.min(cfg.moneyCap, Math.max(0, Math.floor(state.denarii / cfg.denariiPerPoint))),
-  };
-  const games = MUNIFICENCE_ACTS.flatMap((act): ReachingSource[] => {
-    const full = cfg.games[act.id];
+  const { denariiPerPoint, spendingFadeSeasons } = BALANCE.standing;
+  return MUNIFICENCE_ACTS.flatMap((act): ReachingSource[] => {
+    const spent = act.costs.denarii;
     const last = state.munificenceUsage[act.id]?.lastUsedTurn;
-    if (!full || last === undefined) return [];
-    const left = 1 - (state.turnNumber - last) / cfg.gamesFadeSeasons;
-    return [{ kind: 'games', label: act.name, points: full * Math.max(0, left), reach: city }];
+    if (!spent || last === undefined) return [];
+    const left = 1 - (state.turnNumber - last) / spendingFadeSeasons;
+    return [{ kind: 'spending', label: act.name, points: (spent / denariiPerPoint) * Math.max(0, left), reach: city }];
   });
-  return [money, ...games];
 }
 
 /** The player's sway with each block of an assembly, in voting order. */

@@ -39,7 +39,6 @@ export default function VotersScreen() {
   const clans = useGameStore(s => s.clans);
   const honouredDead = useGameStore(s => s.honouredDead);
   const house = useGameStore(s => s.house);
-  const denarii = useGameStore(s => s.denarii);
   const munificenceUsage = useGameStore(s => s.munificenceUsage);
   const turnNumber = useGameStore(s => s.turnNumber);
   const familyRank = useGameStore(s => s.familyRank);
@@ -47,7 +46,7 @@ export default function VotersScreen() {
   const { assembly } = VOTE_TYPES.find(t => t.id === voteType)!;
   const { name, patriciansVote } = VOTE_ASSEMBLIES[assembly];
   const standings = getBlockStandings({
-    clients, obligations, clans, honouredDead, house, denarii, munificenceUsage, turnNumber, familyRank,
+    clients, obligations, clans, honouredDead, house, munificenceUsage, turnNumber, familyRank,
   }, assembly);
   const leans = standingLeans(standings);
   const votesOn = VOTE_TYPES.filter(t => t.assembly === assembly).map(t => t.name).join(' · ');

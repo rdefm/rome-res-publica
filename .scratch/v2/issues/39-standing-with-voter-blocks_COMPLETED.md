@@ -24,9 +24,9 @@
 - Favours owed to the player are granted by specific events; `pkg-clan-leader-short` is the first.
 - Clients store their wealth class and tribe.
 - Clan leaders are marked patrician or plebeian.
+- Money counts once spent on a public act, and fades; coin in hand does not count.
 - A leader's regard acts when asked or in speeches (ticket 42), not as standing sway.
 
 ## Still open
 
-- Money is read as coin in hand, so spending it lowers sway.
 - No kind of client votes in the cavalry or first class.

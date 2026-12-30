@@ -7,7 +7,7 @@ export type VoteBlockId =
 /** What can be put to a vote. data/voteStanding.ts says who decides each. */
 export type VoteType = 'consul' | 'war' | 'capital' | 'quaestor' | 'law' | 'tribune' | 'plebiscite';
 
-export type SwaySourceKind = 'clients' | 'favour' | 'tie' | 'ancestors' | 'spoils' | 'money' | 'games';
+export type SwaySourceKind = 'clients' | 'favour' | 'tie' | 'ancestors' | 'spoils' | 'spending';
 
 export interface SwaySource {
   kind: SwaySourceKind;

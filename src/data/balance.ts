@@ -273,11 +273,10 @@ export const BALANCE = {
     pointsPerAncestor: 2,
     pointsPerAncestryVote: 1,
     pointsPerSpoilsVote: 0.5,
-    denariiPerPoint: 100,
-    moneyCap: 8,
-    games: { 'fund-the-ludi': 5, 'grand-games': 12 } as Record<string, number>,
-    /** Seasons until games are forgotten. */
-    gamesFadeSeasons: 8,
+    /** Money spent on a public act, per point of sway. */
+    denariiPerPoint: 25,
+    /** Seasons until a public act is forgotten. */
+    spendingFadeSeasons: 8,
     /** A patrician's weight in the plebs, against 1 elsewhere. */
     patricianPlebsWeight: 0.25,
     minLean: 0.05,
