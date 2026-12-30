@@ -300,7 +300,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'fides-income',
     term: 'Fides Income',
-    definition: 'Fides earned each season: paterfamilias Rhetoric × 2 × Patron multiplier, plus office bonus, clan relationships, clients, and assets, minus any active crisis penalty.',
+    definition: 'Fides earned each season: paterfamilias Rhetoric × 2 × Patron multiplier, plus office bonus (your paterfamilias\'s office in full, half of your kinsmen\'s), clan relationships, clients, and assets, minus any active crisis penalty.',
     relatedTab: 'Roma',
     relatedSection: 'people',
   },

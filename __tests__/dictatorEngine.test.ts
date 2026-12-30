@@ -54,7 +54,7 @@ const state = (overrides: Partial<GameState> = {}) => ({
 }) as unknown as GameState;
 
 const playerConsul = (overrides: Partial<GameState> = {}) =>
-  state({ currentOffice: 'consul', officeHolderId: 'pc-1', officeSeasons: 3, ...overrides });
+  state({ family: [man({ officeId: 'consul' })], ...overrides });
 
 describe('the dictatorship is not elected', () => {
   test('no assembly counts it', () => {
@@ -111,9 +111,11 @@ describe('who can be named', () => {
     expect(list.map(c => c.id).sort()).toEqual(['old', 'pc-1']);
   });
 
-  test('a man of the house is passed over while the house holds an office', () => {
-    const list = dictatorCandidates(state({ currentOffice: 'quaestor', officeHolderId: 'son' }));
-    expect(list.map(c => c.id)).toEqual(['old']);
+  test('a man of the house already in office is passed over; the others are not', () => {
+    const list = dictatorCandidates(state({
+      family: [man({ officeId: 'censor' }), man({ id: 'brother', role: 'brother', isPlayer: false })],
+    }));
+    expect(list.map(c => c.id).sort()).toEqual(['brother', 'old']);
   });
 
   test('merit ranks them, and the naming consul\'s regard tilts it', () => {
@@ -167,7 +169,10 @@ describe('an NPC consul', () => {
 
 describe('refusing to resign', () => {
   const sitting = (overrides: Partial<GameState> = {}) =>
-    state({ currentOffice: 'dictator', officeHolderId: 'pc-1', officeSeasons: 1, ...overrides });
+    state({
+      family: [man({ officeId: 'dictator' })],
+      currentOffice: 'dictator', officeHolderId: 'pc-1', officeSeasons: 1, ...overrides,
+    });
 
   test('opens once the emergency has passed', () => {
     expect(tickDictatorship(sitting({ crisis: crisis() })).state.flags.dictatorshipCrisisResolved).toBe(true);

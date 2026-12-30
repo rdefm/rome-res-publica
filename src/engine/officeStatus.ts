@@ -27,11 +27,9 @@ export interface OfficeStatusResult {
 /** The slice of GameState this needs — kept narrow so tests don't need a
  *  full GameState fixture. */
 export interface OfficeStatusGameState {
-  currentOffice: OfficeId | null;
   heldOffices: OfficeId[];
   campaigning: OfficeId | null;
   campaigningCharacterId: string | null;
-  officeHolderId: string | null;
   tribuneCandidateId?: string | null;
 }
 
@@ -42,11 +40,11 @@ export function getOfficeStatus(
 ): OfficeStatusResult {
   const isPlayer = character.isPlayer;
 
-  const isCurrent = character.officeId === office.id
-    || (state.currentOffice === office.id && state.officeHolderId === character.id);
-  const isHeld = isPlayer
-    ? state.heldOffices.includes(office.id)
-    : (character.heldOffices ?? []).includes(office.id);
+  const isCurrent = character.officeId === office.id;
+  // His own record too: an heir keeps what he held before he took the house.
+  const hasHeld = (id: OfficeId) => (character.heldOffices ?? []).includes(id)
+    || (isPlayer && state.heldOffices.includes(id));
+  const isHeld = hasHeld(office.id);
   const isCampaigning = state.campaigning === office.id && state.campaigningCharacterId === character.id;
 
   if (isCurrent) return { status: 'held' };
@@ -54,9 +52,9 @@ export function getOfficeStatus(
   if (isHeld) return { status: 'served' };
   if (!office.assembly) return { status: 'locked', reason: 'Named by a consul in an emergency' };
 
-  const prereqMet = !office.prerequisite || (isPlayer
-    ? (state.heldOffices.includes(office.prerequisite) || state.currentOffice === office.prerequisite)
-    : (character.heldOffices ?? []).includes(office.prerequisite));
+  if (character.officeId) return { status: 'locked', reason: 'Already holds an office' };
+
+  const prereqMet = !office.prerequisite || hasHeld(office.prerequisite);
   const noCampaignActive = !state.campaigning;
 
   if (!prereqMet) {

@@ -12,12 +12,13 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
-import { OFFICES } from '../../data/offices';
+import { OFFICES, TRIBUNE_OFFICE } from '../../data/offices';
 import type { Character } from '../../models/character';
 import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/theme';
 import GildedPanel from '../shared/GildedPanel';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import SkillMeter from '../shared/SkillMeter';
+import { seasonsLeft } from '../../engine/officeTerms';
 import { characterPortraitSubject } from '../../engine/portraitEngine';
 
 interface CandidateHeaderProps {
@@ -25,28 +26,22 @@ interface CandidateHeaderProps {
   onSelect: (id: string) => void;
 }
 
-/** True household-wide officeholder check (Finding: `character.officeId` is
- *  documented dead for non-player family members — see character.ts's own
- *  comment on that field — only `GameState.currentOffice` +
- *  `campaigningCharacterId` reliably identify who currently holds the
- *  single household office slot, for player and family wins alike). */
+/** His candidacy, else his own office, else a private citizen. */
 function contextLineFor(
   character: Character,
   campaigning: string | null,
   campaigningCharacterId: string | null,
-  currentOffice: string | null,
-  officeHolderId: string | null,
-  officeSeasons: number,
+  tribuneSeasonsServed: number,
 ): string {
   const isCandidate = campaigning !== null && campaigningCharacterId === character.id;
   if (isCandidate) {
     const office = OFFICES.find(o => o.id === campaigning);
     return `Candidate: ${office?.name ?? campaigning}`;
   }
-  const isHolder = currentOffice !== null && officeHolderId === character.id;
-  if (isHolder) {
-    const office = OFFICES.find(o => o.id === currentOffice);
-    return `Holds: ${office?.name ?? currentOffice} (${officeSeasons} season${officeSeasons !== 1 ? 's' : ''} left)`;
+  if (character.officeId) {
+    const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === character.officeId);
+    const left = seasonsLeft(character, tribuneSeasonsServed);
+    return `Holds: ${office?.name ?? character.officeId} (${left} season${left !== 1 ? 's' : ''} left)`;
   }
   return 'Privatus';
 }
@@ -55,13 +50,11 @@ export default function CandidateHeader({ selected, onSelect }: CandidateHeaderP
   const family = useGameStore(s => s.family);
   const campaigning = useGameStore(s => s.campaigning);
   const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
-  const currentOffice = useGameStore(s => s.currentOffice);
-  const officeSeasons = useGameStore(s => s.officeSeasons);
-  const officeHolderId = useGameStore(s => s.officeHolderId);
+  const tribuneSeasonsServed = useGameStore(s => s.tribuneSeasonsServed);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const isCandidate = (c: Character) => campaigning !== null && campaigningCharacterId === c.id;
-  const isHolder = (c: Character) => currentOffice !== null && officeHolderId === c.id;
+  const isHolder = (c: Character) => !!c.officeId;
 
   // Sorted: current campaigners first, then office-holders, then by age desc.
   const eligible = family
@@ -87,7 +80,7 @@ export default function CandidateHeader({ selected, onSelect }: CandidateHeaderP
     onSelect(eligible[(index + 1) % eligible.length].id);
   }
 
-  const contextLine = contextLineFor(character, campaigning, campaigningCharacterId, currentOffice, officeHolderId, officeSeasons);
+  const contextLine = contextLineFor(character, campaigning, campaigningCharacterId, tribuneSeasonsServed);
 
   return (
     <View style={styles.wrapper}>
@@ -145,7 +138,7 @@ export default function CandidateHeader({ selected, onSelect }: CandidateHeaderP
                   <View style={pk.rowText}>
                     <Text style={pk.rowName}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
                     <Text style={pk.rowSub}>
-                      {contextLineFor(c, campaigning, campaigningCharacterId, currentOffice, officeHolderId, officeSeasons)}
+                      {contextLineFor(c, campaigning, campaigningCharacterId, tribuneSeasonsServed)}
                     </Text>
                   </View>
                 </TouchableOpacity>

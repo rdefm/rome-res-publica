@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGameStore } from '../state/gameStore';
+import { seasonsLeft } from '../engine/officeTerms';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import type { Character } from '../models/character';
 import ParchmentCard, { PARCHMENT_TEXT } from '../components/shared/ParchmentCard';
@@ -38,7 +39,6 @@ function TribunePanel({ character }: { character: Character }) {
   const tribuneCandidateId = useGameStore(s => s.tribuneCandidateId);
   const family = useGameStore(s => s.family);
   const declareTribuneCandidate = useGameStore(s => s.declareTribuneCandidate);
-  const currentOffice = useGameStore(s => s.currentOffice);
   const [modalOpen, setModalOpen] = useState(false);
   // Mobile QA fix (2026-07) — same measured-size fix as OfficeCard.tsx's
   // iconBoxSize/onIconSlotLayout (see that file's comment for why): a
@@ -63,10 +63,8 @@ function TribunePanel({ character }: { character: Character }) {
     ? (family.find((c: Character) => c.id === tribuneCandidateId)?.name ?? 'Another family member')
     : null;
 
-  // Eligibility: not already in any office (player uses currentOffice; others use officeId).
-  // No age bars a candidate.
-  const noOtherOffice = character.officeId === null &&
-    !(character.isPlayer && currentOffice !== null);
+  // Eligibility: he holds no office of his own. No age bars a candidate.
+  const noOtherOffice = !character.officeId;
   // A kinsman may stand while another still holds it: that term ends before the count.
   const tribuneFree   = tribuneCandidateId === null;
   // No man stands in both races.
@@ -351,11 +349,8 @@ const orm = StyleSheet.create({
 
 export default function CursusScreen() {
   const cursusLog = useGameStore(s => s.cursusLog);
-  const currentOffice = useGameStore(s => s.currentOffice);
-  const officeSeasons = useGameStore(s => s.officeSeasons);
   const family = useGameStore(s => s.family);
   const familyRank = useGameStore(s => s.familyRank);
-  const currentOfficeDef = OFFICES.find((o) => o.id === currentOffice);
   const campaigning = useGameStore(s => s.campaigning);
   const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
   const tribuneCandidateId = useGameStore(s => s.tribuneCandidateId);
@@ -363,6 +358,9 @@ export default function CursusScreen() {
   const player = family.find(c => c.isPlayer);
   const [selectedCharId, setSelectedCharId] = useState(player?.id ?? '');
   const selectedChar = family.find(c => c.id === selectedCharId) ?? player;
+  const tribuneSeasonsServed = useGameStore(s => s.tribuneSeasonsServed);
+  const officeDef = [...OFFICES, TRIBUNE_OFFICE].find((o) => o.id === selectedChar?.officeId);
+  const officeSeasons = selectedChar ? seasonsLeft(selectedChar, tribuneSeasonsServed) : 0;
 
   return (
     // FrescoBackground is the outermost element (mirrors DomusScreen's own
@@ -373,10 +371,10 @@ export default function CursusScreen() {
     <FrescoBackground style={styles.screen}>
       <SafeAreaView style={styles.screen} edges={['left', 'right']}>
         <View style={styles.header}>
-          {currentOffice ? (
+          {officeDef ? (
             <>
-              <Text style={styles.title}>{currentOfficeDef?.icon} {currentOfficeDef?.name.toUpperCase()}</Text>
-              <Text style={styles.flavor}>{currentOfficeDef?.flavor}</Text>
+              <Text style={styles.title}>{officeDef.icon} {officeDef.name.toUpperCase()}</Text>
+              <Text style={styles.flavor}>{officeDef.flavor}</Text>
               <Text style={styles.subtitle}>{officeSeasons} season{officeSeasons !== 1 ? 's' : ''} remaining</Text>
             </>
           ) : (

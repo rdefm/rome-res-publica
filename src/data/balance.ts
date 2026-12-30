@@ -46,6 +46,8 @@ export const BALANCE = {
       praetor: 7,
       consul: 12,
     } as Record<string, number>,
+    /** Share of a kinsman's office bonus the house draws, rounded down on the total. */
+    officeFidesKinShare: 0.5,
     /** P2-C: bestOtherRhetoric × this = the "household voices" income term
      *  (highest rhetoric among living, non-paterfamilias family members). */
     bestOtherRhetoricMultiplier: 1,

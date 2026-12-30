@@ -2706,11 +2706,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   declareCampaign: (officeId) => {
     const s = get();
-    if (s.tribuneCandidateId === 'pc-1' || officeId === 'dictator') return;
+    const pater = s.family.find(c => c.isPlayer);
+    if (!pater || pater.officeId || s.tribuneCandidateId === pater.id || officeId === 'dictator') return;
     const label = turnLabel(s);
     set({
       campaigning: officeId,
-      campaigningCharacterId: 'pc-1',
+      campaigningCharacterId: pater.id,
       electionRivals: generateRivals(officeId, s),
       campaignVotes: {},
       campaignEfforts: clearEffort(s, 'magistracy').campaignEfforts,
@@ -3656,6 +3657,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   declareFamilyCampaign: (characterId, officeId) => {
     const s = get();
     if (s.tribuneCandidateId === characterId || officeId === 'dictator') return;
+    if (s.family.find(c => c.id === characterId)?.officeId) return;
     const label = turnLabel(s);
     set({
       campaigning: officeId,
@@ -3774,11 +3776,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     }
 
     // Block: character already holds another office.
-    // For the player, office is tracked in state.currentOffice (not character.officeId).
-    // For non-player family members, it's on character.officeId.
-    const holdsAnyOffice = character.officeId !== null ||
-      (character.isPlayer && s.currentOffice !== null);
-    if (holdsAnyOffice) {
+    if (character.officeId) {
       console.warn(`[declareTribuneCandidate] ${character.name} already holds an office.`);
       return;
     }
@@ -4285,11 +4283,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!region) return;
 
     const paterfamilias = s.family.find(c => c.isPlayer);
-    // See ProvinciaeScreen.tsx's identical check for
-    // why this can't be paterfamilias?.officeId alone (always null for any
-    // ordinary magistracy — only Tribune ever sets that field). currentOffice
-    // alone isn't enough either — it's a single household-wide slot that
-    // could be held by a family member instead — so officeHolderId must match the player specifically.
+    // His own office; the household slot is a leftover fallback (ticket 47).
     const playerHoldsOffice = paterfamilias?.officeId != null
       || (s.currentOffice !== null && s.officeHolderId === paterfamilias?.id);
     const playerHoldsCommand = s.commands.some(c => c.holderOwner === 'player');
@@ -4747,9 +4741,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!character) return;
 
     // senateAuthorised = character currently holds a formal office.
-    // character.officeId is only ever written by the Tribune path, so an
-    // ordinary magistracy is read from currentOffice, matched against
-    // officeHolderId — any family member can levy.
     const senateAuthorised = character.officeId != null
       || (s.currentOffice !== null && s.officeHolderId === character.id);
     const cost = calcLevyCost(60, s.crisisLevel, senateAuthorised);

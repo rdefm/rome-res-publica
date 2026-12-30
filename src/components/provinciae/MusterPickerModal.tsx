@@ -172,10 +172,7 @@ export default function MusterPickerModal({
 
   // Determine levy cost for display.
   // senateAuthorised = character currently holds a formal office.
-  // character.officeId is only ever written by the Tribune path; an ordinary
-  // magistracy only sets the global currentOffice/officeHolderId
-  // pair. Mirrors gameStore.raiseLevy: officeHolderId (the real
-  // holder) is checked against THIS character.
+  // His own office; the household slot is a leftover fallback (ticket 47).
   const senateAuthorised = character?.officeId != null
     || (currentOffice !== null && officeHolderId === character?.id);
   const levyCost = calcLevyCost(60, crisisLevel, senateAuthorised);

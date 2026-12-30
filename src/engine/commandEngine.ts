@@ -72,7 +72,7 @@ export interface Consul {
   owner: Command['holderOwner'];
 }
 
-type ConsulState = Pick<GameState, 'family' | 'clans' | 'currentOffice' | 'officeHolderId'>
+type ConsulState = Pick<GameState, 'family' | 'clans'>
   & Partial<Pick<GameState, 'commands'>>;
 
 /** The sitting consuls, a man of the house first. A consul keeps his seat for
@@ -81,8 +81,7 @@ type ConsulState = Pick<GameState, 'family' | 'clans' | 'currentOffice' | 'offic
 export function sittingConsuls(state: ConsulState): Consul[] {
   const inCommand = (state.commands ?? []).filter(c => !c.extended);
   const ours = state.family.filter(c =>
-    (state.currentOffice === 'consul' && c.id === state.officeHolderId)
-    || inCommand.some(k => k.holderId === c.id)).map(c => c.id);
+    c.officeId === 'consul' || inCommand.some(k => k.holderId === c.id)).map(c => c.id);
   const theirs = [
     ...inCommand.filter(c => c.holderOwner === 'rome_rival').map(c => c.holderId),
     ...state.clans.flatMap(c => c.leaders)

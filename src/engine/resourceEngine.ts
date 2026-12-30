@@ -141,10 +141,13 @@ export function calcResourceIncome(state: GameState): {
   const patronMultiplier =
     PATRON_TIER_DEFINITIONS[state.patronTier]?.passiveBonus.fidesMultiplier ?? 1.0;
 
-  // Step 3: Office income
-  const officeIncome = state.family
-    .filter(c => c.isPlayer && c.officeId)
+  // Step 3: Office income — the paterfamilias's own office in full, and a
+  // share of what his kinsmen's offices would bring.
+  const officeBonus = (own: boolean) => state.family
+    .filter(c => !!c.isPlayer === own && c.officeId)
     .reduce((sum, c) => sum + (BALANCE.income.officeFidesBonus[c.officeId!] ?? 0), 0);
+  const officeIncome = officeBonus(true)
+    + Math.floor(officeBonus(false) * BALANCE.income.officeFidesKinShare);
 
   // Step 4: Clan leader relationship income
   let clanFidesIncome = 0;

@@ -10,6 +10,7 @@ import { BALANCE } from '../data/balance';
 import { OFFICES } from '../data/offices';
 import { findLeader, sittingConsuls } from './commandEngine';
 import { injectNoticeEvent } from './eventEngine';
+import { grantOffice } from './officeTerms';
 
 const D = BALANCE.dictator;
 const TERM = OFFICES.find(o => o.id === 'dictator')!.termSeasons;
@@ -26,13 +27,11 @@ export interface DictatorCandidate {
 export const isEmergency = (crisis: CrisisState): boolean =>
   [crisis.war, crisis.unrest, crisis.constitution, crisis.economy].some(t => t.level > D.emergencyLevel);
 
-type SittingState = Pick<GameState, 'family' | 'clans' | 'currentOffice' | 'officeHolderId'>;
+type SittingState = Pick<GameState, 'family' | 'clans'>;
 
 export function sittingDictator(state: SittingState): Omit<DictatorCandidate, 'merit'> | null {
-  if (state.currentOffice === 'dictator') {
-    const holder = state.family.find(c => c.id === state.officeHolderId);
-    return { id: state.officeHolderId ?? '', owner: 'player', name: holder?.name ?? 'A man of your house' };
-  }
+  const ours = state.family.find(c => c.officeId === 'dictator');
+  if (ours) return { id: ours.id, owner: 'player', name: ours.name };
   const leader = state.clans.flatMap(c => c.leaders).find(l => l.currentOffice === 'dictator');
   return leader ? { id: leader.id, owner: 'rome_rival', name: leader.name } : null;
 }
@@ -51,16 +50,15 @@ export const playerCanName = (state: NamingState): boolean =>
 
 /** Former consuls free to be named, best first. `namingConsulId` is an NPC
  *  consul whose regard for the house tilts it; without one this is the merit
- *  the Senate advises on. A man of the house is passed over while any of its
- *  men holds an office, as the house holds one at a time. */
+ *  the Senate advises on. A man already in office is passed over. */
 export function dictatorCandidates(state: NamingState, namingConsulId?: string): DictatorCandidate[] {
   const commanding = new Set((state.commands ?? []).map(c => c.holderId));
   const merit = (martial: number, standing: number) =>
     martial * D.meritPerMartial + Math.min(100, standing) * D.meritPerStanding;
   const regard = namingConsulId ? (findLeader(state.clans, namingConsulId)?.relationship ?? 0) : 0;
 
-  const ours = state.currentOffice ? [] : state.family
-    .filter(c => MALE_ROLES.includes(c.role) && (c.heldOffices ?? []).includes('consul')
+  const ours = state.family
+    .filter(c => MALE_ROLES.includes(c.role) && (c.heldOffices ?? []).includes('consul') && !c.officeId
       && !commanding.has(c.id) && c.id !== state.tribuneHolder && c.id !== state.tribuneCandidateId
       && !(state.campaigning && c.id === state.campaigningCharacterId))
     .map(c => ({
@@ -99,9 +97,7 @@ function install(state: GameState, man: DictatorCandidate): GameState {
     officeHolderId: man.id,
     officeSeasons: TERM,
     heldOffices: s.heldOffices.includes('dictator') ? s.heldOffices : [...s.heldOffices, 'dictator'],
-    family: s.family.map(c => (c.id === man.id && !(c.heldOffices ?? []).includes('dictator')
-      ? { ...c, heldOffices: [...(c.heldOffices ?? []), 'dictator'] }
-      : c)),
+    family: grantOffice(s.family, man.id, 'dictator', TERM),
   };
 }
 
@@ -115,7 +111,7 @@ export function nameDictator(state: GameState, candidateId: string): GameState |
 /** Refusing to resign is open to a Dictator of the house once the emergency
  *  that raised him has passed. Returns `state` itself if nothing changes. */
 export function syncRefusal(state: GameState): GameState {
-  const passed = state.currentOffice === 'dictator' && !isEmergency(state.crisis);
+  const passed = sittingDictator(state)?.owner === 'player' && !isEmergency(state.crisis);
   if (passed === !!state.flags[RESOLVED_FLAG]) return state;
   const { [RESOLVED_FLAG]: _resolved, ...flags } = state.flags;
   return { ...state, flags: passed ? { ...flags, [RESOLVED_FLAG]: true } : flags };

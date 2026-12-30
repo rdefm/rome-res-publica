@@ -70,6 +70,7 @@ import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './wa
 import { tickSenateResponse } from './senateResponseEngine';
 import { calcAntagonismLevel, tickNpcConsul } from './npcConsulEngine';
 import { tickDictatorship } from './dictatorEngine';
+import { grantOffice, tickOfficeTerms, vacateDeadMansOffice } from './officeTerms';
 import {
   npcGatherTick,
   latentSecretDiscoveryTick,
@@ -266,11 +267,6 @@ export function processSeason(state: GameState): {
     const result = resolveElection(s, stream(`vote:${s.campaigning}`));
     if (result.won) {
       const office = OFFICES.find((o) => o.id === s.campaigning);
-      // Phase 4, Chunk P4-A — mirror the household-level heldOffices push (above)
-      // onto the actual winning character's own record. campaigningCharacterId
-      // persists past the win (cleared only at succession — inheritanceEngine.ts),
-      // so it correctly identifies the holder for both player and family wins.
-      const winnerId = s.campaigningCharacterId;
       s = {
         ...s,
         currentOffice: s.campaigning,
@@ -279,11 +275,7 @@ export function processSeason(state: GameState): {
         heldOffices: s.heldOffices.includes(s.campaigning!)
           ? s.heldOffices
           : [...s.heldOffices, s.campaigning!],
-        family: s.family.map(c =>
-          c.id === winnerId && s.campaigning && !(c.heldOffices ?? []).includes(s.campaigning!)
-            ? { ...c, heldOffices: [...(c.heldOffices ?? []), s.campaigning!] }
-            : c
-        ),
+        family: grantOffice(s.family, s.campaigningCharacterId, s.campaigning!, office?.termSeasons ?? 4),
         campaigning: null,
         campaignVotes: {},
         electionRivals: [],
@@ -363,12 +355,18 @@ export function processSeason(state: GameState): {
     events.push('Carthage lands fresh cohorts at Africa.');
   }
 
-  // 3. Tick office term
+  // 3. Tick office terms, each man's own
+  const terms = tickOfficeTerms(s.family);
+  s = { ...s, family: terms.family };
+  for (const man of terms.ended) {
+    const officeName = OFFICES.find((o) => o.id === man.officeId)?.name ?? '';
+    events.push(man.isPlayer
+      ? `Your term as ${officeName} has ended.`
+      : `${man.name}'s term as ${officeName} has ended.`);
+  }
   if (s.currentOffice && s.officeSeasons > 0) {
     const newOfficeSeasons = s.officeSeasons - 1;
     if (newOfficeSeasons === 0) {
-      const officeName = OFFICES.find((o) => o.id === s.currentOffice)?.name ?? '';
-      events.push(`Your term as ${officeName} has ended.`);
       s = { ...s, currentOffice: null, officeSeasons: 0, officeHolderId: null };
     } else {
       s = { ...s, officeSeasons: newOfficeSeasons };
@@ -2330,5 +2328,5 @@ export function processSeason(state: GameState): {
   // What will take a block of the coming season, known before it is planned.
   s = { ...s, summonses: dealSummonses(s, stream('summons')) };
 
-  return { nextState: s, events, blockResults: spent.results, censors: census.reports };
+  return { nextState: vacateDeadMansOffice(s), events, blockResults: spent.results, censors: census.reports };
 }

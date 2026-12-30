@@ -513,7 +513,7 @@ function VolunteerSection({
   family: Character[];
   onVolunteer: (characterId: string) => void;
 }) {
-  const eligible = family.filter(c => c.age >= 18 && !c.officeId);
+  const eligible = family.filter(c => c.age >= 18 && c.officeId !== 'tribune');
 
   return (
     <View style={styles.section}>

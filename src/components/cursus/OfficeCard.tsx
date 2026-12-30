@@ -38,15 +38,14 @@ function OfficeCard({
   // Chunk C5 — field-level selectors instead of an unselected useGameStore()
   // call (CLAUDE.md's selector-discipline rule), so an unrelated store write
   // elsewhere in the app doesn't re-render every office card on screen.
-  const currentOffice = useGameStore(s => s.currentOffice);
   const heldOffices = useGameStore(s => s.heldOffices);
   const campaigning = useGameStore(s => s.campaigning);
-  const officeHolderId = useGameStore(s => s.officeHolderId);
   const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
   const tribuneCandidateId = useGameStore(s => s.tribuneCandidateId);
   const declareCampaign = useGameStore(s => s.declareCampaign);
   const declareFamilyCampaign = useGameStore(s => s.declareFamilyCampaign);
   const npcConsul = useGameStore(s => s.npcConsul);
+  const houseConsuls = useGameStore(s => s.family.filter(c => c.officeId === 'consul').length);
   const tribuneHolder = useGameStore(s => s.tribuneHolder);
   const clans = useGameStore(s => s.clans);
   const [modalOpen, setModalOpen] = useState(false);
@@ -72,7 +71,7 @@ function OfficeCard({
   const isPlayer = character.isPlayer;
 
   const { status, reason } = getOfficeStatus(character, office, {
-    currentOffice, officeHolderId, heldOffices, campaigning, campaigningCharacterId, tribuneCandidateId,
+    heldOffices, campaigning, campaigningCharacterId, tribuneCandidateId,
   });
 
   // A named office is not campaigned for.
@@ -85,7 +84,7 @@ function OfficeCard({
   }
 
   // Co-consul indicator: shown inside the Consul card when player holds it
-  const showCoConsul = officeId === 'consul' && status === 'held' && isPlayer && npcConsul;
+  const showCoConsul = officeId === 'consul' && status === 'held' && houseConsuls === 1 && npcConsul;
   const npcConsulName = npcConsul
     ? (clans.find((c) => c.id === npcConsul.clanId)
         ?.leaders?.find((l) => l.id === npcConsul.leaderId)?.name

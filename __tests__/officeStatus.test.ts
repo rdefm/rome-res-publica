@@ -33,25 +33,23 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
 
 function makeState(overrides: Partial<OfficeStatusGameState> = {}): OfficeStatusGameState {
   return {
-    currentOffice: null,
     heldOffices: [],
     campaigning: null,
     campaigningCharacterId: null,
-    officeHolderId: null,
     ...overrides,
   };
 }
 
 describe('getOfficeStatus', () => {
   test('player currently holding the office → held', () => {
-    const character = makeCharacter({ isPlayer: true });
-    const state = makeState({ currentOffice: 'quaestor', officeHolderId: character.id });
+    const character = makeCharacter({ isPlayer: true, officeId: 'quaestor' });
+    const state = makeState();
     expect(getOfficeStatus(character, QUAESTOR, state)).toEqual({ status: 'held' });
   });
 
   test('non-player family member currently holding the office (via character.officeId) → held', () => {
     const character = makeCharacter({ isPlayer: false, officeId: 'quaestor' });
-    const state = makeState({ currentOffice: null });
+    const state = makeState();
     expect(getOfficeStatus(character, QUAESTOR, state)).toEqual({ status: 'held' });
   });
 
@@ -119,11 +117,21 @@ describe('getOfficeStatus', () => {
     expect(getOfficeStatus(character, AEDILE, state)).toEqual({ status: 'eligible' });
   });
 
-  test('player prerequisite check also accepts currentOffice as satisfying the prerequisite', () => {
-    const character = makeCharacter({ isPlayer: true, age: 40, heldOffices: [] });
-    const state = makeState({ currentOffice: 'quaestor' });
-    // currentOffice is 'quaestor', not 'aedile', so isCurrent for AEDILE is false;
-    // prereqMet should still be satisfied via currentOffice === prerequisite.
-    expect(getOfficeStatus(character, AEDILE, state)).toEqual({ status: 'eligible' });
+  test('a man already in office cannot stand for another', () => {
+    const character = makeCharacter({ officeId: 'quaestor', heldOffices: ['quaestor'] });
+    expect(getOfficeStatus(character, AEDILE, makeState())).toEqual({
+      status: 'locked',
+      reason: 'Already holds an office',
+    });
+  });
+
+  test("another man's office does not bar this one", () => {
+    const character = makeCharacter({ isPlayer: false, heldOffices: ['quaestor'] });
+    expect(getOfficeStatus(character, AEDILE, makeState())).toEqual({ status: 'eligible' });
+  });
+
+  test('an heir keeps what he held before he took the house', () => {
+    const character = makeCharacter({ isPlayer: true, heldOffices: ['quaestor'] });
+    expect(getOfficeStatus(character, QUAESTOR, makeState())).toEqual({ status: 'served' });
   });
 });

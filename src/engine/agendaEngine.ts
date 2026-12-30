@@ -185,8 +185,7 @@ function genElectionOpportunity(state: GameState): AgendaItem[] {
         if (!isPlayer && memberHeld.length > 0 && !memberHeld.includes(office.prerequisite)) continue;
       }
       // Currently holding an office already (no double-campaigning)
-      if (isPlayer && state.currentOffice) continue;
-      if (!isPlayer && (member as any).officeId) continue;
+      if (member.officeId) continue;
 
       if (i > bestOfficeIndex) {
         bestOfficeIndex = i;

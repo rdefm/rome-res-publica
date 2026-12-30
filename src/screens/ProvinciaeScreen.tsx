@@ -97,18 +97,7 @@ export default function ProvinciaeScreen() {
 
   // Campaign Map plan, Chunk C3 — same "senateAuthorised = holds a formal
   // office" rule gameStore.raiseLevy already uses for personal levies.
-  // character.officeId is only ever written by the
-  // Tribune-of-the-Plebs path (gameStore.ts); every ordinary magistracy win
-  // (turnSequencer.ts's Winter election resolution) only sets the global
-  // currentOffice/officeHolderId pair (a single household-wide
-  // slot) — officeId stays permanently null for a player holding Quaestor,
-  // Aedile, Praetor, or Consul. This left muster/levy sanctioning silently
-  // broken for every ordinary office the whole time (a real, previously-silent
-  // gap, not new behavior). currentOffice alone isn't enough either: it's a
-  // single slot that could be held by a family member instead of the
-  // player, so officeHolderId is
-  // what confirms it's the player specifically — the original T8 fix missed
-  // this half, found in a later sweep on a sibling branch.
+  // His own office; the household slot is a leftover fallback (ticket 47).
   const paterfamilias = family.find(c => c.isPlayer);
   const playerHoldsOffice = paterfamilias?.officeId != null
     || (currentOffice !== null && officeHolderId === paterfamilias?.id);

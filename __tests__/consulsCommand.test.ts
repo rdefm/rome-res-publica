@@ -161,6 +161,8 @@ const npcCommand = (overrides: Partial<Command> = {}) =>
 const son = (overrides: Partial<Character> = {}) =>
   makeCharacter({ id: 'son', name: 'Gaius', role: 'son', isPlayer: false, age: 20, ...overrides });
 
+const houseConsul = () => makeCharacter({ officeId: 'consul' });
+
 describe('the consuls', () => {
   test('both seats are filled from the leaders', () => {
     const clans = seatConsuls(makeState({
@@ -170,7 +172,7 @@ describe('the consuls', () => {
   });
 
   test('a man of the house takes one seat', () => {
-    const state = makeState({ currentOffice: 'consul', officeHolderId: 'pc-1', clans: romanClans() });
+    const state = makeState({ family: [houseConsul()], clans: romanClans() });
     expect(sittingConsuls(state).map(c => c.id)).toEqual(['pc-1', 'consul-a']);
   });
 });
@@ -190,7 +192,7 @@ describe('taking a command', () => {
 
   test('a consul of the house gains imperium, petitions and service', () => {
     const state = makeState({
-      currentOffice: 'consul', officeHolderId: 'pc-1', clans: romanClans(),
+      family: [houseConsul()], clans: romanClans(),
     });
     const next = tickCommands(state, rng).state;
     const ours = next.commands.find(c => c.holderOwner === 'player')!;
@@ -220,7 +222,7 @@ describe('timing', () => {
 
   test('a consul of the house elected late takes over from a stand-in', () => {
     const state = makeState({
-      currentOffice: 'consul', officeHolderId: 'pc-1', clans: romanClans(),
+      family: [houseConsul()], clans: romanClans(),
       commands: [npcCommand({ expiresSeason: 14 }), npcCommand({ id: 'command-2', holderId: 'consul-b', expiresSeason: 14 })],
     });
     const next = tickCommands(state, rng).state;
@@ -278,8 +280,7 @@ describe('the end of a command', () => {
 
   test('another man standing for office does not become consul', () => {
     const state = makeState({
-      currentOffice: 'consul', officeHolderId: 'pc-1', campaigningCharacterId: 'son',
-      family: [makeCharacter(), son()], clans: romanClans(),
+      campaigningCharacterId: 'son', family: [houseConsul(), son()], clans: romanClans(),
     });
     expect(sittingConsuls(state)[0].id).toBe('pc-1');
   });
