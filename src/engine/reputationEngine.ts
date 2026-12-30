@@ -222,6 +222,7 @@ function generateSuccessor(
     bio: `Rises to lead the ${clan.name} after ${predecessor.name}'s death.`,
     alliance: false,
     married: false,
+    rank: predecessor.rank,
     skills,
     traits,
     heldOffices: [],

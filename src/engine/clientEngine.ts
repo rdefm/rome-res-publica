@@ -1,6 +1,7 @@
 import { CLIENT_NAMES } from '../data/clientNames';
 import { NEED_BY_TITLE, NEED_BY_TYPE, USE_BY_TYPE } from '../data/clientNeeds';
 import { BALANCE } from '../data/balance';
+import { CLIENT_VOTE_BY_TITLE, CLIENT_VOTE_BY_TYPE } from '../data/voteStanding';
 import type { RngFn } from '../utils/seededRng';
 import type { Client, ClientBonus, ClientType } from '../models/client';
 
@@ -160,6 +161,7 @@ export function buildClient(
     flavourText,
     bonus: rollClientBonus(type, rng),
     acquiredTurn: turnNumber,
+    ...(CLIENT_VOTE_BY_TITLE[flavourTitle] ?? CLIENT_VOTE_BY_TYPE[type]),
   };
 }
 

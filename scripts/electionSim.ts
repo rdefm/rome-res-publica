@@ -27,7 +27,7 @@ const TRIALS = 3000;
 function makeLeader(overrides: Partial<ClanLeader>): ClanLeader {
   return {
     id: 'leader', name: 'Rival', title: 'Senator', emoji: '👤', age: 40,
-    sphere: 'Senate', relationship: 0, favour: 0, blackmail: false, bias: 'optimates',
+    sphere: 'Senate', relationship: 0, favour: 0, blackmail: false, bias: 'optimates', rank: 'patrician',
     votes: 10, bio: '', skills: { rhetoric: 5, martial: 5, intrigus: 5 },
     heldOffices: [], currentOffice: null, turnsLeftInOffice: null,
     ...overrides,

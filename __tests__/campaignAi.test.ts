@@ -58,7 +58,7 @@ function withRelationship(cities: CityState[], cityId: string, relationshipScore
 function makeLeader(overrides: Partial<ClanLeader> = {}): ClanLeader {
   return {
     id: 'leader-1', name: 'Leader', title: 'Senator', emoji: '👤', age: 50,
-    sphere: 'politics', relationship: 0, favour: 0, blackmail: false, bias: 'optimates',
+    sphere: 'politics', relationship: 0, favour: 0, blackmail: false, bias: 'optimates', rank: 'patrician',
     votes: 0, bio: '', skills: { rhetoric: 5, martial: 5, intrigus: 5 },
     heldOffices: [], currentOffice: null, turnsLeftInOffice: null,
     ...overrides,

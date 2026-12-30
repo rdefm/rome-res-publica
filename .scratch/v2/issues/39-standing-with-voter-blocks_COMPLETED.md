@@ -19,10 +19,14 @@
 
 - `voteEngine` does not apply the plebs rules: `VOTE_ASSEMBLIES.plebs.patriciansVote` is only a flag. The sway worked out here has to leave patricians out of the plebs vote and give a patrician much less weight there, through the leans passed to the engine.
 
-## Open questions left by ticket 39
+## Follow-up decisions (30 Dec 2026)
 
-- Nothing in content or engine creates a `theyOwe` favour, so the favour source never shows in play. Something needs to grant one.
-- No kind of client votes in the cavalry or first class.
+- Favours owed to the player are granted by specific events; `pkg-clan-leader-short` is the first.
+- Clients store their wealth class and tribe.
+- Clan leaders are marked patrician or plebeian.
+- A leader's regard acts when asked or in speeches (ticket 42), not as standing sway.
+
+## Still open
+
 - Money is read as coin in hand, so spending it lowers sway.
-- Leader regard alone moves nothing; only favours, marriages and alliances do.
-- Clan leaders have no patrician or plebeian rank, so a patrician's ties count in the plebs whoever they are with.
+- No kind of client votes in the cavalry or first class.

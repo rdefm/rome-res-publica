@@ -6,7 +6,7 @@ export type ClientType = 'muscle' | 'publicSupport' | 'votingSway';
 export type ClientWealthClass = Extract<VoteBlockId, 'first' | 'second' | 'third' | 'fourth' | 'fifth' | 'unarmed'>;
 
 /** Which tribes a client votes in. */
-export type VoterDistrict = Extract<VoteBlockId, 'city' | 'country'>;
+export type VoterTribe = Extract<VoteBlockId, 'city' | 'country'>;
 
 export interface ClientBonus {
   gold?: number;
@@ -36,4 +36,7 @@ export interface Client {
   /** Recruited from a province. Too far off to call at the door, so never drifts. */
   isProvincialClient?: boolean;
   provincialClientDefId?: string;
+  /** Where they vote. Absent for a provincial client, who votes nowhere. */
+  wealthClass?: ClientWealthClass;
+  tribe?: VoterTribe;
 }

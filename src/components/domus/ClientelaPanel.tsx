@@ -14,6 +14,8 @@ import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { MONEY } from '../../data/terms';
 import InfoTap from '../shared/InfoTap';
 import { BALANCE } from '../../data/balance';
+import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
+import type { AssemblyId, VoteBlockId } from '../../models/vote';
 import { clientNeed, clientUse, clientStanding, type ClientStanding } from '../../engine/clientEngine';
 
 // ─── Asset map ───────────────────────────────────────────────────────────────
@@ -93,6 +95,9 @@ const STANDING_LABELS: Record<ClientStanding, string> = {
   distant:  'In their province · needs no greeting',
 };
 
+const blockName = (assembly: AssemblyId, id: VoteBlockId) =>
+  VOTE_ASSEMBLIES[assembly].blocks.find(b => b.id === id)?.name;
+
 // ─── Client detail card ───────────────────────────────────────────────────────
 
 function ClientDetailCard({ client, borderColor, subtitle }: { client: Client; borderColor: string; subtitle?: string }) {
@@ -122,6 +127,11 @@ function ClientDetailCard({ client, borderColor, subtitle }: { client: Client; b
         ) : null}
         <Text style={styles.clientLine}>Needs: {clientNeed(client)}</Text>
         <Text style={styles.clientLine}>Use: {clientUse(client)}</Text>
+        {client.wealthClass && client.tribe ? (
+          <Text style={styles.clientLine}>
+            Votes: {blockName('centuries', client.wealthClass)} · {blockName('tribes', client.tribe)}
+          </Text>
+        ) : null}
         <BonusPills bonus={client.bonus} />
         <Text style={[styles.clientLine, standing === 'warned' && styles.clientWarned]}>
           {STANDING_LABELS[standing]}

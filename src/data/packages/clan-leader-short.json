@@ -1,0 +1,47 @@
+{
+  "id": "pkg-clan-leader-short",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "clanLeaderShortAsked", "equals": false }],
+  "weight": 2,
+  "cast": [{ "role": "asker", "from": "leader" }],
+  "start": "ask",
+  "privateNotes": "Grants a favour owed to the house. Text and numbers are placeholders.",
+  "cards": [
+    {
+      "id": "ask",
+      "title": "A great house asks",
+      "body": "{asker} calls in person and sends his own attendants out of earshot. A kinsman of his must answer a suit before the praetor, and silver is wanted to settle it or a voice to speak for him. He does not say that he would remember it, and does not need to.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "lend",
+          "label": "Lend him the silver",
+          "detail": "He will owe you a favour",
+          "cost": { "denarii": 60 },
+          "success": {
+            "effects": "createObligation:{asker}:theyOwe:You lent him silver for a kinsman's suit|setFlag:clanLeaderShortAsked:true"
+          }
+        },
+        {
+          "id": "speak",
+          "label": "Speak for the kinsman yourself",
+          "detail": "Win, and he owes you a favour",
+          "check": {
+            "base": 40,
+            "modifiers": [{ "type": "skill", "skill": "rhetoric", "perPoint": 5 }]
+          },
+          "success": {
+            "effects": "createObligation:{asker}:theyOwe:You spoke for his kinsman before the praetor|fides+2|setFlag:clanLeaderShortAsked:true"
+          },
+          "failure": { "effects": "fides-3|leaderRel:{asker}:-3|setFlag:clanLeaderShortAsked:true" }
+        },
+        {
+          "id": "refuse",
+          "label": "Say the house cannot help",
+          "detail": "He will not forget that either",
+          "success": { "effects": "leaderRel:{asker}:-6|setFlag:clanLeaderShortAsked:true" }
+        }
+      ]
+    }
+  ]
+}

@@ -72,7 +72,7 @@ export default function VotersScreen() {
       </InfoTap>
       {!patriciansVote && familyRank === 'patrician' && (
         <Text style={styles.note}>
-          As a patrician you have no vote here. Only your plebeian clients and ties speak for you, with far less weight.
+          As a patrician you have no vote here. Only your clients and your ties with plebeians speak for you, with far less weight.
         </Text>
       )}
 

@@ -1,5 +1,5 @@
 import type { AssemblyId, VoteBlockId, VoteType } from '../models/vote';
-import type { ClientType, ClientWealthClass, VoterDistrict } from '../models/client';
+import type { ClientType, ClientWealthClass, VoterTribe } from '../models/client';
 
 // What the player can be voted on, which assembly decides each, and where a
 // client votes. PLACEHOLDER: every number here is a stand-in until balance work.
@@ -16,22 +16,22 @@ export const VOTE_TYPES: { id: VoteType; name: string; assembly: AssemblyId }[] 
 
 interface ClientVote {
   wealthClass: ClientWealthClass;
-  district: VoterDistrict;
+  tribe: VoterTribe;
 }
 
 /** By the kind of person the client is (their `flavourTitle`)... */
 export const CLIENT_VOTE_BY_TITLE: Record<string, ClientVote> = {
-  'Veteran':       { wealthClass: 'third',   district: 'country' },
-  'Freedman':      { wealthClass: 'fourth',  district: 'city' },
-  'Tenant farmer': { wealthClass: 'fifth',   district: 'country' },
-  'Potter':        { wealthClass: 'unarmed', district: 'city' },
+  'Veteran':       { wealthClass: 'third',   tribe: 'country' },
+  'Freedman':      { wealthClass: 'fourth',  tribe: 'city' },
+  'Tenant farmer': { wealthClass: 'fifth',   tribe: 'country' },
+  'Potter':        { wealthClass: 'unarmed', tribe: 'city' },
 };
 
 /** ...and otherwise by their type. */
 export const CLIENT_VOTE_BY_TYPE: Record<ClientType, ClientVote> = {
-  muscle:        { wealthClass: 'fourth', district: 'city' },
-  publicSupport: { wealthClass: 'fifth',  district: 'city' },
-  votingSway:    { wealthClass: 'second', district: 'country' },
+  muscle:        { wealthClass: 'fourth', tribe: 'city' },
+  publicSupport: { wealthClass: 'fifth',  tribe: 'city' },
+  votingSway:    { wealthClass: 'second', tribe: 'country' },
 };
 
 /** How much of each source reaches each block, 0–1. A block left out gets none.

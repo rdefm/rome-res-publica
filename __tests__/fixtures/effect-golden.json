@@ -10,7 +10,9 @@
    "bonus": {
     "lifetimeDignitas": 2
    },
-   "acquiredTurn": 10
+   "acquiredTurn": 10,
+   "wealthClass": "fourth",
+   "tribe": "city"
   }
  },
  "addClient:publicSupport": {
@@ -23,7 +25,9 @@
    "bonus": {
     "corruptionShield": 2
    },
-   "acquiredTurn": 10
+   "acquiredTurn": 10,
+   "wealthClass": "fifth",
+   "tribe": "city"
   }
  },
  "addClient:votingSway": {
@@ -36,7 +40,9 @@
    "bonus": {
     "lifetimeDignitas": 2
    },
-   "acquiredTurn": 10
+   "acquiredTurn": 10,
+   "wealthClass": "second",
+   "tribe": "country"
   }
  },
  "addClient:votingSway:A Farmer's Word:Sextus Roscius": {
@@ -49,7 +55,9 @@
    "bonus": {
     "rhetoricalBonus": 2
    },
-   "acquiredTurn": 10
+   "acquiredTurn": 10,
+   "wealthClass": "second",
+   "tribe": "country"
   }
  },
  "assignAmbassador:agrigentum:pc-1": {
@@ -6988,6 +6996,7 @@
       "favour": 1,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 18,
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
       "want": "new men kept out of the consulship",
@@ -7021,6 +7030,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "patrician",
       "votes": 12,
       "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
       "want": "an army to lead against Carthage",
@@ -7052,6 +7062,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "tradition",
+      "rank": "patrician",
       "votes": 8,
       "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
       "want": "no public business done on an ill-omened day",
@@ -7081,6 +7092,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 5,
       "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
       "want": "a first office, and men to vote for him",
@@ -7115,6 +7127,7 @@
       "favour": 2,
       "blackmail": false,
       "bias": "populares",
+      "rank": "patrician",
       "votes": 15,
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
       "want": "grain and land for the city poor",
@@ -7145,6 +7158,7 @@
       "favour": 1,
       "blackmail": false,
       "bias": "commerce",
+      "rank": "patrician",
       "votes": 10,
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
       "want": "the sea lanes to Sicily kept open",
@@ -7175,6 +7189,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "populares",
+      "rank": "patrician",
       "votes": 4,
       "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
       "want": "to be elected quaestor",
@@ -7211,6 +7226,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 14,
       "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
       "want": "to see your house stay small",
@@ -7243,6 +7259,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "tradition",
+      "rank": "patrician",
       "votes": 9,
       "bio": "Less hostile than his patriarch — approachable if the price is right.",
       "want": "the public contracts for his friends",
@@ -7275,6 +7292,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "patrician",
       "votes": 6,
       "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
       "want": "a war in which to win a name",
@@ -7311,6 +7329,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 16,
       "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
       "want": "your house answering to him",
@@ -7342,6 +7361,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "plebeian",
       "votes": 11,
       "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
       "want": "a second command in the field",
@@ -7371,6 +7391,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 5,
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
       "want": "the aedileship, ahead of any rival",
@@ -9154,7 +9175,9 @@
    "bonus": {
     "corruptionShield": 3
    },
-   "acquiredTurn": 10
+   "acquiredTurn": 10,
+   "wealthClass": "fourth",
+   "tribe": "city"
   }
  },
  "denarii-10|fides+1": {
@@ -9208,7 +9231,9 @@
    "bonus": {
     "gold": 4
    },
-   "acquiredTurn": 10
+   "acquiredTurn": 10,
+   "wealthClass": "fifth",
+   "tribe": "city"
   },
   "flags": {
    "secret-burned-recently": false
@@ -9225,7 +9250,9 @@
    "bonus": {
     "gold": 4
    },
-   "acquiredTurn": 10
+   "acquiredTurn": 10,
+   "wealthClass": "fifth",
+   "tribe": "city"
   }
  },
  "denarii-15|fides+2": {
@@ -24724,6 +24751,7 @@
       "favour": 1,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 18,
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
       "want": "new men kept out of the consulship",
@@ -24757,6 +24785,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "patrician",
       "votes": 12,
       "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
       "want": "an army to lead against Carthage",
@@ -24788,6 +24817,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "tradition",
+      "rank": "patrician",
       "votes": 8,
       "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
       "want": "no public business done on an ill-omened day",
@@ -24817,6 +24847,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 5,
       "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
       "want": "a first office, and men to vote for him",
@@ -24851,6 +24882,7 @@
       "favour": 2,
       "blackmail": false,
       "bias": "populares",
+      "rank": "patrician",
       "votes": 15,
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
       "want": "grain and land for the city poor",
@@ -24881,6 +24913,7 @@
       "favour": 1,
       "blackmail": false,
       "bias": "commerce",
+      "rank": "patrician",
       "votes": 10,
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
       "want": "the sea lanes to Sicily kept open",
@@ -24911,6 +24944,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "populares",
+      "rank": "patrician",
       "votes": 4,
       "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
       "want": "to be elected quaestor",
@@ -24947,6 +24981,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 14,
       "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
       "want": "to see your house stay small",
@@ -24979,6 +25014,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "tradition",
+      "rank": "patrician",
       "votes": 9,
       "bio": "Less hostile than his patriarch — approachable if the price is right.",
       "want": "the public contracts for his friends",
@@ -25011,6 +25047,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "patrician",
       "votes": 6,
       "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
       "want": "a war in which to win a name",
@@ -25047,6 +25084,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 16,
       "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
       "want": "your house answering to him",
@@ -25078,6 +25116,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "plebeian",
       "votes": 11,
       "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
       "want": "a second command in the field",
@@ -25107,6 +25146,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 5,
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
       "want": "the aedileship, ahead of any rival",
@@ -25368,6 +25408,7 @@
       "favour": 1,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 18,
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
       "want": "new men kept out of the consulship",
@@ -25401,6 +25442,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "patrician",
       "votes": 12,
       "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
       "want": "an army to lead against Carthage",
@@ -25432,6 +25474,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "tradition",
+      "rank": "patrician",
       "votes": 8,
       "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
       "want": "no public business done on an ill-omened day",
@@ -25461,6 +25504,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 5,
       "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
       "want": "a first office, and men to vote for him",
@@ -25495,6 +25539,7 @@
       "favour": 2,
       "blackmail": false,
       "bias": "populares",
+      "rank": "patrician",
       "votes": 15,
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
       "want": "grain and land for the city poor",
@@ -25525,6 +25570,7 @@
       "favour": 1,
       "blackmail": false,
       "bias": "commerce",
+      "rank": "patrician",
       "votes": 10,
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
       "want": "the sea lanes to Sicily kept open",
@@ -25555,6 +25601,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "populares",
+      "rank": "patrician",
       "votes": 4,
       "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
       "want": "to be elected quaestor",
@@ -25591,6 +25638,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 14,
       "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
       "want": "to see your house stay small",
@@ -25623,6 +25671,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "tradition",
+      "rank": "patrician",
       "votes": 9,
       "bio": "Less hostile than his patriarch — approachable if the price is right.",
       "want": "the public contracts for his friends",
@@ -25655,6 +25704,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "patrician",
       "votes": 6,
       "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
       "want": "a war in which to win a name",
@@ -25691,6 +25741,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 16,
       "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
       "want": "your house answering to him",
@@ -25722,6 +25773,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "military",
+      "rank": "plebeian",
       "votes": 11,
       "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
       "want": "a second command in the field",
@@ -25751,6 +25803,7 @@
       "favour": 0,
       "blackmail": false,
       "bias": "optimates",
+      "rank": "patrician",
       "votes": 5,
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
       "want": "the aedileship, ahead of any rival",

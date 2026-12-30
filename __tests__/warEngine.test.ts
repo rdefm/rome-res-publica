@@ -107,7 +107,7 @@ function makeClan(overrides: Partial<Clan> = {}): Clan {
 function makeLeader(overrides: Partial<Clan['leaders'][0]> = {}): Clan['leaders'][0] {
   return {
     id: 'leader-test', name: 'Test Leader', title: 'Senator', emoji: '👤', age: 50,
-    sphere: 'politics', relationship: 0, favour: 0, blackmail: false, bias: 'optimates',
+    sphere: 'politics', relationship: 0, favour: 0, blackmail: false, bias: 'optimates', rank: 'patrician',
     votes: 5, bio: '', skills: { rhetoric: 5, martial: 5, intrigus: 5 },
     heldOffices: [], currentOffice: null, turnsLeftInOffice: null,
     ...overrides,

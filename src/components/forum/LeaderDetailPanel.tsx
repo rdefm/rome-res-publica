@@ -238,7 +238,7 @@ function LeaderDetailPanel({ leader, clanId }: {
         </View>
         <View style={ld.info}>
           <Text style={ld.name}>{leader.name}</Text>
-          <Text style={ld.title}>{leader.title} · Age {leader.age}</Text>
+          <Text style={ld.title}>{leader.title} · {leader.rank === 'patrician' ? 'Patrician' : 'Plebeian'} · Age {leader.age}</Text>
           <Text style={ld.bio}>{leader.bio}</Text>
         </View>
       </View>

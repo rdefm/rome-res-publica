@@ -93,7 +93,7 @@ const SAFETY_SEASON_CAP = 200;
  *  election apparatus to generate a cast from anyway). */
 const COMPETENT_ROMAN_LEADER: ClanLeader = {
   id: 'sim-roman-general', name: 'The Competent General', title: 'Proconsul', emoji: '⚔️', age: 45,
-  sphere: 'military', relationship: 0, favour: 0, blackmail: false, bias: 'optimates',
+  sphere: 'military', relationship: 0, favour: 0, blackmail: false, bias: 'optimates', rank: 'patrician',
   votes: 0, bio: '', skills: { rhetoric: 5, martial: 9, intrigus: 5 },
   heldOffices: [], currentOffice: null, turnsLeftInOffice: null,
   traits: ['conqueror'],

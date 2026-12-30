@@ -2,27 +2,18 @@
 // has built. Nothing here is persisted. Pure.
 
 import { VOTE_ASSEMBLIES } from '../data/voteBlocks';
-import { CITY_BLOCKS, CLIENT_VOTE_BY_TITLE, CLIENT_VOTE_BY_TYPE, RICH_BLOCKS } from '../data/voteStanding';
+import { CITY_BLOCKS, RICH_BLOCKS } from '../data/voteStanding';
 import { MUNIFICENCE_ACTS } from '../data/munificence';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
 import { clientStanding } from './clientEngine';
 import { getAncestryVotes, getSpoilsBonus } from './houseEngine';
 import type { GameState } from '../state/gameStore';
-import type { Client } from '../models/client';
 import type { AssemblyId, BlockStanding, QuestionLeans, SwaySource, VoteBlockId } from '../models/vote';
 
 export type StandingState = Pick<GameState,
   | 'clients' | 'obligations' | 'clans' | 'honouredDead' | 'house'
   | 'denarii' | 'munificenceUsage' | 'turnNumber' | 'familyRank'>;
-
-/** Where a client votes, or null for one too far off to vote at Rome. */
-export function clientVote(client: Client) {
-  if (client.isProvincialClient) return null;
-  return CLIENT_VOTE_BY_TITLE[client.flavourTitle]
-    ?? CLIENT_VOTE_BY_TYPE[client.type]
-    ?? null;
-}
 
 /** A source before it is shared out: how much of it each block feels. */
 interface ReachingSource extends SwaySource {
@@ -36,23 +27,23 @@ const city = (id: VoteBlockId) => CITY_BLOCKS[id] ?? 0;
 function clientSources(state: StandingState): ReachingSource[] {
   const { pointsPerClient, clientWeight } = BALANCE.standing;
   return state.clients.flatMap(client => {
-    const vote = clientVote(client);
-    if (!vote) return [];
+    const { wealthClass, tribe } = client;
+    if (!wealthClass || !tribe) return [];
     const { standing } = clientStanding(client);
     return [{
       kind: 'clients' as const,
       label: standing === 'attended' ? client.name : `${client.name} (neglected)`,
       points: pointsPerClient * clientWeight[standing],
-      reach: (id: VoteBlockId) => (id === vote.wealthClass || id === vote.district ? 1 : 0),
+      reach: (id: VoteBlockId) => (id === wealthClass || id === tribe ? 1 : 0),
     }];
   });
 }
 
 /** A leader who owes a favour, or is bound to the house, brings followers. */
-function leaderSources(state: StandingState): ReachingSource[] {
+function leaderSources(state: StandingState, plebeiansOnly: boolean): ReachingSource[] {
   const { favourPointsPerVote, tiePointsPerVote } = BALANCE.standing;
   return state.clans.flatMap(clan => clan.leaders).flatMap(leader => {
-    if (leader.proscribed) return [];
+    if (leader.proscribed || (plebeiansOnly && leader.rank !== 'plebeian')) return [];
     const sources: ReachingSource[] = [];
     if (state.obligations.some(o => !o.settled && o.direction === 'theyOwe' && o.personId === leader.id)) {
       sources.push({
@@ -104,12 +95,12 @@ function citySources(state: StandingState): ReachingSource[] {
 /** The player's sway with each block of an assembly, in voting order. */
 export function getBlockStandings(state: StandingState, assembly: AssemblyId): BlockStanding[] {
   const { patriciansVote, blocks } = VOTE_ASSEMBLIES[assembly];
-  // A patrician has no vote of his own here: only his clients and ties (a
-  // favour is one) speak for him, and for less.
+  // A patrician has no vote of his own here: only his clients and his ties
+  // with plebeians (a favour is one) speak for him, and for less.
   const outsider = !patriciansVote && state.familyRank === 'patrician';
   const weight = outsider ? BALANCE.standing.patricianPlebsWeight : 1;
   const reaching = [
-    ...clientSources(state), ...leaderSources(state),
+    ...clientSources(state), ...leaderSources(state, outsider),
     ...(outsider ? [] : [...familySources(state), ...citySources(state)]),
   ];
 

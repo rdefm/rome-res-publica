@@ -18,4 +18,5 @@
 - Exile mid-count (spec: a man on a capital charge) uses `stopCount`, which can only cut between blocks. The tribes and plebs have two blocks, and a lopsided centuries vote also ends after two steps, so there are few moments to leave. If that is too coarse, the engine needs finer steps.
 - No ticket in 38-44 yet lists exile or the capital-trial vote in its checklist.
 - From ticket 39: `standingEngine` already counts an open favour owed to the player as sway (the leader's followers). Decide whether calling it in adds to that or replaces it, and spend the favour.
-- From ticket 39: nothing yet creates a `theyOwe` favour, so "call in a favour" has nothing to call until something does.
+- From ticket 39: favours owed to the player come from events (`pkg-clan-leader-short` is the first).
+- Design lead (30 Dec 2026): a leader's regard for the player makes them more likely to vote as the player asks, and to argue for the player's side when giving a speech.

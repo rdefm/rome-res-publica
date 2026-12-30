@@ -1,3 +1,5 @@
+import type { FamilyRank } from './gameStart';
+
 export type LeaderBias = 'optimates' | 'populares' | 'military' | 'tradition' | 'commerce';
 export type ClanStanding = 'ally' | 'neutral' | 'hostile' | 'rival';
 
@@ -27,6 +29,7 @@ export interface ClanLeader {
   /** Set by arrangeMarriageForum (Forum). Anchors relationship decay at 55 (P2-D) — the
    *  bond does not carry over to a successor if this leader dies (patronEngine/reputationEngine). */
   married?: boolean;
+  rank: FamilyRank;
 
   // ── NPC career system ─────────────────────────────────────────────────────
   skills: ClanLeaderSkills;

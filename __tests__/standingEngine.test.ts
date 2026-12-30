@@ -1,12 +1,15 @@
 import { VOTE_ASSEMBLIES } from '../src/data/voteBlocks';
 import { VOTE_TYPES } from '../src/data/voteStanding';
-import { getBlockStandings, standingLeans, clientVote, StandingState } from '../src/engine/standingEngine';
+import { buildClient } from '../src/engine/clientEngine';
+import { STARTING_CLANS } from '../src/data/startingClans';
+import { EVENT_PACKAGES } from '../src/data/packages';
+import { getBlockStandings, standingLeans, StandingState } from '../src/engine/standingEngine';
 import type { AssemblyId, VoteBlockId } from '../src/models/vote';
 import type { Client } from '../src/models/client';
 
 const client = (over: Partial<Client> = {}): Client => ({
   id: 'c1', name: 'Titus Volusius', type: 'muscle', flavourTitle: 'Veteran', flavourText: '',
-  bonus: {}, acquiredTurn: 1, ...over,
+  bonus: {}, acquiredTurn: 1, wealthClass: 'third', tribe: 'country', ...over,
 });
 
 const state = (over: Partial<StandingState> = {}): StandingState => ({
@@ -17,7 +20,7 @@ const state = (over: Partial<StandingState> = {}): StandingState => ({
 const sway = (s: StandingState, assembly: AssemblyId, block: VoteBlockId) =>
   getBlockStandings(s, assembly).find(b => b.block.id === block)!.sway;
 
-const leader = (over: object = {}) => ({ id: 'l1', name: 'M. Valerius', votes: 16, ...over });
+const leader = (over: object = {}) => ({ id: 'l1', name: 'M. Valerius', votes: 16, rank: 'plebeian', ...over });
 const clans = (l = leader()) => [{ id: 'valerii', leaders: [l] }] as any;
 const owed = [{ id: 'o1', personId: 'l1', direction: 'theyOwe' }] as any;
 
@@ -34,9 +37,15 @@ describe('standingEngine', () => {
     for (const type of VOTE_TYPES) expect(VOTE_ASSEMBLIES[type.assembly]).toBeDefined();
   });
 
-  test('a client counts in their own class and district only', () => {
+  test('a recruit is given a class and a tribe', () => {
+    const veteran = buildClient('c', 'Titus', 'muscle', 'Veteran', '', 1, () => 0.5);
+    expect(veteran).toMatchObject({ wealthClass: 'third', tribe: 'country' });
+    const stranger = buildClient('c', 'Titus', 'votingSway', 'Client', '', 1, () => 0.5);
+    expect(stranger).toMatchObject({ wealthClass: 'second', tribe: 'country' });
+  });
+
+  test('a client counts in their own class and tribe only', () => {
     const s = state({ clients: [client()] });
-    expect(clientVote(client())).toEqual({ wealthClass: 'third', district: 'country' });
     expect(sway(s, 'centuries', 'third')).toBeGreaterThan(0);
     expect(sway(s, 'centuries', 'fifth')).toBe(0);
     expect(sway(s, 'tribes', 'country')).toBeGreaterThan(0);
@@ -48,8 +57,7 @@ describe('standingEngine', () => {
     const neglected = sway(state({ clients: [client({ attention: 1 })] }), 'tribes', 'country');
     expect(neglected).toBeGreaterThan(0);
     expect(neglected).toBeLessThan(full);
-    const far = client({ type: 'provincial' as any, isProvincialClient: true });
-    expect(clientVote(far)).toBeNull();
+    const far = client({ isProvincialClient: true, wealthClass: undefined, tribe: undefined });
     expect(sway(state({ clients: [far] }), 'tribes', 'country')).toBe(0);
   });
 
@@ -103,6 +111,23 @@ describe('standingEngine', () => {
     expect(sway(patrician, 'tribes', 'country')).toBe(sway(plebeian, 'tribes', 'country'));
     const rich = state({ familyRank: 'patrician', honouredDead: [{ id: 'a' } as any], denarii: 500 });
     expect(getBlockStandings(rich, 'plebs').every(b => b.sway === 0)).toBe(true);
+  });
+
+  test('a patrician\'s tie to another patrician does not reach the plebs', () => {
+    const s = state({ familyRank: 'patrician', clans: clans(leader({ rank: 'patrician', married: true })), obligations: owed });
+    expect(sway(s, 'plebs', 'city')).toBe(0);
+    expect(sway(s, 'tribes', 'city')).toBeGreaterThan(0);
+  });
+
+  test('there are plebeian leaders as well as patrician ones', () => {
+    const ranks = STARTING_CLANS.flatMap(c => c.leaders).map(l => l.rank);
+    expect(new Set(ranks)).toEqual(new Set(['patrician', 'plebeian']));
+  });
+
+  test('an event grants a favour owed to the house', () => {
+    const pkg = EVENT_PACKAGES.find(p => p.id === 'pkg-clan-leader-short')!;
+    const effects = pkg.cards[0].choices.map(c => c.success.effects);
+    expect(effects.filter(e => e?.includes('createObligation:{asker}:theyOwe'))).toHaveLength(2);
   });
 
   test('leans add the sway to the block, held within bounds', () => {

@@ -44,7 +44,7 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
 function makeLeader(overrides: Partial<ClanLeader> = {}): ClanLeader {
   return {
     id: 'leader-1', name: 'Leader', title: 'Senator', emoji: '👤', age: 50,
-    sphere: 'politics', relationship: 0, favour: 0, blackmail: false, bias: 'optimates',
+    sphere: 'politics', relationship: 0, favour: 0, blackmail: false, bias: 'optimates', rank: 'patrician',
     votes: 0, bio: '', skills: { rhetoric: 0, martial: 0, intrigus: 0 },
     heldOffices: [], currentOffice: null, turnsLeftInOffice: null,
     ...overrides,

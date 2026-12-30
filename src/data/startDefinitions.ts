@@ -22,7 +22,7 @@ export const START_DEFINITIONS: StartDefinition[] = [
         id: 'client-start-naevius', name: 'Naevius', type: 'publicSupport',
         flavourTitle: 'Tenant farmer',
         flavourText: 'He works a plot of yours and speaks well of the house in the market.',
-        bonus: { fides: 2 }, acquiredTurn: 0,
+        bonus: { fides: 2 }, acquiredTurn: 0, wealthClass: 'fifth', tribe: 'country',
       }],
     },
   },
@@ -39,7 +39,7 @@ export const START_DEFINITIONS: StartDefinition[] = [
         id: 'client-start-cilo', name: 'Cilo', type: 'publicSupport',
         flavourTitle: 'Freedman',
         flavourText: 'Freed by your father, he still calls at the door each morning.',
-        bonus: { fides: 2 }, acquiredTurn: 0,
+        bonus: { fides: 2 }, acquiredTurn: 0, wealthClass: 'fourth', tribe: 'city',
       }],
       // Real magistrates of the gens (Livy book 4–5 period). Their link to
       // this household is the game's own.

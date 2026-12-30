@@ -51,7 +51,7 @@ function makeKin(overrides: Partial<Character> = {}): Character {
 function makeLeader(overrides: Partial<ClanLeader> = {}): ClanLeader {
   return {
     id: 'leader-1', name: 'L. Testius', title: 'Senator', emoji: '👤', age: 55,
-    sphere: 'Senate', relationship: 20, favour: 0, blackmail: false, bias: 'optimates',
+    sphere: 'Senate', relationship: 20, favour: 0, blackmail: false, bias: 'optimates', rank: 'patrician',
     votes: 10, bio: '', skills: { rhetoric: 5, martial: 5, intrigus: 5 },
     heldOffices: [], currentOffice: null, turnsLeftInOffice: null,
     ...overrides,
