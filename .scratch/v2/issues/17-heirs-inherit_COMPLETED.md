@@ -25,4 +25,4 @@
 
 **Left open for the design lead:**
 - Halved regard under 25 counts as hostile for the yearly drift (`reputationEngine.deriveRelationshipAnchor`), so most warm leaders sink to 15 afterwards.
-- A leader's `married` and `alliance` bonds pass unchanged, so regard drifts back up to 55 or 40.
+- Settled after the ticket: `married` and `alliance` bonds pass unchanged, as ties between houses.
