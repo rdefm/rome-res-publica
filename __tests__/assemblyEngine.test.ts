@@ -217,6 +217,12 @@ describe('an enemy’s veto', () => {
     expect(vetoes()).toMatchObject([{ vetoedBy: 'Q. Fabius Maximus' }]);
   });
 
+  test('leaves alone a measure the enemy has no view on', () => {
+    start([question({ playerSide: 'yes' })], { npcTribuneActive: true });
+    store().endSeason();
+    expect(vetoes()).toEqual([]);
+  });
+
   test('leaves alone what the house does not back', () => {
     start([question()], { npcTribuneActive: true });
     store().endSeason();

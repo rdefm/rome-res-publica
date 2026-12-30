@@ -64,7 +64,8 @@ export interface NpcVeto {
 /**
  * The veto an enemy has a Tribune use against the house this season, if any:
  * a leader with the votes and the hatred, on a measure the house backs and he
- * does not. One a year in all, and no one two years running. Not left to chance.
+ * is against. One a year in all, and no one two years running. Not left to
+ * chance.
  */
 export function npcVeto(
   state: Pick<GameState, 'clans' | 'npcTribuneActive' | 'lastNpcVeto'>, bills: Bill[], year: number,
@@ -78,9 +79,7 @@ export function npcVeto(
     .sort((a, b) => b.votes - a.votes || a.relationship - b.relationship);
 
   for (const leader of enemies) {
-    const backed = bills.filter(b => sideOf(b) === 'yes' && stanceOf(leader, b) !== 'for');
-    // What he is against comes first.
-    const bill = backed.find(b => stanceOf(leader, b) === 'against') ?? backed[0];
+    const bill = bills.find(b => sideOf(b) === 'yes' && stanceOf(leader, b) === 'against');
     if (bill) return { leader, bill };
   }
   return null;

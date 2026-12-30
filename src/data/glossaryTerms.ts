@@ -873,7 +873,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'veto',
     term: 'Veto (Intercessio)',
-    definition: 'A Tribune’s power to strike out a proposal before it is voted on. It may be raised again the next year. Your veto angers those for the measure and pleases those against. A powerful enemy can have a Tribune veto what you back, at most once a year.',
+    definition: 'A Tribune’s power to strike out a proposal before it is voted on. It may be raised again the next year. Your veto angers those for the measure and pleases those against. A powerful enemy can have a Tribune veto what you back and he opposes, at most once a year.',
     relatedTab: 'Roma',
     relatedSection: 'senate',
   },
