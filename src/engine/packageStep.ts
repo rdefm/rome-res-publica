@@ -56,8 +56,8 @@ export function stepPackage(
 
   // Leading back to it from the hearing is an adjournment: less time, and what
   // was found is still in the file.
-  const adjourned = cardId === pkg.caseFile?.hearing;
-  const seasons = adjourned ? pkg.caseFile!.adjournment ?? 1 : pkg.caseFile?.seasons ?? 0;
+  const fromHearing = cardId === pkg.caseFile?.hearing;
+  const seasons = fromHearing ? pkg.caseFile!.adjournment ?? 1 : pkg.caseFile?.seasons ?? 0;
 
   return {
     result,

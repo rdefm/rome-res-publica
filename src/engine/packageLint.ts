@@ -174,6 +174,7 @@ export const EventPackageSchema = obj({
       state: stateName,
       label: z.string().min(1),
       bands: z.array(obj({ from: z.number().int(), label: z.string().min(1) })).min(1),
+      term: z.string().min(1).optional(),
     }).optional(),
     term: z.string().min(1).optional(),
     comments: z.string().optional(),

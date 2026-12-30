@@ -669,7 +669,8 @@
             "from": 65,
             "label": "your way"
           }
-        ]
+        ],
+        "term": "judge-leaning"
       },
       "body": "The praetor has named a judge, one citizen, and both sides have taken him. Titus Volusius waits at your door in a clean tunic. {backer} is already in the Forum beside Fannius. Each side stakes fifty asses on its oath, and as his patron the stake is yours to find if he loses.",
       "choices": [
@@ -807,7 +808,8 @@
             "from": 65,
             "label": "your way"
           }
-        ]
+        ],
+        "term": "judge-leaning"
       },
       "body": "{backer} opens, and is brief: Volusius set his mark to the tablets, the sum is written, and a man pays what he has set his mark to. The judge turns to you.",
       "choices": [
@@ -988,7 +990,8 @@
             "from": 65,
             "label": "your way"
           }
-        ]
+        ],
+        "term": "judge-leaning"
       },
       "body": "{backer} says that every lender in the Forum takes as much, that custom has long allowed it, and that the judge has surely paid it himself.",
       "choices": [
@@ -1270,7 +1273,41 @@
           }
         },
         {
-          "id": "swear",
+          "id": "concede-pressed",
+          "label": "Own the second loan, and dispute only the interest",
+          "detail": "Better from you than from them",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "type": "state",
+              "name": "pressed",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "swear-padded",
           "label": "Have Volusius swear he had less than is written",
           "detail": "If the judge does not believe him, it goes hard",
           "check": {
@@ -1319,7 +1356,113 @@
               }
             ],
             "next": "rejoinder"
-          }
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ]
+        },
+        {
+          "id": "swear-usury",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ]
+        },
+        {
+          "id": "swear-concealed",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ]
         },
         {
           "id": "rest",
@@ -1352,7 +1495,8 @@
             "from": 65,
             "label": "your way"
           }
-        ]
+        ],
+        "term": "judge-leaning"
       },
       "body": "{backer} goes through the words of the claim again, slowly, so that the judge hears each one, and says that nothing in them is wanting.",
       "choices": [
@@ -1634,7 +1778,41 @@
           }
         },
         {
-          "id": "swear",
+          "id": "concede-pressed",
+          "label": "Own the second loan, and dispute only the interest",
+          "detail": "Better from you than from them",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "type": "state",
+              "name": "pressed",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "swear-padded",
           "label": "Have Volusius swear he had less than is written",
           "detail": "If the judge does not believe him, it goes hard",
           "check": {
@@ -1683,7 +1861,113 @@
               }
             ],
             "next": "rejoinder"
-          }
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ]
+        },
+        {
+          "id": "swear-usury",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ]
+        },
+        {
+          "id": "swear-concealed",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ]
         },
         {
           "id": "rest",
@@ -1716,7 +2000,8 @@
             "from": 65,
             "label": "your way"
           }
-        ]
+        ],
+        "term": "judge-leaning"
       },
       "body": "{backer} says that he too honours a soldier, and a great house, but that neither pays a debt, and the judge was not named to be kind.",
       "choices": [
@@ -2006,7 +2291,41 @@
           }
         },
         {
-          "id": "swear",
+          "id": "concede-pressed",
+          "label": "Own the second loan, and dispute only the interest",
+          "detail": "Better from you than from them",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": false
+            },
+            {
+              "type": "state",
+              "name": "pressed",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "swear-padded",
           "label": "Have Volusius swear he had less than is written",
           "detail": "If the judge does not believe him, it goes hard",
           "check": {
@@ -2055,7 +2374,113 @@
               }
             ],
             "next": "rejoinder"
-          }
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ]
+        },
+        {
+          "id": "swear-usury",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ]
+        },
+        {
+          "id": "swear-concealed",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ]
         },
         {
           "id": "rest",
@@ -2088,7 +2513,8 @@
             "from": 65,
             "label": "your way"
           }
-        ]
+        ],
+        "term": "judge-leaning"
       },
       "body": "{backer} closes by asking what becomes of lending in Rome if a man may borrow and then haggle. The judge shifts on his seat. You have one more turn.",
       "choices": [
@@ -2118,7 +2544,7 @@
             "changes": [
               {
                 "name": "lean",
-                "add": 10
+                "add": 8
               }
             ],
             "next": "judgment"
@@ -2144,7 +2570,7 @@
             "changes": [
               {
                 "name": "lean",
-                "add": 6
+                "add": 5
               }
             ],
             "next": "judgment"
@@ -2217,7 +2643,7 @@
             "changes": [
               {
                 "name": "lean",
-                "add": 10
+                "add": 12
               }
             ],
             "next": "judgment"
@@ -2253,7 +2679,7 @@
             "changes": [
               {
                 "name": "lean",
-                "add": 8
+                "add": 10
               }
             ],
             "next": "judgment"
@@ -2279,7 +2705,7 @@
             "changes": [
               {
                 "name": "lean",
-                "add": 10
+                "add": 6
               }
             ],
             "next": "judgment"
@@ -2296,7 +2722,7 @@
             "changes": [
               {
                 "name": "lean",
-                "add": 12
+                "add": 8
               }
             ],
             "next": "judgment"
@@ -2338,9 +2764,10 @@
             "from": 65,
             "label": "your way"
           }
-        ]
+        ],
+        "term": "judge-leaning"
       },
-      "body": "The judge finds for neither side whole. Volusius owes what was truly lent and a fair sum on it, and owes it now.",
+      "body": "The judge finds for neither side whole. Volusius owes less than Fannius claimed, but more than he can easily find, and owes it now.",
       "choices": [
         {
           "id": "won",
@@ -2365,7 +2792,7 @@
         },
         {
           "id": "split-pay",
-          "label": "Pay what is due for him",
+          "label": "Make up what he is short",
           "detail": "Fides +3",
           "shownIf": [
             {
@@ -2449,8 +2876,8 @@
         },
         {
           "id": "lost-free",
-          "label": "Pay his debt and keep him free",
-          "detail": "Fides −4, and the stake of 50 asses is forfeit",
+          "label": "Pay enough that Fannius holds off",
+          "detail": "He takes part now and waits for the rest. Fides −4, and the stake of 50 asses is forfeit",
           "shownIf": [
             {
               "type": "state",
@@ -2504,7 +2931,7 @@
               "value": 65
             }
           ],
-          "body": "The judge finds that Volusius swore truly. The claim as Fannius made it fails, his stake goes to the treasury, and Volusius keeps his farm."
+          "body": "The judge finds for Volusius. The claim as Fannius made it fails, Fannius forfeits his stake to the treasury, and Volusius keeps his farm."
         },
         {
           "when": [
@@ -2529,12 +2956,35 @@
           "when": [
             {
               "type": "state",
+              "name": "swore",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "type": "state",
               "name": "truth",
               "op": "eq",
               "value": "concealed"
             }
           ],
           "body": "Fannius has found the men who saw the second loan made, and {backer} tells it wherever you are spoken of: your client swore to a falsehood, and you stood by him."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "swore",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ],
+          "body": "Fannius has found the men who saw all three hundred asses counted out, and {backer} tells it wherever you are spoken of: your client swore to a falsehood, and you stood by him."
         }
       ],
       "choices": [
@@ -2545,9 +2995,31 @@
           "shownIf": [
             {
               "type": "state",
+              "name": "swore",
+              "op": "eq",
+              "value": false
+            }
+          ],
+          "success": {
+            "effects": "denarii+40|fides+2"
+          }
+        },
+        {
+          "id": "thanks-sworn",
+          "label": "Accept it",
+          "detail": "40 asses, Fides +2",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "swore",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "type": "state",
               "name": "truth",
-              "op": "ne",
-              "value": "concealed"
+              "op": "eq",
+              "value": "padded"
             }
           ],
           "success": {
@@ -2561,9 +3033,15 @@
           "shownIf": [
             {
               "type": "state",
-              "name": "truth",
+              "name": "swore",
               "op": "eq",
-              "value": "concealed"
+              "value": true
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "ne",
+              "value": "padded"
             }
           ],
           "success": {

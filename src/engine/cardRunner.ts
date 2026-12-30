@@ -39,6 +39,7 @@ export interface MeterView {
   label: string;
   /** What the value reads as. */
   band: string;
+  term?: string;
   value: number;
   max: number;
 }
@@ -139,7 +140,7 @@ function meterView(pkg: EventPackage, card: PackageCard, caseState: CaseState): 
   if (variable?.type !== 'number') return undefined;
   const value = Number(caseState[variable.name]);
   const band = [...card.meter!.bands].reverse().find(b => value >= b.from) ?? card.meter!.bands[0];
-  return { label: card.meter!.label, band: band.label, value, max: variable.max };
+  return { label: card.meter!.label, term: card.meter!.term, band: band.label, value, max: variable.max };
 }
 
 /** `caseState` is the running event's (engine/caseState); left out, the first

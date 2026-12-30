@@ -123,6 +123,8 @@ export interface PackageCard {
 export interface Meter {
   state: string;
   label: string;
+  /** Glossary term that explains the number. */
+  term?: string;
   /** What a value reads as: the last band it has reached, lowest first. */
   bands: { from: number; label: string }[];
 }

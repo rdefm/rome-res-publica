@@ -5,6 +5,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { useGameStore } from '../src/state/gameStore';
+import { saveProvider } from '../src/state/saveLoad';
 import { viewCard } from '../src/engine/cardRunner';
 import { caseStateOf } from '../src/engine/caseState';
 import { lintPackage } from '../src/engine/packageLint';
@@ -122,12 +123,12 @@ describe('the exchanges', () => {
   });
 
   test('later turns depend on earlier ones', () => {
-    hearing();
+    hearing({ truth: 'usury' });
     pick('go');
     pick('form');
     expect(card()).toBe('reply-form');
     expect(choice('words')).toBeDefined();
-    pick('swear');
+    pick('swear-usury');
     expect(choice('oath')).toBeDefined();
     expect(choice('form-again')).toBeDefined();
     expect(choice('law-again')).toBeUndefined();
@@ -169,6 +170,14 @@ describe('the exchanges', () => {
     const found = { truth: 'padded', readTablets: true, witnesses: 'found', lender: 'found' };
     const wanted = ['go', 'law', 'witnesses-padded', 'law-again'];
     expect(seedFor('your way', found, wanted)).not.toBe(seedFor('between you', found, wanted));
+  });
+
+  test('no run of certain choices wins it', () => {
+    const gains = (id: string) => Math.max(...pkg().cards.find(c => c.id === id)!.choices
+      .filter(c => !c.check)
+      .map(c => c.success.changes?.reduce((n, ch) => n + ('add' in ch ? ch.add : 0), 0) ?? 0));
+    const reply = Math.max(gains('reply-law'), gains('reply-form'), gains('reply-pity'));
+    expect(40 + gains('opening') + reply + gains('rejoinder')).toBeLessThan(65);
   });
 
   test('every turn is the player\'s own choice', () => {
@@ -246,8 +255,35 @@ describe('the endings', () => {
     expect(choice('omen')).toBeUndefined();
   });
 
-  test('a lie that won comes back', () => {
+  test('an honest win is only thanked, whatever he kept back', () => {
     judgment(80, { truth: 'concealed' });
+    pick('won');
+    const after = viewCard(pkg(), 'after-win', store(), undefined, { truth: 'concealed', swore: false })!;
+    expect(after.choices.map(c => c.id)).toEqual(['thanks']);
+    expect(after.card.body).not.toContain('falsehood');
+  });
+
+  test('a split and a loss can each be argued to', () => {
+    const found = { truth: 'concealed' };
+    seedFor('between you', found, ['go', 'pity', 'rest', 'mercy']);
+    seedFor('against you', found, ['go', 'form', 'swear-concealed', 'oath']);
+  });
+
+  test('an adjourned case survives a save and reload', async () => {
+    for (let seed = 1; seed <= 50 && !store().cases.length; seed++) {
+      hearing({}, seed);
+      useGameStore.setState(s => ({ activeEvent: { ...s.activeEvent!, caseReports: ['farm'] } }));
+      pick('omen');
+    }
+    const cases = store().cases;
+    await saveProvider.save(store());
+    useGameStore.setState({ cases: [] });
+    store().loadGame((await saveProvider.load())!);
+    expect(store().cases).toEqual(cases);
+  });
+
+  test('a lie that won comes back', () => {
+    judgment(80, { truth: 'concealed', swore: true });
     pick('won');
     const due = store().scheduledFollowUps[0].dueTurn;
     while (store().turnNumber < due) endSeason();

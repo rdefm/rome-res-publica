@@ -47,6 +47,9 @@ export function lintStateRefs(pkg: EventPackage): string[] {
     if (card.meter && vars.get(card.meter.state)?.type !== 'number') {
       problems.push(`${name} › ${card.id} › meter: state '${card.meter.state}' is not a declared number`);
     }
+    if (card.meter?.bands.some((b, i, all) => i > 0 && b.from <= all[i - 1].from)) {
+      problems.push(`${name} › ${card.id} › meter: bands must rise`);
+    }
     for (const variant of card.variants ?? []) {
       variant.when.forEach(cond => check(`${name} › ${card.id} › variant`, cond));
     }

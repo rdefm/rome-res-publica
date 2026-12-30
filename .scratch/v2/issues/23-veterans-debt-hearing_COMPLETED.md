@@ -8,13 +8,13 @@
 
 **Status:** ready-for-agent
 
-- [ ] No single preparation-strength number decides it
-- [ ] Later options depend on earlier ones
-- [ ] Law and form weigh more than pity with a judge
-- [ ] Ways out: settle, drop, adjournment
-- [ ] Each main ending reachable in a store-level test
-- [ ] The player cannot auto-resolve with a best pick
-- [ ] Writing effort noted under Comments
+- [x] No single preparation-strength number decides it
+- [x] Later options depend on earlier ones
+- [x] Law and form weigh more than pity with a judge
+- [x] Ways out: settle, drop, adjournment
+- [x] Each main ending reachable in a store-level test
+- [x] The player cannot auto-resolve with a best pick
+- [x] Writing effort noted under Comments
 
 ## Comments
 
@@ -25,7 +25,7 @@
 - At the hearing you always argue, unless you settle or get an adjournment.
 
 **Writing effort (for deciding how many more cases to write):**
-- The whole case is 22 cards, 77 choices and about 2,200 words, plus the text variants.
+- The whole case is 22 cards, about 90 choices and about 2,200 words, plus the text variants.
 - The request and investigation (ticket 22) were 12 cards. The hearing, judgment and aftermath added 10 cards and most of the choices.
 - Claude wrote it in one session per ticket. The hearing session took well under an hour, including the engine work, so the real cost is the design lead's reading, correcting and balancing, which is not measured yet.
 - The hearing also needed engine work that a second case reuses: the meter, adjournment and the faster state lint.

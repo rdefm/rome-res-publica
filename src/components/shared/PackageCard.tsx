@@ -6,7 +6,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { viewCard } from '../../engine/cardRunner';
 import { caseStateOf } from '../../engine/caseState';
-import type { CardView, ChoiceView } from '../../engine/cardRunner';
+import type { CardView, ChoiceView, MeterView } from '../../engine/cardRunner';
 import type { EventPackage } from '../../models/eventPackage';
 import type { EventInstance } from '../../models/event';
 import { EVENT_IMAGES } from '../../data/eventImages';
@@ -54,11 +54,9 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
       <Text style={styles.body}>{text(view.card.body)}</Text>
       {view.meter && (
         <View>
-          <InfoTap termId="judge-leaning">
-            <Text style={styles.meterText}>
-              {view.meter.label} {view.meter.band} ({view.meter.value} of {view.meter.max})
-            </Text>
-          </InfoTap>
+          {view.meter.term ? (
+            <InfoTap termId={view.meter.term}><MeterText meter={view.meter} /></InfoTap>
+          ) : <MeterText meter={view.meter} />}
           <View style={styles.meterTrack}>
             <View style={[styles.meterFill, { width: `${(view.meter.value / view.meter.max) * 100}%` }]} />
           </View>
@@ -66,7 +64,7 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
       )}
       {view.card.term && (
         <InfoTap termId={view.card.term}>
-          <Text style={styles.oddsKey}>{GLOSSARY_TERMS.find(t => t.id === view.card.term)?.term}</Text>
+          <Text style={styles.termLink}>{GLOSSARY_TERMS.find(t => t.id === view.card.term)?.term}</Text>
         </InfoTap>
       )}
       {view.choices.some(c => c.odds !== undefined) && (
@@ -81,6 +79,10 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
       </View>
     </View>
   );
+}
+
+function MeterText({ meter }: { meter: MeterView }) {
+  return <Text style={styles.meterText}>{meter.label} {meter.band} ({meter.value} of {meter.max})</Text>;
 }
 
 function Choice({ choice, onPress }: { choice: ChoiceView; onPress: () => void }) {
@@ -160,6 +162,11 @@ const styles = StyleSheet.create({
   meterFill: {
     height: '100%',
     backgroundColor: COLORS.gold,
+  },
+  termLink: {
+    color: COLORS.dust,
+    fontFamily: FONTS.ui,
+    fontSize: 11,
   },
   choices: {
     gap: SPACING.sm,
