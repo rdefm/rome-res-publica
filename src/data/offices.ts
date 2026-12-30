@@ -718,14 +718,14 @@ export const OFFICES: Office[] = [
     latin: 'Dictatura',
     icon: '⚔️',
     termSeasons: 2,
-    assembly: 'centuries',
+    assembly: null,
     usualAge: 50,
     prerequisite: 'consul',
     seats: 1,
-    desc: 'Emergency appointment granting supreme authority. Only when crisis demands it.',
+    desc: 'Supreme authority in an emergency. Not elected: a consul names a former consul, on the Senate\'s advice.',
     flavor: 'All power is yours — and all responsibility. Do not fail Rome.',
     active: true,
-    inOfficeDesc: 'Emergency powers. Only available when crisis > 70.',
+    inOfficeDesc: 'Emergency powers, for a fixed term.',
     inOfficeActions: [
       {
         id: 'emergency-levy',

@@ -361,6 +361,20 @@ export const EVENT_DEFS: EventDef[] = [
     ],
   },
 
+  // Fired by dictatorEngine when an NPC consul names a man of the house.
+  // Title/body are overridden via injectNoticeEvent.
+  {
+    id: 'evt-dictator-named',
+    title: 'Named Dictator',
+    bodyText: 'A consul has named a man of your house Dictator.',
+    imageKey: 'portrait-paterfamilias',
+    conditions: [],
+    weight: 0,
+    choices: [
+      { id: 'continue', label: 'Continue', successEffect: '', failureEffect: '' },
+    ],
+  },
+
   // Fired by turnSequencer when a theatre command lapses (holder dead, or no
   // successor confirmed). Title/body are overridden via injectNoticeEvent.
   {

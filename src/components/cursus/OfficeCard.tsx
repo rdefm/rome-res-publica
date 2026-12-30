@@ -26,6 +26,7 @@ import InfoTap from '../shared/InfoTap';
 import { cursusAssets } from '../../utils/cursusAssets';
 import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/theme';
 import OfficeActionsModal from './OfficeActionsModal';
+import DictatorNaming from './DictatorNaming';
 
 function OfficeCard({
   officeId,
@@ -74,7 +75,8 @@ function OfficeCard({
     currentOffice, officeHolderId, heldOffices, campaigning, campaigningCharacterId, tribuneCandidateId,
   });
 
-  const showApplyBtn = status === 'eligible' || status === 'locked';
+  // A named office is not campaigned for.
+  const showApplyBtn = !!office.assembly && (status === 'eligible' || status === 'locked');
   const canApply = status === 'eligible';
 
   function handleDeclare() {
@@ -153,6 +155,8 @@ function OfficeCard({
                 <Text style={rung.tapHint}>Tap for powers ›</Text>
                 <StatusSeal status={status} reason={reason} />
               </View>
+
+              {officeId === 'dictator' && <DictatorNaming />}
 
               {/* Co-consul indicator (Consul office only) */}
               {showCoConsul && (

@@ -45,7 +45,7 @@ export function getHighestOffice(heldOffices: string[]): string | null {
 
 export function isNpcEligibleForOffice(npc: ClanLeader, officeId: string): boolean {
   const office = findOffice(officeId as OfficeId);
-  if (!office) return false;
+  if (!office?.assembly) return false; // named, not elected
   if (officeId === 'tribune' && npc.rank !== 'plebeian') return false;
   if (office.prerequisite && !npc.heldOffices.includes(office.prerequisite)) return false;
   if (npc.currentOffice !== null) return false;
@@ -234,6 +234,7 @@ function campaignPull(
 
 export function buildElection(state: ElectionState, { officeId, characterId }: Candidacy): BuiltElection {
   const office = findOffice(officeId)!;
+  const assembly = office.assembly!; // only elected offices reach a count
   const seats = getOfficeSeats(officeId, state.year);
   const character = state.family.find(c => c.id === characterId);
 
@@ -261,14 +262,14 @@ export function buildElection(state: ElectionState, { officeId, characterId }: C
 
   const youth = character ? getYouthFactor(character.age, officeId) : 1;
   const leans: ElectionLeans = Object.fromEntries(
-    getBlockStandings(state, office.assembly).map(({ block, sway }) => [block.id, Object.fromEntries([
-      [PLAYER_CANDIDATE_ID, Math.max(0, campaignPull(state, officeId, office.assembly, block.id) + sway) * youth],
+    getBlockStandings(state, assembly).map(({ block, sway }) => [block.id, Object.fromEntries([
+      [PLAYER_CANDIDATE_ID, Math.max(0, campaignPull(state, officeId, assembly, block.id) + sway) * youth],
       ...field.slice(1).map((entry, i) => [entry.id, pulls[i]]),
     ])]),
   );
 
   return {
-    assembly: office.assembly,
+    assembly,
     election: { candidates: field.map(f => f.id), seats },
     leans,
     field,

@@ -52,6 +52,7 @@ export function getOfficeStatus(
   if (isCurrent) return { status: 'held' };
   if (isCampaigning) return { status: 'active' };
   if (isHeld) return { status: 'served' };
+  if (!office.assembly) return { status: 'locked', reason: 'Named by a consul in an emergency' };
 
   const prereqMet = !office.prerequisite || (isPlayer
     ? (state.heldOffices.includes(office.prerequisite) || state.currentOffice === office.prerequisite)

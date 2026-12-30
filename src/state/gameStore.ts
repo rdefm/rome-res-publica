@@ -66,6 +66,7 @@ import {
 } from '../engine/battle/armyBattleBridge';
 import type { Command, OfficerPostKind } from '../models/command';
 import { spendWarChest, houseChest, recordService } from '../engine/commandEngine';
+import { nameDictator, sittingDictator, syncRefusal } from '../engine/dictatorEngine';
 import { petitionForPost, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
 import { processSeason, buildTriumphBill } from '../engine/turnSequencer';
 import { incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
@@ -814,6 +815,8 @@ export interface GameActions {
 
   // Cursus
   declareCampaign: (officeId: OfficeId) => void;
+  /** A consul of the house names a Dictator in an emergency. */
+  nameDictator: (candidateId: string) => void;
   useOfficeAction: (actionId: string) => void;
 
   // Clientela
@@ -2703,7 +2706,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   declareCampaign: (officeId) => {
     const s = get();
-    if (s.tribuneCandidateId === 'pc-1') return;
+    if (s.tribuneCandidateId === 'pc-1' || officeId === 'dictator') return;
     const label = turnLabel(s);
     set({
       campaigning: officeId,
@@ -3652,7 +3655,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   declareFamilyCampaign: (characterId, officeId) => {
     const s = get();
-    if (s.tribuneCandidateId === characterId) return;
+    if (s.tribuneCandidateId === characterId || officeId === 'dictator') return;
     const label = turnLabel(s);
     set({
       campaigning: officeId,
@@ -3662,6 +3665,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       campaignEfforts: clearEffort(s, 'magistracy').campaignEfforts,
       log: [...s.log, mkLog(label, `Family member declared campaign for ${officeId}.`, 'neutral')],
     });
+  },
+
+  nameDictator: (candidateId) => {
+    const s = get();
+    const named = nameDictator(s, candidateId);
+    if (!named) return;
+    const name = sittingDictator(named)?.name;
+    set({ ...named, log: [...s.log, mkLog(turnLabel(s), `Your consul names ${name} Dictator.`, 'good')] });
   },
 
   // ─── Office actions (Chunk 1B) ───────────────────────────────────────────────
@@ -3742,6 +3753,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         denarii: statePatch.denarii !== undefined && statePatch.denarii < s.denarii ? s.denarii - statePatch.denarii : undefined,
       }),
     });
+    // A Dictator's own action may end the emergency in his last season.
+    const after = get();
+    const synced = syncRefusal(after);
+    if (synced !== after) set({ flags: synced.flags });
   },
 
   declareTribuneCandidate: (characterId) => {
@@ -3833,6 +3848,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({
     ...INITIAL_STATE,
     ...savedState,
+    // v2 ticket 45 — the dictatorship is no longer elected; a race for it has
+    // no assembly to count it.
+    campaigning: savedState.campaigning === 'dictator' ? null : savedState.campaigning,
     clans: backfilledClans,
     family: backfilledFamily,
     portraitVariantCycles: backfilledPortraitVariantCycles,

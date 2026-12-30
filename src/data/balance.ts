@@ -153,6 +153,18 @@ export const BALANCE = {
     defeatDignitasLoss: 5,
   },
 
+  // v2 ticket 45 — first-pass numbers, unverified in play.
+  dictator: {
+    /** A crisis track above this is an emergency. */
+    emergencyLevel: 70,
+    /** Merit per point of martial skill (0–10). */
+    meritPerMartial: 10,
+    /** Merit per point of Dignitas (the house) or clan influence, capped at 100. */
+    meritPerStanding: 0.5,
+    /** Merit per point of the naming consul's regard (−100 to 100). */
+    meritPerRegard: 0.3,
+  },
+
   // ─── P2-C — training ────────────────────────────────────────────────────────
   // Was fully deterministic (P2-C's own header once said so) until the Family
   // House rework added a real success roll — see `house.trainingRollBaseChance`

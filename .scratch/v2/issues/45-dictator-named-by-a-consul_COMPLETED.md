@@ -6,12 +6,12 @@
 
 **Relevant files:** `src/data/offices.ts` (`dictator`), `src/engine/electionEngine.ts` (`buildElection`), `src/engine/officeStatus.ts`, `src/components/cursus/OfficeCard.tsx`, `src/engine/turnSequencer.ts` (term and overstay), `src/engine/crisisEngine.ts`, `src/data/glossaryTerms.ts`
 
-**Status:** needs-info
+**Status:** done
 
-- [ ] The dictatorship cannot be campaigned for, and no assembly counts it
-- [ ] A consul names the Dictator, only in an emergency
-- [ ] A player consul chooses whom to name; otherwise an NPC consul may name the player or a family member
-- [ ] The term, the Dictator's actions and the overstay consequences work as they do now
+- [x] The dictatorship cannot be campaigned for, and no assembly counts it
+- [x] A consul names the Dictator, only in an emergency
+- [x] A player consul chooses whom to name; otherwise an NPC consul may name the player or a family member
+- [x] The term, the Dictator's actions and the overstay consequences work as they do now
 
 ## History (checked 30 Dec 2026)
 
@@ -35,3 +35,17 @@
 
 - "Normally on the Senate's advice": `assemblyEngine.senateAdvice` reads a bill's support as the Senate's advice; a `vote: 'senate'` bill stays with the Senate.
 - A measure the player backs can be vetoed by an enemy's Tribune (`vetoEngine.npcVeto`). Decide whether naming a Dictator is exempt (believed to be beyond a Tribune's veto; not checked).
+
+## Decided (30 Dec 2026)
+
+- Emergency: any crisis track above 70.
+- An NPC consul names by merit (martial, plus Dignitas or clan influence), tilted by regard for the house. Former consuls only. Weights in `BALANCE.dictator` are first-pass.
+- Refuse to Resign unlocks once the emergency passes during the term (it was unreachable before).
+- No Dictators named only to hold elections.
+
+## Left open
+
+- A consul of the house cannot name a man of the house while he holds the single office slot (ticket 46).
+- While a Dictator overstays no one else can be named, and only fleeing the assassination attempt ends it, even across a succession.
+- Emergency Crisis Resolution is always blocked: its gate needs `crisisResolutionUsedThisTerm` to be `false` and nothing sets it.
+- `dictatorTrialSuspension` is never cleared when the term ends.

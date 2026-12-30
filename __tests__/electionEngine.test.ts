@@ -31,7 +31,7 @@ describe('each office is elected by its assembly', () => {
   test.each([
     ['vigintivirate', 'tribes'], ['quaestor', 'tribes'], ['aedile', 'tribes'],
     ['praetor', 'centuries'], ['consul', 'centuries'], ['censor', 'centuries'],
-    ['dictator', 'centuries'], ['tribune', 'plebs'],
+    ['tribune', 'plebs'],
   ])('%s by the %s', (id, assembly) => {
     expect(buildElection(store(), candidacy(id)).assembly).toBe(assembly);
   });

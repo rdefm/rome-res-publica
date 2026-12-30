@@ -69,6 +69,7 @@ import { noteScandal, tickCensors } from './censorEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
 import { tickSenateResponse } from './senateResponseEngine';
 import { calcAntagonismLevel, tickNpcConsul } from './npcConsulEngine';
+import { tickDictatorship } from './dictatorEngine';
 import {
   npcGatherTick,
   latentSecretDiscoveryTick,
@@ -610,6 +611,14 @@ export function processSeason(state: GameState): {
   );
 
   s = { ...s, crisis: updatedCrisis, crisisLevel: newCrisisLevel };
+
+  // 5b. The dictatorship, once the tracks have moved. After the office and
+  // career ticks, so a man named now serves his whole term.
+  {
+    const ticked = tickDictatorship(s);
+    s = ticked.state;
+    events.push(...ticked.events);
+  }
 
   // Phase 3, Chunk P3-E — Crisis-100 hard terminal ("The Republic Falls").
   // Previously "escalating penalties but no hard stop" (verified — this is

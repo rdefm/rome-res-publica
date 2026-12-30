@@ -55,7 +55,7 @@ export default function ElectionPanel({ character, officeId }: Props) {
       </View>
 
       <Text style={styles.metaText}>
-        {when} · {seats} Seat{seats !== 1 ? 's' : ''} · {VOTE_ASSEMBLIES[office.assembly].name}
+        {when} · {seats} Seat{seats !== 1 ? 's' : ''} · {VOTE_ASSEMBLIES[office.assembly!].name}
       </Text>
       <InfoTap termId="winning-line">
         <Text style={styles.metaText}>Winning line: {line} voting units</Text>

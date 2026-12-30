@@ -229,7 +229,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'dictator',
     term: 'Dictator',
-    definition: 'An emergency appointment granting supreme authority for a fixed term. Overstaying the crisis that justified it triggers escalating Senate response events.',
+    definition: 'Supreme authority for a fixed term, never elected. While any crisis is above 70, a consul may name a former consul, normally on the Senate\'s advice. Refusing to resign once the emergency has passed turns Rome against you.',
     relatedTab: 'Roma',
     relatedSection: 'offices',
   },

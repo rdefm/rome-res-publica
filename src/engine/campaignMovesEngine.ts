@@ -67,7 +67,7 @@ export function runningRace(state: RaceState, race: RaceId): ElectionRace | null
     ? (state.tribuneCandidateId ? 'tribune' as const : null)
     : state.campaigning;
   const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === officeId);
-  if (!office) return null;
+  if (!office?.assembly) return null;
   return {
     race,
     officeId: office.id,

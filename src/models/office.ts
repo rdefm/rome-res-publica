@@ -140,8 +140,8 @@ export interface Office {
   latin: string;
   icon: string;
   termSeasons: number;
-  /** Who elects it. */
-  assembly: AssemblyId;
+  /** Who elects it. Null for an office that is named, not elected. */
+  assembly: AssemblyId | null;
   /** No age bars a candidate; standing younger than this lowers their sway.
    *  NPC careers still wait for it. */
   usualAge: number;
