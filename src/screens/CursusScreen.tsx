@@ -3,7 +3,7 @@ import {
   View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Modal, Pressable, LayoutChangeEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getSpoilsBonus } from '../engine/houseEngine';
+import { getAncestryVotes, getSpoilsBonus } from '../engine/houseEngine';
 import { useGameStore } from '../state/gameStore';
 import type { GameState } from '../state/gameStore';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
@@ -292,6 +292,7 @@ function ElectionPanel({ character }: { character: Character }) {
   const seasonsToWinter = (3 - seasonIndex + 4) % 4;
   const playerScore     = calcPlayerElectionScore({ clients, clans, campaignVotes, house, turnNumber } as unknown as GameState);
   const spoilsVotes     = getSpoilsBonus(house, turnNumber).votes;
+  const ancestryVotes   = getAncestryVotes(house);
 
   const leaderById = new Map(clans.flatMap(c => c.leaders.map(l => [l.id, l] as const)));
 
@@ -341,6 +342,11 @@ function ElectionPanel({ character }: { character: Character }) {
       {spoilsVotes > 0 && (
         <InfoTap termId="war-spoils">
           <Text style={ep.metaText}>Your votes include +{spoilsVotes} from war spoils.</Text>
+        </InfoTap>
+      )}
+      {ancestryVotes > 0 && (
+        <InfoTap termId="stemmata">
+          <Text style={ep.metaText}>Your votes include +{ancestryVotes} from your family tree.</Text>
         </InfoTap>
       )}
 

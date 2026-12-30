@@ -4,7 +4,7 @@ import {
   Modal, ImageBackground, Dimensions, ViewStyle, TextStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getSpoilsBonus } from '../engine/houseEngine';
+import { getAncestryVotes, getSpoilsBonus } from '../engine/houseEngine';
 import InfoTap from '../components/shared/InfoTap';
 import { useGameStore } from '../state/gameStore';
 import type { GameState } from '../state/gameStore';
@@ -173,6 +173,7 @@ function CanvassingPanel() {
   const threshold = calcOfficeThreshold(campaigning);
   const playerScore = calcPlayerElectionScore({ clients, clans, campaignVotes, house, turnNumber } as unknown as GameState);
   const spoilsVotes = getSpoilsBonus(house, turnNumber).votes;
+  const ancestryVotes = getAncestryVotes(house);
   const playerChar  = family.find(c => c.isPlayer);
   const rhetoric    = playerChar?.skills.rhetoric ?? 0;
 
@@ -193,6 +194,11 @@ function CanvassingPanel() {
       {spoilsVotes > 0 && (
         <InfoTap termId="war-spoils">
           <Text style={cp.hint}>Your score includes +{spoilsVotes} from war spoils.</Text>
+        </InfoTap>
+      )}
+      {ancestryVotes > 0 && (
+        <InfoTap termId="stemmata">
+          <Text style={cp.hint}>Your score includes +{ancestryVotes} from your family tree.</Text>
         </InfoTap>
       )}
       <Text style={cp.hint}>

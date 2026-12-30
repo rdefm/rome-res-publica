@@ -372,6 +372,18 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'stemmata',
+    term: 'Stemmata',
+    definition: 'The family tree painted in the alae: lines running between the ancestor masks, so visitors could read who descended from whom. A house that can show its ancestry counts for more with voters and in court.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'commentarii',
+    term: 'Commentarii',
+    definition: 'Private notebooks and memoranda. Noble families kept the records of their magistracies and business in the tablinum, where a later head of the house could consult them.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'hortus',
     term: 'Hortus',
     definition: 'The walled garden at the back of the house, used to grow vegetables and herbs. With a bench and herb beds, resting there eases strain more and illness from strain is less likely.',

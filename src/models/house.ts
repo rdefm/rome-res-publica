@@ -153,6 +153,10 @@ export interface FurnishingEffect {
   shortageRelief?: number;
   /** How much of a show it makes. Enough of it risks censure. */
   display?: number;
+  /** Votes added to the player's total at every election. */
+  ancestryVotes?: number;
+  /** Added to an appeal to the ancestors in preparing a trial. */
+  ancestorArgument?: number;
 }
 
 export interface FurnishingDefinition {
@@ -162,6 +166,8 @@ export interface FurnishingDefinition {
   /** Short name shown on the floorplan once bought. */
   planLabel: string;
   cost: number;
+  /** Can only be bought once the house has an ancestor mask. */
+  needsMask?: boolean;
   /** Paid at each new year; what it buys is lost if the house cannot pay. */
   yearlyCost?: number;
   /** How the house can cut back on it: put it away and keep it ('store'), or

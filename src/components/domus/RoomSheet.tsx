@@ -13,7 +13,7 @@ import InfoTap from '../shared/InfoTap';
 import { domusAssets } from '../../utils/domusAssets';
 import { BIAS_LABELS, MONEY } from '../../data/terms';
 import { BALANCE } from '../../data/balance';
-import { getGrainCapacity, getSpoilsValue, isHeavyDisplay } from '../../engine/houseEngine';
+import { getGrainCapacity, getSpoilsValue, isHeavyDisplay, lacksMask } from '../../engine/houseEngine';
 import { isWaitingOnHouse, clientNeed } from '../../engine/clientEngine';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
@@ -163,6 +163,7 @@ function Furnishings({ roomId }: { roomId: RoomId }) {
   const { censureChancePerYear, censureDignitas } = BALANCE.house.display;
   const denarii = useGameStore(s => s.denarii);
   const buyFurnishing = useGameStore(s => s.buyFurnishing);
+  const honouredDead = useGameStore(s => s.honouredDead);
   const offered = HOUSE_FURNISHINGS.filter(f => f.roomId === roomId);
   if (offered.length === 0) return null;
 
@@ -174,7 +175,8 @@ function Furnishings({ roomId }: { roomId: RoomId }) {
       {offered.map(f => {
         const bought = owned.includes(f.id);
         const away = stored.includes(f.id);
-        const canBuy = !bought && denarii >= f.cost;
+        const needsMask = !bought && lacksMask(f, honouredDead);
+        const canBuy = !bought && !needsMask && denarii >= f.cost;
         const title = <Text style={styles.rowTitle}>{f.name}</Text>;
         return (
           <TouchableOpacity
@@ -198,6 +200,7 @@ function Furnishings({ roomId }: { roomId: RoomId }) {
             <Text style={styles.link}>
               {away ? 'Put away'
                 : bought ? 'Bought'
+                : needsMask ? 'Needs at least one ancestor mask'
                 : canBuy ? `Buy for ${f.cost} ${MONEY.title}`
                 : `${f.cost} ${MONEY.title} (need ${f.cost - denarii} more)`}
             </Text>

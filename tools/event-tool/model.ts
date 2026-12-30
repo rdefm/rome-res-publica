@@ -11,6 +11,7 @@ import { splitEffect, tokenizeSegment } from '../../src/engine/effectTokens';
 import { EventPackageSchema } from '../../src/engine/packageLint';
 import { OFFICES } from '../../src/data/offices';
 import { ALL_ASSET_DEFINITIONS } from '../../src/data/cityAssets';
+import { HOUSE_FURNISHINGS } from '../../src/data/houseFurnishings';
 import type { EventCondition } from '../../src/models/event';
 
 /** A name for a new event's file. */
@@ -380,6 +381,7 @@ export const CONDITION_TYPES: Record<EventCondition['type'], string> = {
   clientCount: 'Number of clients',
   office: 'Holds the office',
   asset: 'Owns',
+  furnishing: 'The house is fitted with',
   campaigning: 'Is standing for office',
   governing: 'Is governing a city',
   dayChoice: 'The pater spent the day',
@@ -398,6 +400,7 @@ export function newCondition(type: EventCondition['type']): EventCondition {
     clientCount: { type: 'clientCount', clientType: 'publicSupport', op: 'gte', value: 2 },
     office: { type: 'office', held: OFFICES[0].id },
     asset: { type: 'asset', definitionId: ALL_ASSET_DEFINITIONS[0].id },
+    furnishing: { type: 'furnishing', id: HOUSE_FURNISHINGS[0].id, equals: true },
     campaigning: { type: 'campaigning' },
     governing: { type: 'governing' },
     dayChoice: { type: 'dayChoice', block: 'morning', option: 'receive-clients' },

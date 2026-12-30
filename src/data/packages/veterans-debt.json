@@ -843,6 +843,16 @@
                 },
                 "label": "You know how Fannius lends",
                 "bonus": 10
+              },
+              {
+                "type": "condition",
+                "condition": {
+                  "type": "furnishing",
+                  "id": "case-records",
+                  "equals": true
+                },
+                "label": "Your records hold a case like this",
+                "bonus": 10
               }
             ]
           },
@@ -891,6 +901,16 @@
                 },
                 "label": "You have read the tablets",
                 "bonus": 15
+              },
+              {
+                "type": "condition",
+                "condition": {
+                  "type": "furnishing",
+                  "id": "case-records",
+                  "equals": true
+                },
+                "label": "Your records hold a case like this",
+                "bonus": 10
               }
             ]
           },
@@ -943,6 +963,13 @@
           "id": "house",
           "label": "Speak as the head of your house",
           "detail": "Your ancestors' name stands behind him",
+          "shownIf": [
+            {
+              "type": "furnishing",
+              "id": "family-tree",
+              "equals": false
+            }
+          ],
           "requires": [
             {
               "condition": {
@@ -955,6 +982,65 @@
             }
           ],
           "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              },
+              {
+                "name": "opening",
+                "to": "house"
+              }
+            ],
+            "next": "reply-pity"
+          }
+        },
+        {
+          "id": "house-tree",
+          "label": "Speak as the head of your house",
+          "detail": "The judge has stood before your painted family tree",
+          "shownIf": [
+            {
+              "type": "furnishing",
+              "id": "family-tree",
+              "equals": true
+            }
+          ],
+          "requires": [
+            {
+              "condition": {
+                "type": "resource",
+                "key": "lifetimeDignitas",
+                "op": "gte",
+                "value": 20
+              },
+              "reason": "Your house has not the name for it yet."
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 14
+              },
+              {
+                "name": "opening",
+                "to": "house"
+              }
+            ],
+            "next": "reply-pity"
+          },
+          "failure": {
             "changes": [
               {
                 "name": "lean",

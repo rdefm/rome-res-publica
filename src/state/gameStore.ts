@@ -127,7 +127,7 @@ import {
 } from '../engine/cityEngine';
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getFurnishingDefinition } from '../data/houseFurnishings';
-import { getClientLimit, awardSpoils, earnsSpoils, putAway, bringOut, dismiss } from '../engine/houseEngine';
+import { getAncestorArgumentBonus, getClientLimit, awardSpoils, earnsSpoils, putAway, bringOut, dismiss, lacksMask } from '../engine/houseEngine';
 import { isWaitingOnHouse } from '../engine/clientEngine';
 import { getCityClientDef } from '../data/cityClients';
 import { getEventsForContext, getCityEventDef } from '../data/cityEvents';
@@ -2987,6 +2987,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!furnishing) return;
     if (s.house.furnishings.includes(furnishingId)) return;
     if (s.denarii < furnishing.cost) return;
+    if (lacksMask(furnishing, s.honouredDead)) return;
 
     set({
       denarii: s.denarii - furnishing.cost,
@@ -3272,7 +3273,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const label = turnLabel(s);
     set({
       trials: s.trials.map(t =>
-        t.id === trialId ? { ...t, playerPrep: applyInvokeAncestors(t.playerPrep, s.lifetimeDignitas) } : t
+        t.id === trialId ? { ...t, playerPrep: applyInvokeAncestors(t.playerPrep, s.lifetimeDignitas, getAncestorArgumentBonus(s.house)) } : t
       ),
       log: [...s.log, mkLog(label, `You open with the record of your ancestors.`, 'good')],
       ...bumpActions(s),

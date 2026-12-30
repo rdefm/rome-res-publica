@@ -6,6 +6,7 @@ import type { EventPackage } from '../models/eventPackage';
 import { computeTotalClientBonuses } from './clientEngine';
 import { computeTotalAssetBonuses } from './assetEngine';
 import { fillCast } from './castEngine';
+import { furnishingsInUse } from './houseEngine';
 import { BALANCE } from '../data/balance';
 
 // ─── Effective skill (July 2026 fixes, Chunk D) ──────────────────────────────
@@ -113,6 +114,9 @@ export function evalCondition(cond: EventCondition, state: GameState): boolean {
       return state.ownedAssets.some(
         (a: { definitionId: string }) => a.definitionId === cond.definitionId
       );
+    }
+    case 'furnishing': {
+      return furnishingsInUse(state.house).includes(cond.id) === cond.equals;
     }
     case 'campaigning': {
       return state.campaigning !== null;

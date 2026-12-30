@@ -20,6 +20,7 @@ import {
 } from '../../engine/trialEngine';
 import { mapSecretTypeToTrialCharge } from '../../engine/secretEngine';
 import { getUnlockedAssetActions } from '../../engine/assetEngine';
+import { getAncestorArgumentBonus } from '../../engine/houseEngine';
 import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import InfoTap from '../shared/InfoTap';
@@ -177,6 +178,7 @@ export default function BasilicaSheet({ trialId, onClose }: { trialId: string; o
   const fides = useGameStore(s => s.fides);
   const denarii = useGameStore(s => s.denarii);
   const lifetimeDignitas = useGameStore(s => s.lifetimeDignitas);
+  const house = useGameStore(s => s.house);
   const ownedAssets = useGameStore(s => s.ownedAssets);
 
   const setTrialApproach = useGameStore(s => s.setTrialApproach);
@@ -362,7 +364,7 @@ export default function BasilicaSheet({ trialId, onClose }: { trialId: string; o
               label="Invoke the Ancestors"
               description={verbDesc('invoke_ancestors')}
               cost="Free"
-              effectPreview={`+${invokeAncestorsBonus(lifetimeDignitas)}`}
+              effectPreview={`+${invokeAncestorsBonus(lifetimeDignitas, getAncestorArgumentBonus(house))}`}
               disabled={locked || trial.playerPrep.actionsUsed.includes('invoke_ancestors')}
               onPress={() => invokeTrialAncestors(trial.id)}
             />

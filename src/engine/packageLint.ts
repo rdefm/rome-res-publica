@@ -70,6 +70,7 @@ const condition = z.discriminatedUnion('type', [
   obj({ type: z.literal('multiCrisis'), conditions: z.array(obj({ track, op, value: z.number() })) }),
   obj({ type: z.literal('flag'), key: z.string(), equals: z.boolean() }),
   obj({ type: z.literal('asset'), definitionId: z.string() }),
+  obj({ type: z.literal('furnishing'), id: z.string(), equals: z.boolean() }),
   obj({ type: z.literal('campaigning') }),
   obj({ type: z.literal('governing') }),
   obj({

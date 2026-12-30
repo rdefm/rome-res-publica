@@ -6,7 +6,7 @@
  * No store access, no React/UI imports.
  */
 
-import type { FurnishingEffect, OwnedHouse, WarSpoils } from '../models/house';
+import type { FurnishingDefinition, FurnishingEffect, HonouredDead, OwnedHouse, WarSpoils } from '../models/house';
 import type { GameState } from '../state/gameStore';
 import type { LeaderBias } from '../models/clan';
 import { getHouseLocationDefinition } from '../data/houseLocations';
@@ -61,6 +61,21 @@ export function getIllnessReduction(house: OwnedHouse | null | undefined): numbe
 /** Added to the chance that a son's lesson takes. */
 export function getLessonBonus(house: OwnedHouse | null | undefined): number {
   return furnishingTotal(house, 'lessonBonus');
+}
+
+/** Whether a furnishing is waiting on the house's first ancestor mask. */
+export function lacksMask(furnishing: FurnishingDefinition, honouredDead: HonouredDead[]): boolean {
+  return !!furnishing.needsMask && honouredDead.length === 0;
+}
+
+/** Votes the house's ancestry brings at an election. */
+export function getAncestryVotes(house: OwnedHouse | null | undefined): number {
+  return furnishingTotal(house, 'ancestryVotes');
+}
+
+/** Added to an appeal to the ancestors in preparing a trial. */
+export function getAncestorArgumentBonus(house: OwnedHouse | null | undefined): number {
+  return furnishingTotal(house, 'ancestorArgument');
 }
 
 /** Whether there is a loom, and a wife or grown daughter at home to work it. */

@@ -6,6 +6,7 @@ import { STARTING_CLANS } from '../../src/data/startingClans';
 import { OFFICES, TRIBUNE_OFFICE } from '../../src/data/offices';
 import { ALL_ASSET_DEFINITIONS } from '../../src/data/cityAssets';
 import { DAY_BLOCKS, DAY_OPTION_TITLES } from '../../src/data/dayBlocks';
+import { HOUSE_FURNISHINGS } from '../../src/data/houseFurnishings';
 import { viewCard } from '../../src/engine/cardRunner';
 import type { CardView } from '../../src/engine/cardRunner';
 import { fillCast } from '../../src/engine/castEngine';
@@ -97,6 +98,7 @@ const OPERATORS: Array<[string, string]> = [
 const CRISES: Array<[string, string]> = CRISIS_TRACKS.map(t => [t, t]);
 const OFFICE_OPTIONS: Array<[string, string]> = [...OFFICES, TRIBUNE_OFFICE].map(o => [o.id, o.name]);
 const ASSET_OPTIONS: Array<[string, string]> = ALL_ASSET_DEFINITIONS.map(a => [a.id, a.name]);
+const FURNISHING_OPTIONS: Array<[string, string]> = HOUSE_FURNISHINGS.map(f => [f.id, f.name]);
 const BLOCK_OPTIONS: Array<[string, string]> = DAY_BLOCKS.map(b => [b.id, b.label]);
 const DAY_OPTIONS: Array<[string, string]> = Object.entries(DAY_OPTION_TITLES)
   .map(([id, title]) => [id, title.replace('{son}', 'a son').replace(/\{guests\}/, 'guests')]);
@@ -181,6 +183,9 @@ function conditionEditor(
       case 'clientCount': return [pick('clientType', CLIENT_TYPES), pick('op', OPERATORS), amount()];
       case 'office': return [pick('held', OFFICE_OPTIONS)];
       case 'asset': return [pick('definitionId', ASSET_OPTIONS)];
+      case 'furnishing': return [pick('id', FURNISHING_OPTIONS),
+        select(`${key}.equals`, String(c.equals), [['true', 'is there'], ['false', 'is not there']],
+          v => set({ ...c, equals: v === 'true' }))];
       case 'dayChoice': return [pick('block', BLOCK_OPTIONS), pick('option', DAY_OPTIONS)];
       default: return [];
     }

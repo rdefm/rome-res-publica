@@ -20,6 +20,8 @@ export type EventCondition =
   // ── Phase 1 (P1-E) — new condition types ─────────────────────────────────
   | { type: 'flag'; key: string; equals: boolean }
   | { type: 'asset'; definitionId: string }
+  /** The house has this furnishing in use (or, `equals: false`, has not). */
+  | { type: 'furnishing'; id: string; equals: boolean }
   | { type: 'campaigning' }
   | { type: 'governing' }
   /** The pater spent this block of the season on this. */

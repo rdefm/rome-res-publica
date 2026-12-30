@@ -751,17 +751,19 @@ export function applyPrepareOration(prep: PrepRecord, speakerRhetoric: number): 
   };
 }
 
-export function invokeAncestorsBonus(lifetimeDignitas: number): number {
+/** `houseBonus` is what the house adds to the appeal (houseEngine
+ *  getAncestorArgumentBonus); it sits on top of the Dignitas cap. */
+export function invokeAncestorsBonus(lifetimeDignitas: number, houseBonus = 0): number {
   return Math.min(
     BALANCE.trials.prep.invokeAncestorsCap,
     Math.floor(lifetimeDignitas / BALANCE.trials.prep.invokeAncestorsDignitasDivisor)
-  );
+  ) + houseBonus;
 }
 
-export function applyInvokeAncestors(prep: PrepRecord, lifetimeDignitas: number): PrepRecord {
+export function applyInvokeAncestors(prep: PrepRecord, lifetimeDignitas: number, houseBonus = 0): PrepRecord {
   return {
     ...prep,
-    ethos: prep.ethos + invokeAncestorsBonus(lifetimeDignitas),
+    ethos: prep.ethos + invokeAncestorsBonus(lifetimeDignitas, houseBonus),
     actionsUsed: [...prep.actionsUsed, 'invoke_ancestors'],
   };
 }

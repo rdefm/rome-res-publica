@@ -22,6 +22,8 @@ const JAR_SHORTAGE_RELIEF = 0.75; // PLACEHOLDER
 const GARDEN_REST_RELIEF = 6; // PLACEHOLDER
 const GARDEN_ILLNESS_REDUCTION = 0.5; // PLACEHOLDER
 const CORNER_LESSON_CHANCE = 0.25; // PLACEHOLDER
+const TREE_VOTES = 3; // PLACEHOLDER
+const TREE_ARGUMENT = 4; // PLACEHOLDER
 
 export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
   {
@@ -137,6 +139,31 @@ export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
     effectText: `+${CORNER_LESSON_CHANCE * 100}% chance that a lesson with a son takes`,
     effect: { lessonBonus: CORNER_LESSON_CHANCE },
     glossaryTermId: 'lessons-at-home',
+  },
+  {
+    id: 'family-tree',
+    roomId: 'ala-left',
+    name: 'A painted family tree',
+    planLabel: 'family tree',
+    cost: 180, // PLACEHOLDER
+    needsMask: true,
+    description: 'Painted lines running from mask to mask, so that a visitor can read who descends from whom and what each of them was.',
+    effectText: `+${TREE_VOTES} votes at elections, and your ancestors count for more in court`,
+    effect: { ancestryVotes: TREE_VOTES, ancestorArgument: TREE_ARGUMENT },
+    glossaryTermId: 'stemmata',
+  },
+  // What a case file holds is read by the content itself (the furnishing
+  // condition in data/packages), so there is no number here.
+  {
+    id: 'case-records',
+    roomId: 'tablinum',
+    name: 'Records of cases and offices',
+    planLabel: 'records',
+    cost: 130, // PLACEHOLDER
+    description: 'The notes your house has kept of suits argued and offices held, sorted and copied out where they can be found again.',
+    effectText: 'Better odds when you argue the law in a case',
+    effect: {},
+    glossaryTermId: 'commentarii',
   },
 ];
 

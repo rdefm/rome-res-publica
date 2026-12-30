@@ -1,5 +1,5 @@
 import type { RngFn } from '../utils/seededRng';
-import { getSpoilsBonus } from './houseEngine';
+import { getAncestryVotes, getSpoilsBonus } from './houseEngine';
 import type { ElectionRival, OfficeId } from '../models/office';
 import type { Clan, ClanLeader } from '../models/clan';
 import type { GameState } from '../state/gameStore';
@@ -138,7 +138,8 @@ export function calcPlayerElectionScore(state: GameState): number {
     .filter(l => state.campaignVotes[l.id] === 'for')
     .reduce((sum, l) => sum + l.votes, 0);
 
-  return PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + getSpoilsBonus(state.house, state.turnNumber).votes;
+  return PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + getSpoilsBonus(state.house, state.turnNumber).votes
+    + getAncestryVotes(state.house);
 }
 
 // ─── Generate rivals (display) ────────────────────────────────────────────────
@@ -277,7 +278,7 @@ export function resolveElection(state: GameState, rng: RngFn): ElectionResult {
   const grandGamesBonus = state.grandGamesVoteBonus ?? 0;
 
   const playerTotal = PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + wordOfMouth + peoplesChampionBonus + grandGamesBonus
-    + getSpoilsBonus(state.house, state.turnNumber).votes;
+    + getSpoilsBonus(state.house, state.turnNumber).votes + getAncestryVotes(state.house);
 
   // ── NPC vote pool ──────────────────────────────────────────────────────────
   // Nota Censoria (Chunk 1C): proscribed leaders contribute 0 votes — filter them out.
