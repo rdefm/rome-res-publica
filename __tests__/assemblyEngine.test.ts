@@ -98,8 +98,13 @@ describe('the count', () => {
     };
     const backed = after('yes');
     const opposed = after('no');
+    // Only those already ill disposed mind.
+    start([question()]);
+    const disliked = regard().map(r => r < 0);
+    expect(disliked).toContain(true);
+    expect(disliked).toContain(false);
     expect(backed.map((d, i) => d - opposed[i]))
-      .toEqual(backed.map(() => -BALANCE.assembly.regardAgainstAdvice));
+      .toEqual(disliked.map(ill => (ill ? -BALANCE.assembly.regardAgainstAdvice : 0)));
   });
 
   test('a Senate matter still waits on its support and is not counted', () => {
@@ -172,6 +177,59 @@ describe('the Tribune', () => {
     start([], { tribuneHolder: 'pc-1' });
     store().submitBill(question(), { toPlebs: true });
     expect(store().bills[0]).toMatchObject({ vote: 'plebiscite', playerSubmitted: true });
+  });
+});
+
+describe('what a veto costs', () => {
+  const regardOf = (id: string) => store().clans.flatMap(c => c.leaders).find(l => l.id === id)!.relationship;
+
+  test('the player’s veto angers those for the measure and pleases those against', () => {
+    start([question({ type: 'populist' })], { tribuneHolder: 'pc-1' });
+    const popular = regardOf('valerius-flaccus');
+    const optimate = regardOf('cornelius-scipio');
+    const soldier = regardOf('cornelius-rufus');
+    store().vetoBill('q-1');
+    expect(regardOf('valerius-flaccus')).toBe(popular + BALANCE.assembly.veto.supporterRegard);
+    expect(regardOf('cornelius-scipio')).toBe(optimate + BALANCE.assembly.veto.opponentRegard);
+    expect(regardOf('cornelius-rufus')).toBe(soldier);
+  });
+});
+
+describe('an enemy’s veto', () => {
+  const backed = (id: string) => question({ id, name: id, playerSide: 'yes', type: 'populist' });
+  const vetoes = () => store().voteResults.filter(r => r.outcome === 'vetoed');
+  const raise = (id: string) => useGameStore.setState({ bills: [backed(id)], npcTribuneActive: true });
+
+  test('strikes what the house backs, one a year, and no one two years running', () => {
+    start([backed('first'), backed('second')], { npcTribuneActive: true });
+    store().endSeason();
+    // Claudius has 16 votes to Fabius's 14.
+    expect(vetoes()).toMatchObject([{ name: 'first', vetoedBy: 'Ap. Claudius Pulcher' }]);
+    expect(store().voteResults.find(r => r.name === 'second')?.outcome).not.toBe('vetoed');
+
+    raise('third');
+    store().endSeason();
+    expect(vetoes()).toEqual([]);
+
+    useGameStore.setState({ year: store().year + 1 });
+    raise('fourth');
+    store().endSeason();
+    expect(vetoes()).toMatchObject([{ vetoedBy: 'Q. Fabius Maximus' }]);
+  });
+
+  test('leaves alone what the house does not back', () => {
+    start([question()], { npcTribuneActive: true });
+    store().endSeason();
+    expect(vetoes()).toEqual([]);
+  });
+
+  test('needs an enemy with the votes', () => {
+    start([backed('first')], { npcTribuneActive: true });
+    useGameStore.setState({
+      clans: store().clans.map(c => ({ ...c, leaders: c.leaders.map(l => ({ ...l, relationship: 0 })) })),
+    });
+    store().endSeason();
+    expect(vetoes()).toEqual([]);
   });
 });
 

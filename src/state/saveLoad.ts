@@ -21,7 +21,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 25;
+export const CURRENT_SAVE_VERSION = 26;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -129,6 +129,7 @@ export const SaveSchema = z.object({
   // Keyed by race, or by `bill:<id>` for a question before an assembly.
   campaignEfforts: z.record(z.string(), CampaignEffortSchema).default({}),
   failedQuestions: z.array(z.object({ name: z.string(), year: z.number() })).default([]),
+  lastNpcVeto: z.object({ leaderId: z.string(), year: z.number() }).nullable().default(null),
   voteResults: z.array(z.object({
     billId: z.string(),
     name: z.string(),
@@ -136,6 +137,7 @@ export const SaveSchema = z.object({
     senateFor: z.boolean(),
     outcome: z.enum(['carried', 'rejected', 'vetoed']),
     playerSide: z.enum(['yes', 'no']).optional(),
+    vetoedBy: z.string().optional(),
     count: z.any().optional(),
   })).default([]),
   rngDraws: z.record(z.string(), z.number()).default({}),

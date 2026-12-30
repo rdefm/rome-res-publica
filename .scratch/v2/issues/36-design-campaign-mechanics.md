@@ -51,3 +51,7 @@
 - Midday canvassing is offered only while the *pater* is in Rome, even when a son is the candidate. A *pater* in camp can still ask for votes by letter, speak for no one who is away, and call favours, bribe or name omens from the election panel. Decide whether that is right for a campaign season.
 - A speech needs the candidate (not the *pater*) in Rome.
 - `isAtHome` now lives in `campEngine.ts` (`dayEngine` re-exports it).
+
+## Notes from ticket 43 (law and war votes)
+
+- A *pater* in camp can still pick a side on a question, call favours, bribe or name omens; he cannot speak. Decide with the canvassing question above.

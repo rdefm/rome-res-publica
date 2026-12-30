@@ -30,3 +30,8 @@
 
 - While the dictatorship can still be declared as a campaign it also gets canvassing and every move before the count (`campaignMovesEngine.runningRace`). Removing it from elections removes those too.
 - `officeStatus.getOfficeStatus` now also takes `tribuneCandidateId`: no man stands in two races.
+
+## Notes from ticket 43 (law and war votes)
+
+- "Normally on the Senate's advice": `assemblyEngine.senateAdvice` reads a bill's support as the Senate's advice; a `vote: 'senate'` bill stays with the Senate.
+- A measure the player backs can be vetoed by an enemy's Tribune (`vetoEngine.npcVeto`). Decide whether naming a Dictator is exempt (believed to be beyond a Tribune's veto; not checked).

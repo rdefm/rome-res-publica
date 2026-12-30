@@ -41,6 +41,7 @@ import {
 } from '../engine/electionEngine';
 import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
 import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
+import { applyVetoRegard } from '../engine/vetoEngine';
 import { assemblyOf, failedThisYear, playerIsTribune, sideFixed, sideOf, vetoQuestion } from '../engine/assemblyEngine';
 import { STARTING_FAMILY } from '../data/startingFamily';
 import { STARTING_CLANS } from '../data/startingClans';
@@ -581,6 +582,8 @@ export interface GameState {
   campaignEfforts: CampaignEfforts;
   /** Questions that fell this year, by name. They wait for the next. */
   failedQuestions: { name: string; year: number }[];
+  /** The last veto an enemy had a Tribune use: it bars another that year. */
+  lastNpcVeto: { leaderId: string; year: number } | null;
   /** What the assemblies (or a veto) settled at the last season end. */
   voteResults: QuestionResult[];
 
@@ -1451,6 +1454,7 @@ export const INITIAL_STATE: GameState = {
 
   campaignEfforts: {},
   failedQuestions: [],
+  lastNpcVeto: null,
   voteResults: [],
 
   // ── Chunk 1B ────────────────────────────────────────────────────────────
@@ -5439,7 +5443,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const bill = s.bills.find(b => b.id === billId);
     if (!bill || !playerIsTribune(s)) return;
     set({
-      ...vetoQuestion(s, bill),
+      // Those for the measure resent the veto; those against are grateful.
+      ...applyVetoRegard(vetoQuestion(s, bill), bill),
       bills: s.bills.filter(b => b.id !== billId),
       log: [...s.log, mkLog(turnLabel(s), `Your veto strikes out ${bill.name}. It may be raised again next year.`, 'neutral')],
       ...bumpActions(s),

@@ -126,6 +126,8 @@ export interface QuestionResult {
   senateFor: boolean;
   outcome: 'carried' | 'rejected' | 'vetoed';
   playerSide?: 'yes' | 'no';
+  /** The enemy behind an NPC Tribune's veto; absent for the player's own. */
+  vetoedBy?: string;
   /** Absent when it was vetoed before the count. */
   count?: QuestionCount;
 }

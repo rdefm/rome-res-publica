@@ -118,9 +118,15 @@ export const BALANCE = {
   assembly: {
     /** Points of the Senate's support that move a block's lean by one in a hundred. */
     supportPerLeanPoint: 2,
-    /** Chance each season an NPC Tribune vetoes a proposal of the player's. */
-    npcVetoChance: 0.25,
-    /** Regard every leader loses when a law carries against the Senate's advice. */
+    veto: {
+      /** A leader with at least these votes, at this regard or worse, has a Tribune veto. */
+      enemyVotes: 14,
+      enemyRegard: -30,
+      /** What the player's veto does to those for and against the measure. */
+      supporterRegard: -15,
+      opponentRegard: 15,
+    },
+    /** Regard lost when a measure the house proposed or backed carries against the Senate's advice. */
     regardAgainstAdvice: 5,
   },
 

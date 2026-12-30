@@ -32,9 +32,17 @@
 
 ## Left over from 43
 
-- Decided 30 Dec 2026: laws, war, peace motions and treaties go to assemblies; a question gets speak, favours, bribe and omens; a veto kills it until next year; a No on the Mamertines is peace, asked again next year.
+Decided 30 Dec 2026:
+- Laws, war, peace motions and treaties go to assemblies. A question gets speak, favours, bribe and omens. A veto kills it until next year. A No on the Mamertines is peace, asked again next year.
+- No veto is left to chance. An enemy (14+ votes, regard -30 or worse) has a Tribune veto what the house backs: one a year in all, no one two years running.
+- The player's veto angers those for the measure (-15) and pleases those against (+15). Views come from debate sides, else bias (`data/leaderStances.ts`, the game's own reading).
+- Carrying a measure against the Senate's advice, having proposed or backed it, costs 5 regard with leaders below 0 and any who spoke against it. War and peace questions count too.
+
+Still open:
+- At the starting values Fabius (14 votes, -40) vetoes aid to the Mamertines if the player backs it, unless befriended first. The same holds for both starts.
+- "Increasingly hostile actions" from angered leaders rests on what low regard already does (secrets, the veto above). Nothing new was built.
 - `tribuneHostilityDebt` is raised by nothing, so `evt-tribune-veto-retaliation` cannot fire (it could not before either).
 - The Senate's Vote, Speech and Filibuster coins still show on assembly questions and move the advice.
-- A law carried against advice costs regard with every clan leader; the amount is a placeholder, like all of `BALANCE.assembly`.
+- All of `BALANCE.assembly` is placeholder.
 - The new panels (`QuestionPanel`, `VoteResults`) have not been checked on a device.
 - Each season's auto-injected bills are now counted at once, so their fail effects land more often than before.

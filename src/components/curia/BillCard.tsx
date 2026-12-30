@@ -13,6 +13,7 @@ import VoteBar from './VoteBar';
 import ActionCluster from './ActionCluster';
 import QuestionPanel from './QuestionPanel';
 import { assemblyOf, playerIsTribune } from '../../engine/assemblyEngine';
+import { npcVeto, vetoReaction } from '../../engine/vetoEngine';
 import BillDetailModal from './BillDetailModal';
 import type { Bill } from '../../models/bill';
 import { BILL_TYPE_LABELS } from '../../data/terms';
@@ -23,6 +24,14 @@ export default function BillCard({ bill }: { bill: Bill }) {
   const [detailVisible, setDetailVisible] = useState(false);
   const tribune = useGameStore(s => playerIsTribune(s));
   const vetoBill = useGameStore(s => s.vetoBill);
+  const clans = useGameStore(s => s.clans);
+  const bills = useGameStore(s => s.bills);
+  const npcTribuneActive = useGameStore(s => s.npcTribuneActive);
+  const lastNpcVeto = useGameStore(s => s.lastNpcVeto);
+  const year = useGameStore(s => s.year);
+  const threat = npcVeto({ clans, npcTribuneActive, lastNpcVeto }, bills, year);
+  const reaction = vetoReaction({ clans }, bill);
+  const names = (leaders: { name: string }[]) => leaders.map(l => l.name).join(', ') || 'no one';
   const assembly = assemblyOf(bill);
 
   const romeMod = calcRomeStatVoteModifier(bill, rome);
@@ -70,6 +79,20 @@ export default function BillCard({ bill }: { bill: Bill }) {
 
       {assembly && <QuestionPanel bill={bill} assembly={assembly} />}
 
+      {threat?.bill.id === bill.id && (
+        <InfoTap termId="veto">
+          <Text style={styles.vetoWarning}>
+            {threat.leader.name} will have a Tribune veto this at season end.
+          </Text>
+        </InfoTap>
+      )}
+
+      {tribune && (
+        <Text style={styles.meta}>
+          A veto angers {names(reaction.angered)}; it pleases {names(reaction.pleased)}.
+        </Text>
+      )}
+
       {tribune && (
         <InfoTap termId="veto">
           <TouchableOpacity style={styles.veto} onPress={() => vetoBill(bill.id)}>
@@ -104,6 +127,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start', marginTop: SPACING.sm, borderWidth: 1, borderColor: COLORS.crimson,
     borderRadius: RADIUS.sm, paddingHorizontal: SPACING.md, paddingVertical: SPACING.xs,
   },
+  vetoWarning: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 11, marginTop: SPACING.sm },
   vetoText: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 12, fontWeight: '700' },
   meta: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11 },
   modNote: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 9 },

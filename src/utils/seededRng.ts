@@ -34,7 +34,7 @@ export function rngPercent(rng: RngFn): number {
 
 export type RngStream =
   | 'careers' | 'elections' | 'command' | 'campaignAi' | 'senate' | 'bills'
-  | 'unrest' | 'laws' | 'campaign' | 'npcConsul' | 'npcTribune'
+  | 'unrest' | 'laws' | 'campaign' | 'npcConsul'
   | 'leaderMortality' | 'city' | 'war' | 'secretGather' | 'latentSecrets'
   | 'extortion' | 'secretBurn' | 'childGrowth' | 'familyMortality' | 'cadet'
   | 'events' | 'trials' | 'trialFiling' | 'leaderCorruption' | 'marriage'

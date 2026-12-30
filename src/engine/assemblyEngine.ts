@@ -9,6 +9,7 @@ import type { Bill } from '../models/bill';
 import type { AssemblyId, ContestId, QuestionLeans, QuestionResult, VoteType } from '../models/vote';
 import type { RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
+import { MAMERTINE_DEBATE, MAMERTINE_QUESTION_ID } from '../data/senateDebate';
 import { VOTE_TYPES } from '../data/voteStanding';
 import { VOTE_ASSEMBLIES } from '../data/voteBlocks';
 import { getTierFromLevel } from '../models/crisis';
@@ -89,17 +90,23 @@ function recordFailure(state: GameState, name: string, year: number): GameState 
   };
 }
 
-/** Senators think less of a house that carried a law they advised against. */
-function resentLaw(state: GameState, bill: Bill, senateFor: boolean): GameState {
-  const law = (bill.vote ?? 'law') !== 'war';
+/** A house that proposed or backed a measure carried against the Senate's
+ *  advice is thought less of by those it goes against: leaders already ill
+ *  disposed, and any who spoke against it. */
+function resentAdviceDefied(state: GameState, bill: Bill, senateFor: boolean): GameState {
   const backed = bill.playerSubmitted || sideOf(bill) === 'yes';
-  if (senateFor || !law || !backed) return state;
+  if (senateFor || !backed) return state;
+  const spoke = bill.id.startsWith(MAMERTINE_QUESTION_ID)
+    ? MAMERTINE_DEBATE.speakers.filter(s => s.side === 'against').map(s => s.leaderId)
+    : [];
   const cost = BALANCE.assembly.regardAgainstAdvice;
   return {
     ...state,
     clans: state.clans.map(clan => ({
       ...clan,
-      leaders: clan.leaders.map(l => ({ ...l, relationship: Math.max(-100, l.relationship - cost) })),
+      leaders: clan.leaders.map(l => (l.relationship < 0 || spoke.includes(l.id)
+        ? { ...l, relationship: Math.max(-100, l.relationship - cost) }
+        : l)),
     })),
   };
 }
@@ -114,10 +121,12 @@ export const playerIsTribune = (state: Pick<GameState, 'tribuneHolder' | 'family
   state.family.some(c => c.id === state.tribuneHolder);
 
 /** The bill is struck out before any count. It stays in `bills` for the caller to drop. */
-export function vetoQuestion(state: GameState, bill: Bill, year: number = state.year): GameState {
+export function vetoQuestion(
+  state: GameState, bill: Bill, year: number = state.year, vetoedBy?: string,
+): GameState {
   const result: QuestionResult = {
     billId: bill.id, name: bill.name, assembly: assemblyOf(bill), senateFor: senateAdvice(state, bill),
-    outcome: 'vetoed', playerSide: sideOf(bill) ?? undefined,
+    outcome: 'vetoed', playerSide: sideOf(bill) ?? undefined, vetoedBy,
   };
   const next = recordFailure(clearEffort(state, contestOf(bill.id)), bill.name, year);
   return { ...next, voteResults: [...(next.voteResults ?? []), result] };
@@ -138,7 +147,7 @@ export function settleQuestion(
   };
 
   let next = clearEffort(state, contestOf(bill.id));
-  next = carried ? resentLaw(next, bill, senateFor) : recordFailure(next, bill.name, year);
+  next = carried ? resentAdviceDefied(next, bill, senateFor) : recordFailure(next, bill.name, year);
   next = { ...next, voteResults: [...(next.voteResults ?? []), result] };
 
   const last = count.steps[count.steps.length - 1];

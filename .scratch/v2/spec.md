@@ -269,7 +269,8 @@ Decided in ticket 35. Research: `plans/v2/roman-assemblies-research.md`.
 - Player moves come before the count: speak, call in favours, bribe. A Tribune can veto, an office-holder can use omens, and a man on a capital charge can go into exile mid-count.
 - A patrician cannot vote in the plebs. He can influence those votes through his plebeian clients and ties, at much less weight than in other votes.
 - Every election uses the one engine, so the family tree counts in all of them. Losing costs what was spent and some standing.
-- A passed law applies the effect named on it; a failed one can be raised again the next year. When the people go against the Senate's advice the law still passes, and senators think less of its proposer and backers.
+- A passed law applies the effect named on it; a failed one can be raised again the next year. When the people go against the Senate's advice the law still passes, and senators think less of its proposer and backers: those already ill disposed to him, and any who spoke against it (decided in ticket 43, 30 Dec 2026).
+- A veto is never left to chance (ticket 43). A powerful enemy has a Tribune veto what the player backs, one such veto a year in all and no leader two years running. The player's own veto, as Tribune, angers those for the measure and pleases those against. A leader's view is the side he took in debate, else his bias.
 - There is one praetor at the start; a second arrives around 242 BC.
 - The censors' review recurs: it can move the player up the speaking order or strike them off.
 - One vote engine counts block by block with a seeded draw. Elections show candidates against the winning line (large boards show only the player's place and the cut-off); laws, war and trials show one yes-or-no bar.

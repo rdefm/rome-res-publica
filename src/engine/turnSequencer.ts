@@ -87,6 +87,7 @@ import { CADET_EVENT_DEFS } from '../data/cadetEvents';
 import { COMPROMISING_EVENT_DEFS } from '../data/compromisingEvents';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { assemblyOf, contestOf, failedThisYear, senateAdvice, settleQuestion, vetoQuestion } from './assemblyEngine';
+import { npcVeto } from './vetoEngine';
 import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
 import { AUTO_BILL_TEMPLATES, BILL_TEMPLATES, HISTORICAL_BILL_TEMPLATES } from '../data/billTemplates';
 import { getCityDefinition } from '../data/cityDefinitions';
@@ -660,15 +661,17 @@ export function processSeason(state: GameState): {
     const lose = (bill: Bill) => {
       s = { ...s, ...applyEffectString(bill.failEffect, s, { rng: billRng }) };
     };
+    // A powerful enemy may have a Tribune strike out what the house backs.
+    const struck = npcVeto(s, s.bills, state.year);
+    if (struck) {
+      s = vetoQuestion(s, struck.bill, state.year, struck.leader.name);
+      s = { ...s, lastNpcVeto: { leaderId: struck.leader.id, year: state.year } };
+      resolvedLogs.push(`✗ At the urging of ${struck.leader.name}, a Tribune vetoes ${struck.bill.name}. `
+        + 'It may be raised again next year.');
+    }
     // A card effect may change `s.bills` while we walk it, so take a copy.
     for (const bill of [...s.bills]) {
-      // An NPC Tribune may strike out a proposal of the player's.
-      if (bill.playerSubmitted && s.npcTribuneActive
-        && stream('npcTribune')() < BALANCE.assembly.npcVetoChance) {
-        s = vetoQuestion(s, bill, state.year);
-        resolvedLogs.push(`✗ A Tribune vetoes ${bill.name}. It may be raised again next year.`);
-        continue;
-      }
+      if (bill.id === struck?.bill.id) continue;
 
       if (!assemblyOf(bill)) {
         const turnsLeft = bill.turnsLeft - 1;

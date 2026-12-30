@@ -51,3 +51,9 @@ What the tutorial would now be teaching (step 1 is the Tribunate):
 - Midday canvasses a voter block; dinners ask leaders for votes. Before the count: one speech, called favours, a bribe per block, and omens for a house with a man in office.
 - A house may run a Tribune race and a magistracy race together, but not with the same man.
 - A sitting Tribune cannot declare again until the term ends, after that Winter's count, so back-to-back terms are not possible. Decide whether they should be.
+
+## Notes from ticket 43 (law and war votes)
+
+- A player Tribune can now veto any proposal and put laws to the plebs. A veto angers leaders for the measure and pleases those against.
+- The Brutii vote on the Mamertines in the centuries from the start, without the Senate debate.
+- The `intercessio` and `rogatio` office actions are gone. Nothing raises `tribuneHostilityDebt`, so the veto retaliation event cannot fire; decide whether the Tribunate should use it.

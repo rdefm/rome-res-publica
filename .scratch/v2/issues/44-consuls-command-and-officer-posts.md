@@ -21,3 +21,12 @@ What an officer does on campaign is ticket 36.
 
 - The command vote is now the only user of the old canvassing pieces: `canvassForCommand`, `calcCanvassRoll`, `CANVASS_MIN_RELATIONSHIP`, `BALANCE.campaign.command.canvassFidesCost` and the buttons in `LeaderDetailPanel.tsx` and `CommandAssemblyModal.tsx`. They can go with it.
 - A favour is spent with `settleObligation(..., 'theyOwe', 'spent', turn)`; calling one for votes is in `campaignMovesEngine.callFavour`.
+
+## Notes from ticket 43 (law and war votes)
+
+- "Extending a command is a Senate question": a `Bill` with `vote: 'senate'` is decided on support and never goes to an assembly. A bill with no `vote` goes to the tribes.
+- A bill with `playerSubmitted` or a yes from the player counts as backed, so an enemy can have it vetoed (`vetoEngine.npcVeto`) and the player Tribune can veto it.
+- Give the new bill a `name`: vetoed and failed questions are remembered by name (`failedThisYear`).
+- `vetoEngine.stanceOf` says who is for or against a measure.
+- `CampaignMoves` and `campaignMovesEngine` now take a `ContestId` (a race or `bill:<id>`).
+- The save version is 26.

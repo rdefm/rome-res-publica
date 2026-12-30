@@ -235,46 +235,6 @@ describe('tickNpcConsul — antagonism level 3 reduces player bill support', () 
 });
 
 // ─── Triumph bill generated at threshold ─────────────────────────────────────
-// The NPC Tribune (v2 ticket 43) may veto a proposal of the player's before it
-// is counted, by chance, and leaves it alone otherwise.
-describe('NPC Tribune veto', () => {
-  const run = async (npcTribuneActive: boolean, rngSeed: number) => {
-    const { processSeason } = await import('../src/engine/turnSequencer');
-    const state = makeState({
-      npcTribuneActive, rngSeed,
-      // A Senate matter, so nothing but the veto can take it away this season.
-      bills: [{
-        id: 'player-bill-1', name: 'Test Bill', playerSubmitted: true, vote: 'senate',
-        support: 0, passEffect: '', failEffect: '', turnsLeft: 3, type: 'optimates',
-      }],
-      ambitions: [], legacyObjectives: [], patronTier: 0, trialQueue: [],
-      selectedCharacterId: 'pc-1', expandedClanId: null, selectedLeaderId: null,
-      currentOffice: 'consul', officeSeasons: 2,
-      heldOffices: ['quaestor', 'aedile', 'praetor', 'consul'],
-      campaigning: null, campaignVotes: {}, electionRivals: [],
-      pendingBirthNaming: null, activeLaws: [], log: [], cursusLog: [],
-      seasonOverlayVisible: false, seasonOverlayEvents: [],
-      _expandedBill: null, _expandedType: null, familyReputations: {},
-    });
-    return processSeason(state as any).nextState;
-  };
-  const vetoed = (s: any) => s.voteResults.some((r: any) => r.outcome === 'vetoed');
-
-  test('strikes out a player proposal on some seasons and not others', async () => {
-    const results = await Promise.all(Array.from({ length: 40 }, (_, seed) => run(true, seed + 1)));
-    const struck = results.filter(vetoed);
-    expect(struck.length).toBeGreaterThan(0);
-    expect(struck.length).toBeLessThan(results.length);
-    expect(struck[0].bills.some(b => b.id === 'player-bill-1')).toBe(false);
-    expect(struck[0].failedQuestions).toEqual([{ name: 'Test Bill', year: -264 }]);
-  });
-
-  test('does not veto when npcTribuneActive is false', async () => {
-    const results = await Promise.all(Array.from({ length: 40 }, (_, seed) => run(false, seed + 1)));
-    expect(results.some(vetoed)).toBe(false);
-  });
-});
-
 // ─── Triumph bill generated at threshold ─────────────────────────────────────
 
 // The Triumph trigger runs in turnSequencer.processSeason (step 9h).
