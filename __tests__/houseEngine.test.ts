@@ -129,7 +129,8 @@ describe('the new year in processSeason', () => {
     return processSeason({ ...s, seasonIndex, denarii: 500, house });
   };
   const wage = `-${getFurnishingDefinition('kitchen-cook')!.yearlyCost}`;
-  const reported = (result: ReturnType<typeof run>) => result.events.some(e => e.includes(wage));
+  const reported = (result: ReturnType<typeof run>) =>
+    result.events.some(e => e.includes(`${wage} asses for the year`));
 
   test('the cook is paid for and reported as Winter turns to Spring', () => {
     expect(reported(run(3))).toBe(true);
