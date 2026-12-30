@@ -106,6 +106,7 @@ import {
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
 import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome } from './dayEngine';
+import { closeCaseSeason } from './caseEngine';
 import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
 import { rollStrain } from './strainEngine';
@@ -2389,6 +2390,16 @@ export function processSeason(state: GameState): {
   // Follow-up cards come due last, after every death this season.
   const { due, waiting } = dueFollowUps(s);
   s = { ...s, pendingEvents: [...s.pendingEvents, ...due], scheduledFollowUps: waiting };
+
+  // Law cases come to their hearing, and this season's work on them is over.
+  const heard = closeCaseSeason(s);
+  s = {
+    ...s,
+    cases: heard.waiting,
+    caseWork: [],
+    pendingEvents: [...s.pendingEvents, ...heard.hearings],
+  };
+  events.push(...heard.notices);
 
   // What will take a block of the coming season, known before it is planned.
   s = { ...s, summonses: dealSummonses(s, stream('summons')) };

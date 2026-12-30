@@ -52,6 +52,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'senate',
   },
   {
+    id: 'case-file',
+    term: 'Case File',
+    definition: 'A law case you have taken up stays open on your home screen until its hearing. Each lead you follow there spends a block of your day, so you cannot look into everything.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'asses',
     term: MONEY.title,
     definition: `Bronze coins, Rome's money, used for buying assets, diplomatic dinners, provincial development, and raising troops. Income comes from owned assets and provincial output each season.`,

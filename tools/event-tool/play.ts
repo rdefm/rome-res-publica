@@ -4,6 +4,7 @@
 
 import { fillCast, dueFollowUps, fillRoles } from '../../src/engine/castEngine';
 import { stepPackage } from '../../src/engine/packageStep';
+import { caseInstance, stepCase } from '../../src/engine/caseEngine';
 import { caseStateOf } from '../../src/engine/caseState';
 import { deriveRng } from '../../src/utils/seededRng';
 import type { GameState } from '../../src/state/gameStore';
@@ -41,6 +42,24 @@ export function startPlay(pkg: EventPackage, options: SampleOptions, seed: numbe
   return { state, instance, log: [...names, ...stateLines(instance.caseState)], draws: {} };
 }
 
+/** Whether the card showing is the file of an open case. */
+export function atFile(pkg: EventPackage, play: Play): boolean {
+  return !!play.state.cases.length && play.instance?.cardId === pkg.caseFile?.card;
+}
+
+/** Brings the open case to its hearing. */
+export function awaitHearing(pkg: EventPackage, play: Play): Play {
+  const open = play.state.cases[0];
+  if (!open) return play;
+  return {
+    ...play,
+    draws: {},
+    state: { ...play.state, turnNumber: open.hearingTurn, cases: [] },
+    instance: caseInstance(pkg, open, pkg.caseFile!.hearing),
+    log: [...play.log, `Season ${open.hearingTurn}: the hearing arrives.`],
+  };
+}
+
 /** The play after taking a choice; unchanged if it is locked. */
 export function choose(pkg: EventPackage, play: Play, choiceId: string): Play {
   if (!play.instance) return play;
@@ -52,10 +71,14 @@ export function choose(pkg: EventPackage, play: Play, choiceId: string): Play {
     return deriveRng(play.state.rngSeed, play.state.turnNumber, `action:${key}:${draw}`);
   };
   const before = { ...play.state, pendingEvents: [] };
-  const step = stepPackage(pkg, play.instance, choiceId, before, effectRng);
+  const onFile = atFile(pkg, play);
+  const step = onFile
+    ? stepCase(pkg, choiceId, { ...before, activeEvent: null }, effectRng)
+    : stepPackage(pkg, play.instance, choiceId, before, effectRng);
   if (!step) return play;
 
-  const { activeEvent, ...patch } = step.patch;
+  // Nothing but the case moves on time here, so a lead spends no block.
+  const { activeEvent, caseWork: _spent, ...patch } = step.patch;
   let clients = before.clients;
   if (step.addClient) clients = [...clients, step.addClient];
   if (step.removeClient) clients = clients.filter(c => c.id !== step.removeClient);
@@ -73,11 +96,15 @@ export function choose(pkg: EventPackage, play: Play, choiceId: string): Play {
     ...(pkg.state ? stateLines(result.caseState, play.instance.caseState) : []),
     ...called.map(e => `Calls the event ${e.defId}`),
     ...(result.followUp ? [`A card follows in ${result.followUp.after} season(s)`] : []),
-    ...(result.nextCardId ? [] : ['The event ends.']),
+    ...(result.nextCardId || patch.cases?.length ? [] : ['The event ends.']),
   ];
+  const state = { ...before, ...patch, clients, pendingEvents: [] };
+  // With no card to show, an open case goes back to its file.
+  const open = state.cases[0];
+  const showing = result.nextCardId && activeEvent ? activeEvent : undefined;
   return {
-    state: { ...before, ...patch, clients, pendingEvents: [] },
-    instance: result.nextCardId ? activeEvent! : undefined,
+    state,
+    instance: showing ?? (open ? caseInstance(pkg, open) : undefined),
     log,
     draws,
   };

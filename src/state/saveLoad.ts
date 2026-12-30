@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import type { GameState } from './gameStore';
 
+const BlockIdSchema = z.enum(['morning', 'midday', 'afternoon', 'evening']);
+
 const SAVE_KEY = 'rome_save_v1';
 
 // Phase 5, Chunk P5-I — saveVersion tracks which phase's shape a save was
@@ -54,6 +56,22 @@ const ScheduledFollowUpSchema = z.object({
   targetCharacterId: z.string(),
 });
 
+const OpenCaseSchema = z.object({
+  defId: z.string(),
+  firedAtTurn: z.number(),
+  hearingTurn: z.number(),
+  cast: EventCastSchema.optional(),
+  caseState: CaseStateSchema.optional(),
+  reports: z.array(z.string()),
+  targetCharacterId: z.string(),
+});
+
+const CaseWorkSchema = z.object({
+  block: BlockIdSchema,
+  defId: z.string(),
+  lead: z.string(),
+});
+
 const EventInstanceSchema = z.object({
   cast: EventCastSchema.optional(),
   caseState: CaseStateSchema.optional(),
@@ -79,7 +97,7 @@ const SeasonPlanSchema = z.object({
 
 const SummonsSchema = z.object({
   defId: z.string(),
-  block: z.enum(['morning', 'midday', 'afternoon', 'evening']),
+  block: BlockIdSchema,
   declined: z.boolean(),
 });
 
@@ -100,6 +118,8 @@ export const SaveSchema = z.object({
   activeEvent: EventInstanceSchema.nullable().default(null),
   pendingEvents: z.array(EventInstanceSchema).default([]),
   scheduledFollowUps: z.array(ScheduledFollowUpSchema).default([]),
+  cases: z.array(OpenCaseSchema).default([]),
+  caseWork: z.array(CaseWorkSchema).default([]),
   fides: z.number(),
   denarii: z.number(),
   crisisLevel: z.number().min(0).max(100),

@@ -10,6 +10,9 @@ export const DAY_OPTION_TITLES: Record<DayOptionId, string> = {
   'dinner-favour':   'Ask {guests} a favour',
 };
 
+/** A block spent following a lead of a law case. */
+export const CASE_WORK_TITLE = 'Work on the case';
+
 export const DAY_BLOCKS: { id: BlockId; label: string; emptyText: string }[] = [
   { id: 'morning',   label: 'MORNING · ATRIUM', emptyText: 'No clients wait at your door.' },
   { id: 'midday',    label: 'MIDDAY · FORUM',   emptyText: 'Nothing calls you to the Forum yet.' },

@@ -44,6 +44,9 @@ export function lintStateRefs(pkg: EventPackage): string[] {
   };
 
   for (const card of pkg.cards) {
+    for (const variant of card.variants ?? []) {
+      variant.when.forEach(cond => check(`${name} › ${card.id} › variant`, cond));
+    }
     for (const c of card.choices) {
       const where = `${name} › ${card.id} › ${c.id}`;
       conditionsOf(c).filter(isStateCondition).forEach(cond => check(where, cond));
@@ -117,15 +120,20 @@ export function lintReachableStates(pkg: EventPackage): string[] {
   for (let i = 0; i < queue.length; i++) {
     if (nodes.size > MAX_STATES) return [`${pkg.id}: too many possible states to check; narrow a number's range`];
     const node = queue[i];
+    // The hearing can arrive whatever has been found by then.
+    if (node.card.id === pkg.caseFile?.card) reach(pkg.caseFile.hearing, node.state);
     for (const c of node.card.choices.filter(ch => possible(ch, node.state))) {
       const outcomes = c.check && c.failure ? [c.success, c.failure] : [c.success];
       const leads = outcomes.map(out => {
         const after = applyChanges(pkg, node.state, out.changes);
         // A later card starts its own run of choices with the same state.
         for (const id of [out.followUp?.card, out.followUp?.fallback]) if (id) reach(id, after);
+        // A lead's report is read, and then the case file is open again.
+        if (c.lead) reach(node.card.id, after);
         return out.next ? reach(out.next, after) : null;
       });
-      if (certain(c)) node.exits.push(leads);
+      // A lead needs time, so it is never sure to be open.
+      if (certain(c) && !c.lead) node.exits.push(leads);
     }
   }
 

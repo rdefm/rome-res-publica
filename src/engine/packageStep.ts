@@ -48,14 +48,29 @@ export function stepPackage(
   const queue = effects.pendingEvents ?? state.pendingEvents;
   const later = result.followUp;
 
+  // A choice leading to the case file puts the case away for the player to
+  // work on, in place of showing the next card.
+  const files = pkg.caseFile !== undefined && result.nextCardId === pkg.caseFile.card
+    && cardId !== pkg.caseFile.card;
+  const showNext = result.nextCardId !== undefined && !files;
+
   return {
     result,
     addClient: _addClient,
     removeClient: _removeClient,
     patch: {
       ...effects,
-      activeEvent: result.nextCardId ? { ...instance, ...carried, cardId: result.nextCardId } : queue[0] ?? null,
-      pendingEvents: result.nextCardId ? queue : queue.slice(1),
+      ...(files ? { cases: [...(state.cases ?? []), {
+        defId: pkg.id,
+        firedAtTurn: instance.firedAtTurn,
+        hearingTurn: state.turnNumber + pkg.caseFile!.seasons,
+        cast: instance.cast,
+        ...carried,
+        reports: [],
+        targetCharacterId: instance.targetCharacterId,
+      }] } : {}),
+      activeEvent: showNext ? { ...instance, ...carried, cardId: result.nextCardId } : queue[0] ?? null,
+      pendingEvents: showNext ? queue : queue.slice(1),
       scheduledFollowUps: later
         ? [...state.scheduledFollowUps, {
             defId: pkg.id,

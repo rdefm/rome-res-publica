@@ -5,6 +5,7 @@
 
 import type { CaseValue, ConditionOperator, EventCondition, SkillName } from './event';
 import type { Character } from './character';
+import type { BlockId } from './day';
 import type { ClientType } from './client';
 
 /** A part someone real must fill. `role` is used as {role} in text and effects. */
@@ -89,6 +90,9 @@ export interface PackageChoice {
   check?: PackageCheck;
   success: Outcome;
   failure?: Outcome;
+  /** A lead of a law case: taking it spends one of the pater's blocks. Only
+   *  on the case file card. */
+  lead?: boolean;
   /** Writer's plain-language note beside the numbers. The game ignores it. */
   checkNotes?: string;
   /** For Claude: what the writer wants changed. The game ignores it. */
@@ -100,6 +104,9 @@ export interface PackageCard {
   id: string;
   title: string;
   body: string;
+  /** Other bodies for other case states; the first whose `when` all hold is
+   *  shown instead of `body`. */
+  variants?: { when: StateCondition[]; body: string }[];
   /** Key into data/eventImages.ts. */
   image: string;
   choices: PackageChoice[];
@@ -119,6 +126,21 @@ export interface FavourOffer {
   base?: number;
 }
 
+/** Makes the event a law case (v2 ticket 22). A choice leading to `card` files
+ *  the case: the player returns to it when they like, spending a block on each
+ *  lead, until it comes to `hearing`. */
+export interface CaseFileDef {
+  /** A hub holding the leads and the ways out. */
+  card: string;
+  hearing: string;
+  /** Seasons of investigation, counting the one the case is taken in. */
+  seasons: number;
+  /** The blocks of the day a lead can take. */
+  blocks: BlockId[];
+  /** The client the case is for. It lapses if they stop being one. */
+  client?: { name: string; type: ClientType };
+}
+
 export interface EventPackage {
   id: string;
   /** 'season': enters the season-end draw. 'queued': only reached by a
@@ -135,6 +157,7 @@ export interface EventPackage {
   /** Roles to fill; the event is not eligible unless all of them can be. */
   cast?: CastRole[];
   state?: StateVar[];
+  caseFile?: CaseFileDef;
   /** Id of the first card. */
   start: string;
   cards: PackageCard[];

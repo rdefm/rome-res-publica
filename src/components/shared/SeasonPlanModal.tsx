@@ -6,14 +6,14 @@ import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'rea
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import {
-  findOption, listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, strainForecast, strainText,
+  caseWorkOn, findOption, listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, strainForecast, strainText,
   summonsFor,
 } from '../../engine/dayEngine';
 import { guestList } from '../../engine/dinnerEngine';
 import DinnerSheet from './DinnerSheet';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
-import { DAY_BLOCKS } from '../../data/dayBlocks';
+import { CASE_WORK_TITLE, DAY_BLOCKS } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from './ScrollModal';
@@ -52,7 +52,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   // The options derive from much of the state, so subscribe to what would be
   // drawn and read the rest when that changes.
   useGameStore(s => JSON.stringify([
-    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.seasonIndex, s.year,
+    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.caseWork, s.seasonIndex, s.year,
     DAY_BLOCKS.map(b => listBlockOptions(s, b.id)), strainForecast(s),
     s.seasonPlan.evening && findOption(s, 'evening', s.seasonPlan.evening),
   ]));
@@ -150,6 +150,29 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                     </TouchableOpacity>
                   </>
                 )}
+              </View>
+            );
+          }
+
+          const work = caseWorkOn(state, block.id);
+          if (work) {
+            return (
+              <View key={block.id} style={styles.card}>
+                <View style={styles.cardHead}>
+                  <Text style={styles.label}>{block.label}</Text>
+                  <InfoTap termId="case-file">
+                    <Text style={styles.label}>SPENT</Text>
+                  </InfoTap>
+                </View>
+                <Text style={styles.title}>{CASE_WORK_TITLE}</Text>
+                <Text style={styles.detail}>{work.lead}</Text>
+                <Text style={styles.detail}>Strain +{BALANCE.strain.caseWork}</Text>
+                {called?.def.refusal && (
+                  <Text style={styles.notice}>
+                    You will stay away: {called.def.title}. {refusalText(called.def.refusal)}
+                  </Text>
+                )}
+                {chosen && <Text style={styles.detail}>{chosen.title} returns next season.</Text>}
               </View>
             );
           }

@@ -96,6 +96,30 @@ export interface ScheduledFollowUp {
   targetCharacterId: string;
 }
 
+// ─── Law cases (v2 ticket 22) ────────────────────────────────────────────────
+
+/** A case the player has taken and not yet brought to its hearing. */
+export interface OpenCase {
+  defId: string;
+  /** When the case arrived; the rolled truth and the checks come from it. */
+  firedAtTurn: number;
+  /** The season the hearing arrives. */
+  hearingTurn: number;
+  cast?: EventCast;
+  caseState?: CaseState;
+  /** Ids of the cards that reported each lead followed, oldest first. */
+  reports: string[];
+  targetCharacterId: string;
+}
+
+/** A block of this season spent on a case. */
+export interface CaseWork {
+  block: BlockId;
+  defId: string;
+  /** The lead followed. */
+  lead: string;
+}
+
 // ─── Event instance ──────────────────────────────────────────────────────────
 
 export interface EventInstance {

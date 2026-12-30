@@ -5,7 +5,7 @@ import type { Bill, ActiveLaw } from '../models/bill';
 import type { Clan } from '../models/clan';
 import type { OfficeId, ElectionRival } from '../models/office';
 import type { Client, ClientType } from '../models/client';
-import type { EventInstance, EventChoice, ScheduledFollowUp } from '../models/event';
+import type { EventInstance, EventChoice, ScheduledFollowUp, OpenCase, CaseWork } from '../models/event';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
 import type { OwnedHouse, BusinessType, HonouredDead } from '../models/house';
@@ -175,7 +175,7 @@ import type { WarState } from '../models/war';
 import type { AncestorRecord, EpilogueOutcome } from '../models/epilogue';
 import { applyTreatyEffects, buildTreatyBill, getDesperationTier, phaseForYear, type TreatySide } from '../engine/warEngine';
 import { generateCadet, isGrowingUp, getChildSkillCap } from '../engine/inheritanceEngine';
-import { findOption, summonsFor, reconcilePlan } from '../engine/dayEngine';
+import { caseWorkOn, findOption, summonsFor, reconcilePlan } from '../engine/dayEngine';
 import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import type { BlockChoice, BlockId, PlanNotices, SeasonPlan, Summons } from '../models/day';
 import { genderForCharacter, genderForLeader } from '../engine/portraitEngine';
@@ -452,6 +452,10 @@ export interface GameState {
   activeEvent: EventInstance | null;
   /** Package follow-up cards waiting for their season. */
   scheduledFollowUps: ScheduledFollowUp[];
+  /** Law cases taken and not yet heard. */
+  cases: OpenCase[];
+  /** Blocks of this season spent on them. */
+  caseWork: CaseWork[];
 
   // July 2026 fixes, Chunk D — governor/ambassador city event (data/cityEvents.ts's
   // CITY_EVENTS pool). Kept separate from pendingEvents/activeEvent above since
@@ -865,6 +869,8 @@ export interface GameActions {
 
   // Events
   resolveEvent: (choiceId: string, previewClientName?: string) => void;
+  /** Take a lead or a way out from the file of an open law case. */
+  chooseInCase: (defId: string, choiceId: string) => void;
   dismissEvent: () => void;
 
   // Legislation
@@ -1379,6 +1385,8 @@ export const INITIAL_STATE: GameState = {
   pendingEvents: [],
   activeEvent: null,
   scheduledFollowUps: [],
+  cases: [],
+  caseWork: [],
   activeCityEvent: null,
   pendingBirthNaming: null,
 
@@ -1633,6 +1641,17 @@ function victorySpoils(
   const commander = s.family.find(c => c.id === commanderId);
   if (!commander || !earnsSpoils(tier)) return null;
   return awardSpoils(s.house, regionName(regionId), commander.name, s.turnNumber);
+}
+
+/** Puts what a package choice led to into the store. */
+function applyPackageStep(
+  { patch, addClient, removeClient }: import('../engine/packageStep').PackageStep,
+  set: (partial: Partial<GameState> | ((s: GameState) => Partial<GameState>)) => void,
+  get: () => { removeClient: (id: string) => void },
+) {
+  set(patch);
+  if (addClient) set(s => ({ clients: [...s.clients, addClient] }));
+  if (removeClient) get().removeClient(removeClient);
 }
 
 export const useGameStore = create<GameState & GameActions>()((set, get) => {
@@ -2061,8 +2080,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   setBlockChoice: (block, choice) => {
     const s = get();
     if (choice && !findOption(s, block, choice)) return;
-    // A summoned block is not the pater's to spend; the habit beneath it stays.
-    if (summonsFor(s, block)?.forced) return;
+    // A summoned block is not the pater's to spend, nor is one already spent on
+    // a case; the habit beneath it stays.
+    if (summonsFor(s, block)?.forced || caseWorkOn(s, block)) return;
     const { [block]: _seen, ...planNotices } = s.planNotices;
     set({ seasonPlan: { ...s.seasonPlan, [block]: choice }, planNotices });
   },
@@ -2070,6 +2090,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   setSummonsDeclined: (block, declined) => {
     const s = get();
     if (!summonsFor(s, block)?.def.refusal) return;
+    // The time he stayed away for has gone on a case.
+    if (!declined && caseWorkOn(s, block)) return;
     set({ summonses: s.summonses.map(x => (x.block === block ? { ...x, declined } : x)) });
   },
 
@@ -3376,6 +3398,17 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   // ─── Events ─────────────────────────────────────────────────────────────────
 
+  chooseInCase: (defId, choiceId) => {
+    const s = get();
+    const pkg = (require('../engine/eventEngine') as typeof import('../engine/eventEngine'))
+      .getEventPackage(defId);
+    if (!pkg) return;
+    const { stepCase } = require('../engine/caseEngine') as typeof import('../engine/caseEngine');
+    const step = stepCase(pkg, choiceId, s, () => actionRng(`event:${pkg.id}`));
+    if (!step) return; // locked
+    applyPackageStep(step, set, get);
+  },
+
   resolveEvent: (choiceId, previewClientName) => {
     const s = get();
     if (!s.activeEvent) return;
@@ -3387,10 +3420,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       const step = stepPackage(pkg, s.activeEvent, choiceId, s,
         () => actionRng(`event:${pkg.id}`), previewClientName);
       if (!step) return; // locked
-      const { patch, addClient, removeClient } = step;
-      set(patch);
-      if (addClient) set(s2 => ({ clients: [...s2.clients, addClient] }));
-      if (removeClient) get().removeClient(removeClient);
+      applyPackageStep(step, set, get);
       return;
     }
 
@@ -3851,6 +3881,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     sectionRequest: null,
     // The open event survives a reload, so it shows the same card again.
     activeEvent:   savedState.activeEvent ?? null,
+    cases:         savedState.cases ?? [],
+    caseWork:      savedState.caseWork ?? [],
     });
   },
 

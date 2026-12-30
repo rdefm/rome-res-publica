@@ -27,7 +27,7 @@ import type { Settlement } from './model';
 import type { EventFile, WriteResult } from './files';
 import { CLIENT_TYPES, CRISIS_TRACKS, FAMILIES, familyOdds, sampleCast, sampleState } from './sample';
 import type { FamilyId, FamilyOdds, SampleOptions } from './sample';
-import { awaitFollowUp, choose, startPlay } from './play';
+import { atFile, awaitFollowUp, awaitHearing, choose, startPlay } from './play';
 import type { Play } from './play';
 
 const LEADERS = STARTING_CLANS.flatMap(c => c.leaders.map(l => ({ id: l.id, name: l.name })));
@@ -923,6 +923,7 @@ function playTab(pkg: EventPackage) {
     now && view && phone(pkg, view, now.state, id => move(choose(pkg, now, id))),
     now && !now.instance && now.state.scheduledFollowUps.length > 0
       && button('Wait for the follow-up', () => move(awaitFollowUp(now))),
+    now && atFile(pkg, now) && button('Wait for the hearing', () => move(awaitHearing(pkg, now))),
     now && el('ol', {}, now.log.map(line => el('li', {}, line))),
   ];
 }

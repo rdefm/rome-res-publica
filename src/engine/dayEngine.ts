@@ -9,7 +9,7 @@ import type {
   BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan, StrainChange, Summons, SummonsDef,
 } from '../models/day';
 import type { RngFn } from '../utils/seededRng';
-import { DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN } from '../data/dayBlocks';
+import { CASE_WORK_TITLE, DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
 import { SUMMONSES } from '../data/summonses';
@@ -183,6 +183,17 @@ export function summonsFor(
   return def && paterAtHome(state) ? { ...summons, def, forced: !summons.declined } : null;
 }
 
+/** The blocks a case lead could still take this season: not taken by a summons
+ *  and not already spent. None while the pater is away. */
+export function freeCaseBlocks(state: GameState, blocks: BlockId[]): BlockId[] {
+  if (!paterAtHome(state)) return [];
+  return blocks.filter(b => !summonsFor(state, b)?.forced && !caseWorkOn(state, b));
+}
+
+export function caseWorkOn(state: GameState, block: BlockId) {
+  return state.caseWork?.find(w => w.block === block);
+}
+
 /** Where the season's plan will take the pater's strain; null while he is away
  *  from home, when it does not move. */
 export function strainForecast(state: GameState): StrainChange | null {
@@ -195,6 +206,10 @@ export function strainForecast(state: GameState): StrainChange | null {
     // Under a forced block the stored choice is only the habit.
     if (summonsFor(state, id)?.forced) {
       after += r.summons;
+      continue;
+    }
+    if (caseWorkOn(state, id)) {
+      after += r.caseWork;
       continue;
     }
     const choice = state.seasonPlan?.[id];
@@ -225,6 +240,12 @@ export function resolveSeasonPlan(
       const dignitas = Math.min(s.lifetimeDignitas, called.def.refusal.dignitas);
       s = { ...s, lifetimeDignitas: s.lifetimeDignitas - dignitas };
       results.push({ block: id, title: called.def.title, outcome: `You stayed away: ${refusalText({ dignitas })}` });
+    }
+
+    const work = caseWorkOn(s, id);
+    if (work) {
+      results.push({ block: id, title: CASE_WORK_TITLE, outcome: work.lead });
+      continue;
     }
 
     const choice = plan[id];

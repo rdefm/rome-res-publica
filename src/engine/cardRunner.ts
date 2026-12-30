@@ -15,6 +15,7 @@ import { fillRoles } from './castEngine';
 import { judgementPenalties } from './strainEngine';
 import { openObligation } from './relationshipEngine';
 import { splitEffect } from './effectTokens';
+import { freeCaseBlocks } from './dayEngine';
 import { MONEY } from '../data/terms';
 
 export interface OddsFactor {
@@ -110,8 +111,11 @@ function costText(cost: PackageChoice['cost'], state: GameState, cast?: EventCas
 }
 
 function lockReason(
-  choice: PackageChoice, state: GameState, caseState: CaseState, cast?: EventCast,
+  pkg: EventPackage, choice: PackageChoice, state: GameState, caseState: CaseState, cast?: EventCast,
 ): string | undefined {
+  if (choice.lead && pkg.caseFile && !freeCaseBlocks(state, pkg.caseFile.blocks).length) {
+    return 'No time is left for it this season.';
+  }
   const unmet = choice.requires?.find(r => !holds(r.condition, state, caseState));
   if (unmet) return unmet.reason;
   const favour = favourFrom(choice.cost, state, cast);
@@ -131,8 +135,9 @@ export function viewCard(
   if (!card) return null;
   const named = (text: string) => fillRoles(text, cast, 'name');
   const optional = (text: string | undefined) => (text === undefined ? undefined : named(text));
+  const body = card.variants?.find(v => v.when.every(c => stateHolds(c, caseState)))?.body ?? card.body;
   return {
-    card: { ...card, title: named(card.title), body: named(card.body) },
+    card: { ...card, title: named(card.title), body: named(body) },
     choices: card.choices.filter(c => shown(c, state, caseState)).map(choice => {
       const assessed = choice.check ? assess(choice.check, state, caseState) : undefined;
       return {
@@ -140,7 +145,7 @@ export function viewCard(
         label: named(choice.label),
         detail: optional(choice.detail),
         costText: costText(choice.cost, state, cast),
-        locked: optional(lockReason(choice, state, caseState, cast)),
+        locked: optional(lockReason(pkg, choice, state, caseState, cast)),
         odds: assessed?.odds,
         factors: (assessed?.factors ?? []).map(f => ({ ...f, label: named(f.label) })),
       };
@@ -160,7 +165,7 @@ export function resolveChoice(
   caseState: CaseState = startState(pkg),
 ): CardResult | null {
   const choice = findCard(pkg, cardId)?.choices.find(c => c.id === choiceId);
-  if (!choice || !shown(choice, state, caseState) || lockReason(choice, state, caseState, cast)) return null;
+  if (!choice || !shown(choice, state, caseState) || lockReason(pkg, choice, state, caseState, cast)) return null;
 
   const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState).odds;
   const outcome = succeeded ? choice.success : choice.failure ?? {};

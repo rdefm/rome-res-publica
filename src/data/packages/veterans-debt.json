@@ -1,0 +1,610 @@
+{
+  "id": "pkg-veterans-debt",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "flag",
+      "key": "veteransDebtHeard",
+      "equals": false
+    }
+  ],
+  "weight": 3,
+  "start": "door",
+  "state": [
+    {
+      "name": "truth",
+      "type": "choice",
+      "options": [
+        "usury",
+        "padded",
+        "concealed"
+      ]
+    },
+    {
+      "name": "readTablets",
+      "type": "flag",
+      "start": false
+    },
+    {
+      "name": "witnesses",
+      "type": "choice",
+      "options": [
+        "untried",
+        "nothing",
+        "found"
+      ],
+      "start": "untried"
+    },
+    {
+      "name": "askedComrades",
+      "type": "flag",
+      "start": false
+    },
+    {
+      "name": "lender",
+      "type": "choice",
+      "options": [
+        "untried",
+        "nothing",
+        "found"
+      ],
+      "start": "untried"
+    },
+    {
+      "name": "sawFarm",
+      "type": "flag",
+      "start": false
+    },
+    {
+      "name": "pressed",
+      "type": "choice",
+      "options": [
+        "untried",
+        "nothing",
+        "found"
+      ],
+      "start": "untried"
+    }
+  ],
+  "caseFile": {
+    "card": "file",
+    "hearing": "hearing",
+    "seasons": 2,
+    "blocks": [
+      "midday",
+      "afternoon"
+    ],
+    "client": {
+      "name": "Titus Volusius",
+      "type": "muscle"
+    }
+  },
+  "privateNotes": "The first law case. truth: usury = the client is right about the interest; padded = the tablets record more than was counted out; concealed = he took a second loan and has not said so. All numbers are placeholders. The hearing card is a stand-in until ticket 23.",
+  "cards": [
+    {
+      "id": "door",
+      "title": "The veteran's debt",
+      "image": "portrait-paterfamilias",
+      "body": "Titus Volusius served two summers in the legions, and since he came home he has waited among the men at your door, though you have never counted him yours. Today he stays when the others go. He borrowed from Marcus Fannius to buy an ox and seed. Fannius now claims five hundred asses, and means to have him before the praetor. He says he owes money, but not so much: the interest, he thinks, is more than the law allows. Take him as your client and you owe him your counsel, and old law lays a curse on a patron who defrauds one.",
+      "choices": [
+        {
+          "id": "take",
+          "label": "Take up his case",
+          "detail": "He becomes your client. Each thing you look into costs a midday or an afternoon, and the hearing is two seasons off",
+          "success": {
+            "effects": "addClient:muscle:Veteran:Titus Volusius|setFlag:veteransDebtHeard:true",
+            "next": "file"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Send him away",
+          "detail": "Fides −3: your callers see a soldier turned from your door",
+          "success": {
+            "effects": "fides-3|setFlag:veteransDebtHeard:true"
+          }
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "title": "Volusius against Fannius",
+      "image": "portrait-paterfamilias",
+      "hub": true,
+      "body": "Titus Volusius borrowed from Marcus Fannius after his second summer in the field. Fannius claims five hundred asses. Volusius says the interest is unlawful. What the law caps, and whether it still allows any interest at all, is argued; lenders take it regardless. There is not time to look into everything.",
+      "choices": [
+        {
+          "id": "tablets",
+          "label": "Have the loan tablets read",
+          "detail": "What was written, and when",
+          "lead": true,
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": false
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "readTablets",
+                "to": true
+              }
+            ],
+            "next": "tablets"
+          }
+        },
+        {
+          "id": "witnesses",
+          "label": "Find the men who saw the money counted",
+          "detail": "What was handed over",
+          "lead": true,
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "untried"
+            }
+          ],
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "witnesses",
+                "to": "found"
+              }
+            ],
+            "next": "witnesses-found"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "witnesses",
+                "to": "nothing"
+              }
+            ],
+            "next": "witnesses-silent"
+          },
+          "checkNotes": "About even for an average speaker."
+        },
+        {
+          "id": "comrades",
+          "label": "Ask the men he served with",
+          "detail": "What sort of man he is",
+          "lead": true,
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "askedComrades",
+              "op": "eq",
+              "value": false
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "askedComrades",
+                "to": true
+              }
+            ],
+            "next": "comrades"
+          }
+        },
+        {
+          "id": "lender",
+          "label": "Ask in the Forum how Fannius lends",
+          "detail": "What he has done to others",
+          "lead": true,
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lender",
+              "op": "eq",
+              "value": "untried"
+            }
+          ],
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "intrigus",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lender",
+                "to": "found"
+              }
+            ],
+            "next": "lender-found"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lender",
+                "to": "nothing"
+              }
+            ],
+            "next": "lender-silent"
+          },
+          "checkNotes": "About even for an average schemer."
+        },
+        {
+          "id": "farm",
+          "label": "Walk out to his farm",
+          "detail": "What the money bought",
+          "lead": true,
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "sawFarm",
+              "op": "eq",
+              "value": false
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "sawFarm",
+                "to": true
+              }
+            ],
+            "next": "farm"
+          }
+        },
+        {
+          "id": "press",
+          "label": "Question Volusius again, alone",
+          "detail": "What he has not said",
+          "lead": true,
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "pressed",
+              "op": "eq",
+              "value": "untried"
+            }
+          ],
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "pressed",
+                "to": "found"
+              }
+            ],
+            "next": "press-found"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "pressed",
+                "to": "nothing"
+              }
+            ],
+            "next": "press-silent"
+          },
+          "checkNotes": "A little worse than even."
+        },
+        {
+          "id": "settle",
+          "label": "Settle with Fannius",
+          "detail": "Pay him what he will take, and there is no hearing",
+          "cost": {
+            "denarii": 100
+          },
+          "success": {
+            "effects": "setFlag:veteransDebtSettled:true"
+          }
+        },
+        {
+          "id": "drop",
+          "label": "Drop him",
+          "detail": "Fides −5, and he is no longer your client",
+          "success": {
+            "effects": "fides-5|removeClient:muscle|setFlag:veteransDebtDropped:true"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tablets",
+      "title": "The tablets",
+      "body": "Your steward reads the wax twice. Three hundred asses lent, and interest set down beside it that brings the debt to five hundred. It is a heavy rate, far above anything the old laws name.",
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "body": "Your steward reads the wax twice. Three hundred asses lent, and interest set down beside it that brings the debt to five hundred. It is a heavy rate, far above anything the old laws name."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "body": "Three hundred asses lent in the autumn. Below it is a second entry, from the following spring: a hundred and twenty more, with Volusius's mark beside it. The rate on both is one a careful man could defend. He did not mention the second."
+        }
+      ],
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "witnesses-found",
+      "title": "The counting",
+      "body": "You find two of the men who stood by. They saw three hundred asses counted out, and nothing held back.",
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "body": "You find two of the men who stood by. They saw the bronze weighed out, and they are sure of it: two hundred and forty asses, not three hundred. Fannius took his first interest before the money left his hand, and wrote down the whole."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "body": "You find two of the men who stood by. They saw three hundred asses counted out in the autumn, and nothing held back. Of any other day they can say nothing."
+        }
+      ],
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "witnesses-silent",
+      "title": "No one remembers",
+      "body": "The men who might have stood by are busy, or away, or owe Fannius something themselves. None will say what he saw.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "comrades",
+      "title": "Men of his maniple",
+      "body": "They say he is slow to speak and careful with a coin. He was grumbling about what he owed Fannius before the first winter was out.",
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "body": "They say he is slow to speak and careful with a coin. He was grumbling about what he owed Fannius before the first winter was out."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "body": "They speak well of him as a soldier. Then one lets slip that the ox died before the sowing was done, and that Volusius was seen in Fannius's street that spring."
+        }
+      ],
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "lender-found",
+      "title": "Fannius's custom",
+      "body": "Three other men borrowed from Fannius. Each was charged as Volusius was, and each paid rather than go before the praetor.",
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "body": "A freedman tells you how Fannius lends: he takes the first interest out of the bag before it is handed over, and writes down the full sum."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "body": "Fannius is hard, and nobody likes him. But those who owe him say his tablets are exact: he writes what he lends, the day he lends it."
+        }
+      ],
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "lender-silent",
+      "title": "Closed mouths",
+      "body": "Men who have borrowed do not like to say so. You hear only that Fannius is not a patient man.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "farm",
+      "title": "The farm",
+      "body": "A few acres under wheat, an old plough, one ox. There is nothing here that he could sell to pay five hundred asses, and nothing to show the money went anywhere but the land.",
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "body": "A few acres under wheat, an old plough, one ox. There is nothing here that he could sell to pay five hundred asses, and nothing to show the money went anywhere but the land."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "body": "A few acres under wheat, and an ox too young to have been bought in the autumn. The first one died, his wife says, and they could not have sown without another."
+        }
+      ],
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "press-found",
+      "title": "Alone with him",
+      "body": "He tells it again, the same in every part. He saw the bronze counted, three hundred asses, and it is only the interest he disputes.",
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "body": "He is a long time answering. He cannot read what he put his mark to, and he did not like to count the bronze in front of Fannius. He thought it light."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "body": "He is a long time answering. There was a second loan, in the spring, when the ox died. He thought you would not speak for him if you knew. He owes what Fannius says he owes."
+        }
+      ],
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "press-silent",
+      "title": "His back up",
+      "body": "He asks whether you take him for a liar. You get nothing from him that you had not heard at the door.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "done",
+          "label": "Note it in the file",
+          "success": {}
+        }
+      ]
+    },
+    {
+      "id": "hearing",
+      "title": "The day of the hearing",
+      "image": "portrait-paterfamilias",
+      "body": "The praetor has named a judge. Titus Volusius waits at your door in a clean tunic, ready to go down to the Forum.",
+      "choices": [
+        {
+          "id": "go",
+          "label": "Stand beside him",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

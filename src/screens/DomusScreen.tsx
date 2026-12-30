@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGameStore } from '../state/gameStore';
 import Floorplan from '../components/domus/Floorplan';
+import CaseFiles from '../components/shared/CaseFiles';
 import DebugPanel from '../components/shared/DebugPanel';
 import { COLORS, FONTS, SPACING, CONTENT_PADDING_BOTTOM, RESOURCE_BAR_HEIGHT } from '../utils/theme';
 
@@ -37,6 +38,7 @@ export default function DomusScreen() {
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
         >
+          <CaseFiles />
           <Floorplan />
           {debugMode && <DebugPanel />}
           <View style={{ height: CONTENT_PADDING_BOTTOM }} />

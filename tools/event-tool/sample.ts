@@ -123,6 +123,8 @@ export function sampleState(options: SampleOptions = {}): GameState {
     activeEvent: null,
     pendingEvents: [],
     scheduledFollowUps: [],
+    cases: [],
+    caseWork: [],
     bills: [],
     passedBills: [],
     wars: [],

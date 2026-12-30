@@ -137,6 +137,7 @@ const choice = obj({
   check: obj({ base: z.number(), modifiers: z.array(modifier) }).optional(),
   success: outcome,
   failure: outcome.optional(),
+  lead: z.boolean().optional(),
   checkNotes: z.string().optional(),
   comments: z.string().optional(),
   privateNotes: z.string().optional(),
@@ -151,11 +152,19 @@ export const EventPackageSchema = obj({
   seasons: z.array(z.number().int().min(0).max(3)).optional(),
   cast: z.array(castRole).optional(),
   state: z.array(stateVar).optional(),
+  caseFile: obj({
+    card: z.string().min(1),
+    hearing: z.string().min(1),
+    seasons: z.number().int().positive(),
+    blocks: z.array(z.enum(['morning', 'midday', 'afternoon', 'evening'])).min(1),
+    client: obj({ name: z.string().min(1), type: clientType }).optional(),
+  }).optional(),
   start: z.string().min(1),
   cards: z.array(obj({
     id: z.string().min(1),
     title: z.string().min(1),
     body: z.string().min(1),
+    variants: z.array(obj({ when: z.array(stateCondition).min(1), body: z.string().min(1) })).optional(),
     // Not required here: an absent image is reported as a missing image below.
     image: z.string().default(''),
     choices: z.array(choice).min(1),
@@ -193,6 +202,7 @@ function walk(pkg: EventPackage): { reached: Set<string>; looping: Set<string> }
     if (!card || reached.has(id)) return;
     reached.add(id);
     links(card).forEach(reach);
+    if (id === pkg.caseFile?.card) reach(pkg.caseFile.hearing);
   }
 
   // With the hubs taken out, any loop left is one that avoids them.
@@ -212,6 +222,37 @@ function walk(pkg: EventPackage): { reached: Set<string>; looping: Set<string> }
   // Loops among unreachable cards are reported as unreachable first.
   reached.forEach(visit);
   return { reached, looping };
+}
+
+function lintCaseFile(pkg: EventPackage): string[] {
+  const problems: string[] = [];
+  const cards = new Map(pkg.cards.map(c => [c.id, c]));
+  const file = pkg.caseFile;
+  if (file) {
+    for (const id of [file.card, file.hearing]) {
+      if (!cards.has(id)) problems.push(`${pkg.id} › caseFile: broken link: no card '${id}'`);
+    }
+    if (cards.has(file.card) && !cards.get(file.card)!.hub) {
+      problems.push(`${pkg.id} › caseFile: card '${file.card}' must be a hub`);
+    }
+  }
+  for (const card of pkg.cards) {
+    for (const c of card.choices.filter(ch => ch.lead)) {
+      const where = `${pkg.id} › ${card.id} › ${c.id}`;
+      if (card.id !== file?.card) problems.push(`${where}: a lead belongs on the case file card`);
+      for (const out of [c.success, c.failure]) {
+        if (!out) continue;
+        const report = out.next === undefined ? undefined : cards.get(out.next);
+        // Anything a report changed would not reach the case file.
+        const reportActs = report?.choices.some(r =>
+          [r.success, r.failure].some(o => o?.changes?.length));
+        if (out.next === undefined || (report && links(report).length) || reportActs) {
+          problems.push(`${where}: a lead needs a report card that ends the event and changes nothing`);
+        }
+      }
+    }
+  }
+  return problems;
 }
 
 /** Every problem in one package, each naming the package and where it is. */
@@ -251,9 +292,11 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
     unfilled(`${name} › favour`, [pkg.favour.label, pkg.favour.gains]);
   }
 
+  problems.push(...lintCaseFile(pkg));
+
   for (const card of pkg.cards) {
     const at = `${name} › ${card.id}`;
-    unfilled(at, [card.title, card.body]);
+    unfilled(at, [card.title, card.body, ...(card.variants ?? []).map(v => v.body)]);
     if (!refs.images.has(card.image)) problems.push(`${at}: missing image '${card.image}'`);
     for (const id of duplicates(card.choices.map(c => c.id))) problems.push(`${at}: two choices called '${id}'`);
 

@@ -195,11 +195,14 @@ export function previewCaseState(pkg: EventPackage, picks: CaseState): CaseState
 }
 
 /** Every condition a choice asks, wherever it sits. */
-const conditionsIn = (pkg: EventPackage): PackageCondition[] => choicesOf(pkg).flatMap(c => [
-  ...(c.shownIf ?? []),
-  ...(c.requires ?? []).map(r => r.condition),
-  ...(c.check?.modifiers ?? []).flatMap(m => (m.type === 'condition' ? [m.condition] : [])),
-]);
+const conditionsIn = (pkg: EventPackage): PackageCondition[] => [
+  ...pkg.cards.flatMap(card => (card.variants ?? []).flatMap(v => v.when)),
+  ...choicesOf(pkg).flatMap(c => [
+    ...(c.shownIf ?? []),
+    ...(c.requires ?? []).map(r => r.condition),
+    ...(c.check?.modifiers ?? []).flatMap(m => (m.type === 'condition' ? [m.condition] : [])),
+  ]),
+];
 
 /** Renames a variable everywhere. False when the name is taken or unusable. */
 export function renameStateVar(pkg: EventPackage, from: string, to: string): boolean {
@@ -216,6 +219,11 @@ export function deleteStateVar(pkg: EventPackage, name: string): void {
   pkg.state = pkg.state?.filter(v => v.name !== name);
   if (!pkg.state?.length) delete pkg.state;
   const reads = (c: PackageCondition) => isStateCondition(c) && c.name === name;
+  for (const card of pkg.cards) {
+    // A variant that asked about it can no longer be chosen.
+    card.variants = card.variants?.filter(v => !v.when.some(reads));
+    if (!card.variants?.length) delete card.variants;
+  }
   for (const c of choicesOf(pkg)) {
     c.shownIf = c.shownIf?.filter(cond => !reads(cond));
     if (!c.shownIf?.length) delete c.shownIf;
