@@ -1,0 +1,37 @@
+{
+  "id": "pkg-manumission",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "manumissionHeard", "equals": false }],
+  "weight": 2,
+  "start": "ask",
+  "privateNotes": "A client earned by manumission: freeing him is the whole choice. Numbers are placeholders.",
+  "cards": [
+    {
+      "id": "ask",
+      "title": "The price of Syrus",
+      "body": "Syrus has kept your household's tallies since he was a boy. He has saved what he was allowed to keep, and asks whether it is enough to buy his freedom.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "free",
+          "label": "Free him before the praetor",
+          "detail": "He will take your name",
+          "success": { "effects": "denarii+30|setFlag:manumissionHeard:true|addClient:publicSupport:Freedman:Syrus", "next": "freed" }
+        },
+        {
+          "id": "keep",
+          "label": "Not this year",
+          "detail": "He goes back to his tallies",
+          "success": { "effects": "setFlag:manumissionHeard:true" }
+        }
+      ]
+    },
+    {
+      "id": "freed",
+      "title": "A freedman of the house",
+      "body": "The praetor's rod touches his shoulder and it is done. Syrus walks home behind you in a felt cap, and will call at your door like any other man you have a duty to.",
+      "image": "portrait-paterfamilias",
+      "choices": [{ "id": "done", "label": "Go home", "success": {} }]
+    }
+  ]
+}

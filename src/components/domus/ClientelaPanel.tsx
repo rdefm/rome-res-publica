@@ -12,6 +12,9 @@ import { getCityClientDef } from '../../data/cityClients';
 import { getCityDefinition } from '../../data/cityDefinitions';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { MONEY } from '../../data/terms';
+import InfoTap from '../shared/InfoTap';
+import { BALANCE } from '../../data/balance';
+import { clientNeed, clientUse, clientStanding, type ClientStanding } from '../../engine/clientEngine';
 
 // ─── Asset map ───────────────────────────────────────────────────────────────
 
@@ -45,7 +48,7 @@ const PROVINCIAL_CONFIG = { emoji: '🏛️', label: 'PROVINCIAL', borderColor: 
 
 /** Resolves the province name a provincial client was recruited from, for display. */
 function getProvincialClientProvinceName(client: Client): string | null {
-  const defId = (client as any).provincialClientDefId as string | undefined;
+  const defId = client.provincialClientDefId;
   if (!defId) return null;
   const def = getCityClientDef(defId);
   if (!def) return null;
@@ -83,11 +86,19 @@ function BonusPills({ bonus }: { bonus: ClientBonus }) {
   );
 }
 
+const STANDING_LABELS: Record<ClientStanding, string> = {
+  attended: 'Attended',
+  waiting:  'Waiting to be received',
+  warned:   'Neglected · will leave if not received',
+  distant:  'In their province · needs no greeting',
+};
+
 // ─── Client detail card ───────────────────────────────────────────────────────
 
 function ClientDetailCard({ client, borderColor, subtitle }: { client: Client; borderColor: string; subtitle?: string }) {
   const asset = PORTRAIT_ASSETS[client.type];
   const displaySubtitle = subtitle ?? client.flavourTitle;
+  const { standing, attention } = clientStanding(client);
 
   return (
     <View style={[styles.clientDetailCard, { borderColor }]}>
@@ -109,7 +120,13 @@ function ClientDetailCard({ client, borderColor, subtitle }: { client: Client; b
         {client.flavourText ? (
           <Text style={styles.clientFlavourText} numberOfLines={2}>{client.flavourText}</Text>
         ) : null}
+        <Text style={styles.clientLine}>Needs: {clientNeed(client)}</Text>
+        <Text style={styles.clientLine}>Use: {clientUse(client)}</Text>
         <BonusPills bonus={client.bonus} />
+        <Text style={[styles.clientLine, standing === 'warned' && styles.clientWarned]}>
+          {STANDING_LABELS[standing]}
+          {standing === 'distant' ? '' : ` · ${attention}/${BALANCE.clients.attention.max}`}
+        </Text>
       </View>
     </View>
   );
@@ -152,7 +169,7 @@ function TrackerRow({ type, clients }: { type: ClientType; clients: Client[] }) 
 // rather than being forced into MUSCLE/PUBLIC SUPPORT/VOTING SWAY.
 
 function ProvincialClientsRow({ clients }: { clients: Client[] }) {
-  const provincialClients = clients.filter(c => (c as any).isProvincialClient);
+  const provincialClients = clients.filter(c => c.isProvincialClient);
   const count = provincialClients.length;
 
   return (
@@ -191,7 +208,9 @@ export default function ClientelaPanel() {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.panelHeader}>CLIENTELA — YOUR NETWORK</Text>
+      <InfoTap termId="client">
+        <Text style={styles.panelHeader}>CLIENTELA — YOUR NETWORK</Text>
+      </InfoTap>
 
       {CLIENT_TYPE_ORDER.map(type => (
         <TrackerRow key={type} type={type} clients={clients} />
@@ -290,6 +309,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.dust,
     marginTop: 2,
+  },
+
+  clientLine: {
+    fontFamily: FONTS.ui,
+    fontSize: 11,
+    color: COLORS.dust,
+    marginTop: 4,
+  },
+  clientWarned: {
+    color: COLORS.crimson,
   },
 
   // ── Bonus pills ────────────────────────────────────────────────────────────

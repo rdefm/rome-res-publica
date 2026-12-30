@@ -1,0 +1,50 @@
+{
+  "id": "pkg-veterans-boundary",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "veteransBoundaryHeard", "equals": false }],
+  "weight": 2,
+  "start": "door",
+  "privateNotes": "A client earned by legal help. Numbers are placeholders.",
+  "cards": [
+    {
+      "id": "door",
+      "title": "The moved stone",
+      "body": "Gnaeus Mallius, who served two campaigns and came home to a few acres, says his neighbour has moved the boundary stone. He has never stood before a praetor and does not know what to say there.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "speak",
+          "label": "Speak for him",
+          "detail": "Take his part against the neighbour",
+          "check": {
+            "base": 35,
+            "modifiers": [{ "type": "skill", "skill": "rhetoric", "perPoint": 5 }]
+          },
+          "success": { "effects": "setFlag:veteransBoundaryHeard:true|addClient:muscle:Veteran:Gnaeus Mallius", "next": "won" },
+          "failure": { "effects": "fides-3|setFlag:veteransBoundaryHeard:true", "next": "lost" },
+          "checkNotes": "Slightly better than even for an average speaker."
+        },
+        {
+          "id": "refuse",
+          "label": "Tell him to find another advocate",
+          "detail": "It is not your quarrel",
+          "success": { "effects": "fides-1|setFlag:veteransBoundaryHeard:true" }
+        }
+      ]
+    },
+    {
+      "id": "won",
+      "title": "The stone goes back",
+      "body": "The stone is set where it stood before. Gnaeus Mallius says nothing for a long while, and the next morning he is waiting at your door.",
+      "image": "portrait-paterfamilias",
+      "choices": [{ "id": "done", "label": "Greet him", "success": {} }]
+    },
+    {
+      "id": "lost",
+      "title": "The stone stays",
+      "body": "The neighbour brought more witnesses than you had answers. Gnaeus Mallius thanks you for trying and walks home to a smaller field.",
+      "image": "portrait-paterfamilias",
+      "choices": [{ "id": "done", "label": "Let him go", "success": {} }]
+    }
+  ]
+}

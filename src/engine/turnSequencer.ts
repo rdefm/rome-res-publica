@@ -105,7 +105,8 @@ import {
   applyCarthageReinforcement,
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
-import { resolveSeasonPlan, dealSummonses, strainForecast } from './dayEngine';
+import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome } from './dayEngine';
+import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
 import { rollStrain } from './strainEngine';
 import type { BlockResult } from '../models/day';
@@ -196,8 +197,21 @@ export function processSeason(state: GameState): {
   // 0. The pater's day — resolved against the season the player planned in,
   // before anything moves on.
   const strain = strainForecast(s);
+  const atHome = paterAtHome(s) !== null;
   const spent = resolveSeasonPlan(s, stream('seasonPlan'));
   s = spent.state;
+
+  // 0b. Clients — kept by a morning received, worn down by one that was not.
+  // Nothing moves while the pater is away, since he could not have received them.
+  const clientNotices: string[] = [];
+  if (atHome) {
+    const tended = tendClients(s.clients, spent.carriedOut.morning?.option === 'receive-clients');
+    s = { ...s, clients: tended.clients };
+    clientNotices.push(
+      ...tended.left.map(c => `${c.name} has stopped calling and found another patron.`),
+      ...tended.warned.map(c => `${c.name} has waited too long to be received, and will soon look elsewhere.`),
+    );
+  }
 
   // 1. Advance season / year
   //
@@ -217,6 +231,7 @@ export function processSeason(state: GameState): {
 
   const seasonNames = ['Spring', 'Summer', 'Autumn', 'Winter'];
   events.push(`${seasonNames[newSeasonIndex]}, ${Math.abs(newYear)} BC`);
+  events.push(...clientNotices);
 
   // 2a. NPC career tick — decrement terms every season, advance careers in Winter
   s = { ...s, clans: tickNpcCareers(s.clans, newSeasonIndex, stream('careers')) };

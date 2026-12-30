@@ -18,7 +18,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 16;
+export const CURRENT_SAVE_VERSION = 17;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -137,6 +137,7 @@ export const SaveSchema = z.object({
     name: z.string(),
     type: z.enum(['muscle', 'publicSupport', 'votingSway', 'provincial']),
     acquiredTurn: z.number(),
+    attention: z.number().optional(),
   })).default([]),
   ownedAssets: z.array(z.object({
     definitionId: z.string(),

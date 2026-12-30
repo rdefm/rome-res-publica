@@ -3,6 +3,7 @@
 // No side effects, no store access, no async. Safe to call on every render.
 // Each generator is a private function; the public API is at the bottom.
 
+import { clientStanding } from './clientEngine';
 import type { GameState } from '../state/gameStore';
 import { reduceHouseLoss } from './houseEngine';
 import { computeExtortionDrain } from './secretEngine';
@@ -545,6 +546,22 @@ function genPatronTierProximity(state: GameState): AgendaItem[] {
   }];
 }
 
+// ─── Neglected clients ───────────────────────────────────────────────────────
+
+function genNeglectedClients(state: GameState): AgendaItem[] {
+  return (state.clients ?? [])
+    .filter(c => clientStanding(c).standing === 'warned')
+    .map(c => ({
+      id: `agenda-warning-client-${c.id}`,
+      category: 'family' as const,
+      severity: 'warning' as const,
+      title: `${c.name} may leave you`,
+      detail: 'Receive your clients one morning to keep them.',
+      target: { tab: 'Familia' as const, section: 'clients' as const },
+      sortWeight: clientStanding(c).attention > 1 ? 10 : 0,
+    }));
+}
+
 // ─── Generator 16 — Aging bonded leader (P2-D) ───────────────────────────────
 // Fires for any marriage- or alliance-anchored leader aged >= 70: a successor
 // does not inherit the bond, so it's worth cultivating a second friendship in
@@ -991,6 +1008,7 @@ export function generateAgenda(state: GameState): AgendaItem[] {
     ...genHousekeeping(state),
     ...genPatronTierProximity(state),
     ...genAgingBondedLeader(state),
+    ...genNeglectedClients(state),
     ...genMunificenceGamesOpportunity(state),
     ...genWarPeaceThreshold(state),
     ...genWarStatus(state),

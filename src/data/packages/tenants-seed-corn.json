@@ -9,7 +9,7 @@
     {
       "id": "door",
       "title": "The seed corn",
-      "body": "A man who farms a strip of your land waits in the atrium. He borrowed seed corn from a neighbour, the harvest failed, and the neighbour now means to take his ox.",
+      "body": "Aulus Pomptinus, who farms a strip of your land, waits in the atrium. He borrowed seed corn from a neighbour, the harvest failed, and the neighbour now means to take his ox.",
       "image": "portrait-paterfamilias",
       "choices": [
         {
@@ -52,9 +52,9 @@
     {
       "id": "grateful",
       "title": "He keeps the ox",
-      "body": "The man takes your hand in both of his. He will plough again in spring, and he says so loudly enough for the others at your door to hear.",
+      "body": "Aulus takes your hand in both of his. He will plough again in spring, and from now on he will call at your door with the others.",
       "image": "portrait-paterfamilias",
-      "choices": [{ "id": "done", "label": "Send him home", "success": {} }]
+      "choices": [{ "id": "done", "label": "Send him home", "success": { "effects": "addClient:publicSupport:Tenant farmer:Aulus Pomptinus" } }]
     },
     {
       "id": "refused",

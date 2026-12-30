@@ -172,6 +172,10 @@ export const BALANCE = {
      *  are exempt, matching this codebase's existing narrative-effects-always-
      *  land convention. */
     baseSlots: 8,
+    /** PLACEHOLDER upkeep numbers. A client starts at `max`, loses 1 each
+     *  season the pater does not receive them, is warned about at `warnAt` or
+     *  below, and leaves at 0. */
+    attention: { max: 4, warnAt: 2 },
   },
   // Location and business BONUS VALUES live in their content files
   // (data/houseLocations.ts, houseBusinesses.ts). Only the training roll

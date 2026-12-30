@@ -23,4 +23,9 @@ export interface Client {
   flavourText: string;
   bonus: ClientBonus;
   acquiredTurn: number;
+  /** Seasons of neglect the client will still bear. Absent = fully attended. */
+  attention?: number;
+  /** Recruited from a province. Too far off to call at the door, so never drifts. */
+  isProvincialClient?: boolean;
+  provincialClientDefId?: string;
 }

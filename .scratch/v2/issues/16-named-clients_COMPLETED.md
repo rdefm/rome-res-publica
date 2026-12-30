@@ -6,14 +6,14 @@
 
 **Relevant files:** `src/models/client.ts`, `src/engine/clientEngine.ts`, `src/data/clientNames.ts`, `src/components/domus/ClientelaPanel.tsx`, `src/state/saveLoad.ts`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Client shows need, use and how attended they are
-- [ ] Attention comes from block choices
-- [ ] A warning comes before a client leaves
-- [ ] A freed slave becomes a client without a reward prompt
-- [ ] Current bonuses (votes, trial, muscle) still work
-- [ ] Upkeep numbers are placeholders
+- [x] Client shows need, use and how attended they are
+- [x] Attention comes from block choices
+- [x] A warning comes before a client leaves
+- [x] A freed slave becomes a client without a reward prompt
+- [x] Current bonuses (votes, trial, muscle) still work
+- [x] Upkeep numbers are placeholders
 
 ## Comments
 

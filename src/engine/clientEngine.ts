@@ -1,4 +1,6 @@
 import { CLIENT_NAMES } from '../data/clientNames';
+import { NEED_BY_TITLE, NEED_BY_TYPE, USE_BY_TYPE } from '../data/clientNeeds';
+import { BALANCE } from '../data/balance';
 import type { RngFn } from '../utils/seededRng';
 import type { Client, ClientBonus, ClientType } from '../models/client';
 
@@ -88,6 +90,45 @@ export function computeTotalClientBonuses(clients: Client[]): ClientBonus {
     }
   }
   return aggregate;
+}
+
+// ─── Attention and drift ──────────────────────────────────────────────────────
+
+export function clientNeed(client: Client): string {
+  return NEED_BY_TITLE[client.flavourTitle] ?? NEED_BY_TYPE[client.type];
+}
+
+export function clientUse(client: Client): string {
+  return USE_BY_TYPE[client.type];
+}
+
+export type ClientStanding = 'attended' | 'waiting' | 'warned' | 'distant';
+
+/** How attended a client is. 'distant' clients need no attention. */
+export function clientStanding(client: Client): { standing: ClientStanding; attention: number } {
+  const { max, warnAt } = BALANCE.clients.attention;
+  const attention = client.attention ?? max;
+  if (client.isProvincialClient) return { standing: 'distant', attention: max };
+  if (attention <= warnAt) return { standing: 'warned', attention };
+  return { standing: attention < max ? 'waiting' : 'attended', attention };
+}
+
+/** One season at the door: receiving keeps every client, neglect wears them
+ *  down. `warned` are those now close to leaving, `left` those who have gone. */
+export function tendClients(
+  clients: Client[], received: boolean,
+): { clients: Client[]; warned: Client[]; left: Client[] } {
+  const { max } = BALANCE.clients.attention;
+  const tended = clients.map(c => (c.isProvincialClient
+    ? c
+    : { ...c, attention: received ? max : (c.attention ?? max) - 1 }));
+  const gone = (c: Client) => (c.attention ?? max) <= 0 && !c.isProvincialClient;
+  const kept = tended.filter(c => !gone(c));
+  return {
+    clients: kept,
+    warned: kept.filter(c => clientStanding(c).standing === 'warned'),
+    left: tended.filter(gone),
+  };
 }
 
 /**
