@@ -1,285 +1,302 @@
-// ─── Command Engine ──────────────────────────────────────────────────────────
-// Campaign Map plan, Chunk C4 — pure functions for the theatre command's
-// extraordinary assembly. A NEW, PARALLEL track to electionEngine.ts's
-// Winter magistracy elections — see models/command.ts's header comment for
-// why (electionEngine's resolveElection/campaignVotes/electionRivals are
-// single global fields hard-coupled to one `campaigning: OfficeId | null`
-// slot; a Command isn't a real OfficeId). Reuses electionEngine's genuinely
-// shape-agnostic pieces directly (calcNpcElectionScore, getHighestOffice,
-// PLAYER_BASE_SCORE, CANVASS_MIN_RELATIONSHIP, calcCanvassRoll) rather than
-// re-deriving them — only the state-shaped parts (resolveElection itself,
-// calcPlayerElectionScore) are ported instead of shared, since they
-// hardcode GameState field names this track doesn't use.
-//
-// No store/React access. Every function that rolls takes an explicit rng.
+// ─── Command Engine (v2 ticket 44) ───────────────────────────────────────────
+// Rome has two consuls, and while at war with Carthage each takes a command:
+// a state legion, a war chest and officer posts to fill. It ends with his
+// consular year unless the Senate extends it. Pure; rolls take their rng.
 
 import type { RngFn } from '../utils/seededRng';
+import type { GameState } from '../state/gameStore';
+import type { Army } from '../models/army';
+import type { Bill } from '../models/bill';
 import type { Character } from '../models/character';
-import type { Clan } from '../models/clan';
-import type { Client } from '../models/client';
-import type { ElectionRival } from '../models/office';
-import type { Command, CommandElectionState } from '../models/command';
-import type { WarState } from '../models/war';
-import { OFFICES } from '../data/offices';
+import type { Clan, ClanLeader } from '../models/clan';
+import type { Command, Petition } from '../models/command';
 import { BALANCE } from '../data/balance';
-import {
-  calcNpcElectionScore,
-  getHighestOffice,
-  PLAYER_BASE_SCORE,
-  CANVASS_MIN_RELATIONSHIP,
-  calcCanvassRoll,
-} from './electionEngine';
+import { MONEY } from '../data/terms';
+import { OFFICES } from '../data/offices';
+import { OFFICER_POST_KINDS } from '../data/officerPosts';
+import { REGIONS } from '../data/theatreMap';
+import { calcNpcElectionScore } from './electionEngine';
+import { injectNoticeEvent } from './eventEngine';
+import { rollMusteredUnit } from './musterEngine';
+import { getRegionRelationship } from './theatreEngine';
 
-// ─── Eligibility ──────────────────────────────────────────────────────────────
+const C = BALANCE.campaign.command;
+const WINTER = 3;
 
-/** Mirrors consulship's age floor (per the plan's own instruction) by
- *  reading it live off offices.ts rather than duplicating the number in
- *  BALANCE — the two can never drift apart. */
-export function commandMinAge(): number {
-  return OFFICES.find(o => o.id === 'consul')?.usualAge ?? 42;
+export const CONSUL_SEATS = 2;
+export const EXTENSION_BILL_PREFIX = 'extend-command-';
+
+export const findLeader = (clans: Clan[], id: string): ClanLeader | undefined =>
+  clans.flatMap(c => c.leaders).find(l => l.id === id);
+
+export const isAtWar = (state: Pick<GameState, 'wars'>): boolean =>
+  (state.wars ?? []).some(w => w.enemyId === 'carthage' && w.active);
+
+/** `family` with this year added to each named man's service record. */
+export function recordService(family: Character[], ids: string[], year: number): Character[] {
+  return family.map(c =>
+    ids.includes(c.id) && !(c.warService ?? []).includes(year)
+      ? { ...c, warService: [...(c.warService ?? []), year] }
+      : c);
 }
 
-export function isEligibleForCommand(character: Character): boolean {
-  return character.age >= commandMinAge();
-}
-
-/** The command may only be proposed while the Punic War is active — reads
- *  the same WarState the rest of Phase 3's war model uses (models/war.ts). */
-export function isWarActiveForCommand(wars: WarState[]): boolean {
-  return wars.some(w => w.enemyId === 'carthage' && w.active);
-}
-
-// ─── Rivals ───────────────────────────────────────────────────────────────────
-
-/** Builds one ElectionRival entry from a known leader id — exported so
- *  callers can unconditionally include a specific leader (the prorogation
- *  incumbent) regardless of whether generateCommandRivals's top-N cut would
- *  have selected them on influence alone. Returns null if the id doesn't
- *  resolve to any clan's leader (e.g. they died). */
-export function buildRivalEntry(clans: Clan[], leaderId: string): ElectionRival | null {
-  for (const clan of clans) {
-    const leader = clan.leaders.find(l => l.id === leaderId);
-    if (leader) {
-      return {
-        id: leader.id,
-        name: leader.name,
-        emoji: leader.emoji,
-        clanName: clan.name,
-        clanId: clan.id,
-        title: leader.title,
-        bias: leader.bias as string,
-        baseVotes: leader.votes,
-        clanInfluence: clan.influence,
-        strength: calcNpcElectionScore(leader, clan.influence),
-        highestOffice: getHighestOffice(leader.heldOffices),
-      };
-    }
-  }
-  return null;
-}
-
-/** Top BALANCE.campaign.command.rivalCount clan leaders by clan influence,
- *  age-eligible and not proscribed. Deliberately does NOT reuse
- *  isNpcEligibleForOffice's currentOffice/heldOffices exclusions — a
- *  Command "coexists with magistracies" (the plan's own invariant), so a
- *  sitting magistrate is a perfectly valid rival here, unlike an ordinary
- *  office election. `excludeLeaderId`, if given, is dropped from the pool
- *  before the top-N cut — used when the caller is about to prepend a
- *  specific leader (the prorogation incumbent) itself, so they aren't
- *  double-counted. */
-export function generateCommandRivals(clans: Clan[], excludeLeaderId?: string | null): ElectionRival[] {
-  const minAge = commandMinAge();
-  const candidates = clans
-    .flatMap(clan => clan.leaders
-      .filter(l => !l.proscribed && l.age >= minAge && l.id !== excludeLeaderId)
-      .map(leader => ({ leader, clan })))
-    .sort((a, b) => b.clan.influence - a.clan.influence)
-    .slice(0, BALANCE.campaign.command.rivalCount);
-
-  return candidates.map(({ leader, clan }) => buildRivalEntry([clan], leader.id)!);
-}
-
-// ─── Canvassing ───────────────────────────────────────────────────────────────
-
-export const COMMAND_CANVASS_MIN_RELATIONSHIP = CANVASS_MIN_RELATIONSHIP;
-
-export function commandCanvassFidesCost(): number {
-  return BALANCE.campaign.command.canvassFidesCost;
-}
-
-export function commandCanvassThreshold(): number {
-  return BALANCE.campaign.command.canvassThreshold;
-}
-
-export function rollCommandCanvass(rhetoric: number, relationship: number, rng: RngFn): number {
-  return calcCanvassRoll(rhetoric, relationship, rng); // same formula, no office-band scaling to apply
-}
-
-// ─── Prorogation modifier ─────────────────────────────────────────────────────
-
-export function calcProrogationModifier(battlesWon: number, battlesLost: number): number {
-  const { prorogationPerBattle, prorogationModifierClamp } = BALANCE.campaign.command;
-  const raw = (battlesWon - battlesLost) * prorogationPerBattle;
-  return Math.min(prorogationModifierClamp, Math.max(-prorogationModifierClamp, raw));
-}
-
-// ─── Resolution ───────────────────────────────────────────────────────────────
-
-export interface CommandElectionResult {
-  /** True only when the WINNER is the player-side candidate. */
-  won: boolean;
-  winnerCharacterId: string | null;
-  winnerRivalId: string | null;
-  winnerName: string;
-  /** True for a prorogation vote whose winner is the SAME side that already
-   *  held the command — the caller top-ups in place rather than granting
-   *  fresh rewards. Always false for a non-prorogation vote. */
-  retainedByIncumbent: boolean;
-  playerScore: number | null;
-  topRivalName: string;
-  topRivalScore: number;
-}
-
-/** Ports (does not call) electionEngine.resolveElection's player-score shape
- *  — same formula (base + voting-sway clients + locked-for bloc votes +
- *  0–8 word-of-mouth), reading `election.votes` instead of
- *  GameState.campaignVotes since that field doesn't exist on this track. */
-export function resolveCommandElection(
-  election: CommandElectionState,
-  clans: Clan[],
-  votingSwayBonus: number,
-  rng: () => number,
-): CommandElectionResult {
-  const allLeaders = clans.flatMap(c => c.leaders);
-
-  const lockedFor = allLeaders
-    .filter(l => election.votes[l.id] === 'for')
-    .reduce((sum, l) => sum + l.votes, 0);
-  const wordOfMouth = Math.round(rng() * 8);
-  const incumbentBonusForPlayer = election.incumbentIsPlayerCandidate ? election.incumbentWinLossModifier : 0;
-
-  const playerScore = election.candidateCharacterId
-    ? PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + wordOfMouth + incumbentBonusForPlayer
-    : null;
-
-  const rivalScores = election.rivals.map(rival => {
-    const leader = allLeaders.find(l => l.id === rival.id);
-    const clan = clans.find(c => c.leaders.some(l => l.id === rival.id));
-    const base = leader && clan ? calcNpcElectionScore(leader, clan.influence) : rival.strength;
-    const jitter = Math.round(rng() * 8 - 4);
-    const incumbentBonus = rival.id === election.incumbentRivalId ? election.incumbentWinLossModifier : 0;
-    return { id: rival.id, name: rival.name, score: base + jitter + incumbentBonus };
-  });
-
-  const topRival = [...rivalScores].sort((a, b) => b.score - a.score)[0] ?? null;
-  const scoresConsidered = [playerScore, ...rivalScores.map(r => r.score)].filter((v): v is number => v !== null);
-  const winnerScore = scoresConsidered.length > 0 ? Math.max(...scoresConsidered) : -Infinity;
-
-  const playerWins = playerScore !== null && playerScore >= winnerScore;
-  // ties favour the player, mirroring resolveElection's array-order-first
-  // (playerTotal is placed before npcResults, so an exact-tie indexOf finds
-  // the player first) tie-break convention.
-
-  const wasIncumbentPlayer = election.incumbentIsPlayerCandidate;
-  const wasIncumbentRivalId = election.incumbentRivalId;
-
-  if (playerWins) {
-    return {
-      won: true,
-      winnerCharacterId: election.candidateCharacterId,
-      winnerRivalId: null,
-      winnerName: '',
-      retainedByIncumbent: election.isProrogation && wasIncumbentPlayer,
-      playerScore,
-      topRivalName: topRival?.name ?? '',
-      topRivalScore: topRival?.score ?? 0,
-    };
-  }
-
-  const winner = rivalScores.find(r => r.score === winnerScore) ?? topRival;
+/** Takes up to `amount` from one command's war chest. */
+export function spendWarChest(
+  commands: Command[], commandId: string | undefined, amount: number,
+): { commands: Command[]; spent: number } {
+  const spent = Math.min(commands.find(c => c.id === commandId)?.warChest ?? 0, amount);
   return {
-    won: false,
-    winnerCharacterId: null,
-    winnerRivalId: winner?.id ?? null,
-    winnerName: winner?.name ?? '',
-    retainedByIncumbent: election.isProrogation && !!winner && winner.id === wasIncumbentRivalId,
-    playerScore,
-    topRivalName: topRival?.name ?? '',
-    topRivalScore: topRival?.score ?? 0,
+    spent,
+    commands: spent > 0
+      ? commands.map(c => (c.id === commandId ? { ...c, warChest: c.warChest - spent } : c))
+      : commands,
   };
 }
 
-// ─── Live standings (mid-vote display) ───────────────────────────────────────
+/** Seasons until the next consuls take office, at the start of Winter. */
+export const seasonsToConsularYearEnd = (seasonIndex: number): number =>
+  ((WINTER - seasonIndex + 4) % 4) || 4;
 
-export interface CommandStanding {
-  id: string;          // character id for the player, rival id otherwise
-  name: string;
-  isPlayer: boolean;
-  score: number;
+export function commandHolderName(state: Pick<GameState, 'family' | 'clans'>, command: Command): string {
+  return (command.holderOwner === 'player'
+    ? state.family.find(c => c.id === command.holderId)?.name
+    : findLeader(state.clans, command.holderId)?.name) ?? 'a commander';
 }
 
-/** Mobile QA fix (2026-07) — CommandAssemblyModal.tsx had no voting-status
- *  display at all (unlike the magistracy ElectionPanel's "Live Polling
- *  Standings"), which was the actual root of the "can't see voting status"
- *  report. Mirrors calcPlayerElectionScore's own precedent exactly: every
- *  DETERMINISTIC component of resolveCommandElection's formula (base +
- *  votingSwayBonus + lockedFor + incumbentBonus) is included, but the random
- *  wordOfMouth/jitter rolls (only applied at actual resolution) are not —
- *  same "honest estimate, not a fake-precise number" scope as the existing
- *  magistracy panel. */
-export function calcPlayerCommandScore(
-  election: CommandElectionState,
-  clans: Clan[],
-  clients: Client[],
-  spoilsVotes = 0,
-): number | null {
-  if (!election.candidateCharacterId) return null;
-
-  const votingSwayBonus = clients
-    .filter(c => c.type === 'votingSway')
-    .reduce((sum, c) => sum + (c.bonus.votingSwayBonus ?? 1), 0);
-
-  const lockedFor = clans
-    .flatMap(c => c.leaders)
-    .filter(l => election.votes[l.id] === 'for')
-    .reduce((sum, l) => sum + l.votes, 0);
-
-  const incumbentBonusForPlayer = election.incumbentIsPlayerCandidate ? election.incumbentWinLossModifier : 0;
-
-  return PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + incumbentBonusForPlayer + spoilsVotes;
+export interface Consul {
+  id: string;
+  owner: Command['holderOwner'];
 }
 
-/** Rival's displayed estimate — rival.strength plus their own deterministic
- *  incumbent bonus (jitter is resolution-only, same exclusion as above). */
-export function calcRivalCommandScore(rival: ElectionRival, election: CommandElectionState): number {
-  const incumbentBonus = rival.id === election.incumbentRivalId ? election.incumbentWinLossModifier : 0;
-  return rival.strength + incumbentBonus;
+type ConsulState = Pick<GameState, 'family' | 'clans' | 'currentOffice' | 'campaigningCharacterId'>
+  & Partial<Pick<GameState, 'commands'>>;
+
+/** The sitting consuls, a man of the house first. A consul keeps his seat for
+ *  as long as his year's command runs, even once his office term has ticked
+ *  out. */
+export function sittingConsuls(state: ConsulState): Consul[] {
+  const inCommand = (state.commands ?? []).filter(c => !c.extended);
+  const ours = state.family.filter(c =>
+    (state.currentOffice === 'consul' && c.id === state.campaigningCharacterId)
+    || inCommand.some(k => k.holderId === c.id)).map(c => c.id);
+  const theirs = [
+    ...inCommand.filter(c => c.holderOwner === 'rome_rival').map(c => c.holderId),
+    ...state.clans.flatMap(c => c.leaders)
+      .filter(l => l.currentOffice === 'consul' && !l.proscribed).map(l => l.id),
+  ];
+  return [
+    ...ours.map(id => ({ id, owner: 'player' as const })),
+    ...[...new Set(theirs)].map(id => ({ id, owner: 'rome_rival' as const })),
+  ].slice(0, CONSUL_SEATS);
 }
 
-/** Full ranked standings list — player row (if a candidate has been
- *  declared) plus every rival, sorted by estimated score descending. */
-export function calcCommandStandings(
-  election: CommandElectionState,
-  clans: Clan[],
-  clients: Client[],
-  playerCandidateName: string | null,
-  spoilsVotes = 0,
-): CommandStanding[] {
-  const playerScore = calcPlayerCommandScore(election, clans, clients, spoilsVotes);
-  const standings: CommandStanding[] = [];
+/** Fills any empty consul's seat from the clan leaders: ex-praetors who have
+ *  not yet been consul first, then the strongest candidate. A leader still in
+ *  command of an army is passed over. */
+export function seatConsuls(state: ConsulState & Pick<GameState, 'seasonIndex'>): Clan[] {
+  const open = CONSUL_SEATS - sittingConsuls(state).length;
+  if (open <= 0) return state.clans;
+  const usualAge = OFFICES.find(o => o.id === 'consul')?.usualAge ?? 42;
+  const due = (l: ClanLeader) =>
+    (l.heldOffices.includes('praetor') && !l.heldOffices.includes('consul') ? 2 : 0)
+    + (l.age >= usualAge ? 1 : 0);
+  const chosen = new Set(state.clans
+    .flatMap(clan => clan.leaders.map(leader => ({ leader, influence: clan.influence })))
+    .filter(x => x.leader.currentOffice === null && !x.leader.proscribed
+      && !(state.commands ?? []).some(c => c.holderId === x.leader.id))
+    .sort((a, b) => due(b.leader) - due(a.leader)
+      || calcNpcElectionScore(b.leader, b.influence) - calcNpcElectionScore(a.leader, a.influence))
+    .slice(0, open)
+    .map(x => x.leader.id));
+  return state.clans.map(clan => ({
+    ...clan,
+    leaders: clan.leaders.map(l => (chosen.has(l.id)
+      ? { ...l, currentOffice: 'consul', turnsLeftInOffice: seasonsToConsularYearEnd(state.seasonIndex) }
+      : l)),
+  }));
+}
 
-  if (playerScore !== null && playerCandidateName) {
-    standings.push({ id: 'player', name: playerCandidateName, isPlayer: true, score: playerScore });
+/** Support the Senate starts from when asked to extend a command. */
+export function extensionSupport(command: Command): number {
+  const record = (command.battlesWon - command.battlesLost) * C.extensionPerBattle;
+  return C.extensionBaseSupport + Math.max(-C.extensionRecordClamp, Math.min(C.extensionRecordClamp, record));
+}
+
+const extendedFlag = (commandId: string) => `command-extended-${commandId}`;
+
+function extensionBill(state: GameState, command: Command): Bill {
+  return {
+    id: `${EXTENSION_BILL_PREFIX}${command.id}`,
+    name: `Extend the command of ${commandHolderName(state, command)}`,
+    desc: 'His consular year is ending. The Senate may leave him his army for another year, or let the new consuls have it.',
+    type: 'military',
+    vote: 'senate',
+    support: extensionSupport(command),
+    turnsLeft: 1,
+    passEffect: `setFlag:${extendedFlag(command.id)}:true`,
+    failEffect: '',
+    repealable: false,
+  };
+}
+
+/** The petitions a consul of the house receives on taking his command. */
+function drawPetitions(clans: Clan[], commandId: string, rng: RngFn): Petition[] {
+  const pool = clans.flatMap(c => c.leaders)
+    .filter(l => !l.proscribed && l.currentOffice !== 'consul');
+  return OFFICER_POST_KINDS.slice(0, pool.length).map(kind => {
+    const [leader] = pool.splice(Math.floor(rng() * pool.length), 1);
+    return { id: `petition-${commandId}-${kind}`, leaderId: leader.id, kind };
+  });
+}
+
+/** Gives a consul his army: a state legion left without a commander is taken
+ *  over and brought up to strength, and only otherwise is one raised. */
+function raiseLegion(state: GameState, consul: Consul, holderName: string, rng: RngFn): Army[] {
+  const relationship = getRegionRelationship(state.cities, 'latium');
+  const units = (have: number, armyId: string): Army['units'] =>
+    Array.from({ length: Math.max(0, C.grantStateCohorts - have) }, (_, i) =>
+      rollMusteredUnit('standard', 'latium', relationship, state.turnNumber, `${armyId}-unit-${state.turnNumber}-${i}`, rng));
+  const ours = consul.owner === 'player';
+  const taken = {
+    name: ours ? 'The Consular Legion' : `${holderName}'s Legion`,
+    owner: ours ? 'rome_state' as const : 'rome_rival' as const,
+    commanderId: consul.id,
+    stance: ours ? 'avoid_battle' as const : 'give_battle' as const,
+    ordersThisSeason: null,
+  };
+
+  const armies = state.armies ?? [];
+  const spare = armies.find(a => a.id.startsWith('army-command') && !a.commanderId
+    && (a.owner === 'rome_state' || a.owner === 'rome_rival'));
+  if (spare) {
+    return armies.map(a => (a.id === spare.id
+      ? { ...a, ...taken, units: [...a.units, ...units(a.units.length, a.id)] }
+      : a));
+  }
+  const id = `army-command-${state.turnNumber}-${consul.id}`;
+  return [...armies, {
+    ...taken,
+    id,
+    location: 'latium',
+    stationedCityId: REGIONS.find(r => r.id === 'latium')?.cityIds[0] ?? null,
+    units: units(0, id),
+    fatigued: false,
+    unpaidSeasons: 0,
+  }];
+}
+
+/** Ends a command: its armies hold where they are, leaderless. */
+function lapse(state: GameState, command: Command): GameState {
+  return {
+    ...state,
+    armies: (state.armies ?? []).map(a => (a.commanderId === command.holderId ? { ...a, commanderId: null } : a)),
+    commands: state.commands.filter(c => c.id !== command.id),
+    bills: state.bills.filter(b => b.id !== `${EXTENSION_BILL_PREFIX}${command.id}`),
+  };
+}
+
+/** The season's work, run after the Senate has voted: seat the consuls, end
+ *  or extend commands, grant new ones and put extensions to the Senate. */
+export function tickCommands(state: GameState, rng: RngFn): { state: GameState; events: string[] } {
+  const events: string[] = [];
+  let s: GameState = { ...state, commands: state.commands ?? [] };
+  const playerId = s.family.find(c => c.isPlayer)?.id ?? 'pc-1';
+  const notice = (defId: string, title: string, bodyText: string) => {
+    s = { ...s, pendingEvents: [...s.pendingEvents, injectNoticeEvent(defId, s.turnNumber, playerId, { title, bodyText })] };
+  };
+
+  for (const command of s.commands) {
+    const name = commandHolderName(s, command);
+    const alive = command.holderOwner === 'player'
+      ? s.family.some(c => c.id === command.holderId)
+      : !!findLeader(s.clans, command.holderId);
+    if (!alive) {
+      s = lapse(s, command);
+      notice('evt-command-lapsed-death', 'A Command Falls Vacant',
+        'The general is dead. His armies hold in place, leaderless, until a consul takes them over.');
+      events.push('A command falls vacant: its holder has died.');
+      continue;
+    }
+    if (s.turnNumber < command.expiresSeason) continue;
+    if (s.flags[extendedFlag(command.id)]) {
+      const { [extendedFlag(command.id)]: _spent, ...flags } = s.flags;
+      s = {
+        ...s,
+        flags,
+        commands: s.commands.map(c => (c.id === command.id ? {
+          ...c,
+          extended: true,
+          // A new year: men turned down may ask again.
+          refused: [],
+          grantedSeason: s.turnNumber,
+          expiresSeason: s.turnNumber + C.termSeasons,
+          warChest: c.warChest + C.extensionWarChestTopUp,
+        } : c)),
+      };
+      events.push(`The Senate extends the command of ${name}.`);
+    } else {
+      s = lapse(s, command);
+      if (command.holderOwner === 'player') {
+        notice('evt-command-lapsed', 'Your Command Ends',
+          `The consular year is over and the Senate has not extended the command of ${name}. The army passes to the new consuls.`);
+      }
+      events.push(`The command of ${name} ends.`);
+    }
   }
 
-  for (const rival of election.rivals) {
-    standings.push({
-      id: rival.id,
-      name: rival.name,
-      isPlayer: false,
-      score: calcRivalCommandScore(rival, election),
-    });
+  s = { ...s, clans: seatConsuls(s) };
+  if (!isAtWar(s)) return { state: s, events };
+
+  // A man of the house elected late (an omen puts the count off) takes over
+  // from whoever was seated in his place.
+  const consuls = sittingConsuls(s);
+  if (consuls.some(k => k.owner === 'player' && !s.commands.some(c => c.holderId === k.id))) {
+    const displaced = s.commands.find(c => !c.extended && c.holderOwner === 'rome_rival'
+      && !consuls.some(k => k.id === c.holderId));
+    if (displaced) s = lapse(s, displaced);
   }
 
-  return standings.sort((a, b) => b.score - a.score);
+  const open = CONSUL_SEATS - s.commands.filter(c => !c.extended).length;
+  const waiting = consuls.filter(k => !s.commands.some(c => c.holderId === k.id));
+  for (const consul of waiting.slice(0, Math.max(0, open))) {
+    const id = `command-${s.turnNumber}-${consul.id}`;
+    const command: Command = {
+      id,
+      holderId: consul.id,
+      holderOwner: consul.owner,
+      grantedSeason: s.turnNumber,
+      expiresSeason: s.turnNumber + seasonsToConsularYearEnd(s.seasonIndex),
+      battlesWon: 0,
+      battlesLost: 0,
+      warChest: C.grantWarChest,
+      posts: [],
+      petitions: consul.owner === 'player' ? drawPetitions(s.clans, id, rng) : [],
+      refused: [],
+    };
+    const name = commandHolderName(s, command);
+    s = {
+      ...s,
+      armies: raiseLegion(s, consul, name, rng),
+      commands: [...s.commands, command],
+      imperium: consul.owner === 'player' ? s.imperium + C.grantImperium : s.imperium,
+    };
+    events.push(consul.owner === 'player'
+      ? `The consul ${name} takes a command (+${C.grantImperium} Imperium, a state legion and a ${C.grantWarChest}-${MONEY.many} war chest).`
+      : `The consul ${name} takes a command.`);
+  }
+
+  for (const command of s.commands) {
+    if (command.expiresSeason - s.turnNumber !== 1) continue;
+    if (s.bills.some(b => b.id === `${EXTENSION_BILL_PREFIX}${command.id}`)) continue;
+    s = { ...s, bills: [...s.bills, extensionBill(s, command)] };
+    events.push(`The Senate is asked whether to extend the command of ${commandHolderName(s, command)}.`);
+  }
+
+  const served = [
+    ...(s.armies ?? []).map(a => a.commanderId ?? ''),
+    ...s.commands.flatMap(c => [c.holderId, ...c.posts.filter(p => p.side === 'family').map(p => p.personId)]),
+  ];
+  s = { ...s, family: recordService(s.family, served, s.year) };
+
+  return { state: s, events };
 }

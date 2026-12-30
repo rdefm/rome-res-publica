@@ -71,10 +71,9 @@ export const BALANCE = {
     // canvassForVotesFidesCost removed — canvassForVotes (gameStore.ts) was a
     // first-draft canvassing action from the repo's very first commit: flat
     // cost, no relationship gate, no roll, always succeeded. canvassLeader
-    // (electionEngine.ts's calcCanvassRoll/calcOfficeThreshold, added later —
+    // (electionEngine.ts's calcOfficeThreshold, added later —
     // "Fixing bugs in cursus honorum") is the real mechanic every other
-    // canvassing surface uses (ForumScreen's CanvassingPanel, and
-    // canvassForCommand's explicit "same shape as canvassLeader"). Its own
+    // canvassing surface uses (ForumScreen's CanvassingPanel). Its own
     // LeaderDetailPanel button was repointed at canvassLeader — this constant
     // has no remaining call site.
   },
@@ -1469,23 +1468,41 @@ export const BALANCE = {
       imperiumThresholdPerCohort: 2,
     },
 
-    /** Chunk C4 — commandEngine.ts / gameStore's callCommandVote/
-     *  resolveCommandElection. First-pass/unverified seeds from the plan's
-     *  own spec table, C10 tunes. minCandidateAge is deliberately NOT
-     *  duplicated here — commandEngine.commandMinAge() reads it live off
-     *  offices.ts's consul entry so the two never drift apart. */
+    /** A consul's command (commandEngine). First-pass values. */
     command: {
-      callVoteFidesCost: 5,
-      canvassFidesCost: 3,        // matches electionEngine's base CANVASS_FIDES_COST — no per-office scaling exists for a Command
-      canvassThreshold: 60,
-      rivalCount: 2,
       grantImperium: 15,
       grantStateCohorts: 6,       // standard-levy quality, spawned at latium
       grantWarChest: 300,
+      /** Seasons an extension lasts. */
       termSeasons: 4,
-      prorogationPerBattle: 8,
-      prorogationModifierClamp: 25,
-      prorogationWarChestTopUp: 100,
+      /** Senate support for extending: this, plus the battle record. */
+      extensionBaseSupport: -5,
+      extensionPerBattle: 8,
+      extensionRecordClamp: 25,
+      extensionWarChestTopUp: 100,
+    },
+
+    /** Officer posts (officerEngine). First-pass values. */
+    officers: {
+      minAge: 17,
+      baseChance: 0.2,
+      perMartial: 0.04,
+      /** Per point of the consul's regard, −100 to 100. */
+      perRegard: 0.0025,
+      /** The family's name: per point of lifetime Dignitas, capped. */
+      perDignitas: 0.001,
+      familyCap: 0.15,
+      perServiceYear: 0.05,
+      serviceCap: 0.2,
+      /** The consul already owes the house a favour. */
+      owedBonus: 0.1,
+      favourBonus: 0.25,
+      postModifier: { 'military-tribune': 0.05, prefect: 0, legate: -0.1 },
+      minChance: 0.05,
+      maxChance: 0.95,
+      /** Regard from a leader whose petition is granted or refused. */
+      grantRegard: 5,
+      refusalRegard: 6,
     },
 
     /** Chunk C5 — movementEngine.ts. First-pass/unverified seeds from the

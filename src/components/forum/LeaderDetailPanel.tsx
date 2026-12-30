@@ -4,7 +4,6 @@ import type { ClanLeader } from '../../models/clan';
 import { useGameStore } from '../../state/gameStore';
 import { getUnlockedReputationActions, computeReputationDelta } from '../../engine/reputationEngine';
 import { gatherChance, isDeterred } from '../../engine/secretEngine';
-import { commandCanvassFidesCost, COMMAND_CANVASS_MIN_RELATIONSHIP } from '../../engine/commandEngine';
 import { FileProsecutionPickerModal } from './DossierPanel';
 import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
@@ -185,8 +184,6 @@ function LeaderDetailPanel({ leader, clanId }: {
   const forgeAlliance = useGameStore(s => s.forgeAlliance);
   const arrangeMarriageForum = useGameStore(s => s.arrangeMarriageForum);
   const gatherIntelligence = useGameStore(s => s.gatherIntelligence);
-  const commandElection = useGameStore(s => s.commandElection);
-  const canvassForCommand = useGameStore(s => s.canvassForCommand);
   const [intelPickerOpen, setIntelPickerOpen] = useState(false);
   const [prosecutionPickerOpen, setProsecutionPickerOpen] = useState(false);
 
@@ -282,24 +279,6 @@ function LeaderDetailPanel({ leader, clanId }: {
           disabled={fides < BALANCE.secrets.gatherCostFides}
           onPress={() => setIntelPickerOpen(true)}
         />
-        {commandElection?.active && (() => {
-          const commandCanvassCost = commandCanvassFidesCost();
-          const commandCanvassed = commandElection.votes[leader.id] === 'for';
-          const commandTooLowRel = leader.relationship < COMMAND_CANVASS_MIN_RELATIONSHIP;
-          return (
-            <ForumActionBtn
-              label={commandCanvassed ? 'Pledged to Your Command' : 'Canvass for the Command'}
-              cost={`${commandCanvassCost} Fides`}
-              desc={
-                commandTooLowRel
-                  ? `Requires standing ≥ ${COMMAND_CANVASS_MIN_RELATIONSHIP} (current: ${leader.relationship}).`
-                  : "Lock this leader's vote in the extraordinary assembly — scales with your Rhetoric, not guaranteed."
-              }
-              disabled={fides < commandCanvassCost || commandCanvassed || commandTooLowRel}
-              onPress={() => canvassForCommand(leader.id)}
-            />
-          );
-        })()}
         {corruptionFilingEligible && (
           <ForumActionBtn
             label={trialAlreadyActive ? 'The courts are occupied' : 'File Prosecution'}

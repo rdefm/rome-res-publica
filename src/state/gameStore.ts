@@ -35,8 +35,6 @@ import {
   calcConsularArmyArrivalTurn,
 } from '../engine/senateResponseEngine';
 import {
-  calcCanvassRoll,
-  CANVASS_MIN_RELATIONSHIP,
   generateRivals,
 } from '../engine/electionEngine';
 import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
@@ -66,17 +64,9 @@ import { profileForCarthageArmy } from '../engine/campaignAi';
 import {
   armyUnitToBattleUnit, applyArmyBattleOutcome, applyCommanderFate, armyUnitToTroop,
 } from '../engine/battle/armyBattleBridge';
-import type { Command, CommandElectionState } from '../models/command';
-import {
-  isEligibleForCommand,
-  isWarActiveForCommand,
-  generateCommandRivals,
-  commandCanvassFidesCost,
-  commandCanvassThreshold,
-  rollCommandCanvass,
-  calcProrogationModifier,
-  COMMAND_CANVASS_MIN_RELATIONSHIP,
-} from '../engine/commandEngine';
+import type { Command, OfficerPostKind } from '../models/command';
+import { spendWarChest, recordService } from '../engine/commandEngine';
+import { petitionForPost, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
 import { processSeason, buildTriumphBill } from '../engine/turnSequencer';
 import { incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
 import { LEGACY_DEFINITIONS } from '../data/legacyDefinitions';
@@ -513,13 +503,8 @@ export interface GameState {
   // here only via debug spawn/combine/divide.
   armies: Army[];
 
-  // ── Campaign Map plan, Chunk C4 — the theatre command. A NEW, PARALLEL
-  // election track to Cursus's Winter magistracy campaigns (campaigning/
-  // campaignVotes/electionRivals) — see models/command.ts's header comment
-  // for why they aren't shared. commandElection is null when no vote is
-  // open; activeCommand is null when no one currently holds the command.
-  activeCommand: Command | null;
-  commandElection: CommandElectionState | null;
+  // The consuls' commands, one each while Rome is at war (commandEngine).
+  commands: Command[];
 
   // ── Campaign Map plan, Chunk C7 — turn-end campaign resolution. Written
   // by turnSequencer's new step (6c) every season; campaignLog is the
@@ -944,21 +929,14 @@ export interface GameActions {
    *  — the panel is expected to disable the button first). */
   raiseTroops: (regionId: RegionId, tier: MusterTier, targetArmyId?: string | null) => void;
 
-  // ── Campaign Map plan, Chunk C4 — The Command ────────────────────────────
-  /** Opens a fresh extraordinary assembly. No-ops unless the war is active,
-   *  no command is currently held, and no vote is already open. `fides`
-   *  stake is spent regardless of whether a candidate is nominated.
-   *  `candidateCharacterId` may be null to call the vote without personally
-   *  contesting it (declareCommandCandidate can join in later, same as a
-   *  challenger joining a prorogation vote). */
-  callCommandVote: (candidateCharacterId: string | null) => void;
-  /** Joins an already-open assembly (fresh or prorogation) as the player's
-   *  family candidate. No-ops if no vote is open, a candidate is already
-   *  standing, or the character isn't age-eligible. */
-  declareCommandCandidate: (characterId: string) => void;
-  /** Same shape as canvassLeader, scoped to commandElection instead of
-   *  campaignVotes — see commandEngine.ts's header comment. */
-  canvassForCommand: (leaderId: string) => void;
+  /** Asks an NPC consul for an officer's post, optionally as a favour. */
+  petitionForPost: (commandId: string, characterId: string, kind: OfficerPostKind, asFavour: boolean) => void;
+  /** A consul of the house names one of his own men. */
+  appointOfficer: (commandId: string, characterId: string, kind: OfficerPostKind) => void;
+  /** A consul of the house grants or refuses a leader's petition. */
+  answerPetition: (commandId: string, petitionId: string, accept: boolean) => void;
+  /** Sends a man of the house to serve in the ranks, which goes on his record. */
+  serveInRanks: (characterId: string) => void;
 
   // ── Campaign Map plan, Chunk C5 — Movement ───────────────────────────────
   /** Issues (or replaces) `armyId`'s order for this season — the ONLY entry
@@ -1436,8 +1414,7 @@ export const INITIAL_STATE: GameState = {
   lifetimeImperium: 0,
   theatre: buildInitialTheatreState(),
   armies: [],
-  activeCommand: null,
-  commandElection: null,
+  commands: [],
   campaignLog: null,
   pendingEngagements: [],
 
@@ -4294,16 +4271,17 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // (the actual holder) must match the player specifically.
     const playerHoldsOffice = paterfamilias?.officeId != null
       || (s.currentOffice !== null && s.campaigningCharacterId === paterfamilias?.id);
-    const playerHoldsCommand = s.activeCommand?.holderOwner === 'player';
+    const ownCommand = s.commands.find(c => c.holderOwner === 'player' && c.warChest > 0)
+      ?? s.commands.find(c => c.holderOwner === 'player');
+    const playerHoldsCommand = !!ownCommand;
 
     const quote = quoteMuster(regionId, tier, s.theatre, s.cities, s.armies, s.imperium, playerHoldsOffice, playerHoldsCommand);
     if (!quote.eligible || !quote.imperiumOk) return;
 
     // Chunk C4 — a sanctioning command's war chest pays first, personal
     // denarii cover the rest (per the plan's own C3 forward-reference).
-    const warChestSpend = playerHoldsCommand && s.activeCommand
-      ? Math.min(s.activeCommand.warChest, quote.costDenarii)
-      : 0;
+    const chest = spendWarChest(s.commands, ownCommand?.id, quote.costDenarii);
+    const warChestSpend = chest.spent;
     const denariiSpend = quote.costDenarii - warChestSpend;
     if (s.denarii < denariiSpend) return;
 
@@ -4375,9 +4353,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       : ` (−${denariiSpend} ${MONEY.title})`;
     set({
       denarii: s.denarii - denariiSpend,
-      activeCommand: warChestSpend > 0 && s.activeCommand
-        ? { ...s.activeCommand, warChest: s.activeCommand.warChest - warChestSpend }
-        : s.activeCommand,
+      commands: chest.commands,
       armies,
       theatre,
       senateResponse,
@@ -4387,100 +4363,42 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     });
   },
 
-  // ── Campaign Map plan, Chunk C4 — The Command ────────────────────────────
+  // ── The consuls' commands and officer posts ────────────────────────────
 
-  callCommandVote: (candidateCharacterId) => {
+  petitionForPost: (commandId, characterId, kind, asFavour) => {
     const s = get();
-    if (s.commandElection?.active) return;
-    if (s.activeCommand) return;
-    if (!isWarActiveForCommand(s.wars ?? [])) return;
-    const cost = BALANCE.campaign.command.callVoteFidesCost;
-    if (s.fides < cost) return;
-
-    let resolvedCandidateId: string | null = null;
-    if (candidateCharacterId) {
-      const character = s.family.find(c => c.id === candidateCharacterId);
-      if (character && isEligibleForCommand(character)) resolvedCandidateId = character.id;
-    }
-
-    const election: CommandElectionState = {
-      active: true,
-      calledSeason: s.turnNumber,
-      isProrogation: false,
-      incumbentWinLossModifier: 0,
-      incumbentIsPlayerCandidate: false,
-      incumbentRivalId: null,
-      candidateCharacterId: resolvedCandidateId,
-      rivals: generateCommandRivals(s.clans),
-      votes: {},
-    };
-
-    const label = turnLabel(s);
+    const result = petitionForPost(s, commandId, characterId, kind, asFavour,
+      actionRng(`petition:${commandId}:${characterId}`));
+    if (!result) return;
     set({
-      fides: s.fides - cost,
-      commandElection: election,
-      log: [...s.log, mkLog(label, 'An extraordinary assembly is called to elect a theatre command.', 'neutral')],
+      ...result.patch,
+      log: [...s.log, mkLog(turnLabel(s), result.log, result.granted ? 'good' : 'neutral')],
       ...bumpActions(s),
-      ...bumpSpend(s, { fides: cost }),
     });
   },
 
-  declareCommandCandidate: (characterId) => {
+  appointOfficer: (commandId, characterId, kind) => {
     const s = get();
-    const election = s.commandElection;
-    if (!election?.active || election.candidateCharacterId) return;
+    const result = appointFamily(s, commandId, characterId, kind);
+    if (!result) return;
+    set({ ...result.patch, log: [...s.log, mkLog(turnLabel(s), result.log, 'good')], ...bumpActions(s) });
+  },
+
+  answerPetition: (commandId, petitionId, accept) => {
+    const s = get();
+    const result = answerPetition(s, commandId, petitionId, accept);
+    if (!result) return;
+    set({ ...result.patch, log: [...s.log, mkLog(turnLabel(s), result.log, 'neutral')], ...bumpActions(s) });
+  },
+
+  serveInRanks: (characterId) => {
+    const s = get();
     const character = s.family.find(c => c.id === characterId);
-    if (!character || !isEligibleForCommand(character)) return;
-
-    const label = turnLabel(s);
+    if (!character || !canServeInRanks(s, character)) return;
     set({
-      commandElection: { ...election, candidateCharacterId: character.id },
-      log: [...s.log, mkLog(label, `${character.name} stands for the command.`, 'neutral')],
+      family: recordService(s.family, [characterId], s.year),
+      log: [...s.log, mkLog(turnLabel(s), `${character.name} goes to serve in the ranks.`, 'neutral')],
       ...bumpActions(s),
-    });
-  },
-
-  canvassForCommand: (leaderId) => {
-    const s = get();
-    const election = s.commandElection;
-    if (!election?.active) return;
-    const cost = commandCanvassFidesCost();
-    if (s.fides < cost) return;
-    if (election.votes[leaderId] === 'for') return;
-
-    let foundLeader: (typeof s.clans[0]['leaders'][0]) | null = null;
-    let foundClanId: string | null = null;
-    for (const clan of s.clans) {
-      const l = clan.leaders.find(l => l.id === leaderId);
-      if (l) { foundLeader = l; foundClanId = clan.id; break; }
-    }
-    if (!foundLeader || !foundClanId) return;
-    if (foundLeader.relationship < COMMAND_CANVASS_MIN_RELATIONSHIP) return;
-
-    const clanHasRival = election.rivals.some(r => r.clanId === foundClanId);
-    const threshold = commandCanvassThreshold() * (clanHasRival ? 2 : 1);
-
-    const playerChar = s.family.find(c => c.isPlayer);
-    const rhetoric = playerChar?.skills.rhetoric ?? 0;
-    const roll = rollCommandCanvass(rhetoric, foundLeader.relationship, actionRng(`commandCanvass:${leaderId}`));
-    const success = roll >= threshold;
-    const label = turnLabel(s);
-
-    set({
-      fides: s.fides - cost,
-      commandElection: {
-        ...election,
-        votes: success ? { ...election.votes, [leaderId]: 'for' as const } : election.votes,
-      },
-      log: [...s.log, mkLog(
-        label,
-        success
-          ? `${foundLeader.name} pledges support for the command.`
-          : `${foundLeader.name} was not persuaded.${clanHasRival ? ' Their gens backs a rival candidate.' : ''}`,
-        success ? 'good' : 'neutral',
-      )],
-      ...bumpActions(s),
-      ...bumpSpend(s, { fides: cost }),
     });
   },
 
@@ -4702,7 +4620,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       rng: aftermathRng,
       army: romeArmy, battleState, romeSide: 'attacker', outcome,
       turnNumber: ctx.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName,
-      enemyFieldedElephants: ctx.enemyFieldedElephants, activeCommand: s.activeCommand,
+      enemyFieldedElephants: ctx.enemyFieldedElephants, activeCommand: s.commands.find(c => c.holderId === romeArmy.commanderId) ?? null,
       family: s.family, flags: s.flags, pendingEvents: s.pendingEvents,
       pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
     });
@@ -4786,9 +4704,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({
       ...(award && { house: award.house, lifetimeDignitas: s.lifetimeDignitas + award.dignitasGained }),
       armies: continuation.armies,
-      family: romeResult.family, flags: romeResult.flags, pendingEvents: romeResult.pendingEvents,
+      // Everyone who commanded in the field has now served.
+      family: recordService(romeResult.family, [
+        romeArmy.commanderId ?? '',
+        ...Object.values(battleState.attacker.wings).map(w => w.captainId ?? ''),
+      ], s.year), flags: romeResult.flags, pendingEvents: romeResult.pendingEvents,
       pendingSuccession: romeResult.pendingSuccession, cadetBranch: romeResult.cadetBranch, pendingEpilogue: romeResult.pendingEpilogue, honouredDead: romeResult.honouredDead,
-      activeCommand: romeResult.activeCommand,
+      commands: s.commands.map(c => (c.id === romeResult.activeCommand?.id ? romeResult.activeCommand : c)),
       bills: triumphBills,
       pendingEngagements: s.pendingEngagements.filter(e => e.id !== ctx.engagementId),
       log: [...s.log, ...[...romeResult.ledgerNotes, ...continuation.logEntries.map(e => e.text), ...triumphNotes, ...(award ? [award.report] : [])].map(text => mkLog(label, text, 'neutral'))],
@@ -5372,6 +5294,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       cities: s.cities.map(p =>
         p.id === provinceId ? { ...p, officerVolunteer: volunteer } : p
       ),
+      family: recordService(s.family, [characterId], s.year),
       log: [...s.log, mkLog(
         label,
         `${character.name} volunteers as officer in ${provinceId.replace(/_/g, ' ')}.`,

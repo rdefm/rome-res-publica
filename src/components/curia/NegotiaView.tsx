@@ -8,7 +8,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
 import { useGameStore } from '../../state/gameStore';
 import { getDesperationTier } from '../../engine/warEngine';
-import { isWarActiveForCommand } from '../../engine/commandEngine';
+import { isAtWar } from '../../engine/commandEngine';
 import InfoTap from '../shared/InfoTap';
 import TrialBanner from './TrialBanner';
 import WarPeaceRow from './WarPeaceRow';
@@ -17,15 +17,12 @@ import CommandPanel from './CommandPanel';
 export default function NegotiaView() {
   const trials = useGameStore(s => s.trials);
   const wars = useGameStore(s => s.wars);
-  const activeCommand = useGameStore(s => s.activeCommand);
-  const commandElection = useGameStore(s => s.commandElection);
+  const commands = useGameStore(s => s.commands);
 
   const trialsLive = trials.some(t => t.status !== 'resolved')
     || trials.some(t => t.status === 'resolved' && t.outcome);
   const warsLive = (wars ?? []).some(w => w.active && getDesperationTier(w.warScore) !== 'none');
-  const commandLive = !!activeCommand
-    || !!commandElection?.active
-    || isWarActiveForCommand(wars ?? []);
+  const commandLive = commands.length > 0 || isAtWar({ wars });
 
   if (!trialsLive && !warsLive && !commandLive) {
     return (

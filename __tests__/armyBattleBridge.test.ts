@@ -268,7 +268,7 @@ describe('applyArmyBattleOutcome', () => {
   test('ticks Command.battlesWon when the army\'s commander holds the command and wins', () => {
     const { battleState, romeArmyUnits } = fightLopsidedBattle();
     const army = makeArmy({ commanderId: 'pc-1', units: romeArmyUnits });
-    const command: Command = { id: 'cmd-1', holderId: 'pc-1', holderOwner: 'player', grantedSeason: 1, expiresSeason: 5, battlesWon: 0, battlesLost: 0, warChest: 100 };
+    const command: Command = { id: 'cmd-1', holderId: 'pc-1', holderOwner: 'player', grantedSeason: 1, expiresSeason: 5, battlesWon: 0, battlesLost: 0, warChest: 100, posts: [], petitions: [], refused: [] };
 
     const result = applyArmyBattleOutcome({
       army, battleState, romeSide: 'attacker', outcome: battleState.outcome!,
@@ -285,7 +285,7 @@ describe('applyArmyBattleOutcome', () => {
   test('does not tick Command when the army\'s commander is NOT the current holder', () => {
     const { battleState, romeArmyUnits } = fightLopsidedBattle();
     const army = makeArmy({ commanderId: 'someone-else', units: romeArmyUnits });
-    const command: Command = { id: 'cmd-1', holderId: 'pc-1', holderOwner: 'player', grantedSeason: 1, expiresSeason: 5, battlesWon: 0, battlesLost: 0, warChest: 100 };
+    const command: Command = { id: 'cmd-1', holderId: 'pc-1', holderOwner: 'player', grantedSeason: 1, expiresSeason: 5, battlesWon: 0, battlesLost: 0, warChest: 100, posts: [], petitions: [], refused: [] };
 
     const result = applyArmyBattleOutcome({
       army, battleState, romeSide: 'attacker', outcome: battleState.outcome!,

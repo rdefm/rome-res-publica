@@ -12,7 +12,7 @@ import NegotiaView from '../components/curia/NegotiaView';
 import MunificentiaView from '../components/curia/MunificentiaView';
 import { COLORS, SPACING, CONTENT_PADDING_BOTTOM } from '../utils/theme';
 import { getDesperationTier } from '../engine/warEngine';
-import { isWarActiveForCommand } from '../engine/commandEngine';
+import { isAtWar } from '../engine/commandEngine';
 import DragSheet from '../components/shared/DragSheet';
 import BasilicaSheet from '../components/curia/BasilicaSheet';
 import AlertStrip from '../components/curia/AlertStrip';
@@ -76,14 +76,14 @@ export default function CuriaScreen() {
   const negotiaCount = useGameStore(s => {
     const trialCount = s.trials.some(t => t.status !== 'resolved') ? 1 : 0;
     const warCount = (s.wars ?? []).filter(w => w.active && getDesperationTier(w.warScore) !== 'none').length;
-    const commandCount = (s.activeCommand || s.commandElection?.active || isWarActiveForCommand(s.wars ?? [])) ? 1 : 0;
+    const commandCount = (s.commands.length > 0 || isAtWar(s)) ? 1 : 0;
     return trialCount + warCount + commandCount;
   });
   const negotiaCritical = useGameStore(s => {
     const trialInSession = s.trials.some(t => t.status === 'in_session');
     const treatyAwaitingResponse = (s.wars ?? []).some(w => w.treaty?.stage === 'ai_offer');
-    const commandResolvesThisSeason = !!s.commandElection?.active;
-    return trialInSession || treatyAwaitingResponse || commandResolvesThisSeason;
+    const petitionsWaiting = s.commands.some(c => c.petitions.length > 0);
+    return trialInSession || treatyAwaitingResponse || petitionsWaiting;
   });
 
   return (

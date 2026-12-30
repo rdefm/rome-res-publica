@@ -90,6 +90,9 @@ export interface Character {
   // case, so this is safe to add without a migration.
   portraitVariant?: number;
 
+  /** The years (negative = BC) he served with the legions. Absent = never. */
+  warService?: number[];
+
   // Carried only while this character is the pater. Absent = 0.
   /** 0–100, built by busy seasons (dayEngine.strainForecast). */
   strain?: number;

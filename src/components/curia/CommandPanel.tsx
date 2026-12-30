@@ -1,75 +1,139 @@
-// Curia Tab Redesign, Chunk C4 — moved out of CuriaScreen.tsx's old inline
-// "THE COMMAND" panel (Campaign Map plan, Chunk C4). Self-contained: owns
-// its own CommandAssemblyModal open/close state.
-import React, { useState } from 'react';
+// The consuls' commands (v2 ticket 44): who holds each, its officer posts,
+// petitioning a consul, and answering petitions as one.
+import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { useGameStore } from '../../state/gameStore';
-import { isWarActiveForCommand } from '../../engine/commandEngine';
-import { BALANCE } from '../../data/balance';
+import { commandHolderName, findLeader, isAtWar } from '../../engine/commandEngine';
+import { postBarrier, petitionOdds, canServeInRanks, postsFilled } from '../../engine/officerEngine';
+import { OFFICER_POSTS, OFFICER_POST_KINDS } from '../../data/officerPosts';
+import { MONEY } from '../../data/terms';
+import type { Command } from '../../models/command';
 import InfoTap from '../shared/InfoTap';
-import CommandAssemblyModal from './CommandAssemblyModal';
+
+const percent = (odds: number) => `${Math.round(odds * 100)}%`;
+
+function ActionButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <TouchableOpacity style={[styles.btn, disabled && styles.btnDisabled]} onPress={onPress} disabled={disabled}>
+      <Text style={styles.btnLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+function CommandCard({ command }: { command: Command }) {
+  const family = useGameStore(s => s.family);
+  const clans = useGameStore(s => s.clans);
+  const obligations = useGameStore(s => s.obligations);
+  const commands = useGameStore(s => s.commands);
+  const senate = useGameStore(s => s.senate);
+  const tribuneHolder = useGameStore(s => s.tribuneHolder);
+  const lifetimeDignitas = useGameStore(s => s.lifetimeDignitas);
+  const year = useGameStore(s => s.year);
+  const turnNumber = useGameStore(s => s.turnNumber);
+  const seasonIndex = useGameStore(s => s.seasonIndex);
+  const petitionForPost = useGameStore(s => s.petitionForPost);
+  const appointOfficer = useGameStore(s => s.appointOfficer);
+  const answerPetition = useGameStore(s => s.answerPetition);
+
+  const state = { family, clans, obligations, commands, senate, tribuneHolder, lifetimeDignitas, year, turnNumber, seasonIndex };
+  const ours = command.holderOwner === 'player';
+  const seasonsLeft = command.expiresSeason - turnNumber;
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.rowLabel}>
+        {commandHolderName(state, command)}{command.extended ? ' (extended)' : ''}
+      </Text>
+      <Text style={styles.rowSub}>
+        War chest {command.warChest} {MONEY.many} · {seasonsLeft} season{seasonsLeft !== 1 ? 's' : ''} left
+      </Text>
+      {command.posts.map((post, i) => (
+        <Text key={i} style={styles.rowSub}>{post.name}: {OFFICER_POSTS[post.kind].name}</Text>
+      ))}
+
+      {command.petitions.map(petition => {
+        const name = findLeader(clans, petition.leaderId)?.name;
+        const full = postsFilled(command, petition.kind) >= OFFICER_POSTS[petition.kind].seats;
+        return (
+          <View key={petition.id} style={styles.man}>
+            <Text style={styles.rowSub}>{name} asks that a kinsman be {OFFICER_POSTS[petition.kind].name}.</Text>
+            <View style={styles.buttons}>
+              <ActionButton label="Grant" disabled={full} onPress={() => answerPetition(command.id, petition.id, true)} />
+              <ActionButton label="Refuse" onPress={() => answerPetition(command.id, petition.id, false)} />
+            </View>
+          </View>
+        );
+      })}
+
+      {family.map(man => {
+        const open = OFFICER_POST_KINDS.filter(kind => postBarrier(state, command, man, kind) === null);
+        if (open.length === 0) return null;
+        if (command.refused.includes(man.id)) {
+          return <Text key={man.id} style={styles.rowSub}>{man.name} has been refused.</Text>;
+        }
+        return (
+          <View key={man.id} style={styles.man}>
+            <Text style={styles.manName}>{man.name} · Martial {man.skills.martial}</Text>
+            {open.map(kind => (
+              <View key={kind} style={styles.buttons}>
+                {ours ? (
+                  <ActionButton label={`Name ${OFFICER_POSTS[kind].name}`} onPress={() => appointOfficer(command.id, man.id, kind)} />
+                ) : (
+                  <>
+                    <ActionButton
+                      label={`Petition for ${OFFICER_POSTS[kind].name} (${percent(petitionOdds(state, command, man, kind, false))})`}
+                      onPress={() => petitionForPost(command.id, man.id, kind, false)}
+                    />
+                    <ActionButton
+                      label={`As a favour (${percent(petitionOdds(state, command, man, kind, true))})`}
+                      onPress={() => petitionForPost(command.id, man.id, kind, true)}
+                    />
+                  </>
+                )}
+              </View>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function CommandPanel() {
   const wars = useGameStore(s => s.wars);
   const family = useGameStore(s => s.family);
-  const clans = useGameStore(s => s.clans);
-  const fides = useGameStore(s => s.fides);
-  const activeCommand = useGameStore(s => s.activeCommand);
-  const commandElection = useGameStore(s => s.commandElection);
-  const callCommandVote = useGameStore(s => s.callCommandVote);
-  const [commandModalVisible, setCommandModalVisible] = useState(false);
+  const year = useGameStore(s => s.year);
+  const commands = useGameStore(s => s.commands);
+  const serveInRanks = useGameStore(s => s.serveInRanks);
+  const tribuneHolder = useGameStore(s => s.tribuneHolder);
 
-  const commandVoteEligible = !activeCommand && !commandElection?.active && isWarActiveForCommand(wars ?? []);
-  if (!commandVoteEligible && !activeCommand && !commandElection?.active) return null;
-
-  const commandHolderName = activeCommand
-    ? (activeCommand.holderOwner === 'player'
-        ? family.find(c => c.id === activeCommand.holderId)?.name ?? 'Unknown'
-        : clans.flatMap(c => c.leaders).find(l => l.id === activeCommand.holderId)?.name ?? 'A rival commander')
-    : null;
+  const recruits = family.filter(c => canServeInRanks({ family, year, wars, tribuneHolder }, c));
+  if (commands.length === 0 && !isAtWar({ wars })) return null;
 
   return (
     <View style={styles.panel}>
       <InfoTap termId="the-command">
-        <Text style={styles.panelTitle}>THE COMMAND</Text>
+        <Text style={styles.panelTitle}>THE CONSULS' COMMANDS</Text>
       </InfoTap>
-      {commandElection?.active ? (
-        <TouchableOpacity
-          style={styles.row}
-          onPress={() => setCommandModalVisible(true)}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rowLabel}>
-              {commandElection.isProrogation ? 'Prorogation vote open' : 'Extraordinary assembly open'}
-            </Text>
-            <Text style={styles.rowSub}>
-              {commandElection.rivals.length} rival(s) standing — canvass before End Season.
-            </Text>
-          </View>
-          <Text style={styles.rowArrow}>›</Text>
-        </TouchableOpacity>
-      ) : activeCommand ? (
-        <View style={styles.row}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rowLabel}>{commandHolderName} holds the command</Text>
-            <Text style={styles.rowSub}>
-              War chest {activeCommand.warChest} den · expires season {activeCommand.expiresSeason}
-            </Text>
+      {commands.length === 0 && <Text style={styles.rowSub}>The consuls take their commands at season's end.</Text>}
+      <InfoTap termId="officer-posts">
+        <Text style={styles.rowSub}>Officer posts</Text>
+      </InfoTap>
+      {commands.map(command => <CommandCard key={command.id} command={command} />)}
+
+      {recruits.length > 0 && (
+        <View style={styles.man}>
+          <InfoTap termId="war-service">
+            <Text style={styles.rowSub}>A man who has never served cannot be tribune or prefect.</Text>
+          </InfoTap>
+          <View style={styles.buttons}>
+            {recruits.map(c => (
+              <ActionButton key={c.id} label={`Send ${c.name} to the legions`} onPress={() => serveInRanks(c.id)} />
+            ))}
           </View>
         </View>
-      ) : (
-        <TouchableOpacity
-          style={[styles.submitBtn, fides < BALANCE.campaign.command.callVoteFidesCost && styles.submitBtnDisabled]}
-          onPress={() => callCommandVote(null)}
-          disabled={fides < BALANCE.campaign.command.callVoteFidesCost}
-        >
-          <Text style={styles.submitBtnLabel}>Propose a Command Vote</Text>
-          <Text style={styles.submitBtnCost}>−{BALANCE.campaign.command.callVoteFidesCost} 🤝</Text>
-        </TouchableOpacity>
       )}
-
-      <CommandAssemblyModal visible={commandModalVisible} onClose={() => setCommandModalVisible(false)} />
     </View>
   );
 }
@@ -77,16 +141,13 @@ export default function CommandPanel() {
 const styles = StyleSheet.create({
   panel: { backgroundColor: COLORS.panelSurface, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.md },
   panelTitle: { color: COLORS.goldDim, fontFamily: FONTS.ui, fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 4 },
-  row: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: COLORS.panelElevated, borderWidth: 1, borderColor: COLORS.border,
-    borderRadius: RADIUS.sm, paddingHorizontal: SPACING.sm, paddingVertical: SPACING.sm,
-  },
+  card: { backgroundColor: COLORS.panelElevated, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.sm, padding: SPACING.sm, marginBottom: SPACING.sm },
   rowLabel: { color: COLORS.marble, fontFamily: FONTS.display, fontSize: 13, fontWeight: '600' },
   rowSub: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11, marginTop: 2 },
-  rowArrow: { color: COLORS.dust, fontSize: 18, marginLeft: SPACING.sm },
-  submitBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: COLORS.panelElevated, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.sm, paddingHorizontal: SPACING.sm, paddingVertical: 6, alignSelf: 'flex-start' },
-  submitBtnDisabled: { opacity: 0.4 },
-  submitBtnLabel: { color: COLORS.marble, fontFamily: FONTS.display, fontSize: 13, fontWeight: '600' },
-  submitBtnCost: { color: COLORS.fidesColor, fontFamily: FONTS.ui, fontSize: 11 },
+  man: { marginTop: SPACING.sm },
+  manName: { color: COLORS.marble, fontFamily: FONTS.ui, fontSize: 12 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  btn: { backgroundColor: COLORS.panelSurface, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.sm, paddingHorizontal: SPACING.sm, paddingVertical: 6 },
+  btnDisabled: { opacity: 0.4 },
+  btnLabel: { color: COLORS.marble, fontFamily: FONTS.display, fontSize: 12 },
 });

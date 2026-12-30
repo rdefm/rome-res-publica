@@ -21,7 +21,7 @@ const SAVE_KEY = 'rome_save_v1';
 // version-dispatch table. This stamp exists so that logic has something to
 // key off in the future, and so the fixture/migration tests in
 // __tests__/saveLoad.test.ts can assert on it directly.
-export const CURRENT_SAVE_VERSION = 27;
+export const CURRENT_SAVE_VERSION = 28;
 
 // v2 is a new game: saves from an older version are not
 // migrated. They are refused whole, with this message, rather than half-loaded.
@@ -154,9 +154,33 @@ export const SaveSchema = z.object({
     name: z.string(),
     strain: z.number().optional(),
     illSeasons: z.number().optional(),
+    warService: z.array(z.number()).optional(),
   })).min(1),
   bills: z.array(z.any()),
   clans: z.array(z.any()),
+  commands: z.array(z.object({
+    id: z.string(),
+    holderId: z.string(),
+    holderOwner: z.enum(['player', 'rome_rival']),
+    grantedSeason: z.number(),
+    expiresSeason: z.number(),
+    extended: z.boolean().optional(),
+    battlesWon: z.number(),
+    battlesLost: z.number(),
+    warChest: z.number(),
+    posts: z.array(z.object({
+      kind: z.enum(['military-tribune', 'prefect', 'legate']),
+      personId: z.string(),
+      name: z.string(),
+      side: z.enum(['family', 'leader']),
+    })),
+    petitions: z.array(z.object({
+      id: z.string(),
+      leaderId: z.string(),
+      kind: z.enum(['military-tribune', 'prefect', 'legate']),
+    })),
+    refused: z.array(z.string()),
+  })).default([]),
   obligations: z.array(z.object({
     id: z.string(),
     personId: z.string(),

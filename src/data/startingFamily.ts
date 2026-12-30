@@ -7,6 +7,8 @@ export const STARTING_FAMILY: Character[] = [
     role: 'paterfamilias',
     isPlayer: true,
     age: 42,
+    // He served against Pyrrhus as a young man.
+    warService: [-279, -278],
     skills: { rhetoric: 6, martial: 3, intrigus: 4 },
     traits: ['ambitious'],
     ambition: { type: 'gain_dignitas', priority: 0.7 },
@@ -102,6 +104,8 @@ export const SERGII_FAMILY: Character[] = [
     role: 'paterfamilias',
     isPlayer: true,
     age: 42,
+    // He served against Pyrrhus as a young man.
+    warService: [-279, -278],
     skills: { rhetoric: 6, martial: 3, intrigus: 4 },
     traits: ['ambitious'],
     ambition: { type: 'gain_dignitas', priority: 0.7 },

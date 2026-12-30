@@ -8,12 +8,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] The command vote and its state are removed
-- [ ] Military tribune and prefect for anyone who has served; legate for senators
-- [ ] Martial skill, regard, family, service and favours decide
-- [ ] A petition can be refused; asking as a favour improves the odds and creates a debt
-- [ ] A player consul receives petitions
-- [ ] Extending a command is a Senate question
+- [x] The command vote and its state are removed
+- [x] Military tribune and prefect for anyone who has served; legate for senators
+- [x] Martial skill, regard, family, service and favours decide
+- [x] A petition can be refused; asking as a favour improves the odds and creates a debt
+- [x] A player consul receives petitions
+- [x] Extending a command is a Senate question
 
 What an officer does on campaign is ticket 36.
 
@@ -30,3 +30,9 @@ What an officer does on campaign is ticket 36.
 - `vetoEngine.stanceOf` says who is for or against a measure.
 - `CampaignMoves` and `campaignMovesEngine` now take a `ContestId` (a race or `bill:<id>`).
 - The save version is 27.
+
+## Decided during the build (design lead)
+
+- Each consul takes his own command.
+- A record is kept of who has served. While at war a man of the house aged 17+ can be sent to the ranks.
+- A post is record-only until ticket 36.

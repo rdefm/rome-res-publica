@@ -6,11 +6,8 @@
 // pair (generateCommanderCandidates/resolveCommanderElection, CommanderElectionResult)
 // — confirmed zero callers repo-wide (MilitaryTab.tsx's UI for it was fed a
 // permanently-null province-scoped CommanderElectionState from
-// ProvinciaeScreen.tsx and never actually rendered). The REAL, live command
-// mechanic is a Curia-level "extraordinary assembly" — see models/command.ts's
-// CommandElectionState, engine/commandEngine.ts, and CuriaScreen.tsx's
-// CommandAssemblyModal — built later (Campaign Map plan Chunk C4) as a
-// deliberate parallel track and never wired back to replace this one.
+// ProvinciaeScreen.tsx and never actually rendered). Commands now pass to the consuls
+// (engine/commandEngine.ts).
 
 import { rngInt, type RngFn } from '../utils/seededRng';
 import type { CampaignState } from '../models/city';

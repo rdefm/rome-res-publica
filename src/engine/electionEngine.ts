@@ -13,14 +13,12 @@ import type { AssemblyId, Election, ElectionLeans, VoteBlockId } from '../models
 import { getTierFromLevel } from '../models/crisis';
 import {
   PLAYER_BASE_SCORE,
-  CANVASS_MIN_RELATIONSHIP,
   OFFICE_PRESTIGE,
   RIVAL_STRENGTH_BY_OFFICE_RANK,
 } from '../data/electionConstants';
 
 export {
   PLAYER_BASE_SCORE,
-  CANVASS_MIN_RELATIONSHIP,
   OFFICE_PRESTIGE,
   RIVAL_STRENGTH_BY_OFFICE_RANK,
 };
@@ -41,15 +39,6 @@ export function getHighestOffice(heldOffices: string[]): string | null {
     if (p > highestPrestige) { highest = id; highestPrestige = p; }
   }
   return highest;
-}
-
-// ─── Canvass roll ─────────────────────────────────────────────────────────────
-
-export function calcCanvassRoll(rhetoric: number, relationship: number, rng: RngFn): number {
-  const base      = rng() * 100;
-  const rhetBonus = rhetoric * 5;
-  const relBonus  = Math.floor(relationship / 10) * 2;
-  return base + rhetBonus + relBonus;
 }
 
 // ─── NPC eligibility ──────────────────────────────────────────────────────────
@@ -114,7 +103,8 @@ export function generateRivals(officeId: OfficeId, state: GameState): ElectionRi
 function getNextEligibleOffice(npc: ClanLeader): typeof OFFICES[0] | null {
   for (const office of OFFICES) {
     // NPC careers keep to the usual ages; only candidacy itself is open to the young.
-    if (npc.age >= office.usualAge && isNpcEligibleForOffice(npc, office.id)) return office;
+    // The two consuls are seated by commandEngine.seatConsuls.
+    if (office.id !== 'consul' && npc.age >= office.usualAge && isNpcEligibleForOffice(npc, office.id)) return office;
   }
   return null;
 }

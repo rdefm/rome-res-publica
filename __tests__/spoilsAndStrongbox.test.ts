@@ -7,7 +7,6 @@ import { saveProvider } from '../src/state/saveLoad';
 import { describeHouse } from '../src/engine/floorplanEngine';
 import { buildElection } from '../src/engine/electionEngine';
 import { calcResourceIncome } from '../src/engine/resourceEngine';
-import { calcPlayerCommandScore } from '../src/engine/commandEngine';
 import { processSeason } from '../src/engine/turnSequencer';
 import { generateAgenda } from '../src/engine/agendaEngine';
 import {
@@ -60,12 +59,6 @@ describe('war spoils', () => {
     const before = calcResourceIncome(store()).fidesIncome;
     useGameStore.setState({ house: won(store().turnNumber).house });
     expect(calcResourceIncome(store()).fidesIncome).toBeGreaterThan(before);
-  });
-
-  test('count in the race for a command', () => {
-    const election = { candidateCharacterId: 'x', votes: {} } as any;
-    const plain = calcPlayerCommandScore(election, [], [])!;
-    expect(calcPlayerCommandScore(election, [], [], 3)).toBe(plain + 3);
   });
 
   test('reach their floor only at the end of the fade', () => {

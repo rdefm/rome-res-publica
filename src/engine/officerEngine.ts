@@ -1,0 +1,189 @@
+// ─── Officer posts (v2 ticket 44) ────────────────────────────────────────────
+// Who may hold a post under a consul, how a petition is weighed, and the
+// record of who has served. Pure; every roll takes its rng.
+
+import type { Character } from '../models/character';
+import type { ClanLeader } from '../models/clan';
+import type { Command, OfficerPost, OfficerPostKind } from '../models/command';
+import type { Obligation } from '../models/relationship';
+import type { GameState } from '../state/gameStore';
+import type { RngFn } from '../utils/seededRng';
+import { BALANCE } from '../data/balance';
+import { OFFICER_POSTS } from '../data/officerPosts';
+import { addObligation, openObligation, settleObligation } from './relationshipEngine';
+import { findLeader, isAtWar, recordService } from './commandEngine';
+
+const P = BALANCE.campaign.officers;
+
+const SENATORIAL_OFFICES = ['quaestor', 'aedile', 'praetor', 'consul', 'censor', 'dictator'];
+const MALE_ROLES: Character['role'][] = ['paterfamilias', 'son', 'brother'];
+
+export type ServiceState = Pick<GameState, 'family' | 'year' | 'wars' | 'tribuneHolder'>;
+export type PostState = Pick<GameState,
+  | 'family' | 'year' | 'turnNumber' | 'seasonIndex' | 'clans' | 'obligations' | 'commands'
+  | 'senate' | 'tribuneHolder' | 'lifetimeDignitas'>;
+
+const isFighter = (c: Character): boolean =>
+  MALE_ROLES.includes(c.role) && c.age >= P.minAge && !c.captivity;
+
+export const hasServed = (c: Character): boolean => (c.warService?.length ?? 0) > 0;
+
+/** Whether he can be sent to serve in the ranks: the way onto the record. */
+export function canServeInRanks(state: ServiceState, character: Character): boolean {
+  return isAtWar(state) && isFighter(character) && !hasServed(character)
+    && state.tribuneHolder !== character.id;
+}
+
+export function isSenator(state: Pick<GameState, 'senate'>, c: Character): boolean {
+  if (c.isPlayer) return state.senate?.status === 'member';
+  return (c.heldOffices ?? []).some(o => SENATORIAL_OFFICES.includes(o));
+}
+
+export const postsFilled = (command: Command, kind: OfficerPostKind): number =>
+  command.posts.filter(p => p.kind === kind).length;
+
+export const postOf = (commands: Command[], personId: string): OfficerPost | undefined =>
+  commands.flatMap(c => c.posts).find(p => p.side === 'family' && p.personId === personId);
+
+/** Why this man cannot hold the post under this consul, or null. */
+export function postBarrier(
+  state: PostState, command: Command, character: Character, kind: OfficerPostKind,
+): string | null {
+  if (!isFighter(character)) return 'Not able to serve';
+  if (state.tribuneHolder === character.id) return 'A Tribune may not leave the city';
+  if (state.commands.some(c => c.holderId === character.id)) return 'Holds a command of his own';
+  if (postOf(state.commands, character.id)) return 'Already holds a post';
+  if (postsFilled(command, kind) >= OFFICER_POSTS[kind].seats) return 'Every place is filled';
+  if (kind === 'legate') return isSenator(state, character) ? null : 'Only a senator may be legate';
+  return hasServed(character) ? null : 'He has not served with the legions';
+}
+
+/** The chance a consul grants the post, 0–1. */
+export function petitionOdds(
+  state: PostState, command: Command, character: Character, kind: OfficerPostKind, asFavour: boolean,
+): number {
+  const leader = findLeader(state.clans, command.holderId);
+  if (!leader) return 0;
+  const chance = P.baseChance
+    + character.skills.martial * P.perMartial
+    + leader.relationship * P.perRegard
+    + Math.min(P.familyCap, state.lifetimeDignitas * P.perDignitas)
+    + Math.min(P.serviceCap, (character.warService?.length ?? 0) * P.perServiceYear)
+    + (openObligation(state.obligations, leader.id, 'theyOwe') ? P.owedBonus : 0)
+    + (asFavour ? P.favourBonus : 0)
+    + P.postModifier[kind];
+  return Math.max(P.minChance, Math.min(P.maxChance, chance));
+}
+
+const appoint = (commands: Command[], commandId: string, post: OfficerPost): Command[] =>
+  commands.map(c => (c.id === commandId ? { ...c, posts: [...c.posts, post] } : c));
+
+const familyPost = (character: Character, kind: OfficerPostKind): OfficerPost =>
+  ({ kind, personId: character.id, name: character.name, side: 'family' });
+
+export interface PetitionResult {
+  patch: Partial<GameState>;
+  granted: boolean;
+  log: string;
+}
+
+/** Asks an NPC consul for a post. Asking as a favour calls in one he owes, or
+ *  else leaves the house owing him once it is granted. Null when the petition
+ *  cannot be made. */
+export function petitionForPost(
+  state: PostState, commandId: string, characterId: string, kind: OfficerPostKind,
+  asFavour: boolean, rng: RngFn,
+): PetitionResult | null {
+  const command = state.commands.find(c => c.id === commandId);
+  const character = state.family.find(c => c.id === characterId);
+  if (!command || !character || command.holderOwner !== 'rome_rival') return null;
+  if (command.refused.includes(characterId) || postBarrier(state, command, character, kind)) return null;
+  const leader = findLeader(state.clans, command.holderId);
+  if (!leader) return null;
+
+  const title = OFFICER_POSTS[kind].name;
+  if (rng() >= petitionOdds(state, command, character, kind, asFavour)) {
+    return {
+      granted: false,
+      patch: {
+        commands: state.commands.map(c =>
+          c.id === commandId ? { ...c, refused: [...c.refused, characterId] } : c),
+      },
+      log: `${leader.name} refuses ${character.name} the post of ${title}.`,
+    };
+  }
+
+  let obligations: Obligation[] = state.obligations;
+  if (asFavour) {
+    obligations = openObligation(obligations, leader.id, 'theyOwe')
+      ? settleObligation(obligations, leader.id, 'theyOwe', 'spent', state.turnNumber)
+      : addObligation(obligations, state, leader.id, 'youOwe', `${character.name} made ${title} at your asking`);
+  }
+  return {
+    granted: true,
+    patch: {
+      commands: appoint(state.commands, commandId, familyPost(character, kind)),
+      family: recordService(state.family, [characterId], state.year),
+      obligations,
+    },
+    log: `${leader.name} names ${character.name} ${title}.`,
+  };
+}
+
+/** A consul of the house gives one of his own men a post. */
+export function appointFamily(
+  state: PostState, commandId: string, characterId: string, kind: OfficerPostKind,
+): { patch: Partial<GameState>; log: string } | null {
+  const command = state.commands.find(c => c.id === commandId);
+  const character = state.family.find(c => c.id === characterId);
+  if (!command || !character || command.holderOwner !== 'player') return null;
+  if (postBarrier(state, command, character, kind)) return null;
+  return {
+    patch: {
+      commands: appoint(state.commands, commandId, familyPost(character, kind)),
+      family: recordService(state.family, [characterId], state.year),
+    },
+    log: `${character.name} is named ${OFFICER_POSTS[kind].name}.`,
+  };
+}
+
+const withRegard = (clans: GameState['clans'], leaderId: string, delta: number): GameState['clans'] =>
+  clans.map(clan => ({
+    ...clan,
+    leaders: clan.leaders.map((l: ClanLeader) => (l.id === leaderId
+      ? { ...l, relationship: Math.max(-100, Math.min(100, l.relationship + delta)) }
+      : l)),
+  }));
+
+/** A consul of the house answers a petition: granting it leaves the leader in
+ *  his debt, refusing it is resented. */
+export function answerPetition(
+  state: PostState, commandId: string, petitionId: string, accept: boolean,
+): { patch: Partial<GameState>; log: string } | null {
+  const command = state.commands.find(c => c.id === commandId);
+  const petition = command?.petitions.find(p => p.id === petitionId);
+  if (!command || !petition) return null;
+  const leader = findLeader(state.clans, petition.leaderId);
+  if (accept && (!leader || postsFilled(command, petition.kind) >= OFFICER_POSTS[petition.kind].seats)) return null;
+
+  const commands = state.commands.map(c =>
+    c.id === commandId ? { ...c, petitions: c.petitions.filter(p => p.id !== petitionId) } : c);
+  if (!leader) return { patch: { commands }, log: 'The petition is dropped.' };
+
+  const title = OFFICER_POSTS[petition.kind].name;
+  if (!accept) {
+    return {
+      patch: { commands, clans: withRegard(state.clans, leader.id, -P.refusalRegard) },
+      log: `You refuse ${leader.name} a post for his kinsman.`,
+    };
+  }
+  return {
+    patch: {
+      commands: appoint(commands, commandId,
+        { kind: petition.kind, personId: leader.id, name: `A kinsman of ${leader.name}`, side: 'leader' }),
+      clans: withRegard(state.clans, leader.id, P.grantRegard),
+      obligations: addObligation(state.obligations, state, leader.id, 'theyOwe', `Their kinsman made ${title}`),
+    },
+    log: `A kinsman of ${leader.name} is named ${title}. ${leader.name} is in your debt.`,
+  };
+}

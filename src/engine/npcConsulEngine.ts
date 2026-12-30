@@ -57,6 +57,22 @@ function avgClanRelationship(clan: GameState['clans'][0]): number {
  * Returns a partial patch suitable for spreading into Zustand set().
  */
 export function assignNpcConsul(state: GameState): Partial<StateWithNpcConsul> {
+  // Option 0: the colleague already seated
+  const seated = state.clans
+    .flatMap(clan => clan.leaders.map(leader => ({ leader, clanId: clan.id })))
+    .find(x => x.leader.currentOffice === 'consul');
+  if (seated) {
+    return {
+      npcConsul: {
+        leaderId: seated.leader.id,
+        clanId: seated.clanId,
+        factionBias: seated.leader.bias as NpcConsulData['factionBias'],
+        antagonismLevel: 0,
+        seasonsServed: 0,
+      },
+    };
+  }
+
   // Option 1: election just occurred
   if (state.electionRivals.length > 0) {
     const topRival = state.electionRivals.reduce(

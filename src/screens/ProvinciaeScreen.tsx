@@ -56,7 +56,7 @@ export default function ProvinciaeScreen() {
   const armies                   = useGameStore(s => s.armies);
   const wars                     = useGameStore(s => s.wars);
   const theatre                  = useGameStore(s => s.theatre);
-  const activeCommand            = useGameStore(s => s.activeCommand);
+  const commands                 = useGameStore(s => s.commands);
   const seasonIndex               = useGameStore(s => s.seasonIndex);
   // Campaign Map plan, Chunk C7 — turn-end playback.
   const campaignLog              = useGameStore(s => s.campaignLog);
@@ -112,8 +112,8 @@ export default function ProvinciaeScreen() {
   const paterfamilias = family.find(c => c.isPlayer);
   const playerHoldsOffice = paterfamilias?.officeId != null
     || (currentOffice !== null && campaigningCharacterId === paterfamilias?.id);
-  // Chunk C4 — holding the theatre command sanctions muster the same way.
-  const playerHoldsCommand = activeCommand?.holderOwner === 'player';
+  // Holding a command sanctions muster the same way.
+  const playerHoldsCommand = commands.some(c => c.holderOwner === 'player');
 
   const governorCharacterId = selectedProvince?.playerGovernor?.characterId;
   const governorCharacter   = governorCharacterId

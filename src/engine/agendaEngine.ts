@@ -3,6 +3,7 @@
 // No side effects, no store access, no async. Safe to call on every render.
 // Each generator is a private function; the public API is at the bottom.
 
+import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { assemblyOf } from './assemblyEngine';
 import { clientStanding } from './clientEngine';
 import { freePater, paterAtHome } from './dayEngine';
@@ -864,36 +865,32 @@ function genPendingEngagement(state: GameState): AgendaItem[] {
   });
 }
 
-// ─── Generator 28 — Campaign Map plan, Chunk C4/C7 — the command's assembly
-// open, or its term nearing an end. The assembly panel lives in Curia. ─────
+// ─── Generator 28 — petitions waiting on a consul of the house, and an
+// extension before the Senate. ───────────────────────────────────────────────
 
-function genCommandAssemblyOrExpiring(state: GameState): AgendaItem[] {
-  if (state.commandElection?.active) {
-    return [{
-      id: 'agenda-critical-command-assembly',
-      category: 'military' as const,
-      severity: 'critical' as const,
-      title: state.commandElection.isProrogation
-        ? 'The command\'s prorogation is being decided'
-        : 'The theatre command is being decided',
-      detail: 'Canvass for your candidate before the assembly resolves at season\'s end.',
-      target: { tab: 'Roma' as const, section: 'senate' as const },
-      sortWeight: 0,
-    }];
-  }
-  const command = state.activeCommand;
-  if (command && command.expiresSeason - state.turnNumber <= 1) {
-    return [{
-      id: `agenda-warning-command-expiring-${command.id}`,
+function genCommandPetitions(state: GameState): AgendaItem[] {
+  const waiting = (state.commands ?? []).reduce((sum, c) => sum + c.petitions.length, 0);
+  const extension = state.bills.find(b => b.id.startsWith(EXTENSION_BILL_PREFIX));
+  return [
+    ...(waiting > 0 ? [{
+      id: 'agenda-command-petitions',
       category: 'military' as const,
       severity: 'warning' as const,
-      title: 'The theatre command nears its end',
-      detail: 'A prorogation vote will open shortly — win record so far will shape it.',
+      title: `${waiting} petition${waiting !== 1 ? 's' : ''} for posts in your army`,
+      detail: 'Grant one and the petitioner is in your debt; refuse and he resents it.',
       target: { tab: 'Roma' as const, section: 'senate' as const },
       sortWeight: 10,
-    }];
-  }
-  return [];
+    }] : []),
+    ...(extension ? [{
+      id: `agenda-command-extension-${extension.id}`,
+      category: 'military' as const,
+      severity: 'warning' as const,
+      title: extension.name,
+      detail: 'The Senate decides this season.',
+      target: { tab: 'Roma' as const, section: 'senate' as const, billId: extension.id },
+      sortWeight: 10,
+    }] : []),
+  ];
 }
 
 // ─── Generator 29 — Campaign Map plan, Chunk C3/C7 — army unpaid ────────────
@@ -982,7 +979,7 @@ function genStrain(state: GameState): AgendaItem[] {
  * The UI is responsible for truncating the list (show top 6, expand for more).
  * The engine returns the full list — never truncates.
  *
- * Campaign Map plan: #27-29 (genPendingEngagement, genCommandAssemblyOrExpiring,
+ * Campaign Map plan: #27-29 (genPendingEngagement, genCommandPetitions,
  * genArmyUnpaid) added in Chunk C7 — #28 covers work C4 (the command/assembly)
  * left unbuilt and #29 covers work C3 (upkeep) left unbuilt; all three landed
  * together here per the plan's own cross-chunk numbering note.
@@ -1016,7 +1013,7 @@ export function generateAgenda(state: GameState): AgendaItem[] {
     ...genExtortionActive(state),
     ...genFiledProsecutionPending(state),
     ...genPendingEngagement(state),
-    ...genCommandAssemblyOrExpiring(state),
+    ...genCommandPetitions(state),
     ...genArmyUnpaid(state),
     ...genRoofLeaking(state),
     ...genSummonses(state),
