@@ -197,7 +197,6 @@ describe('promoteCadetToParterfamilias', () => {
     expect(spouse.role).toBe('spouse');
     expect(patch.cadetBranchUsed).toBe(true);
     expect(patch.legacyPenaltyMult).toBe(BALANCE.cadet.legacyPenaltyMult);
-    expect(patch.currentOffice).toBeNull();
     expect(patch.heldOffices).toEqual([]);
     expect(patch.pendingSuccession).toBeNull();
     expect(patch.regency).toBeNull();

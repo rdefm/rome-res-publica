@@ -145,7 +145,7 @@ function makeSeasonState(overrides: Record<string, any> = {}) {
     pendingBirthNaming: null, activeLaws: [], log: [], cursusLog: [],
     seasonOverlayVisible: false, seasonOverlayEvents: [], _expandedBill: null, _expandedType: null,
     familyReputations: {}, selectedCharacterId: 'pc-1', expandedClanId: null, selectedLeaderId: null,
-    currentOffice: null, officeSeasons: 0, heldOffices: [], wars: [], cadetBranch: null,
+    heldOffices: [], wars: [], cadetBranch: null,
     cadetBranchUsed: false, endlessMode: false, pendingSuccession: null, regency: null,
     ...overrides,
   };

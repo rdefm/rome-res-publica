@@ -42,6 +42,12 @@ describe('Migration fixtures — each era loads without crashing and lands on co
     jest.restoreAllMocks();
   });
 
+  test('load() rejects a save from before the family office slot was removed', async () => {
+    useGameStore.getState().startGame('standard');
+    await AsyncStorage.setItem('rome_save_v1', JSON.stringify({ ...useGameStore.getState(), saveVersion: 29 }));
+    await expect(saveProvider.load()).rejects.toThrow(/earlier version of the game/);
+  });
+
   test('a current save loads back with its run seed', async () => {
     useGameStore.getState().startGame('standard');
     useGameStore.setState({ rngSeed: 4242 });

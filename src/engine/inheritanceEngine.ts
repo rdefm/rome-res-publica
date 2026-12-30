@@ -401,9 +401,6 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
     // player's" career at the GameState level, not per-Character — see
     // this function's header comment). Before clearing it, P3-E's
     // cross-generation tracking fields capture what's about to be lost.
-    currentOffice: null,
-    officeSeasons: 0,
-    officeHolderId: null,
     heldOffices: [],
     campaigning: null,
     campaigningCharacterId: null,
@@ -632,9 +629,6 @@ export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameStat
     cadetBranchUsed: true,
     legacyPenaltyMult: BALANCE.cadet.legacyPenaltyMult,
     // Same cursus-clearing as applySuccession — a fresh line, fresh Cursus.
-    currentOffice: null,
-    officeSeasons: 0,
-    officeHolderId: null,
     heldOffices: [],
     campaigning: null,
     campaigningCharacterId: null,

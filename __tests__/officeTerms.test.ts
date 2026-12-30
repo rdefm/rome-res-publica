@@ -1,4 +1,4 @@
-import { grantOffice, tickOfficeTerms, vacateDeadMansOffice } from '../src/engine/officeTerms';
+import { grantOffice, tickOfficeTerms } from '../src/engine/officeTerms';
 import { processSeason } from '../src/engine/turnSequencer';
 import { sittingConsuls } from '../src/engine/commandEngine';
 import { calcResourceIncome } from '../src/engine/resourceEngine';
@@ -49,7 +49,7 @@ describe('each man keeps his own office', () => {
   });
 
   test('the consulship follows the man, not the office last won', () => {
-    const s = { ...seated(fresh()), currentOffice: 'quaestor' as const };
+    const s = seated(fresh());
     expect(sittingConsuls(s).filter(k => k.owner === 'player').map(k => k.id)).toEqual([pater(s).id]);
   });
 
@@ -63,12 +63,12 @@ describe('each man keeps his own office', () => {
     expect(useGameStore.getState().campaigning).toBe('quaestor');
   });
 
-  test('the slot empties when its holder is dead', () => {
-    const base = fresh();
-    const s = { ...base, currentOffice: 'consul' as const, officeSeasons: 3, officeHolderId: 'gone' };
-    expect(vacateDeadMansOffice(s)).toMatchObject({ currentOffice: null, officeHolderId: null });
-    const living = { ...s, officeHolderId: pater(s).id };
-    expect(vacateDeadMansOffice(living)).toBe(living);
+  test('the house keeps no office slot of its own', () => {
+    const s = seated(fresh());
+    for (const key of ['currentOffice', 'officeSeasons', 'officeHolderId']) {
+      expect(s).not.toHaveProperty(key);
+      expect(processSeason(s).nextState).not.toHaveProperty(key);
+    }
   });
 
   test("the pater draws his own office in full and a share of his kinsmen's", () => {
@@ -83,7 +83,7 @@ describe('each man keeps his own office', () => {
     const base = fresh();
     const s = { ...base, seasonIndex: 0, family: grantOffice(base.family, kinsman(base).id, 'quaestor', 4) };
     const only = { ...s, family: s.family.filter(c => c.isPlayer || c.id === kinsman(base).id) };
-    const item = generateAgenda({ ...only, currentOffice: 'quaestor' }).find(i => i.title.includes('could stand for'));
+    const item = generateAgenda(only).find(i => i.title.includes('could stand for'));
     expect(item?.title).toContain(pater(s).name);
   });
 

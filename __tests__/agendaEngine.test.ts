@@ -16,8 +16,6 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     // Family
     family: [],
     heldOffices: [],
-    currentOffice: null,
-    officeSeasons: 0,
     // Trials
     trials: [],
     // Election

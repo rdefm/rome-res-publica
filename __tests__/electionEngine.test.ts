@@ -10,6 +10,7 @@ import { OFFICES, TRIBUNE_OFFICE } from '../src/data/offices';
 import { BALANCE } from '../src/data/balance';
 import { countElection, winningLine } from '../src/engine/voteEngine';
 import { makeSeededRng } from '../src/utils/seededRng';
+import { familyHolds } from '../src/engine/officeTerms';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn().mockResolvedValue(null),
@@ -146,7 +147,7 @@ describe('losing', () => {
     store().declareCampaign('consul');
     store().endSeason();
     expect(store().campaigning).toBeNull();
-    expect(store().currentOffice).toBeNull();
+    expect(familyHolds(store().family)).toBe(false);
     expect(store().lifetimeDignitas).toBeLessThan(50);
   });
 });

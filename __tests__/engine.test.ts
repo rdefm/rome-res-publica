@@ -71,8 +71,6 @@ const makeState = (overrides: Record<string, any> = {}) => ({
   selectedCharacterId: 'pc-1',
   expandedClanId: null,
   selectedLeaderId: null,
-  currentOffice: null,
-  officeSeasons: 0,
   heldOffices: [],
   campaigning: null,
   campaignVotes: {},
@@ -440,7 +438,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
         rememberedDetail: 'who lived a private life',
         eligibleHeirIds: ['son-1', 'son-2'],
       },
-      currentOffice: 'consul', officeSeasons: 2, heldOffices: ['quaestor', 'consul'],
+      heldOffices: ['quaestor', 'consul'],
       ...overrides,
     }) as any;
   }
@@ -452,7 +450,6 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
     expect(heir.isPlayer).toBe(true);
     expect(heir.role).toBe('paterfamilias');
     expect(patch.pendingSuccession).toBeNull();
-    expect(patch.currentOffice).toBeNull();
     expect(patch.heldOffices).toEqual([]);
   });
 

@@ -12,7 +12,7 @@ import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/theme';
 
 export default function DictatorNaming() {
   const state = useGameStore(useShallow(s => ({
-    family: s.family, clans: s.clans, currentOffice: s.currentOffice, officeHolderId: s.officeHolderId,
+    family: s.family, clans: s.clans,
     crisis: s.crisis, flags: s.flags, commands: s.commands, lifetimeDignitas: s.lifetimeDignitas,
     campaigning: s.campaigning, campaigningCharacterId: s.campaigningCharacterId,
     tribuneHolder: s.tribuneHolder, tribuneCandidateId: s.tribuneCandidateId,

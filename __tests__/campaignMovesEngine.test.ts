@@ -33,7 +33,7 @@ const pull = (state: GameState = store(), officeId: 'quaestor' | 'tribune' = 'qu
 beforeEach(() => {
   store().startGame('standard');
   useGameStore.setState({
-    rngSeed: 1, denarii: 500, obligations: [], currentOffice: null,
+    rngSeed: 1, denarii: 500, obligations: [],
     family: store().family.map(c => (c.isPlayer ? { ...c, age: 40 } : c)),
   });
   store().declareCampaign('quaestor');

@@ -64,7 +64,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     selectedCharacterId: 'pc-1', trainedThisSeason: [],
     bills: [], _expandedBill: null, _expandedType: null, billIdSeq: 0,
     clans: [], expandedClanId: null, selectedLeaderId: null,
-    currentOffice: null, officeSeasons: 0, heldOffices: [], campaigning: null,
+    heldOffices: [], campaigning: null,
     campaigningCharacterId: null, campaignVotes: {}, electionRivals: [], pendingAmbitionScopes: [],
     clients: [], ownedAssets: [], ambitions: [], legacyObjectives: [],
     patronTier: 0, trialQueue: [], familyReputations: {},

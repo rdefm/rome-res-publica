@@ -288,7 +288,7 @@ export interface GameState {
   legacyPenaltyMult: number;
 
   // ── Phase 3, Chunk P3-E — cross-generation tracking ──────────────────────
-  // heldOffices/currentOffice are cleared on every succession (a fresh
+  // heldOffices is cleared on every succession (a fresh
   // cursus per P3-C/D's applySuccession/promoteCadetToParterfamilias — this
   // codebase tracks "the player's" career at the GameState level, not per-
   // Character), so the epilogue's "highest office ever held in the family"
@@ -377,11 +377,6 @@ export interface GameState {
   claudiusPatience: number | null;
 
   // Cursus Honorum
-  currentOffice: OfficeId | null;
-  officeSeasons: number;
-  /** The man of the house who holds currentOffice. campaigningCharacterId is
-   *  whoever last stood, who may be someone else. */
-  officeHolderId: string | null;
   heldOffices: OfficeId[];
   campaigning: OfficeId | null;
   campaigningCharacterId: string | null;
@@ -1367,9 +1362,6 @@ export const INITIAL_STATE: GameState = {
   pendingSecretDemand: null,
   claudiusPatience: null,
 
-  currentOffice: null,
-  officeSeasons: 0,
-  officeHolderId: null,
   heldOffices: [],
   campaigning: null,
   campaigningCharacterId: null,

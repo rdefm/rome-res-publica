@@ -91,7 +91,8 @@ export function sampleState(options: SampleOptions = {}): GameState {
     gensSurname: base.gensSurname,
     gensPlural: base.gensPlural,
     family: base.family.map(c => (c.isPlayer
-      ? { ...c, strain: options.strain ?? c.strain, illSeasons: options.illSeasons ?? c.illSeasons }
+      ? { ...c, strain: options.strain ?? c.strain, illSeasons: options.illSeasons ?? c.illSeasons,
+          officeId: options.office || c.officeId }
       : c)),
     clans: STARTING_CLANS.map(clan => ({
       ...clan,
@@ -112,7 +113,6 @@ export function sampleState(options: SampleOptions = {}): GameState {
     flags: Object.fromEntries((options.flags ?? []).map(f => [f, true])),
     ownedAssets: (options.assets ?? []).map(definitionId => ({ definitionId })),
     seasonPlan: Object.fromEntries(Object.entries(options.day ?? {}).map(([block, option]) => [block, { option }])),
-    currentOffice: options.office || null,
     campaigning: options.campaigning ? 'consul' : null,
     campaignVotes: {},
     cities: options.governing ? [{ id: 'sample-city', playerGovernor: {} }] : [],

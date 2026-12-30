@@ -200,7 +200,7 @@ function makeSequencerState(overrides: Record<string, any> = {}) {
     consultatumUsedThisTerm: false, senatePacked: false, dictatorOverstaySeasons: 0,
     ambitions: [], pendingAmbitionScopes: [], legacyObjectives: [], patronTier: 0, trialQueue: [],
     selectedCharacterId: 'pc-1', expandedClanId: null, selectedLeaderId: null,
-    currentOffice: null, officeSeasons: 0, heldOffices: [], campaigning: null, campaignVotes: {},
+    heldOffices: [], campaigning: null, campaignVotes: {},
     electionRivals: [], pendingBirthNaming: null, activeLaws: [], log: [], cursusLog: [],
     seasonOverlayVisible: false, seasonOverlayEvents: [], _expandedBill: null, _expandedType: null,
     familyReputations: {},

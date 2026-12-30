@@ -47,7 +47,7 @@ const clans = (...leaders: ClanLeader[]) =>
 const state = (overrides: Partial<GameState> = {}) => ({
   turnNumber: 10, seasonIndex: 0, crisis: crisis(threshold + 1), flags: {},
   family: [man()], clans: clans(consul(), leader({ id: 'old', name: 'Old' })),
-  commands: [], currentOffice: null, officeHolderId: null, officeSeasons: 0, heldOffices: ['consul'],
+  commands: [], heldOffices: ['consul'],
   campaigning: null, campaigningCharacterId: null, tribuneHolder: null, tribuneCandidateId: null,
   lifetimeDignitas: 20, pendingEvents: [], dictatorOverstaySeasons: 0,
   ...overrides,
@@ -153,9 +153,7 @@ describe('an NPC consul', () => {
 
   test('can name a man of the house, who serves the usual term', () => {
     const { state: after } = tickDictatorship(state({ clans: clans(consul()), heldOffices: ['consul'] }));
-    expect(after.currentOffice).toBe('dictator');
-    expect(after.officeHolderId).toBe('pc-1');
-    expect(after.officeSeasons).toBe(dictatorOffice.termSeasons);
+    expect(after.family[0]).toMatchObject({ officeId: 'dictator', officeSeasons: dictatorOffice.termSeasons });
     expect(after.heldOffices).toContain('dictator');
     expect(after.family[0].heldOffices).toContain('dictator');
     expect(after.pendingEvents.map(e => e.defId)).toContain('evt-dictator-named');
@@ -170,8 +168,8 @@ describe('an NPC consul', () => {
 describe('refusing to resign', () => {
   const sitting = (overrides: Partial<GameState> = {}) =>
     state({
-      family: [man({ officeId: 'dictator' })],
-      currentOffice: 'dictator', officeHolderId: 'pc-1', officeSeasons: 1, ...overrides,
+      family: [man({ officeId: 'dictator', officeSeasons: 1 })],
+      ...overrides,
     });
 
   test('opens once the emergency has passed', () => {

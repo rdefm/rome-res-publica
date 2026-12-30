@@ -45,7 +45,7 @@ function makeState(overrides: Record<string, any> = {}) {
     bills: [], clans: [], clients: [], ownedAssets: [], ambitions: [],
     legacyObjectives: [], patronTier: 0, trialQueue: [],
     selectedCharacterId: 'pc-1', expandedClanId: null, selectedLeaderId: null,
-    currentOffice: null, officeSeasons: 0, heldOffices: [],
+    heldOffices: [],
     campaigning: null, campaignVotes: {}, electionRivals: [],
     pendingEvents: [], activeEvent: null, log: [], cursusLog: [],
     seasonOverlayVisible: false, seasonOverlayEvents: [],
@@ -483,7 +483,7 @@ describe('getEventDef', () => {
 
 // ─── Phase 5, Chunk P5-C — Event Batch II: The Republic Reacts ──────────────
 // Covers the eventEngine.ts 'office' condition fix (previously dead — read a
-// nonexistent player.heldOffice field instead of state.currentOffice) and
+// nonexistent player.heldOffice field instead of the officeId a family member holds) and
 // force-fires each new crisisTrack/rome/office/resource-gated event from a
 // matching debug state, the pure-function equivalent of DebugPanel's
 // force-fire tool for a chat session without a live device.

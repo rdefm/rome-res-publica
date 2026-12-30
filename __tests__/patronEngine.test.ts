@@ -120,8 +120,6 @@ function makeState(overrides: Record<string, any> = {}) {
     selectedCharacterId: 'pc-1',
     expandedClanId: null,
     selectedLeaderId: null,
-    currentOffice: null,
-    officeSeasons: 0,
     heldOffices: [],
     campaigning: null,
     campaignVotes: {},

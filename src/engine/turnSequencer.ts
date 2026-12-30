@@ -70,7 +70,7 @@ import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './wa
 import { tickSenateResponse } from './senateResponseEngine';
 import { calcAntagonismLevel, tickNpcConsul } from './npcConsulEngine';
 import { tickDictatorship } from './dictatorEngine';
-import { grantOffice, tickOfficeTerms, vacateDeadMansOffice } from './officeTerms';
+import { grantOffice, tickOfficeTerms } from './officeTerms';
 import {
   npcGatherTick,
   latentSecretDiscoveryTick,
@@ -269,9 +269,6 @@ export function processSeason(state: GameState): {
       const office = OFFICES.find((o) => o.id === s.campaigning);
       s = {
         ...s,
-        currentOffice: s.campaigning,
-        officeHolderId: s.campaigningCharacterId,
-        officeSeasons: office?.termSeasons ?? 4,
         heldOffices: s.heldOffices.includes(s.campaigning!)
           ? s.heldOffices
           : [...s.heldOffices, s.campaigning!],
@@ -364,14 +361,6 @@ export function processSeason(state: GameState): {
       ? `Your term as ${officeName} has ended.`
       : `${man.name}'s term as ${officeName} has ended.`);
   }
-  if (s.currentOffice && s.officeSeasons > 0) {
-    const newOfficeSeasons = s.officeSeasons - 1;
-    if (newOfficeSeasons === 0) {
-      s = { ...s, currentOffice: null, officeSeasons: 0, officeHolderId: null };
-    } else {
-      s = { ...s, officeSeasons: newOfficeSeasons };
-    }
-  }
 
   // 3b. Tribune term tick — parallel path, independent of main office term (Chunk 1C)
   if (s.tribuneHolder) {
@@ -418,8 +407,8 @@ export function processSeason(state: GameState): {
           tribuneHostilityDebt: {},
           family: s.family.map(c => {
             if (c.id !== tribuneCharId) return c.id === previous ? { ...c, officeId: null } : c;
-            // Tribune is a parallel office (tribuneHolder, not the
-            // currentOffice slot), so it is recorded here.
+            // Tribune is a parallel office (tribuneHolder, with no
+            // officeSeasons), so it is recorded here.
             return {
               ...c,
               officeId: 'tribune',
@@ -2326,5 +2315,5 @@ export function processSeason(state: GameState): {
   // What will take a block of the coming season, known before it is planned.
   s = { ...s, summonses: dealSummonses(s, stream('summons')) };
 
-  return { nextState: vacateDeadMansOffice(s), events, blockResults: spent.results, censors: census.reports };
+  return { nextState: s, events, blockResults: spent.results, censors: census.reports };
 }
