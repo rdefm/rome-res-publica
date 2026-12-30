@@ -8,8 +8,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Blocks and their weights are data. Centuries: 193 units, with cavalry (18) and first class (80) voting first. Tribes: 33 units in city and country groups. Plebs: tribes without patricians
-- [ ] Each block has a lean, and the overall odds can be read before the count
-- [ ] The count returns block-by-block steps and can be stopped mid-count (exile)
-- [ ] The same seed and state give the same result after a reload
-- [ ] Weights and leans are marked as placeholders
+- [x] Blocks and their weights are data. Centuries: 193 units, with cavalry (18) and first class (80) voting first. Tribes: 33 units in city and country groups. Plebs: tribes without patricians
+- [x] Each block has a lean, and the overall odds can be read before the count
+- [x] The count returns block-by-block steps and can be stopped mid-count (exile)
+- [x] The same seed and state give the same result after a reload
+- [x] Weights and leans are marked as placeholders

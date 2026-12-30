@@ -1,0 +1,70 @@
+export type AssemblyId = 'centuries' | 'tribes' | 'plebs';
+
+export type VoteBlockId =
+  | 'cavalry' | 'first' | 'second' | 'third' | 'fourth' | 'fifth' | 'unarmed'
+  | 'city' | 'country';
+
+export interface VoteBlock {
+  id: VoteBlockId;
+  name: string;
+  /** Voting units (centuries or tribes). Each casts one vote per seat or question. */
+  units: number;
+  /** Chance a unit says yes when nothing sways the block, 0–1. */
+  baseLean: number;
+}
+
+export interface Assembly {
+  id: AssemblyId;
+  name: string;
+  patriciansVote: boolean;
+  /** In voting order. */
+  blocks: VoteBlock[];
+}
+
+/** Chance of a yes per block, 0–1. A block left out uses its baseLean. */
+export type QuestionLeans = Partial<Record<VoteBlockId, number>>;
+
+/** Relative pull of each candidate per block. A candidate left out weighs 1. */
+export type ElectionLeans = Partial<Record<VoteBlockId, Record<string, number>>>;
+
+export interface Election {
+  candidates: string[];
+  seats: number;
+}
+
+interface CountStep {
+  blockId: VoteBlockId;
+  /** Units counted from this block; fewer than it holds if the count ended here. */
+  counted: number;
+}
+
+export interface QuestionStep extends CountStep {
+  yes: number;
+  no: number;
+  yesTotal: number;
+  noTotal: number;
+}
+
+export interface ElectionStep extends CountStep {
+  votes: Record<string, number>;
+  totals: Record<string, number>;
+  /** Candidates who reached the winning line in this block, in order. */
+  elected: string[];
+}
+
+export interface QuestionCount {
+  kind: 'question';
+  assembly: AssemblyId;
+  steps: QuestionStep[];
+  /** Null when the count was stopped. */
+  carried: boolean | null;
+  stopped: boolean;
+}
+
+export interface ElectionCount {
+  kind: 'election';
+  assembly: AssemblyId;
+  steps: ElectionStep[];
+  elected: string[];
+  stopped: boolean;
+}

@@ -40,6 +40,8 @@ export type RngStream =
   | 'events' | 'trials' | 'trialFiling' | 'leaderCorruption' | 'marriage'
   | 'births' | 'patron' | 'tribuneElection' | 'portraits' | 'seasonPlan' | 'roof' | 'summons'
   | 'tabernaFire' | 'censure' | 'strain' | 'grain'
+  /** Assembly counts, keyed by the vote. */
+  | `vote:${string}`
   /** Mid-season player actions, keyed by what was attempted. */
   | `action:${string}`;
 
