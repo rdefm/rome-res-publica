@@ -597,7 +597,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'rogatio',
     term: 'Rogationes',
-    definition: 'Bills currently before the Senate, awaiting a vote, speech, or filibuster. Each carries a support meter that decides whether it passes when its seasons run out.',
+    definition: 'Proposals before the Senate, awaiting a vote, speech, or filibuster. A Senate decree passes on the support meter; laws and war questions are counted by an assembly at the end of the season, with the meter deciding the Senate’s advice.',
     relatedTab: 'Roma',
     relatedSection: 'senate',
   },

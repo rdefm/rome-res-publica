@@ -41,7 +41,7 @@ import {
 } from '../engine/electionEngine';
 import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
 import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
-import { assemblyOf, failedThisYear, playerIsTribune, vetoQuestion } from '../engine/assemblyEngine';
+import { assemblyOf, failedThisYear, playerIsTribune, sideFixed, sideOf, vetoQuestion } from '../engine/assemblyEngine';
 import { STARTING_FAMILY } from '../data/startingFamily';
 import { STARTING_CLANS } from '../data/startingClans';
 import type { Obligation } from '../models/relationship';
@@ -1712,6 +1712,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const tone = result.success === undefined ? 'neutral' : result.success ? 'good' : 'bad';
     set({
       ...result.state,
+      // A move spent on a question holds the house to the side it was made for.
+      bills: result.state.bills.map(b => (sideFixed(result.state, b.id) && !b.playerSide
+        ? { ...b, playerSide: sideOf(b) ?? undefined }
+        : b)),
       // The move's roll was counted after `s` was read.
       rngDraws: get().rngDraws,
       ...bumpSpend(s, { denarii: s.denarii - result.state.denarii }),
@@ -2291,7 +2295,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       bills: s.bills.map((b) => {
         if (b.id !== billId) return b;
         return assemblyOf(b)
-          ? { ...b, heldSeasons: (b.heldSeasons ?? 0) + 1, playerVote: 'filibuster' }
+          // playerVote is left alone: it says which side the house backs.
+          ? { ...b, heldSeasons: (b.heldSeasons ?? 0) + 1 }
           : { ...b, turnsLeft: b.turnsLeft + 1, playerVote: 'filibuster' };
       }),
       _expandedBill: null,
@@ -5269,6 +5274,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const winner: TreatySide = war.warScore >= 0 ? 'rome' : 'enemy';
     const bill = buildTreatyBill(war, termIds, s, winner);
+    if (failedThisYear(s, bill.name)) return;
     const label = turnLabel(s);
     set({
       bills: [...s.bills, bill],
@@ -5424,7 +5430,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   setQuestionSide: (billId, side) => {
     const s = get();
     const bill = s.bills.find(b => b.id === billId);
-    if (!bill || !assemblyOf(bill)) return;
+    if (!bill || !assemblyOf(bill) || sideFixed(s, billId)) return;
     set({ bills: s.bills.map(b => (b.id === billId ? { ...b, playerSide: side } : b)) });
   },
 

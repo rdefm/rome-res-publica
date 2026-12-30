@@ -72,6 +72,15 @@ describe('the count', () => {
     expect(store().bills.some(b => b.name === 'Lex Testis')).toBe(true);
   });
 
+  test('one lost in Winter can be raised again in Spring', () => {
+    start([question({ support: -SURE })], { seasonIndex: 3 });
+    const year = store().year;
+    store().endSeason();
+    expect(store().year).not.toBe(year);
+    store().submitBill(question());
+    expect(store().bills.some(b => b.name === 'Lex Testis')).toBe(true);
+  });
+
   test('a law carried against the Senate’s advice costs its backer regard', () => {
     const regard = () => store().clans.flatMap(c => c.leaders).map(l => l.relationship);
     const after = (playerSide: 'yes' | 'no') => {
@@ -114,6 +123,14 @@ describe('moves before the count', () => {
     // A bribe for "no" lowers the chance of a yes, unless it was exposed.
     expect(Math.sign(moved - before)).toBe(-Math.sign(effort.blockSway.country!));
     expect(favourCallOptions(store(), 'bill:q-1')).toBeDefined();
+  });
+
+  test('hold the house to its side once spent, filibuster or not', () => {
+    start([question({ playerVote: 'vote_against' })]);
+    store().bribeBlock('bill:q-1', 'country');
+    store().filibusterBill('q-1');
+    store().setQuestionSide('q-1', 'yes');
+    expect(store().bills[0].playerSide).toBe('no');
   });
 
   test('an omen puts the count off one season', () => {

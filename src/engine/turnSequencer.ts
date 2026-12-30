@@ -665,7 +665,7 @@ export function processSeason(state: GameState): {
       // An NPC Tribune may strike out a proposal of the player's.
       if (bill.playerSubmitted && s.npcTribuneActive
         && stream('npcTribune')() < BALANCE.assembly.npcVetoChance) {
-        s = vetoQuestion(s, bill);
+        s = vetoQuestion(s, bill, state.year);
         resolvedLogs.push(`✗ A Tribune vetoes ${bill.name}. It may be raised again next year.`);
         continue;
       }
@@ -697,7 +697,7 @@ export function processSeason(state: GameState): {
         continue;
       }
 
-      const settled = settleQuestion(s, bill, stream(`vote:${contest}`));
+      const settled = settleQuestion(s, bill, stream(`vote:${contest}`), state.year);
       s = settled.state;
       const carried = settled.result.outcome === 'carried';
       if (carried) carry(bill); else lose(bill);
@@ -1566,6 +1566,7 @@ export function processSeason(state: GameState): {
       if ((s.lifetimeImperium ?? 0) < 50) continue;
 
       const triumphBill = buildTriumphBill(character, s);
+      if (failedThisYear(s, triumphBill.name)) continue;
       s = { ...s, bills: [...s.bills, triumphBill] };
       events.push(`⚔ ${character.name} is eligible for a Triumph. A petition has been tabled in the Senate.`);
     }
@@ -1965,7 +1966,7 @@ export function processSeason(state: GameState): {
     if (needsVectigalis) {
       const vectigalisActive = s.bills.some(b => b.name === 'Lex de Vectigalibus') ||
         (s.activeLaws ?? []).some(l => l.billId === 'lex-de-vectigalibus');
-      if (!vectigalisActive) {
+      if (!vectigalisActive && !failedThisYear(s, 'Lex de Vectigalibus')) {
         const template = HISTORICAL_BILL_TEMPLATES.find(t => t.id === 'lex-de-vectigalibus');
         if (template) {
           s = { ...s, bills: [...s.bills, { ...template, id: nextBillId() }] };

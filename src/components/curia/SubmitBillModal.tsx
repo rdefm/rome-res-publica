@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   itemDisabled: { opacity: 0.4 },
   toRow: { flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.sm },
   toChip: { borderWidth: 1, borderColor: PARCHMENT.border, borderRadius: RADIUS.sm, paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs },
-  toChipOn: { backgroundColor: 'rgba(200,168,112,0.55)' },
+  toChipOn: { backgroundColor: PARCHMENT.border },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   itemName: { color: PARCHMENT.heading, fontFamily: FONTS.display, fontSize: 14, fontWeight: '600', flex: 1 },
   itemType: { color: PARCHMENT.gold, fontFamily: FONTS.ui, fontSize: 9, letterSpacing: 1 },

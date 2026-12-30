@@ -13,7 +13,7 @@ import { VOTE_TYPES } from '../data/voteStanding';
 import { VOTE_ASSEMBLIES } from '../data/voteBlocks';
 import { getTierFromLevel } from '../models/crisis';
 import { calledFavourPull, clearEffort, effortOf } from './campaignMovesEngine';
-import { getBlockStandings, outsiderWeight } from './standingEngine';
+import { getBlockStandings, outsiderWeight, type StandingState } from './standingEngine';
 import { countQuestion, questionOdds } from './voteEngine';
 
 export const contestOf = (billId: string): ContestId => `bill:${billId}`;
@@ -47,9 +47,12 @@ export function senateAdvice(state: Pick<GameState, 'crisis'>, bill: Bill): bool
   return support > bar;
 }
 
+/** What a question's leans are read from. */
+export type QuestionState = StandingState & Pick<GameState, 'campaignEfforts'>;
+
 /** The chance of a yes in each block: the mood, the Senate's weight, and the
  *  house's sway and moves on the side it backs. */
-export function questionLeans(state: GameState, bill: Bill): QuestionLeans {
+export function questionLeans(state: QuestionState, bill: Bill): QuestionLeans {
   const assembly = assemblyOf(bill)!;
   const { minLean, maxLean } = BALANCE.standing;
   const side = sideOf(bill);
@@ -67,20 +70,21 @@ export function questionLeans(state: GameState, bill: Bill): QuestionLeans {
 }
 
 /** The chance the question carries as things stand, from 0 to 1. */
-export const carryOdds = (state: GameState, bill: Bill): number =>
+export const carryOdds = (state: QuestionState, bill: Bill): number =>
   questionOdds(assemblyOf(bill)!, questionLeans(state, bill));
 
 /** Whether a question of this name already failed this year. */
 export const failedThisYear = (state: Pick<GameState, 'failedQuestions' | 'year'>, name: string): boolean =>
   (state.failedQuestions ?? []).some(f => f.name === name && f.year === state.year);
 
-/** A question that falls, at the count or by veto, waits for the next year. */
-function recordFailure(state: GameState, name: string): GameState {
+/** A question that falls, at the count or by veto, waits for the year after
+ *  `year`, the one it was raised in. */
+function recordFailure(state: GameState, name: string, year: number): GameState {
   return {
     ...state,
     failedQuestions: [
-      ...(state.failedQuestions ?? []).filter(f => f.year === state.year && f.name !== name),
-      { name, year: state.year },
+      ...(state.failedQuestions ?? []).filter(f => f.year >= year && f.name !== name),
+      { name, year },
     ],
   };
 }
@@ -100,23 +104,29 @@ function resentLaw(state: GameState, bill: Bill, senateFor: boolean): GameState 
   };
 }
 
+/** Once a move has been spent on a side, the house cannot change sides. */
+export function sideFixed(state: Pick<GameState, 'campaignEfforts'>, billId: string): boolean {
+  const effort = effortOf(state, contestOf(billId));
+  return effort.spoke || effort.bribed.length > 0 || effort.favoursCalled.length > 0;
+}
+
 export const playerIsTribune = (state: Pick<GameState, 'tribuneHolder' | 'family'>): boolean =>
   state.family.some(c => c.id === state.tribuneHolder);
 
 /** The bill is struck out before any count. It stays in `bills` for the caller to drop. */
-export function vetoQuestion(state: GameState, bill: Bill): GameState {
+export function vetoQuestion(state: GameState, bill: Bill, year: number = state.year): GameState {
   const result: QuestionResult = {
     billId: bill.id, name: bill.name, assembly: assemblyOf(bill), senateFor: senateAdvice(state, bill),
     outcome: 'vetoed', playerSide: sideOf(bill) ?? undefined,
   };
-  const next = recordFailure(clearEffort(state, contestOf(bill.id)), bill.name);
+  const next = recordFailure(clearEffort(state, contestOf(bill.id)), bill.name, year);
   return { ...next, voteResults: [...(next.voteResults ?? []), result] };
 }
 
 /** Counts a question and applies what follows for the house. The bill's own
  *  pass or fail effect is the caller's to apply. */
 export function settleQuestion(
-  state: GameState, bill: Bill, rng: RngFn,
+  state: GameState, bill: Bill, rng: RngFn, year: number = state.year,
 ): { state: GameState; result: QuestionResult; summary: string } {
   const assembly = assemblyOf(bill)!;
   const senateFor = senateAdvice(state, bill);
@@ -128,7 +138,7 @@ export function settleQuestion(
   };
 
   let next = clearEffort(state, contestOf(bill.id));
-  next = carried ? resentLaw(next, bill, senateFor) : recordFailure(next, bill.name);
+  next = carried ? resentLaw(next, bill, senateFor) : recordFailure(next, bill.name, year);
   next = { ...next, voteResults: [...(next.voteResults ?? []), result] };
 
   const last = count.steps[count.steps.length - 1];

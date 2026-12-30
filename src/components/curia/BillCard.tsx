@@ -26,7 +26,8 @@ export default function BillCard({ bill }: { bill: Bill }) {
   const assembly = assemblyOf(bill);
 
   const romeMod = calcRomeStatVoteModifier(bill, rome);
-  const effectiveSupport = (bill.support ?? 0) + romeMod;
+  // An assembly question shows the support the Senate's advice is read from.
+  const effectiveSupport = (bill.support ?? 0) + (assembly ? 0 : romeMod);
 
   return (
     <View style={styles.card}>
@@ -58,7 +59,7 @@ export default function BillCard({ bill }: { bill: Bill }) {
             {!assembly ? `${bill.turnsLeft} seasons left`
               : bill.heldSeasons ? 'Count put off' : 'Counted at season end'}
           </Text>
-          {romeMod !== 0 && <Text style={styles.modNote}>Rome mod: {romeMod > 0 ? '+' : ''}{romeMod}</Text>}
+          {!assembly && romeMod !== 0 && <Text style={styles.modNote}>Rome mod: {romeMod > 0 ? '+' : ''}{romeMod}</Text>}
         </View>
         <VoteBar effectiveSupport={effectiveSupport} />
       </TouchableOpacity>

@@ -9,6 +9,7 @@
  *   turnSequencer.processSeason (tickNpcConsul + calcAntagonismLevel — Chunk 1C)
  */
 
+import { failedThisYear } from './assemblyEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { EventInstance } from '../models/event';
@@ -172,7 +173,8 @@ export function tickNpcConsul(state: GameState, rng: RngFn): Partial<StateWithNp
     // carry a factionBias field on every entry — fall back to any template.
     const templates = BILL_TEMPLATES as unknown as Array<Record<string, any>>;
     const candidates = templates.filter(
-      t => !t.factionBias || t.factionBias === bias || bias === 'neutral',
+      t => (!t.factionBias || t.factionBias === bias || bias === 'neutral')
+        && !failedThisYear(state, t.name),
     );
     if (candidates.length > 0) {
       const template = candidates[Math.floor(rng() * candidates.length)];

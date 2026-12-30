@@ -680,7 +680,8 @@ export function processWarSeason(state: GameState, rng: () => number): WarSeason
         if (winner === 'rome' && player) {
           const currentBills = statePatch.bills ?? state.bills;
           const alreadyQueued = currentBills.some(b => b.id.startsWith(`triumph-${player.id}`))
-            || (state.passedBills ?? []).some(b => b.id.startsWith(`triumph-${player.id}`));
+            || (state.passedBills ?? []).some(b => b.id.startsWith(`triumph-${player.id}`))
+            || failedThisYear(state, buildWarTriumphBill(player, state, next).name);
           if (!alreadyQueued) {
             statePatch = { ...statePatch, bills: [...currentBills, buildWarTriumphBill(player, state, next)] };
             events.push(`⚔ ${player.name} is eligible for a Triumph. A petition has been tabled in the Senate.`);
@@ -784,7 +785,8 @@ export function processWarSeason(state: GameState, rng: () => number): WarSeason
       // (BALANCE.war.funding.recurTurns) has elapsed since the last offer.
       const currentBills = statePatch.bills ?? state.bills;
       const hasPending = currentBills.some(b => b.id.startsWith(idPrefix));
-      if (!hasPending && state.turnNumber - next.lastFundingOfferTurn >= f.recurTurns) {
+      if (!hasPending && state.turnNumber - next.lastFundingOfferTurn >= f.recurTurns
+          && !failedThisYear(state, buildWarFundingBill(next, state).name)) {
         const bill = buildWarFundingBill(next, state);
         statePatch = { ...statePatch, bills: [...currentBills, bill] };
         next = { ...next, lastFundingOfferTurn: state.turnNumber };

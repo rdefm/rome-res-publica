@@ -8,12 +8,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] The Senate's advice shows beside the count
-- [ ] War goes to the centuries, laws to the tribes, plebiscites to the plebs
-- [ ] A Tribune can veto before the count
-- [ ] The Mamertine question ends in a vote that both families take part in
-- [ ] A passed law applies its named effect; a failed one can be raised again the next year
-- [ ] A law passed against the Senate's advice lowers senators' regard for its proposer and backers
+- [x] The Senate's advice shows beside the count
+- [x] War goes to the centuries, laws to the tribes, plebiscites to the plebs
+- [x] A Tribune can veto before the count
+- [x] The Mamertine question ends in a vote that both families take part in
+- [x] A passed law applies its named effect; a failed one can be raised again the next year
+- [x] A law passed against the Senate's advice lowers senators' regard for its proposer and backers
 
 ## Notes from ticket 42 (canvassing)
 
@@ -29,3 +29,12 @@
 - Blackmail pledges (`leverageSecretForElection`, NPC secret demands) and the `bribeVotes` event effect only help the magistracy race, not the Tribune's.
 - Exile mid-count and the capital-trial vote are on no ticket's checklist (see ticket 38's note on `stopCount`).
 - Ticket 41's question is still open: should the to-do list suggest standing below an office's usual age?
+
+## Left over from 43
+
+- Decided 30 Dec 2026: laws, war, peace motions and treaties go to assemblies; a question gets speak, favours, bribe and omens; a veto kills it until next year; a No on the Mamertines is peace, asked again next year.
+- `tribuneHostilityDebt` is raised by nothing, so `evt-tribune-veto-retaliation` cannot fire (it could not before either).
+- The Senate's Vote, Speech and Filibuster coins still show on assembly questions and move the advice.
+- A law carried against advice costs regard with every clan leader; the amount is a placeholder, like all of `BALANCE.assembly`.
+- The new panels (`QuestionPanel`, `VoteResults`) have not been checked on a device.
+- Each season's auto-injected bills are now counted at once, so their fail effects land more often than before.

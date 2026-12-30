@@ -6,7 +6,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
-import { carryOdds, contestOf, senateAdvice, sideOf } from '../../engine/assemblyEngine';
+import { carryOdds, contestOf, senateAdvice, sideFixed, sideOf } from '../../engine/assemblyEngine';
 import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
 import type { Bill } from '../../models/bill';
 import type { AssemblyId } from '../../models/vote';
@@ -23,7 +23,8 @@ export default function QuestionPanel({ bill, assembly }: { bill: Bill; assembly
   })));
   const setQuestionSide = useGameStore(s => s.setQuestionSide);
   const side = sideOf(bill);
-  const odds = Math.round(carryOdds(state as Parameters<typeof carryOdds>[0], bill) * 100);
+  const odds = Math.round(carryOdds(state, bill) * 100);
+  const fixed = sideFixed(state, bill.id);
 
   return (
     <View style={styles.panel}>
@@ -39,7 +40,8 @@ export default function QuestionPanel({ bill, assembly }: { bill: Bill; assembly
         {(['yes', 'no'] as const).map(option => (
           <TouchableOpacity
             key={option}
-            style={[styles.side, side === option && styles.sideOn]}
+            style={[styles.side, side === option && styles.sideOn, fixed && side !== option && styles.dim]}
+            disabled={fixed}
             accessibilityState={{ selected: side === option }}
             onPress={() => setQuestionSide(bill.id, option)}
           >
@@ -61,6 +63,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.sm,
     paddingHorizontal: SPACING.md, paddingVertical: SPACING.xs,
   },
+  dim: { opacity: 0.4 },
   sideOn: { borderColor: COLORS.gold, backgroundColor: COLORS.gold + '33' },
   sideText: { color: COLORS.marble, fontFamily: FONTS.ui, fontSize: 12 },
 });
