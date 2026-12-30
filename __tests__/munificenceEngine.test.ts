@@ -176,6 +176,8 @@ function makeSequencerState(overrides: Record<string, any> = {}) {
     economy:      { id: 'economy', level: 0, tier: 0, namedCrisis: null },
   };
   return {
+    // What the assembly counts read.
+    obligations: [], honouredDead: [], house: INITIAL_STATE.house,
     year: -264, turnNumber: 10, seasonIndex: 3, // Winter -> crosses new year
     fides: 0, denarii: 300, imperium: 0, lifetimeDignitas: 0, lifetimeImperium: 0,
     popularesRel: 0, optimatesRel: 0,

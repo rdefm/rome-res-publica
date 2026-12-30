@@ -867,18 +867,11 @@ describe('evt-messana-appeal — Sicily/Mediterranean province flip trigger', ()
     expect(def.choices.map(c => c.id).sort()).toEqual(['answer-the-call', 'refuse']);
   });
 
-  test('answering the call sets both the resolved and conquest flags plus a war-track bump', () => {
-    const choice = def.choices.find(c => c.id === 'answer-the-call')!;
-    const { effectStr } = resolveEventChoice(choice, makeState({ flags: {} }) as any);
-    expect(effectStr).toContain('setFlag:messanaResolved:true');
-    expect(effectStr).toContain('setFlag:messanaJoinsRome:true');
-    expect(effectStr).toContain('crisis-war+15');
-  });
-
-  test('refusing sets only the resolved flag, not the conquest flag', () => {
-    const choice = def.choices.find(c => c.id === 'refuse')!;
-    const { effectStr } = resolveEventChoice(choice, makeState({ flags: {} }) as any);
-    expect(effectStr).toContain('setFlag:messanaResolved:true');
-    expect(effectStr).not.toContain('messanaJoinsRome');
+  test('each choice takes the question to the centuries on the side chosen, and starts no war itself', () => {
+    for (const [id, side] of [['answer-the-call', 'yes'], ['refuse', 'no']]) {
+      const choice = def.choices.find(c => c.id === id)!;
+      const { effectStr } = resolveEventChoice(choice, makeState({ flags: {} }) as any);
+      expect(effectStr).toBe(`raiseMamertineQuestion:${side}`);
+    }
   });
 });

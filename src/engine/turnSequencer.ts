@@ -21,7 +21,7 @@ import {
 } from './crisisEngine';
 import { getTierFromLevel } from '../models/crisis';
 import { tickNpcCareers, resolveElection, describeDefeat, dignitasAfterDefeat } from './electionEngine';
-import { clearEffort, takeCount } from './campaignMovesEngine';
+import { clearEffort, takeCount, effortOf, withEffort } from './campaignMovesEngine';
 import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
 import type { Schedulable } from './eventEngine';
 import { fillCast, dueFollowUps, castIntact } from './castEngine';
@@ -86,6 +86,8 @@ import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { CADET_EVENT_DEFS } from '../data/cadetEvents';
 import { COMPROMISING_EVENT_DEFS } from '../data/compromisingEvents';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
+import { assemblyOf, contestOf, failedThisYear, senateAdvice, settleQuestion, vetoQuestion } from './assemblyEngine';
+import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
 import { AUTO_BILL_TEMPLATES, BILL_TEMPLATES, HISTORICAL_BILL_TEMPLATES } from '../data/billTemplates';
 import { getCityDefinition } from '../data/cityDefinitions';
 import { REGIONS } from '../data/theatreMap';
@@ -149,6 +151,7 @@ export function buildTriumphBill(
     id: `triumph-${characterId}-${state.year}`,
     name: `Triumph for ${character.name}`,
     // passEffect uses crisis-war--5 to reduce War track by 5 (victorious campaigns reduce external threat)
+    vote: 'senate',
     passEffect: `lifetimeDignitas+20|fides+15|plebs+5|crisis-war-5|setFlag:triumph-granted-${characterId}:true`,
     failEffect: `fides-5|setFlag:triumph-denied-${characterId}:true`,
     turnsLeft: 4,
@@ -629,16 +632,13 @@ export function processSeason(state: GameState): {
     }
   }
 
-  // 4. Resolve bills
+  // 4. Resolve bills. Matters the Senate decides wait for enough support; a
+  // question for an assembly is counted in the season it is raised.
+  s = { ...s, voteResults: [] };
   const passedBills: Bill[] = [];
   const resolvedLogs: string[] = [];
   const remainingBills: Bill[] = [];
-  // Philon's reaction to the refuse-the-Mamertines bill resolving, either
-  // way. Not folded into the generic
-  // resolvedLogs string (no per-bill flavour-text field exists on Bill, and
-  // adding one for a single bill isn't worth the plumbing) — instead reuses
-  // the same weight-0/injectNoticeEvent notice idiom as every other
-  // one-off narrative beat in this codebase (evt-war-outcome-*, etc.).
+  // What the city hears of a count, when the question has a card of its own.
   const billOutcomeNotices: EventInstance[] = [];
 
   const unrestTier = getTierFromLevel(s.crisis.unrest.level);
@@ -651,43 +651,60 @@ export function processSeason(state: GameState): {
   }
 
   if (!senateSessionSuspended) {
-    const economyTier = getTierFromLevel(s.crisis.economy.level);
-    const austerityActive = economyTier >= 3;
-
     const billRng = stream('bills');
-    for (const bill of s.bills) {
-      const turnsLeft = bill.turnsLeft - 1;
+    const playerId = s.family.find(c => c.isPlayer)?.id ?? 'pc-1';
+    const carry = (bill: Bill) => {
+      passedBills.push(bill);
+      s = { ...s, ...applyEffectString(bill.passEffect, s, { rng: billRng }) };
+    };
+    const lose = (bill: Bill) => {
+      s = { ...s, ...applyEffectString(bill.failEffect, s, { rng: billRng }) };
+    };
+    // A card effect may change `s.bills` while we walk it, so take a copy.
+    for (const bill of [...s.bills]) {
+      // An NPC Tribune may strike out a proposal of the player's.
+      if (bill.playerSubmitted && s.npcTribuneActive
+        && stream('npcTribune')() < BALANCE.assembly.npcVetoChance) {
+        s = vetoQuestion(s, bill);
+        resolvedLogs.push(`✗ A Tribune vetoes ${bill.name}. It may be raised again next year.`);
+        continue;
+      }
 
-      const isSpendingBill = bill.passEffect?.includes('gold-') || bill.passEffect?.includes('treasury-');
-      const effectiveSupport = austerityActive && isSpendingBill
-        ? bill.support - 10
-        : bill.support;
-
-      const constitutionTier = getTierFromLevel(s.crisis.constitution.level);
-      const passThresholdBonus =
-        constitutionTier >= 4 ? 15 :
-        constitutionTier >= 3 ? 10 :
-        constitutionTier >= 2 ? 5  : 0;
-
-      if (effectiveSupport > passThresholdBonus) {
-        passedBills.push(bill);
-        const patch = applyEffectString(bill.passEffect, s, { rng: billRng });
-        s = { ...s, ...patch };
-        resolvedLogs.push(`✓ ${bill.name} passes.`);
-        if (bill.id.startsWith('refuse-mamertines')) {
-          const player = s.family.find(c => c.isPlayer);
-          billOutcomeNotices.push(injectNoticeEvent('evt-refuse-mamertines-passes', s.turnNumber, player?.id ?? 'pc-1'));
+      if (!assemblyOf(bill)) {
+        const turnsLeft = bill.turnsLeft - 1;
+        if (senateAdvice(s, bill)) {
+          carry(bill);
+          resolvedLogs.push(`✓ ${bill.name} passes.`);
+        } else if (turnsLeft <= 0) {
+          lose(bill);
+          resolvedLogs.push(`✗ ${bill.name} expires without passing.`);
+        } else {
+          remainingBills.push({ ...bill, turnsLeft });
         }
-      } else if (turnsLeft <= 0) {
-        const patch = applyEffectString(bill.failEffect, s, { rng: billRng });
-        s = { ...s, ...patch };
-        resolvedLogs.push(`✗ ${bill.name} expires without passing.`);
-        if (bill.id.startsWith('refuse-mamertines')) {
-          const player = s.family.find(c => c.isPlayer);
-          billOutcomeNotices.push(injectNoticeEvent('evt-refuse-mamertines-fails', s.turnNumber, player?.id ?? 'pc-1'));
-        }
-      } else {
-        remainingBills.push({ ...bill, turnsLeft });
+        continue;
+      }
+
+      const contest = contestOf(bill.id);
+      const effort = effortOf(s, contest);
+      if (bill.heldSeasons) {
+        remainingBills.push({ ...bill, heldSeasons: bill.heldSeasons - 1 });
+        continue;
+      }
+      if (effort.omen && !effort.countOwed) {
+        s = withEffort(s, contest, { countOwed: true });
+        remainingBills.push(bill);
+        resolvedLogs.push(`Ill omens: the count on ${bill.name} is put off.`);
+        continue;
+      }
+
+      const settled = settleQuestion(s, bill, stream(`vote:${contest}`));
+      s = settled.state;
+      const carried = settled.result.outcome === 'carried';
+      if (carried) carry(bill); else lose(bill);
+      resolvedLogs.push(settled.summary);
+      if (bill.id.startsWith(MAMERTINE_QUESTION_ID)) {
+        billOutcomeNotices.push(injectNoticeEvent(
+          carried ? 'evt-mamertine-carried' : 'evt-mamertine-rejected', s.turnNumber, playerId));
       }
     }
 
@@ -882,7 +899,7 @@ export function processSeason(state: GameState): {
         if (law.renewable) {
           const allTemplates = [...BILL_TEMPLATES, ...AUTO_BILL_TEMPLATES, ...HISTORICAL_BILL_TEMPLATES];
           const template = allTemplates.find(t => t.id === law.billId);
-          if (template) {
+          if (template && !failedThisYear(s, template.name)) {
             renewalBills.push({ ...template, id: nextBillId() });
             events.push(`New bill introduced: ${template.name}.`);
           }
@@ -1113,23 +1130,6 @@ export function processSeason(state: GameState): {
     };
     const npcConsulPatch = tickNpcConsul(s, stream('npcConsul'));
     s = { ...s, ...npcConsulPatch };
-  }
-
-  // 7c. NPC Tribune veto (Chunk 1C) ───────────────────────────────────────────
-  // When an NPC tribune is active, they veto one player-sponsored bill per season
-  // (reduces support by 25). Cleared by the "Depose Fellow Tribune" extreme action.
-  if (s.npcTribuneActive) {
-    const playerBills = s.bills.filter(b => b.playerSubmitted);
-    if (playerBills.length > 0) {
-      const target = playerBills[Math.floor(stream('npcTribune')() * playerBills.length)];
-      s = {
-        ...s,
-        bills: s.bills.map(b =>
-          b.id !== target.id ? b : { ...b, support: (b.support ?? 0) - 25 }
-        ),
-      };
-      events.push(`The NPC Tribune has vetoed support for "${target.name}" (−25 support).`);
-    }
   }
 
   // 8. Faction drift
@@ -1979,7 +1979,8 @@ export function processSeason(state: GameState): {
   }
 
   if (s.rome.stability < 15 && stream('senate')() < 0.10) {
-    const scuActive = s.bills.some(b => b.name === 'Senatus Consultum Ultimum');
+    const scuActive = s.bills.some(b => b.name === 'Senatus Consultum Ultimum')
+      || failedThisYear(s, 'Senatus Consultum Ultimum');
     if (!scuActive) {
       const template = AUTO_BILL_TEMPLATES.find(t => t.id === 'senatus-consultum-ultimum');
       if (template) {
@@ -1991,7 +1992,7 @@ export function processSeason(state: GameState): {
 
   if (s.bills.length < 2) {
     const existing = new Set(s.bills.map((b) => b.name));
-    const candidates = AUTO_BILL_TEMPLATES.filter((t) => !existing.has(t.name));
+    const candidates = AUTO_BILL_TEMPLATES.filter((t) => !existing.has(t.name) && !failedThisYear(s, t.name));
     const toAdd = candidates.slice(0, 2 - s.bills.length);
     const newBills: Bill[] = toAdd.map((t) => ({ ...t, id: nextBillId() }));
     s = { ...s, bills: [...s.bills, ...newBills] };
@@ -2011,26 +2012,16 @@ export function processSeason(state: GameState): {
   {
     let forced: Schedulable | undefined;
 
+    // The Mamertines ask until the city answers yes. A war voted down leaves
+    // the question to be put again the next year.
     if (
       !(s.wars ?? []).some(w => w.enemyId === 'carthage') &&
-      !s.flags['messanaResolved']
+      !s.flags['messanaResolved'] &&
+      !s.bills.some(b => b.id.startsWith(MAMERTINE_QUESTION_ID)) &&
+      !s.pendingEvents.some(e => e.defId === 'evt-messana-appeal') &&
+      !failedThisYear(s, MAMERTINE_QUESTION_NAME)
     ) {
-      // Phase 3, Chunk P3-B — Mamertine ignition: guaranteed once eligible
-      // (no Carthage war yet), not weighted into the random pool — the plan
-      // wants this "fires in the first or second year", which a competing-
-      // on-weight pick can't promise.
-      //
-      // Mediterranean-provinces plan, chunk MP-E: retargeted from the old
-      // evt-war-mamertines to evt-messana-appeal (see that event's own
-      // header comment in warEvents.ts for why). The messanaResolved guard
-      // is new — evt-war-mamertines' only guard was "no carthage war yet",
-      // safe because every one of its choices started one. evt-messana-
-      // appeal's 'refuse' choice can resolve into lasting peace (its tabled
-      // bill actually passing) without ever starting a war, so without this
-      // second guard this branch would force-inject the event again every
-      // season thereafter. messanaResolved is set the instant either choice
-      // fires, so it closes the gate immediately regardless of which way
-      // the 'refuse' bill eventually resolves.
+      // Guaranteed once eligible, not weighted into the random pool.
       forced = getEventDef('evt-messana-appeal');
     }
 

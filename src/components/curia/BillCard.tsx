@@ -11,13 +11,19 @@ import { calcRomeStatVoteModifier } from '../../data/billTemplates';
 import WaxVerdictSeal from './WaxVerdictSeal';
 import VoteBar from './VoteBar';
 import ActionCluster from './ActionCluster';
+import QuestionPanel from './QuestionPanel';
+import { assemblyOf, playerIsTribune } from '../../engine/assemblyEngine';
 import BillDetailModal from './BillDetailModal';
 import type { Bill } from '../../models/bill';
 import { BILL_TYPE_LABELS } from '../../data/terms';
+import InfoTap from '../shared/InfoTap';
 
 export default function BillCard({ bill }: { bill: Bill }) {
   const rome = useGameStore(s => s.rome);
   const [detailVisible, setDetailVisible] = useState(false);
+  const tribune = useGameStore(s => playerIsTribune(s));
+  const vetoBill = useGameStore(s => s.vetoBill);
+  const assembly = assemblyOf(bill);
 
   const romeMod = calcRomeStatVoteModifier(bill, rome);
   const effectiveSupport = (bill.support ?? 0) + romeMod;
@@ -30,7 +36,7 @@ export default function BillCard({ bill }: { bill: Bill }) {
             <Text style={styles.name}>{bill.name}</Text>
             {bill.type && <Text style={styles.type}>{BILL_TYPE_LABELS[bill.type].toUpperCase()}</Text>}
           </View>
-          <WaxVerdictSeal effectiveSupport={effectiveSupport} />
+          {!assembly && <WaxVerdictSeal effectiveSupport={effectiveSupport} />}
         </View>
 
         <View style={styles.badges}>
@@ -48,7 +54,10 @@ export default function BillCard({ bill }: { bill: Bill }) {
         {bill.ongoingEffect && <Text style={styles.ongoing}>Ongoing: {bill.ongoingEffect} per season</Text>}
 
         <View style={styles.row}>
-          <Text style={styles.meta}>{bill.turnsLeft} seasons left</Text>
+          <Text style={styles.meta}>
+            {!assembly ? `${bill.turnsLeft} seasons left`
+              : bill.heldSeasons ? 'Count put off' : 'Counted at season end'}
+          </Text>
           {romeMod !== 0 && <Text style={styles.modNote}>Rome mod: {romeMod > 0 ? '+' : ''}{romeMod}</Text>}
         </View>
         <VoteBar effectiveSupport={effectiveSupport} />
@@ -57,6 +66,16 @@ export default function BillCard({ bill }: { bill: Bill }) {
       <BillDetailModal bill={bill} visible={detailVisible} onClose={() => setDetailVisible(false)} />
 
       <ActionCluster bill={bill} />
+
+      {assembly && <QuestionPanel bill={bill} assembly={assembly} />}
+
+      {tribune && (
+        <InfoTap termId="veto">
+          <TouchableOpacity style={styles.veto} onPress={() => vetoBill(bill.id)}>
+            <Text style={styles.vetoText}>Veto (Intercessio)</Text>
+          </TouchableOpacity>
+        </InfoTap>
+      )}
     </View>
   );
 }
@@ -80,6 +99,11 @@ const styles = StyleSheet.create({
   desc: { color: COLORS.dust, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, marginTop: 4 },
   ongoing: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 10, marginTop: 3 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 6 },
+  veto: {
+    alignSelf: 'flex-start', marginTop: SPACING.sm, borderWidth: 1, borderColor: COLORS.crimson,
+    borderRadius: RADIUS.sm, paddingHorizontal: SPACING.md, paddingVertical: SPACING.xs,
+  },
+  vetoText: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 12, fontWeight: '700' },
   meta: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11 },
   modNote: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 9 },
 });

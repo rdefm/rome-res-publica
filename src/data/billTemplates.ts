@@ -129,6 +129,7 @@ export const BILL_TEMPLATES: (Omit<Bill, 'playerVote' | 'playerSubmitted'> & { i
   },
   {
     id: 'senatus-consultum-de-bello',
+    vote: 'senate',
     name: 'Senatus Consultum de Bello',
     desc: 'Emergency war powers authorization for the consuls.',
     type: 'military',
@@ -198,6 +199,7 @@ export const AUTO_BILL_TEMPLATES: (Omit<Bill, 'playerVote' | 'playerSubmitted'> 
   },
   {
     id: 'senatus-consultum-ultimum',
+    vote: 'senate',
     name: 'Senatus Consultum Ultimum',
     desc: 'Emergency decree granting consuls extraordinary powers.',
     type: 'emergency',
@@ -231,7 +233,7 @@ export const STARTING_BILLS: Bill[] = [
     repealable: false,
   },
   {
-    id: 'start-2', name: 'Bellum Punicum',
+    id: 'start-2', name: 'Bellum Punicum', vote: 'senate',
     desc: 'Authorization of war funding against Carthage.',
     type: 'military',
     support: -30, turnsLeft: 2,
@@ -335,6 +337,7 @@ export const HISTORICAL_BILL_TEMPLATES: (Omit<Bill, 'playerVote' | 'playerSubmit
   },
   {
     id: 'sc-de-re-publica-defendenda',
+    vote: 'senate',
     name: 'Senatus Consultum de Re Publica Defendenda',
     desc: 'The consul shall see to it that the Republic suffers no harm. This decree suspends normal legal protections. It is a weapon, and weapons cut both ways.',
     type: 'emergency',

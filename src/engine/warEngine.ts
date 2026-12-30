@@ -36,6 +36,7 @@ import type { Bill } from '../models/bill';
 import { BALANCE } from '../data/balance';
 import { ENEMY_GENERAL_LIST, type GeneralProfile } from '../data/enemyGenerals';
 import { injectNoticeEvent } from './eventEngine';
+import { failedThisYear } from './assemblyEngine';
 import { applyEffectString } from './resourceEngine';
 import { TREATY_TERMS, getTreatyTerm } from '../data/treatyTerms';
 import { buildCityState, getCityDefinition } from '../data/cityDefinitions';
@@ -441,6 +442,7 @@ export function buildTreatyBill(war: WarState, termIds: string[], state: GameSta
     name: `Treaty with ${enemyLabel}`,
     desc: `A negotiated peace with ${enemyLabel}, favouring ${winnerLabel}. ${termIds.length} term(s) — package price ${price}.`,
     type: 'military',
+    vote: 'war',
     support: calcFactionReactionModifier(termIds, state),
     turnsLeft: t.ratificationTurnsLeft,
     passEffect: 'crisis-war-8',
@@ -460,6 +462,7 @@ export function buildWarTriumphBill(character: GameState['family'][0], state: Ga
   return {
     id: `triumph-${character.id}-${state.year}`,
     name: `Triumph for ${character.name}`,
+    vote: 'senate',
     desc: `A petition to honour ${character.name}'s victory over ${capitalizeEnemyId(war.enemyId)} with a Triumph.`,
     passEffect: `lifetimeDignitas+20|fides+15|plebs+5|crisis-war-5|setFlag:triumph-granted-${character.id}:true`,
     failEffect: `fides-5|setFlag:triumph-denied-${character.id}:true`,
@@ -494,6 +497,7 @@ export function buildWarFundingBill(war: WarState, state: GameState): Bill {
     name: `War Funding: ${capitalizeEnemyId(war.enemyId)}`,
     desc: `Legions in the field need silver and grain. The Senate must vote the funds, or watch the war effort falter.`,
     type: 'military',
+    vote: 'senate',
     support: calcWarBillSupportBias(state, true, f.supportBiasClamp),
     turnsLeft: 3,
     passEffect: `treasury-${f.treasuryCost}|crisis-war-${f.crisisWarEaseOnPass}`,
@@ -510,6 +514,7 @@ export function buildSueForPeaceBill(war: WarState, state: GameState): Bill {
     name: `Sue for Peace: ${capitalizeEnemyId(war.enemyId)}`,
     desc: `The war has ground on long enough. A motion to seek terms with ${capitalizeEnemyId(war.enemyId)}, whatever they may be.`,
     type: 'military',
+    vote: 'war',
     support: calcWarBillSupportBias(state, false, sp.supportBiasClamp),
     turnsLeft: 3,
     passEffect: `crisis-war-${sp.crisisWarEaseOnPass}`,
@@ -811,7 +816,8 @@ export function processWarSeason(state: GameState, rng: () => number): WarSeason
         statePatch = { ...statePatch, pendingEpilogue: outcome };
         noticeEvents.push(buildTerminalOutcomeNotice(outcome, next.enemyId, playerId, state.turnNumber));
         events.push(`Rome sues for peace with ${capitalizeEnemyId(next.enemyId)}.`);
-      } else if (!stillPending && next.peaceOffered) {
+      } else if (!stillPending && next.peaceOffered
+          && !failedThisYear(state, buildSueForPeaceBill(next, state).name)) {
         const bill = buildSueForPeaceBill(next, state);
         statePatch = { ...statePatch, bills: [...currentBills, bill] };
         events.push(`A motion to sue for peace with ${capitalizeEnemyId(next.enemyId)} is tabled.`);

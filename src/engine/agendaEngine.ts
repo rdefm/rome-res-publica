@@ -3,6 +3,7 @@
 // No side effects, no store access, no async. Safe to call on every render.
 // Each generator is a private function; the public API is at the bottom.
 
+import { assemblyOf } from './assemblyEngine';
 import { clientStanding } from './clientEngine';
 import { freePater, paterAtHome } from './dayEngine';
 import type { GameState } from '../state/gameStore';
@@ -230,7 +231,7 @@ function genSenateIdle(state: GameState): AgendaItem[] {
 
 function genBillsExpiring(state: GameState): AgendaItem[] {
   return (state.bills ?? [])
-    .filter(b => b.turnsLeft === 1 && b.support <= 0)
+    .filter(b => !assemblyOf(b) && b.turnsLeft === 1 && b.support <= 0)
     .map(b => ({
       id: `agenda-bill-expiring-${b.id}`,
       category: 'legislation' as const,

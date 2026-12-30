@@ -10,6 +10,8 @@ export type BillType =
   | 'neutral'
   | 'repeal';
 
+export type BillVote = 'law' | 'war' | 'plebiscite' | 'senate';
+
 // ─── Bill interface ───────────────────────────────────────────────────────────
 
 export interface Bill {
@@ -31,6 +33,13 @@ export interface Bill {
   speechGravitasCost?: number;    // default 6
   speechForSupport?: number;      // default 20
   speechAgainstSupport?: number;  // default −20
+  /** Who decides it: an assembly ('war' the centuries, 'law' the tribes,
+   *  'plebiscite' the plebs) or the Senate alone. Absent means 'law'. */
+  vote?: BillVote;
+  /** The side the player backs before an assembly counts it. */
+  playerSide?: 'yes' | 'no';
+  /** Seasons the count is still put off by a filibuster. */
+  heldSeasons?: number;
   // Active Law fields
   ongoingEffect?: string;         // effect string applied each season while law is active
   duration?: number;              // seasons the law stays active (undefined = permanent)

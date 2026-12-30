@@ -74,23 +74,21 @@ export const WAR_EVENT_DEFS: EventDef[] = [
       {
         id: 'answer-the-call',
         label: 'Answer the Mamertine call — send the fleet',
-        successEffect: 'setFlag:messanaResolved:true|setFlag:messanaJoinsRome:true|startWar:carthage:major:8|crisis-war+15|fides+5',
+        successEffect: 'raiseMamertineQuestion:yes',
         failureEffect: '',
         successText:
-          'The vote carries. Legions embark for the strait before Carthage\'s garrison in Messana ' +
-          'can be reinforced — the Republic has chosen its first war beyond Italy, and there is no ' +
-          'talking its way back out of one now.',
+          'You give the envoys your word. The consul will take the question to the centuries this ' +
+          'season, and your house will stand for the fleet. The vote is still to be counted.',
       },
       {
         id: 'refuse',
         label: 'Argue for refusal — Sicily is not worth a war with Carthage',
-        successEffect: 'setFlag:messanaResolved:true|tableRefuseMamertineBill',
+        successEffect: 'raiseMamertineQuestion:no',
         failureEffect: '',
         successText:
           'You make the case plainly: Rome has no business bleeding for Campanian mercenaries who ' +
-          'seized a Greek city by treachery in the first place. Not everyone in the chamber agrees. ' +
-          'A motion against answering the Mamertines is tabled in the Senate — whether it can find ' +
-          'enough support is another matter entirely.',
+          'seized a Greek city by treachery in the first place. The consul will take the question to ' +
+          'the centuries this season, and your house will stand against.',
       },
     ],
   },
@@ -335,21 +333,16 @@ export const WAR_EVENT_DEFS: EventDef[] = [
     ],
   },
 
-  // ─── Refuse-branch outcome notices (Chunk T7) ────────────────────────────
+  // ─── The count on the Mamertines ─────────────────────────────────────────
   // weight: 0 — fired only via injectNoticeEvent from turnSequencer.ts's bill
-  // resolution step, the moment 'Do Not Answer the Mamertine Call' (built by
-  // resourceEngine's tableRefuseMamertineBill) resolves either way. Philon
-  // names the lesson the Embassy interlude was staged to teach — that a
-  // vote is only ever as strong as the influence behind it.
+  // resolution step.
 
   {
-    id: 'evt-refuse-mamertines-fails',
-    title: 'Overruled',
+    id: 'evt-mamertine-carried',
+    title: 'The Centuries Say War',
     bodyText:
-      'The motion dies in the Curia, buried under the votes of leaders you never courted. ' +
-      'Philon: "That is what insufficient influence feels like, Domine. A senator with no clients ' +
-      'owed to him, no favours banked, no rapport built — he may still be right, and still lose ' +
-      'every vote that matters." The fleet sails for Messana regardless.',
+      'The centuries have voted to send aid to Messana. Legions embark for the strait, and there is ' +
+      'no talking a way back out of it.',
     imageKey: 'portrait-paterfamilias',
     conditions: [],
     weight: 0,
@@ -359,12 +352,11 @@ export const WAR_EVENT_DEFS: EventDef[] = [
   },
 
   {
-    id: 'evt-refuse-mamertines-passes',
-    title: 'The Senate Holds Back',
+    id: 'evt-mamertine-rejected',
+    title: 'The Centuries Hold Back',
     bodyText:
-      'Against every expectation, the motion carries — the influence you spent courting the ' +
-      'chamber was enough after all. Philon: "Rarely does restraint win a vote, Domine. Remember ' +
-      'what it cost to arrange this one." Rome stays out of Sicily, for now.',
+      'The centuries have refused the aid. Rome stays out of Sicily, for now. The envoys will be ' +
+      'back before long.',
     imageKey: 'portrait-paterfamilias',
     conditions: [],
     weight: 0,

@@ -9,8 +9,12 @@ import type { SenateDebate } from '../models/senate';
 
 export const MAMERTINE_SUMMONS_ID = 'mamertine-debate';
 
+/** The question as it goes to the centuries. */
+export const MAMERTINE_QUESTION_ID = 'mamertine-aid';
+export const MAMERTINE_QUESTION_NAME = 'Aid to the Mamertines';
+
 export const MAMERTINE_DEBATE: SenateDebate = {
-  id: 'mamertine-aid',
+  id: MAMERTINE_QUESTION_ID,
   question: 'Shall Rome aid the Mamertines?',
   putBy: 'the consul Ap. Claudius Caudex',
   speakers: [

@@ -1,0 +1,142 @@
+/**
+ * assemblyEngine.ts — questions that go from the Senate to an assembly: who
+ * decides them, what the Senate advises, how each block leans, the count, and
+ * what follows from it. Pure.
+ */
+
+import type { GameState } from '../state/gameStore';
+import type { Bill } from '../models/bill';
+import type { AssemblyId, ContestId, QuestionLeans, QuestionResult, VoteType } from '../models/vote';
+import type { RngFn } from '../utils/seededRng';
+import { BALANCE } from '../data/balance';
+import { VOTE_TYPES } from '../data/voteStanding';
+import { VOTE_ASSEMBLIES } from '../data/voteBlocks';
+import { getTierFromLevel } from '../models/crisis';
+import { calledFavourPull, clearEffort, effortOf } from './campaignMovesEngine';
+import { getBlockStandings, outsiderWeight } from './standingEngine';
+import { countQuestion, questionOdds } from './voteEngine';
+
+export const contestOf = (billId: string): ContestId => `bill:${billId}`;
+
+export const billOfContest = (bills: Bill[], contest: ContestId): Bill | undefined =>
+  bills.find(b => contestOf(b.id) === contest);
+
+/** The assembly that decides a bill; null when the Senate does. */
+export function assemblyOf(bill: Pick<Bill, 'vote'>): AssemblyId | null {
+  const vote = bill.vote ?? 'law';
+  if (vote === 'senate') return null;
+  return VOTE_TYPES.find(t => t.id === (vote as VoteType))!.assembly;
+}
+
+/** The side the house backs: what it chose, else how it voted in the Senate,
+ *  else yes to its own proposal. */
+export function sideOf(bill: Bill): 'yes' | 'no' | null {
+  if (bill.playerSide) return bill.playerSide;
+  if (bill.playerVote === 'vote_for') return 'yes';
+  if (bill.playerVote === 'vote_against') return 'no';
+  return bill.playerSubmitted ? 'yes' : null;
+}
+
+/** What the Senate advises: its support against the bar the times set. */
+export function senateAdvice(state: Pick<GameState, 'crisis'>, bill: Bill): boolean {
+  const spending = bill.passEffect?.includes('gold-') || bill.passEffect?.includes('treasury-');
+  const austerity = getTierFromLevel(state.crisis.economy.level) >= 3;
+  const support = austerity && spending ? bill.support - 10 : bill.support;
+  const tier = getTierFromLevel(state.crisis.constitution.level);
+  const bar = tier >= 4 ? 15 : tier >= 3 ? 10 : tier >= 2 ? 5 : 0;
+  return support > bar;
+}
+
+/** The chance of a yes in each block: the mood, the Senate's weight, and the
+ *  house's sway and moves on the side it backs. */
+export function questionLeans(state: GameState, bill: Bill): QuestionLeans {
+  const assembly = assemblyOf(bill)!;
+  const { minLean, maxLean } = BALANCE.standing;
+  const side = sideOf(bill);
+  const sign = side === 'yes' ? 1 : side === 'no' ? -1 : 0;
+  const effort = effortOf(state, contestOf(bill.id));
+  const favours = state.clans.flatMap(c => c.leaders)
+    .filter(l => effort.favoursCalled.includes(l.id))
+    .reduce((sum, l) => sum + calledFavourPull(l), 0) * outsiderWeight(state, assembly);
+  const mood = bill.support / BALANCE.assembly.supportPerLeanPoint / 100;
+
+  return Object.fromEntries(getBlockStandings(state, assembly).map(({ block, sway }) => {
+    const house = sign * (sway + favours + (effort.blockSway[block.id] ?? 0)) / 100;
+    return [block.id, Math.min(maxLean, Math.max(minLean, block.baseLean + mood + house))];
+  }));
+}
+
+/** The chance the question carries as things stand, from 0 to 1. */
+export const carryOdds = (state: GameState, bill: Bill): number =>
+  questionOdds(assemblyOf(bill)!, questionLeans(state, bill));
+
+/** Whether a question of this name already failed this year. */
+export const failedThisYear = (state: Pick<GameState, 'failedQuestions' | 'year'>, name: string): boolean =>
+  (state.failedQuestions ?? []).some(f => f.name === name && f.year === state.year);
+
+/** A question that falls, at the count or by veto, waits for the next year. */
+function recordFailure(state: GameState, name: string): GameState {
+  return {
+    ...state,
+    failedQuestions: [
+      ...(state.failedQuestions ?? []).filter(f => f.year === state.year && f.name !== name),
+      { name, year: state.year },
+    ],
+  };
+}
+
+/** Senators think less of a house that carried a law they advised against. */
+function resentLaw(state: GameState, bill: Bill, senateFor: boolean): GameState {
+  const law = (bill.vote ?? 'law') !== 'war';
+  const backed = bill.playerSubmitted || sideOf(bill) === 'yes';
+  if (senateFor || !law || !backed) return state;
+  const cost = BALANCE.assembly.regardAgainstAdvice;
+  return {
+    ...state,
+    clans: state.clans.map(clan => ({
+      ...clan,
+      leaders: clan.leaders.map(l => ({ ...l, relationship: Math.max(-100, l.relationship - cost) })),
+    })),
+  };
+}
+
+export const playerIsTribune = (state: Pick<GameState, 'tribuneHolder' | 'family'>): boolean =>
+  state.family.some(c => c.id === state.tribuneHolder);
+
+/** The bill is struck out before any count. It stays in `bills` for the caller to drop. */
+export function vetoQuestion(state: GameState, bill: Bill): GameState {
+  const result: QuestionResult = {
+    billId: bill.id, name: bill.name, assembly: assemblyOf(bill), senateFor: senateAdvice(state, bill),
+    outcome: 'vetoed', playerSide: sideOf(bill) ?? undefined,
+  };
+  const next = recordFailure(clearEffort(state, contestOf(bill.id)), bill.name);
+  return { ...next, voteResults: [...(next.voteResults ?? []), result] };
+}
+
+/** Counts a question and applies what follows for the house. The bill's own
+ *  pass or fail effect is the caller's to apply. */
+export function settleQuestion(
+  state: GameState, bill: Bill, rng: RngFn,
+): { state: GameState; result: QuestionResult; summary: string } {
+  const assembly = assemblyOf(bill)!;
+  const senateFor = senateAdvice(state, bill);
+  const count = countQuestion(assembly, questionLeans(state, bill), rng);
+  const carried = count.carried === true;
+  const result: QuestionResult = {
+    billId: bill.id, name: bill.name, assembly, senateFor, count,
+    outcome: carried ? 'carried' : 'rejected', playerSide: sideOf(bill) ?? undefined,
+  };
+
+  let next = clearEffort(state, contestOf(bill.id));
+  next = carried ? resentLaw(next, bill, senateFor) : recordFailure(next, bill.name);
+  next = { ...next, voteResults: [...(next.voteResults ?? []), result] };
+
+  const last = count.steps[count.steps.length - 1];
+  const body = VOTE_ASSEMBLIES[assembly].name.toLowerCase();
+  return {
+    state: next,
+    result,
+    summary: `${carried ? '✓' : '✗'} ${bill.name}: the ${body} vote ${carried ? 'yes' : 'no'}, `
+      + `${last.yesTotal} to ${last.noTotal} (the Senate advised ${senateFor ? 'for' : 'against'}).`,
+  };
+}

@@ -104,6 +104,7 @@ describe('Target #8 — preset spread magnitude', () => {
       useGameStore.getState().startGame('standard', 'senator', difficulty);
       return {
         ...useGameStore.getState(),
+        rngSeed: 1,
         rome: { stability: 50, plebs: 15, treasury: 8 }, // sustained pressure, same recipe as p5g.test.ts
       } as unknown as GameState;
     }

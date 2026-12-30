@@ -40,7 +40,8 @@ import {
   generateRivals,
 } from '../engine/electionEngine';
 import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
-import type { CampaignEfforts, RaceId, SpeechTarget, VoteBlockId } from '../models/vote';
+import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
+import { assemblyOf, failedThisYear, playerIsTribune, vetoQuestion } from '../engine/assemblyEngine';
 import { STARTING_FAMILY } from '../data/startingFamily';
 import { STARTING_CLANS } from '../data/startingClans';
 import type { Obligation } from '../models/relationship';
@@ -578,6 +579,10 @@ export interface GameState {
   // ── Canvassing ──────────────────────────────────────────────────────────
   /** What has been done for each race before its count (campaignMovesEngine). */
   campaignEfforts: CampaignEfforts;
+  /** Questions that fell this year, by name. They wait for the next. */
+  failedQuestions: { name: string; year: number }[];
+  /** What the assemblies (or a veto) settled at the last season end. */
+  voteResults: QuestionResult[];
 
   // ── NPC Co-Consul (Chunk 1B) ─────────────────────────────────────────────
   npcConsul: {
@@ -792,7 +797,8 @@ export interface GameActions {
   voteBill: (billId: string, vote: 'vote_for' | 'vote_against') => void;
   speechBill: (billId: string, direction: 'for' | 'against') => void;
   filibusterBill: (billId: string) => void;
-  submitBill: (template: Omit<Bill, 'id'>) => void;
+  /** `toPlebs` sends a Tribune's proposal to the plebs as a plebiscite. */
+  submitBill: (template: Omit<Bill, 'id'>, options?: { toPlebs?: boolean }) => void;
 
   // Munificence (P2-F)
   performMunificence: (actId: string) => void;
@@ -1086,10 +1092,14 @@ export interface GameActions {
   tableTreaty: (warId: string, termIds: string[]) => void;
 
   // ── Canvassing ──────────────────────────────────────────────────────────
-  speakForCampaign: (race: RaceId, target: SpeechTarget) => void;
-  callCampaignFavour: (race: RaceId, leaderId: string) => void;
-  bribeBlock: (race: RaceId, blockId: VoteBlockId) => void;
-  nameOmen: (race: RaceId) => void;
+  speakForCampaign: (race: ContestId, target: SpeechTarget) => void;
+  callCampaignFavour: (race: ContestId, leaderId: string) => void;
+  bribeBlock: (race: ContestId, blockId: VoteBlockId) => void;
+  nameOmen: (race: ContestId) => void;
+  /** The side the house backs before an assembly counts a question. */
+  setQuestionSide: (billId: string, side: 'yes' | 'no') => void;
+  /** A player Tribune strikes a proposal out before its count. */
+  vetoBill: (billId: string) => void;
 
   // ── Office actions (Chunk 1B) ─────────────────────────────────────────────
   /**
@@ -1440,6 +1450,8 @@ export const INITIAL_STATE: GameState = {
   activeBattleBridgeCtx: null,
 
   campaignEfforts: {},
+  failedQuestions: [],
+  voteResults: [],
 
   // ── Chunk 1B ────────────────────────────────────────────────────────────
   npcConsul: null,
@@ -1722,6 +1734,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (repealAlreadyActive) return;
     const { buildRepealBill } = require('../data/billTemplates');
     const repealBill = buildRepealBill(law);
+    if (failedThisYear(s, repealBill.name)) return;
     const label = turnLabel(s);
     set({
       fides: s.fides - 10,
@@ -2274,9 +2287,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       fides: s.fides - BALANCE.senate.filibusterFidesCost,
       // QA Audit Fix Plan, Chunk C — see voteBill's identical comment on
       // Bill.playerVote.
-      bills: s.bills.map((b) =>
-        b.id === billId ? { ...b, turnsLeft: b.turnsLeft + 1, playerVote: 'filibuster' } : b
-      ),
+      // A question before an assembly has its count put off instead.
+      bills: s.bills.map((b) => {
+        if (b.id !== billId) return b;
+        return assemblyOf(b)
+          ? { ...b, heldSeasons: (b.heldSeasons ?? 0) + 1, playerVote: 'filibuster' }
+          : { ...b, turnsLeft: b.turnsLeft + 1, playerVote: 'filibuster' };
+      }),
       _expandedBill: null,
       _expandedType: null,
       log: [...s.log, mkLog(label, `Filibuster delays ${bill.name} by one season.`, 'neutral')],
@@ -2285,10 +2302,16 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     });
   },
 
-  submitBill: (template) => {
+  submitBill: (template, options) => {
     const s = get();
     if (s.fides < BALANCE.senate.submitBillFidesCost) return;
-    const newBill: Bill = { ...template, id: `player-bill-${Date.now()}` };
+    if (failedThisYear(s, template.name)) return;
+    // Only a Tribune takes a proposal to the plebs, and only a law.
+    const toPlebs = !!options?.toPlebs && playerIsTribune(s) && (template.vote ?? 'law') === 'law';
+    const newBill: Bill = {
+      ...template, id: `player-bill-${Date.now()}`, playerSubmitted: true,
+      ...(toPlebs ? { vote: 'plebiscite' as const } : {}),
+    };
     const label = turnLabel(s);
     set({
       fides: s.fides - BALANCE.senate.submitBillFidesCost,
@@ -5397,5 +5420,24 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   bribeBlock: (race, blockId) =>
     runCampaignMove(s => bribe(s, race, blockId, lazyActionRng(`campaign:bribe:${race}:${blockId}`))),
   nameOmen: (race) => runCampaignMove(s => nameOmen(s, race)),
+
+  setQuestionSide: (billId, side) => {
+    const s = get();
+    const bill = s.bills.find(b => b.id === billId);
+    if (!bill || !assemblyOf(bill)) return;
+    set({ bills: s.bills.map(b => (b.id === billId ? { ...b, playerSide: side } : b)) });
+  },
+
+  vetoBill: (billId) => {
+    const s = get();
+    const bill = s.bills.find(b => b.id === billId);
+    if (!bill || !playerIsTribune(s)) return;
+    set({
+      ...vetoQuestion(s, bill),
+      bills: s.bills.filter(b => b.id !== billId),
+      log: [...s.log, mkLog(turnLabel(s), `Your veto strikes out ${bill.name}. It may be raised again next year.`, 'neutral')],
+      ...bumpActions(s),
+    });
+  },
   };
 });

@@ -137,6 +137,7 @@ export function tickSenateResponse(
         // gens-neutrality sweep.
         description:     `The Senate moves to censure the ${state.gensPlural} for raising an unsanctioned personal levy. If passed, Fides income is suspended until all illegal troops are disbanded.`,
         type:            'censure',
+        vote:            'senate',
         forVotes:        0,
         againstVotes:    0,
         playerCanVote:   true,

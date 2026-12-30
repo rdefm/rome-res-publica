@@ -6943,6 +6943,7 @@
   "campaigning": null,
   "campaigningCharacterId": null,
   "campaignVotes": {},
+  "campaignEfforts": {},
   "electionRivals": [],
   "highestOfficeEverHeld": null,
   "paterfamiliasGenerations": 2,
@@ -7422,8 +7423,7 @@
     "targetCharacterId": "cadet-1",
     "bodyText": "Gaius takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
    }
-  ],
-  "campaignEfforts": {}
+  ]
  },
  "corruption+5": {
   "family": [
@@ -23491,6 +23491,114 @@
   "popularesRel": 11,
   "optimatesRel": -1
  },
+ "raiseMamertineQuestion:no": {
+  "bills": [
+   {
+    "id": "start-1",
+    "name": "Lex Agraria",
+    "desc": "Redistribution of public land to the urban poor.",
+    "type": "populist",
+    "support": -15,
+    "turnsLeft": 3,
+    "passEffect": "stability+6|plebs+8",
+    "failEffect": "plebs-5|crisis-unrest+4",
+    "repealable": false
+   },
+   {
+    "id": "start-2",
+    "name": "Bellum Punicum",
+    "vote": "senate",
+    "desc": "Authorization of war funding against Carthage.",
+    "type": "military",
+    "support": -30,
+    "turnsLeft": 2,
+    "passEffect": "crisis-war-10|fides+4",
+    "failEffect": "crisis-war+12",
+    "repealable": false
+   },
+   {
+    "id": "start-3",
+    "name": "Lex Frumentaria",
+    "desc": "Subsidized grain distribution to Rome's urban poor.",
+    "type": "populist",
+    "support": 20,
+    "turnsLeft": 4,
+    "duration": 20,
+    "renewable": true,
+    "renewalFlavour": "The grain subsidy has lapsed. The people grow hungry and watchful.",
+    "passEffect": "plebs+10|stability+3",
+    "failEffect": "plebs-6|crisis-unrest+3",
+    "repealable": true
+   },
+   {
+    "id": "mamertine-aid-10",
+    "name": "Aid to the Mamertines",
+    "desc": "The consul asks the centuries to send aid to Messana. A yes means war with Carthage.",
+    "type": "military",
+    "vote": "war",
+    "support": -6,
+    "turnsLeft": 1,
+    "passEffect": "setFlag:messanaResolved:true|setFlag:messanaJoinsRome:true|startWar:carthage:major:8|crisis-war+15|fides+5",
+    "failEffect": "",
+    "playerSide": "no",
+    "repealable": false
+   }
+  ]
+ },
+ "raiseMamertineQuestion:yes": {
+  "bills": [
+   {
+    "id": "start-1",
+    "name": "Lex Agraria",
+    "desc": "Redistribution of public land to the urban poor.",
+    "type": "populist",
+    "support": -15,
+    "turnsLeft": 3,
+    "passEffect": "stability+6|plebs+8",
+    "failEffect": "plebs-5|crisis-unrest+4",
+    "repealable": false
+   },
+   {
+    "id": "start-2",
+    "name": "Bellum Punicum",
+    "vote": "senate",
+    "desc": "Authorization of war funding against Carthage.",
+    "type": "military",
+    "support": -30,
+    "turnsLeft": 2,
+    "passEffect": "crisis-war-10|fides+4",
+    "failEffect": "crisis-war+12",
+    "repealable": false
+   },
+   {
+    "id": "start-3",
+    "name": "Lex Frumentaria",
+    "desc": "Subsidized grain distribution to Rome's urban poor.",
+    "type": "populist",
+    "support": 20,
+    "turnsLeft": 4,
+    "duration": 20,
+    "renewable": true,
+    "renewalFlavour": "The grain subsidy has lapsed. The people grow hungry and watchful.",
+    "passEffect": "plebs+10|stability+3",
+    "failEffect": "plebs-6|crisis-unrest+3",
+    "repealable": true
+   },
+   {
+    "id": "mamertine-aid-10",
+    "name": "Aid to the Mamertines",
+    "desc": "The consul asks the centuries to send aid to Messana. A yes means war with Carthage.",
+    "type": "military",
+    "vote": "war",
+    "support": -6,
+    "turnsLeft": 1,
+    "passEffect": "setFlag:messanaResolved:true|setFlag:messanaJoinsRome:true|startWar:carthage:major:8|crisis-war+15|fides+5",
+    "failEffect": "",
+    "playerSide": "yes",
+    "repealable": false
+   }
+  ]
+ },
  "setFlag:blacklist-used:true": {
   "flags": {
    "blacklist-used": true
@@ -23604,12 +23712,6 @@
    "materfamilias-advised": true
   }
  },
- "setFlag:messanaJoinsRome:true|startWar:carthage:major:0|fides-5": {
-  "flags": {
-   "messanaJoinsRome": true
-  },
-  "fides": 95
- },
  "setFlag:messanaResolved:true|setFlag:messanaJoinsRome:true|startWar:carthage:major:8|crisis-war+15|fides+5": {
   "flags": {
    "messanaResolved": true,
@@ -23642,61 +23744,6 @@
    }
   },
   "fides": 105
- },
- "setFlag:messanaResolved:true|tableRefuseMamertineBill": {
-  "flags": {
-   "messanaResolved": true
-  },
-  "bills": [
-   {
-    "id": "start-1",
-    "name": "Lex Agraria",
-    "desc": "Redistribution of public land to the urban poor.",
-    "type": "populist",
-    "support": -15,
-    "turnsLeft": 3,
-    "passEffect": "stability+6|plebs+8",
-    "failEffect": "plebs-5|crisis-unrest+4",
-    "repealable": false
-   },
-   {
-    "id": "start-2",
-    "name": "Bellum Punicum",
-    "desc": "Authorization of war funding against Carthage.",
-    "type": "military",
-    "support": -30,
-    "turnsLeft": 2,
-    "passEffect": "crisis-war-10|fides+4",
-    "failEffect": "crisis-war+12",
-    "repealable": false
-   },
-   {
-    "id": "start-3",
-    "name": "Lex Frumentaria",
-    "desc": "Subsidized grain distribution to Rome's urban poor.",
-    "type": "populist",
-    "support": 20,
-    "turnsLeft": 4,
-    "duration": 20,
-    "renewable": true,
-    "renewalFlavour": "The grain subsidy has lapsed. The people grow hungry and watchful.",
-    "passEffect": "plebs+10|stability+3",
-    "failEffect": "plebs-6|crisis-unrest+3",
-    "repealable": true
-   },
-   {
-    "id": "refuse-mamertines--264",
-    "name": "Do Not Answer the Mamertine Call",
-    "desc": "A motion urging the Senate to leave Messana to its fate rather than risk war with Carthage over a strait none of Rome's neighbours will fight for.",
-    "type": "military",
-    "support": -40,
-    "turnsLeft": 3,
-    "passEffect": "fides+5",
-    "failEffect": "setFlag:messanaJoinsRome:true|startWar:carthage:major:0|fides-5",
-    "playerSubmitted": true,
-    "repealable": false
-   }
-  ]
  },
  "setFlag:npcTribuneActive:false|setFlag:depose-tribune-consequence:true": {
   "flags": {
@@ -24693,6 +24740,7 @@
   "campaigning": null,
   "campaigningCharacterId": null,
   "campaignVotes": {},
+  "campaignEfforts": {},
   "electionRivals": [],
   "highestOfficeEverHeld": null,
   "paterfamiliasGenerations": 2,
@@ -25178,8 +25226,7 @@
     "targetCharacterId": "pc-1",
     "bodyText": "Marcus Brutus takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nOf these, need winning over (receive them in the morning): The muscle.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
    }
-  ],
-  "campaignEfforts": {}
+  ]
  },
  "succeedPaterfamilias:default": {
   "family": [
@@ -25351,6 +25398,7 @@
   "campaigning": null,
   "campaigningCharacterId": null,
   "campaignVotes": {},
+  "campaignEfforts": {},
   "electionRivals": [],
   "highestOfficeEverHeld": null,
   "paterfamiliasGenerations": 2,
@@ -25836,8 +25884,7 @@
     "targetCharacterId": "pc-1",
     "bodyText": "Marcus Brutus takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nOf these, need winning over (receive them in the morning): The muscle.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
    }
-  ],
-  "campaignEfforts": {}
+  ]
  },
  "treasury+20|plebs-8|crisis-economy-12": {
   "rome": {

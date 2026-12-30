@@ -20,7 +20,7 @@ import {
   buildDeclareWarBill,
   buildAmbassadorPostingBill,
 } from '../src/engine/cityEngine';
-import { buildRefuseMamertineBill } from '../src/engine/effectRegistry';
+import { buildMamertineQuestion } from '../src/engine/effectRegistry';
 import { buildTriumphBill } from '../src/engine/turnSequencer';
 import {
   buildTreatyBill,
@@ -55,7 +55,7 @@ function engineBuiltBills(): EffectSource[] {
   const war = { id: 'war-carthage-1', enemyId: 'carthage' } as WarState;
 
   const out: EffectSource[] = [
-    ...fromBill('src/engine/effectRegistry.ts', 'buildRefuseMamertineBill', buildRefuseMamertineBill(-260)),
+    ...fromBill('src/engine/effectRegistry.ts', 'buildMamertineQuestion', buildMamertineQuestion({ turnNumber: 10, senateMove: null }, 'yes')),
     ...fromBill('src/engine/turnSequencer.ts', 'buildTriumphBill', buildTriumphBill(character, state)),
     ...fromBill('src/engine/warEngine.ts', 'buildWarTriumphBill', buildWarTriumphBill(character, state, war)),
     ...fromBill('src/engine/warEngine.ts', 'buildTreatyBill', buildTreatyBill(war, [], state, 'rome')),

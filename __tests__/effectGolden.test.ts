@@ -12,7 +12,6 @@ import * as path from 'path';
 import { INITIAL_STATE } from '../src/state/gameStore';
 import type { GameState } from '../src/state/gameStore';
 import { applyEffectString } from '../src/engine/resourceEngine';
-import { buildRefuseMamertineBill } from '../src/engine/effectRegistry';
 import { collectEffectSources } from '../scripts/contentEffects';
 import { makeSeededRng } from '../src/utils/seededRng';
 
@@ -82,19 +81,7 @@ describe('applyEffectString — golden results for every content effect', () => 
 
   const golden: Record<string, unknown> = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
 
-  // The one deliberate change: the old resolver only looked for this bare token
-  // among colon tokens, so it was silently dropped and the bill never tabled.
-  const MAMERTINE = 'setFlag:messanaResolved:true|tableRefuseMamertineBill';
-
-  test.each(Object.keys(golden).filter(e => e !== MAMERTINE))('%s', effect => {
+  test.each(Object.keys(golden))('%s', effect => {
     expect(run(effect, makeState())).toEqual(golden[effect]);
-  });
-
-  test('refusing Messana now also tables the motion (previously dropped)', () => {
-    const state = makeState();
-    expect(run(MAMERTINE, state)).toEqual({
-      ...(golden[MAMERTINE] as object),
-      bills: [...state.bills, buildRefuseMamertineBill(state.year)],
-    });
   });
 });

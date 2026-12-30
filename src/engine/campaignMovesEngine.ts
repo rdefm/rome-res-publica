@@ -7,7 +7,7 @@
 import type { GameState } from '../state/gameStore';
 import type { OfficeId } from '../models/office';
 import type { ClanLeader } from '../models/clan';
-import type { AssemblyId, CampaignEffort, RaceId, SpeechTarget, VoteBlock, VoteBlockId } from '../models/vote';
+import type { AssemblyId, CampaignEffort, ContestId, RaceId, SpeechTarget, VoteBlock, VoteBlockId } from '../models/vote';
 import type { RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
@@ -16,6 +16,7 @@ import { VOTE_ASSEMBLIES } from '../data/voteBlocks';
 import { isAtHome } from './campEngine';
 import { openObligation, settleObligation } from './relationshipEngine';
 import { outsiderWeight } from './standingEngine';
+import { assemblyOf, billOfContest, sideOf } from './assemblyEngine';
 
 export const EMPTY_EFFORT: CampaignEffort = {
   blockSway: {}, pledges: [], spoke: false, favoursCalled: [], bribed: [], omen: false, countOwed: false,
@@ -26,22 +27,42 @@ export const RACE_IDS: RaceId[] = ['magistracy', 'tribune'];
 export const raceOf = (officeId: OfficeId): RaceId => (officeId === 'tribune' ? 'tribune' : 'magistracy');
 
 export interface Race {
-  race: RaceId;
-  officeId: OfficeId;
+  race: ContestId;
+  /** Absent for a question before an assembly. */
+  officeId?: OfficeId;
   characterId: string | null;
   assembly: AssemblyId;
   officeName: string;
 }
 
+export type ElectionRace = Race & { race: RaceId; officeId: OfficeId };
+
 /** What the move lists are read from. */
 export type CampaignState = Pick<GameState,
   | 'campaigning' | 'campaigningCharacterId' | 'tribuneCandidateId' | 'campaignEfforts' | 'campaignVotes'
   | 'family' | 'clans' | 'obligations' | 'familyRank' | 'denarii' | 'currentOffice' | 'tribuneHolder'
-  | 'cities' | 'armies'>;
+  | 'cities' | 'armies' | 'bills'>;
 
 type RaceState = Pick<GameState, 'campaigning' | 'campaigningCharacterId' | 'tribuneCandidateId'>;
 
-export function runningRace(state: RaceState, race: RaceId): Race | null {
+/** A question before an assembly takes moves once the house has picked a side. */
+function question(state: CampaignState, contest: ContestId): Race | null {
+  const bill = billOfContest(state.bills, contest);
+  const assembly = bill && assemblyOf(bill);
+  if (!bill || !assembly) return null;
+  return {
+    race: contest, assembly, officeName: bill.name,
+    characterId: state.family.find(c => c.isPlayer)?.id ?? null,
+  };
+}
+
+/** The race or question a move is made in. */
+export function runningContest(state: CampaignState, contest: ContestId): Race | null {
+  return contest === 'magistracy' || contest === 'tribune'
+    ? runningRace(state, contest) : question(state, contest);
+}
+
+export function runningRace(state: RaceState, race: RaceId): ElectionRace | null {
   const officeId = race === 'tribune'
     ? (state.tribuneCandidateId ? 'tribune' as const : null)
     : state.campaigning;
@@ -56,21 +77,21 @@ export function runningRace(state: RaceState, race: RaceId): Race | null {
   };
 }
 
-export const runningRaces = (state: RaceState): Race[] =>
+export const runningRaces = (state: RaceState): ElectionRace[] =>
   RACE_IDS.flatMap(race => runningRace(state, race) ?? []);
 
-export const effortOf = (state: Pick<GameState, 'campaignEfforts'>, race: RaceId): CampaignEffort =>
-  state.campaignEfforts[race] ?? EMPTY_EFFORT;
+export const effortOf = (state: Pick<GameState, 'campaignEfforts'>, race: ContestId): CampaignEffort =>
+  state.campaignEfforts?.[race] ?? EMPTY_EFFORT;
 
 /** The state with one race's effort changed. */
 export function withEffort<S extends Pick<GameState, 'campaignEfforts'>>(
-  state: S, race: RaceId, patch: Partial<CampaignEffort>,
+  state: S, race: ContestId, patch: Partial<CampaignEffort>,
 ): S {
   return { ...state, campaignEfforts: { ...state.campaignEfforts, [race]: { ...effortOf(state, race), ...patch } } };
 }
 
 /** A race that is declared, or over, starts from nothing. */
-export function clearEffort<S extends Pick<GameState, 'campaignEfforts'>>(state: S, race: RaceId): S {
+export function clearEffort<S extends Pick<GameState, 'campaignEfforts'>>(state: S, race: ContestId): S {
   const efforts = { ...state.campaignEfforts };
   delete efforts[race];
   return { ...state, campaignEfforts: efforts };
@@ -114,7 +135,7 @@ export function addPledge(state: GameState, race: RaceId, leaderId: string): Gam
 // ─── Canvassing ──────────────────────────────────────────────────────────────
 
 export interface CanvassTarget {
-  race: Race;
+  race: ElectionRace;
   block: VoteBlock;
   gain: number;
 }
@@ -138,6 +159,12 @@ export function canvass(state: GameState, targetId: string): { state: GameState;
   };
 }
 
+/** Why a question takes no move yet. */
+function noSide(state: CampaignState, contest: ContestId): string | undefined {
+  const bill = billOfContest(state.bills, contest);
+  return bill && !sideOf(bill) ? 'Choose yes or no first.' : undefined;
+}
+
 // ─── Speaking ────────────────────────────────────────────────────────────────
 
 export interface MoveOption {
@@ -157,15 +184,15 @@ export interface SpeechOption extends MoveOption {
 }
 
 /** One speech a race, to a single block or, harder, to everyone. */
-export function speechOptions(state: CampaignState, raceId: RaceId): SpeechOption[] {
-  const race = runningRace(state, raceId);
+export function speechOptions(state: CampaignState, raceId: ContestId): SpeechOption[] {
+  const race = runningContest(state, raceId);
   const speaker = race && state.family.find(c => c.id === race.characterId);
   if (!race || !speaker) return [];
   const cfg = BALANCE.canvassing.speech;
   const effort = effortOf(state, raceId);
-  const locked = effort.spoke ? 'The speech for this race has been made.'
+  const locked = noSide(state, raceId) ?? (effort.spoke ? 'The speech has been made.'
     : !isAtHome(state, speaker) ? `${speaker.name} is away from Rome.`
-    : undefined;
+    : undefined);
 
   // A leader who thinks well of the house speaks up for its candidate.
   const friends = leaders(state)
@@ -191,9 +218,9 @@ export function speechOptions(state: CampaignState, raceId: RaceId): SpeechOptio
 }
 
 export function speak(
-  state: GameState, raceId: RaceId, target: SpeechTarget, rng: RngFn,
+  state: GameState, raceId: ContestId, target: SpeechTarget, rng: RngFn,
 ): { state: GameState; outcome: string; success: boolean } | null {
-  const race = runningRace(state, raceId);
+  const race = runningContest(state, raceId);
   const option = speechOptions(state, raceId).find(o => o.id === target);
   if (!race || !option || option.locked) return null;
   const cfg = BALANCE.canvassing.speech;
@@ -218,12 +245,13 @@ export function speak(
 export const calledFavourPull = (leader: ClanLeader) => leader.votes * BALANCE.canvassing.calledFavourPointsPerVote;
 
 /** The leaders whose debt to the house can be called in for this race. */
-export function favourCallOptions(state: CampaignState, raceId: RaceId): MoveOption[] {
-  const race = runningRace(state, raceId);
+export function favourCallOptions(state: CampaignState, raceId: ContestId): MoveOption[] {
+  const race = runningContest(state, raceId);
   if (!race) return [];
   // A patrician's debtors can only help in the plebs if they are plebeians.
   const plebeiansOnly = outsiderWeight(state, race.assembly) < 1;
   const called = effortOf(state, raceId).favoursCalled;
+  const locked = noSide(state, raceId);
   return leaders(state)
     .filter(l => !called.includes(l.id) && openObligation(state.obligations, l.id, 'theyOwe')
       && !(plebeiansOnly && l.rank !== 'plebeian'))
@@ -233,11 +261,12 @@ export function favourCallOptions(state: CampaignState, raceId: RaceId): MoveOpt
       changes: `Sway ${signed(weighted(state, race.assembly, calledFavourPull(l)))} with every block, in place of `
         + signed(weighted(state, race.assembly, l.votes * BALANCE.standing.favourPointsPerVote)),
       risks: 'The favour is spent, win or lose',
+      locked,
     }));
 }
 
 export function callFavour(
-  state: GameState, raceId: RaceId, leaderId: string,
+  state: GameState, raceId: ContestId, leaderId: string,
 ): { state: GameState; outcome: string } | null {
   const option = favourCallOptions(state, raceId).find(o => o.id === leaderId);
   if (!option) return null;
@@ -252,8 +281,8 @@ export function callFavour(
 
 // ─── Bribes ──────────────────────────────────────────────────────────────────
 
-export function bribeOptions(state: CampaignState, raceId: RaceId): (MoveOption & { id: VoteBlockId })[] {
-  const race = runningRace(state, raceId);
+export function bribeOptions(state: CampaignState, raceId: ContestId): (MoveOption & { id: VoteBlockId })[] {
+  const race = runningContest(state, raceId);
   if (!race) return [];
   const cfg = BALANCE.canvassing.bribe;
   const bribed = effortOf(state, raceId).bribed;
@@ -263,16 +292,17 @@ export function bribeOptions(state: CampaignState, raceId: RaceId): (MoveOption 
     changes: `Sway ${signed(weighted(state, race.assembly, cfg.sway))} for ${cfg.asses} ${MONEY.many}`,
     risks: `${Math.round(cfg.exposureChance * 100)}% chance of exposure: Dignitas −${cfg.exposedDignitas}, `
       + `sway ${signed(weighted(state, race.assembly, -cfg.exposedSway))} there`,
-    locked: bribed.includes(block.id) ? 'Money has already gone round this block.'
-      : state.denarii < cfg.asses ? `You need ${cfg.asses} ${MONEY.many}.`
-      : undefined,
+    locked: noSide(state, raceId)
+      ?? (bribed.includes(block.id) ? 'Money has already gone round this block.'
+        : state.denarii < cfg.asses ? `You need ${cfg.asses} ${MONEY.many}.`
+        : undefined),
   }));
 }
 
 export function bribe(
-  state: GameState, raceId: RaceId, blockId: VoteBlockId, rng: RngFn,
+  state: GameState, raceId: ContestId, blockId: VoteBlockId, rng: RngFn,
 ): { state: GameState; outcome: string; success: boolean } | null {
-  const race = runningRace(state, raceId);
+  const race = runningContest(state, raceId);
   const option = bribeOptions(state, raceId).find(o => o.id === blockId);
   if (!race || !option || option.locked) return null;
   const cfg = BALANCE.canvassing.bribe;
@@ -304,20 +334,22 @@ export const holdsOffice = (state: Pick<GameState, 'currentOffice' | 'tribuneHol
   state.currentOffice !== null || state.tribuneHolder !== null;
 
 /** Null for a house with no office-holder: the move is not offered at all. */
-export function omenOption(state: CampaignState, raceId: RaceId): MoveOption | null {
-  const race = runningRace(state, raceId);
+export function omenOption(state: CampaignState, raceId: ContestId): MoveOption | null {
+  const race = runningContest(state, raceId);
   if (!race || !holdsOffice(state)) return null;
   const effort = effortOf(state, raceId);
   return {
     id: 'omen',
     label: 'Name an ill omen',
     changes: 'The count is put off by one season',
-    risks: 'It can be done once in this race; rivals are not weakened',
+    risks: raceId.startsWith('bill:')
+      ? 'It can be done once on this question'
+      : 'It can be done once in this race; rivals are not weakened',
     locked: effort.omen ? 'The count has already been put off.' : undefined,
   };
 }
 
-export function nameOmen(state: GameState, raceId: RaceId): { state: GameState; outcome: string } | null {
+export function nameOmen(state: GameState, raceId: ContestId): { state: GameState; outcome: string } | null {
   const option = omenOption(state, raceId);
   if (!option || option.locked) return null;
   return {

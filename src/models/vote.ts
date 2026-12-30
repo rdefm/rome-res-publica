@@ -112,4 +112,20 @@ export interface CampaignEffort {
   countOwed: boolean;
 }
 
-export type CampaignEfforts = Partial<Record<RaceId, CampaignEffort>>;
+/** A contest with moves before its count: a race, or a question before an assembly. */
+export type ContestId = RaceId | `bill:${string}`;
+
+export type CampaignEfforts = Partial<Record<ContestId, CampaignEffort>>;
+
+/** A question as it was last settled, kept for the season so the count can be read. */
+export interface QuestionResult {
+  billId: string;
+  name: string;
+  /** Null for a matter the Senate alone decides (only ever a veto). */
+  assembly: AssemblyId | null;
+  senateFor: boolean;
+  outcome: 'carried' | 'rejected' | 'vetoed';
+  playerSide?: 'yes' | 'no';
+  /** Absent when it was vetoed before the count. */
+  count?: QuestionCount;
+}

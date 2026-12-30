@@ -851,28 +851,6 @@ export const TRIBUNE_OFFICE: Office = {
   active: true,
   inOfficeActions: [
     {
-      id: 'intercessio',
-      name: 'Veto a Bill (Intercessio)',
-      cost: 'Free',
-      costVal: 0,
-      resource: null,
-      desc: 'Block any active bill for one season. Free, but generates hostility with the sponsoring clan (+8 tribuneHostilityDebt). Requires selecting a target bill.',
-      spend: {},
-      successEffect: '',
-      isExtreme: false,
-    },
-    {
-      id: 'rogatio',
-      name: 'Submit Tribal Assembly Bill (Rogatio) (−12 Fides)',
-      cost: '12 Fides',
-      costVal: 12,
-      resource: 'fides',
-      desc: `Bypass the Senate entirely. If Plebs mood is above 50 at season end, the bill passes automatically. Leaders of the ${ALLIANCES.optimates} penalised.`,
-      spend: { fides: 12 },
-      successEffect: '',
-      isExtreme: false,
-    },
-    {
       id: 'summon-to-account',
       name: 'Summon Rival to Account (−10 Fides)',
       cost: '10 Fides',

@@ -114,6 +114,16 @@ export const BALANCE = {
     bribe: { asses: 100, sway: 15, exposureChance: 0.3, exposedDignitas: 5, exposedSway: 8 },
   },
 
+  // v2 ticket 43 — law and war votes. PLACEHOLDERS.
+  assembly: {
+    /** Points of the Senate's support that move a block's lean by one in a hundred. */
+    supportPerLeanPoint: 2,
+    /** Chance each season an NPC Tribune vetoes a proposal of the player's. */
+    npcVetoChance: 0.25,
+    /** Regard every leader loses when a law carries against the Senate's advice. */
+    regardAgainstAdvice: 5,
+  },
+
   // ─── Elections ──────────────────────────────────────────────────────────
   // See indirection policy above — numbers live in data/electionConstants.ts.
   elections: {

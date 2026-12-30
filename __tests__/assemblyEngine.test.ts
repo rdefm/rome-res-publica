@@ -1,0 +1,201 @@
+// v2 ticket 43 — law and war votes, played through the store.
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
+import { useGameStore } from '../src/state/gameStore';
+import { assemblyOf, carryOdds, senateAdvice } from '../src/engine/assemblyEngine';
+import { favourCallOptions, speechOptions } from '../src/engine/campaignMovesEngine';
+import { processSeason } from '../src/engine/turnSequencer';
+import { getEventDef } from '../src/engine/eventEngine';
+import { applyEffectString } from '../src/engine/resourceEngine';
+import { BALANCE } from '../src/data/balance';
+import type { Bill } from '../src/models/bill';
+
+const store = () => useGameStore.getState();
+
+const question = (overrides: Partial<Bill> = {}): Bill => ({
+  id: 'q-1', name: 'Lex Testis', desc: '', support: 0, turnsLeft: 1,
+  passEffect: 'lifetimeDignitas+7', failEffect: 'lifetimeDignitas-2', ...overrides,
+});
+
+function start(bills: Bill[], extra: Partial<ReturnType<typeof store>> = {}) {
+  store().startGame('standard', 'senator');
+  useGameStore.setState({
+    rngSeed: 7, bills, pendingEvents: [], summonses: [], npcTribuneActive: false,
+    flags: { messanaResolved: true }, fides: 200, ...extra,
+  });
+}
+
+/** Support this lopsided settles a count whatever the draw. */
+const SURE = 200;
+
+describe('who decides', () => {
+  test('war goes to the centuries, laws to the tribes, plebiscites to the plebs', () => {
+    expect(assemblyOf({ vote: 'war' })).toBe('centuries');
+    expect(assemblyOf({})).toBe('tribes');
+    expect(assemblyOf({ vote: 'plebiscite' })).toBe('plebs');
+    expect(assemblyOf({ vote: 'senate' })).toBeNull();
+  });
+});
+
+describe('the count', () => {
+  test('a question is counted in the season raised, with the Senate’s advice beside it', () => {
+    start([question({ support: SURE })]);
+    store().endSeason();
+
+    const result = store().voteResults[0];
+    expect(result).toMatchObject({ name: 'Lex Testis', assembly: 'tribes', senateFor: true, outcome: 'carried' });
+    expect(result.count!.steps.length).toBeGreaterThan(0);
+    expect(store().bills.some(b => b.id === 'q-1')).toBe(false);
+    expect(store().passedBills.map(b => b.id)).toContain('q-1');
+  });
+
+  test('a passed law applies its effect', () => {
+    start([question({ support: SURE })]);
+    const before = store().lifetimeDignitas;
+    const { nextState } = processSeason({ ...store(), activeLaws: [] });
+    expect(nextState.lifetimeDignitas).toBeGreaterThanOrEqual(before + 7);
+  });
+
+  test('a failed one cannot be raised again until the next year', () => {
+    start([question({ support: -SURE })]);
+    store().endSeason();
+    expect(store().voteResults[0].outcome).toBe('rejected');
+
+    store().submitBill(question({ support: 0 }));
+    expect(store().bills.some(b => b.name === 'Lex Testis')).toBe(false);
+
+    useGameStore.setState({ year: store().year + 1 });
+    store().submitBill(question({ support: 0 }));
+    expect(store().bills.some(b => b.name === 'Lex Testis')).toBe(true);
+  });
+
+  test('a law carried against the Senate’s advice costs its backer regard', () => {
+    const regard = () => store().clans.flatMap(c => c.leaders).map(l => l.relationship);
+    const after = (playerSide: 'yes' | 'no') => {
+      // Support of 0 is advice against; heavy sway toward yes carries it anyway.
+      start([question({ playerSide })], {
+        campaignEfforts: { 'bill:q-1': {
+          blockSway: playerSide === 'yes' ? { city: 200, country: 200 } : { city: -200, country: -200 },
+          pledges: [], spoke: false, favoursCalled: [], bribed: [], omen: false, countOwed: false,
+        } },
+      });
+      const before = regard();
+      const { nextState } = processSeason(store());
+      expect(nextState.voteResults[0]).toMatchObject({ senateFor: false, outcome: 'carried' });
+      return nextState.clans.flatMap(c => c.leaders).map((l, i) => l.relationship - before[i]);
+    };
+    const backed = after('yes');
+    const opposed = after('no');
+    expect(backed.map((d, i) => d - opposed[i]))
+      .toEqual(backed.map(() => -BALANCE.assembly.regardAgainstAdvice));
+  });
+
+  test('a Senate matter still waits on its support and is not counted', () => {
+    start([question({ vote: 'senate', support: -5, turnsLeft: 3 })]);
+    store().endSeason();
+    expect(store().voteResults).toEqual([]);
+    expect(store().bills.find(b => b.id === 'q-1')?.turnsLeft).toBe(2);
+  });
+});
+
+describe('moves before the count', () => {
+  test('wait for a side, then move the odds toward it', () => {
+    start([question()]);
+    expect(speechOptions(store(), 'bill:q-1')[0].locked).toBe('Choose yes or no first.');
+
+    store().setQuestionSide('q-1', 'no');
+    const before = carryOdds(store(), store().bills[0]);
+    store().bribeBlock('bill:q-1', 'country');
+    const effort = store().campaignEfforts['bill:q-1']!;
+    const moved = carryOdds(store(), store().bills[0]);
+    // A bribe for "no" lowers the chance of a yes, unless it was exposed.
+    expect(Math.sign(moved - before)).toBe(-Math.sign(effort.blockSway.country!));
+    expect(favourCallOptions(store(), 'bill:q-1')).toBeDefined();
+  });
+
+  test('an omen puts the count off one season', () => {
+    start([question({ playerSide: 'yes' })], { tribuneHolder: 'pc-1' });
+    store().nameOmen('bill:q-1');
+    store().endSeason();
+    expect(store().voteResults.some(r => r.billId === 'q-1')).toBe(false);
+    store().endSeason();
+    expect(store().voteResults[0].name).toBe('Lex Testis');
+  });
+
+  test('a filibuster puts the count off one season', () => {
+    start([question()]);
+    store().filibusterBill('q-1');
+    store().endSeason();
+    expect(store().voteResults.some(r => r.billId === 'q-1')).toBe(false);
+    store().endSeason();
+    expect(store().voteResults.some(r => r.billId === 'q-1')).toBe(true);
+  });
+});
+
+describe('the Tribune', () => {
+  test('vetoes before the count, and the question waits for next year', () => {
+    start([question({ support: SURE })], { tribuneHolder: 'pc-1' });
+    store().vetoBill('q-1');
+    expect(store().bills).toEqual([]);
+    expect(store().voteResults[0].outcome).toBe('vetoed');
+    store().submitBill(question());
+    expect(store().bills).toEqual([]);
+  });
+
+  test('no one else can veto', () => {
+    start([question()]);
+    store().vetoBill('q-1');
+    expect(store().bills).toHaveLength(1);
+  });
+
+  test('takes a proposal to the plebs', () => {
+    start([], { tribuneHolder: 'pc-1' });
+    store().submitBill(question(), { toPlebs: true });
+    expect(store().bills[0]).toMatchObject({ vote: 'plebiscite', playerSubmitted: true });
+  });
+});
+
+describe('the Mamertine question', () => {
+  const choose = (start_: 'standard' | 'sergii', side: 'yes' | 'no') => {
+    store().startGame(start_, 'senator');
+    useGameStore.setState({ rngSeed: 7, bills: [], pendingEvents: [], summonses: [], flags: {}, npcTribuneActive: false });
+    const patch = applyEffectString(`raiseMamertineQuestion:${side}`, store(), { rng: () => 0 });
+    useGameStore.setState(patch);
+  };
+  const war = () => store().wars.some(w => w.enemyId === 'carthage');
+
+  test.each(['standard', 'sergii'] as const)('both houses take part: %s', startId => {
+    choose(startId, 'yes');
+    expect(store().bills[0]).toMatchObject({ vote: 'war', playerSide: 'yes' });
+    store().endSeason();
+    expect(store().voteResults[0].assembly).toBe('centuries');
+    expect(war()).toBe(store().voteResults[0].outcome === 'carried');
+  });
+
+  test('the Senate, left to itself, advises against', () => {
+    choose('sergii', 'yes');
+    expect(senateAdvice(store(), store().bills[0])).toBe(false);
+  });
+
+  test('a No leaves the peace, and Messana asks again the next year', () => {
+    choose('sergii', 'no');
+    useGameStore.setState({ bills: store().bills.map(b => ({ ...b, support: -SURE })) });
+    store().endSeason();
+    expect(war()).toBe(false);
+    expect(store().flags.messanaResolved).toBeFalsy();
+
+    const year = store().year;
+    let asked = false;
+    for (let i = 0; i < 5 && !asked; i++) {
+      useGameStore.setState({ pendingEvents: [], activeEvent: null });
+      store().endSeason();
+      asked = store().pendingEvents.some(e => e.defId === 'evt-messana-appeal');
+      if (asked) expect(store().year).not.toBe(year);
+    }
+    expect(asked).toBe(true);
+    expect(getEventDef('evt-messana-appeal')).toBeDefined();
+  });
+});

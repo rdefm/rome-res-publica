@@ -4,6 +4,8 @@
 // else, so adding a token means adding one entry here. An entry marked `noop`
 // is accepted and deliberately changes nothing.
 
+import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
+import { debateTally } from './senateDebateEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Client, ClientType } from '../models/client';
@@ -468,15 +470,12 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
         : w
     );
   }),
-  // Tables the motion against answering Messana (evt-messana-appeal 'refuse').
-  // Starts deep underwater on purpose: it should usually fail, and the Senate
-  // then answers the call anyway (see failEffect).
-  tableRefuseMamertineBill: bare(({ state, patch }) => {
+  // The answer to evt-messana-appeal: the consul takes the question to the
+  // centuries, and the house backs the side it chose.
+  raiseMamertineQuestion: colon([oneOf('side', ['yes', 'no'])], ({ state, patch }, [side]) => {
     const bills = patch.bills ?? state.bills;
-    const alreadyQueued = bills.some(b => b.id.startsWith('refuse-mamertines'))
-      || (state.passedBills ?? []).some(b => b.id.startsWith('refuse-mamertines'));
-    if (alreadyQueued) return;
-    patch.bills = [...bills, buildRefuseMamertineBill(state.year)];
+    if (bills.some(b => b.id.startsWith(MAMERTINE_QUESTION_ID))) return;
+    patch.bills = [...bills, buildMamertineQuestion(state, side as 'yes' | 'no')];
   }),
 
   // ── Cities ────────────────────────────────────────────────────────────────
@@ -498,17 +497,22 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   ),
 };
 
-export function buildRefuseMamertineBill(year: number): Bill {
+/** The Senate's weight on it is how the debate divided the house. */
+export function buildMamertineQuestion(
+  state: Pick<GameState, 'turnNumber' | 'senateMove'>, side: 'yes' | 'no',
+): Bill {
+  const tally = debateTally(state.senateMove);
   return {
-    id: `refuse-mamertines-${year}`,
-    name: 'Do Not Answer the Mamertine Call',
-    desc: 'A motion urging the Senate to leave Messana to its fate rather than risk war with Carthage over a strait none of Rome\'s neighbours will fight for.',
+    id: `${MAMERTINE_QUESTION_ID}-${state.turnNumber}`,
+    name: MAMERTINE_QUESTION_NAME,
+    desc: 'The consul asks the centuries to send aid to Messana. A yes means war with Carthage.',
     type: 'military',
-    support: -40,
-    turnsLeft: 3,
-    passEffect: 'fides+5',
-    failEffect: 'setFlag:messanaJoinsRome:true|startWar:carthage:major:0|fides-5',
-    playerSubmitted: true,
+    vote: 'war',
+    support: tally.for - tally.against,
+    turnsLeft: 1,
+    passEffect: 'setFlag:messanaResolved:true|setFlag:messanaJoinsRome:true|startWar:carthage:major:8|crisis-war+15|fides+5',
+    failEffect: '',
+    playerSide: side,
     repealable: false,
   };
 }

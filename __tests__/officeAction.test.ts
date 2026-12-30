@@ -1,4 +1,5 @@
 import { resolveOfficeAction } from '../src/engine/officeActionEngine';
+import { INITIAL_STATE } from '../src/state/gameStore';
 import { tickNpcConsul } from '../src/engine/npcConsulEngine';
 
 // ─── Shared fixtures ──────────────────────────────────────────────────────────
@@ -21,6 +22,9 @@ const CRISIS_ALL_ZERO = {
 
 function makeState(overrides: Record<string, any> = {}) {
   return {
+    // What the assembly counts read.
+    obligations: [], honouredDead: [], house: INITIAL_STATE.house,
+    failedQuestions: [], voteResults: [],
     year: -264,
     turnNumber: 10,
     seasonIndex: 0,
@@ -231,35 +235,18 @@ describe('tickNpcConsul — antagonism level 3 reduces player bill support', () 
 });
 
 // ─── Triumph bill generated at threshold ─────────────────────────────────────
-// QA Audit Fix Plan, Chunk C — the NPC Tribune veto (turnSequencer.ts step
-// 7c) has been unconditionally dead since it was written: it filtered
-// `b.playerProposed`, a field that never existed on Bill (the real field is
-// `playerSubmitted`). This test constructs a real player-submitted bill and
-// confirms the veto now actually fires — the highest-value regression this
-// plan exists to lock in. Unlike the NPC Consul's antagonism-scaled
-// sabotage (probabilistic), the Tribune veto is unconditional whenever
-// npcTribuneActive is true and at least one player bill exists, so no
-// Math.random seeding is needed here.
-describe('NPC Tribune veto (QA Audit Fix Plan, Chunk C)', () => {
-  test('vetoes a player-submitted bill for -25 support when npcTribuneActive is true', async () => {
+// The NPC Tribune (v2 ticket 43) may veto a proposal of the player's before it
+// is counted, by chance, and leaves it alone otherwise.
+describe('NPC Tribune veto', () => {
+  const run = async (npcTribuneActive: boolean, rngSeed: number) => {
     const { processSeason } = await import('../src/engine/turnSequencer');
-
     const state = makeState({
-      npcTribuneActive: true,
-      bills: [
-        // support: 0, not 50 — step 4 (Resolve bills) runs BEFORE step 7c's
-        // veto, and would auto-pass a bill with support > 0 against this
-        // fixture's zeroed crisis/passThresholdBonus before the veto ever
-        // gets a chance to fire on it. turnsLeft: 3 so the same step's
-        // expiry branch (turnsLeft <= 0 after decrement) doesn't remove it
-        // either — the bill needs to survive into step 7c untouched.
-        {
-          id: 'player-bill-1', name: 'Test Bill', playerSubmitted: true,
-          support: 0, passEffect: '', failEffect: '', turnsLeft: 3, type: 'optimates',
-        },
-      ],
-      // Ensure turnSequencer doesn't crash on minimal state (same list the
-      // Triumph bill tests below use).
+      npcTribuneActive, rngSeed,
+      // A Senate matter, so nothing but the veto can take it away this season.
+      bills: [{
+        id: 'player-bill-1', name: 'Test Bill', playerSubmitted: true, vote: 'senate',
+        support: 0, passEffect: '', failEffect: '', turnsLeft: 3, type: 'optimates',
+      }],
       ambitions: [], legacyObjectives: [], patronTier: 0, trialQueue: [],
       selectedCharacterId: 'pc-1', expandedClanId: null, selectedLeaderId: null,
       currentOffice: 'consul', officeSeasons: 2,
@@ -269,42 +256,26 @@ describe('NPC Tribune veto (QA Audit Fix Plan, Chunk C)', () => {
       seasonOverlayVisible: false, seasonOverlayEvents: [],
       _expandedBill: null, _expandedType: null, familyReputations: {},
     });
+    return processSeason(state as any).nextState;
+  };
+  const vetoed = (s: any) => s.voteResults.some((r: any) => r.outcome === 'vetoed');
 
-    const { nextState } = processSeason(state as any);
-
-    const vetoedBill = nextState.bills.find((b: any) => b.id === 'player-bill-1');
-    expect(vetoedBill).toBeDefined();
-    expect(vetoedBill!.support).toBe(-25); // 0 - 25
+  test('strikes out a player proposal on some seasons and not others', async () => {
+    const results = await Promise.all(Array.from({ length: 40 }, (_, seed) => run(true, seed + 1)));
+    const struck = results.filter(vetoed);
+    expect(struck.length).toBeGreaterThan(0);
+    expect(struck.length).toBeLessThan(results.length);
+    expect(struck[0].bills.some(b => b.id === 'player-bill-1')).toBe(false);
+    expect(struck[0].failedQuestions).toEqual([{ name: 'Test Bill', year: -264 }]);
   });
 
   test('does not veto when npcTribuneActive is false', async () => {
-    const { processSeason } = await import('../src/engine/turnSequencer');
-
-    const state = makeState({
-      npcTribuneActive: false,
-      bills: [
-        {
-          id: 'player-bill-1', name: 'Test Bill', playerSubmitted: true,
-          support: 0, passEffect: '', failEffect: '', turnsLeft: 3, type: 'optimates',
-        },
-      ],
-      ambitions: [], legacyObjectives: [], patronTier: 0, trialQueue: [],
-      selectedCharacterId: 'pc-1', expandedClanId: null, selectedLeaderId: null,
-      currentOffice: 'consul', officeSeasons: 2,
-      heldOffices: ['quaestor', 'aedile', 'praetor', 'consul'],
-      campaigning: null, campaignVotes: {}, electionRivals: [],
-      pendingBirthNaming: null, activeLaws: [], log: [], cursusLog: [],
-      seasonOverlayVisible: false, seasonOverlayEvents: [],
-      _expandedBill: null, _expandedType: null, familyReputations: {},
-    });
-
-    const { nextState } = processSeason(state as any);
-
-    const bill = nextState.bills.find((b: any) => b.id === 'player-bill-1');
-    expect(bill).toBeDefined();
-    expect(bill!.support).toBe(0); // unchanged
+    const results = await Promise.all(Array.from({ length: 40 }, (_, seed) => run(false, seed + 1)));
+    expect(results.some(vetoed)).toBe(false);
   });
 });
+
+// ─── Triumph bill generated at threshold ─────────────────────────────────────
 
 // The Triumph trigger runs in turnSequencer.processSeason (step 9h).
 // We test the preconditions by constructing state that meets all requirements

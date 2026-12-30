@@ -857,6 +857,27 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'voters',
   },
   {
+    id: 'senate-advice',
+    term: 'Senate’s advice',
+    definition: 'What the Senate thinks of a question before an assembly counts it. The people may go against it; a law carried that way costs its proposer and backers regard among senators.',
+    relatedTab: 'Roma',
+    relatedSection: 'senate',
+  },
+  {
+    id: 'plebiscite',
+    term: 'Plebiscite',
+    definition: 'A measure a Tribune puts to the plebs instead of the tribes.',
+    relatedTab: 'Roma',
+    relatedSection: 'senate',
+  },
+  {
+    id: 'veto',
+    term: 'Veto (Intercessio)',
+    definition: 'A Tribune’s power to strike out a proposal before it is voted on. It may be raised again the next year.',
+    relatedTab: 'Roma',
+    relatedSection: 'senate',
+  },
+  {
     id: 'block-cavalry',
     term: 'Cavalry',
     definition: 'The eighteen centuries of horsemen, the richest citizens. They vote first.',

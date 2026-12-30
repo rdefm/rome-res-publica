@@ -9,6 +9,7 @@ import InfoTap from '../shared/InfoTap';
 import BillCard from './BillCard';
 import LawCard from './LawCard';
 import SubmitBillModal from './SubmitBillModal';
+import VoteResults from './VoteResults';
 
 interface LegesViewProps {
   scrollRef: React.RefObject<ScrollView>;
@@ -75,6 +76,8 @@ export default function LegesView({ scrollRef }: LegesViewProps) {
             </View>
           ))
       }
+
+      <VoteResults />
 
       {(activeLaws ?? []).length > 0 && (
         <View style={styles.activeLawsSection}>

@@ -9,7 +9,7 @@ import { useGameStore } from '../../state/gameStore';
 import {
   bribeOptions, favourCallOptions, omenOption, speechOptions, type MoveOption,
 } from '../../engine/campaignMovesEngine';
-import type { RaceId, SpeechTarget, VoteBlockId } from '../../models/vote';
+import type { ContestId, SpeechTarget, VoteBlockId } from '../../models/vote';
 import InfoTap from '../shared/InfoTap';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
@@ -53,12 +53,13 @@ function Confirm({ option, verb, onPress }: { option?: MoveOption; verb: string;
   );
 }
 
-export default function CampaignMoves({ race }: { race: RaceId }) {
+export default function CampaignMoves({ race }: { race: ContestId }) {
   const state = useGameStore(useShallow(s => ({
     campaigning: s.campaigning, campaigningCharacterId: s.campaigningCharacterId,
     tribuneCandidateId: s.tribuneCandidateId, campaignEfforts: s.campaignEfforts, family: s.family,
     campaignVotes: s.campaignVotes, clans: s.clans, obligations: s.obligations, familyRank: s.familyRank, denarii: s.denarii,
     currentOffice: s.currentOffice, tribuneHolder: s.tribuneHolder, cities: s.cities, armies: s.armies,
+    bills: s.bills,
   })));
   const speakForCampaign = useGameStore(s => s.speakForCampaign);
   const callCampaignFavour = useGameStore(s => s.callCampaignFavour);
