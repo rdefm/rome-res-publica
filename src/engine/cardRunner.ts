@@ -5,11 +5,12 @@
 
 import type { GameState } from '../state/gameStore';
 import type {
-  CheckModifier, EventPackage, FollowUp, PackageCard, PackageCheck, PackageChoice,
+  CheckModifier, EventPackage, FollowUp, PackageCard, PackageCheck, PackageChoice, PackageCondition,
 } from '../models/eventPackage';
-import type { EventCast } from '../models/event';
+import type { CaseState, EventCast } from '../models/event';
 import type { RngFn } from '../utils/seededRng';
 import { evalCondition, getEffectiveSkill } from './eventEngine';
+import { applyChanges, isStateCondition, startState, stateHolds } from './caseState';
 import { fillRoles } from './castEngine';
 import { judgementPenalties } from './strainEngine';
 import { openObligation } from './relationshipEngine';
@@ -44,6 +45,8 @@ export interface CardResult {
   effects: string;
   nextCardId?: string;
   followUp?: FollowUp;
+  /** The event's state after the outcome. */
+  caseState: CaseState;
 }
 
 const SKILL_LABELS = { rhetoric: 'Rhetoric', martial: 'Martial', intrigus: 'Intrigus' };
@@ -53,18 +56,27 @@ function findCard(pkg: EventPackage, cardId: string | undefined): PackageCard | 
   return pkg.cards.find(c => c.id === id);
 }
 
-function factor(mod: CheckModifier, state: GameState): OddsFactor | null {
+function holds(condition: PackageCondition, state: GameState, caseState: CaseState): boolean {
+  return isStateCondition(condition) ? stateHolds(condition, caseState) : evalCondition(condition, state);
+}
+
+const shown = (choice: PackageChoice, state: GameState, caseState: CaseState) =>
+  (choice.shownIf ?? []).every(c => holds(c, state, caseState));
+
+function factor(mod: CheckModifier, state: GameState, caseState: CaseState): OddsFactor | null {
   if (mod.type === 'condition') {
-    return evalCondition(mod.condition, state) ? { label: mod.label, bonus: mod.bonus } : null;
+    return holds(mod.condition, state, caseState) ? { label: mod.label, bonus: mod.bonus } : null;
   }
   const player = state.family.find(c => c.isPlayer);
   const value = getEffectiveSkill(player?.skills[mod.skill] ?? 0, mod.skill, state);
   return { label: `${SKILL_LABELS[mod.skill]} ${value}`, bonus: value * mod.perPoint };
 }
 
-function assess(check: PackageCheck, state: GameState): { odds: number; factors: OddsFactor[] } {
+function assess(
+  check: PackageCheck, state: GameState, caseState: CaseState,
+): { odds: number; factors: OddsFactor[] } {
   const factors = [
-    ...check.modifiers.map(m => factor(m, state)).filter((f): f is OddsFactor => f !== null),
+    ...check.modifiers.map(m => factor(m, state, caseState)).filter((f): f is OddsFactor => f !== null),
     ...judgementPenalties(state.family.find(c => c.isPlayer)),
   ];
   const total = factors.reduce((sum, f) => sum + f.bonus, check.base);
@@ -97,8 +109,10 @@ function costText(cost: PackageChoice['cost'], state: GameState, cast?: EventCas
   return parts.length ? parts.join(', ') : undefined;
 }
 
-function lockReason(choice: PackageChoice, state: GameState, cast?: EventCast): string | undefined {
-  const unmet = choice.requires?.find(r => !evalCondition(r.condition, state));
+function lockReason(
+  choice: PackageChoice, state: GameState, caseState: CaseState, cast?: EventCast,
+): string | undefined {
+  const unmet = choice.requires?.find(r => !holds(r.condition, state, caseState));
   if (unmet) return unmet.reason;
   const favour = favourFrom(choice.cost, state, cast);
   if (favour && !openObligation(state.obligations, favour.id, 'theyOwe')) return `${favour.name} owes you no favour.`;
@@ -107,8 +121,11 @@ function lockReason(choice: PackageChoice, state: GameState, cast?: EventCast): 
   return undefined;
 }
 
+/** `caseState` is the running event's (engine/caseState); left out, the first
+ *  option of everything rolled. */
 export function viewCard(
   pkg: EventPackage, cardId: string | undefined, state: GameState, cast?: EventCast,
+  caseState: CaseState = startState(pkg),
 ): CardView | null {
   const card = findCard(pkg, cardId);
   if (!card) return null;
@@ -116,14 +133,14 @@ export function viewCard(
   const optional = (text: string | undefined) => (text === undefined ? undefined : named(text));
   return {
     card: { ...card, title: named(card.title), body: named(card.body) },
-    choices: card.choices.map(choice => {
-      const assessed = choice.check ? assess(choice.check, state) : undefined;
+    choices: card.choices.filter(c => shown(c, state, caseState)).map(choice => {
+      const assessed = choice.check ? assess(choice.check, state, caseState) : undefined;
       return {
         id: choice.id,
         label: named(choice.label),
         detail: optional(choice.detail),
         costText: costText(choice.cost, state, cast),
-        locked: optional(lockReason(choice, state, cast)),
+        locked: optional(lockReason(choice, state, caseState, cast)),
         odds: assessed?.odds,
         factors: (assessed?.factors ?? []).map(f => ({ ...f, label: named(f.label) })),
       };
@@ -131,7 +148,7 @@ export function viewCard(
   };
 }
 
-/** Null when there is no such card or choice, or the choice is locked. `rng` is
+/** Null when there is no such card or choice, or the choice is hidden or locked. `rng` is
  *  drawn from only when the choice has a check. */
 export function resolveChoice(
   pkg: EventPackage,
@@ -140,11 +157,12 @@ export function resolveChoice(
   state: GameState,
   rng: RngFn,
   cast?: EventCast,
+  caseState: CaseState = startState(pkg),
 ): CardResult | null {
   const choice = findCard(pkg, cardId)?.choices.find(c => c.id === choiceId);
-  if (!choice || lockReason(choice, state, cast)) return null;
+  if (!choice || !shown(choice, state, caseState) || lockReason(choice, state, caseState, cast)) return null;
 
-  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state).odds;
+  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState).odds;
   const outcome = succeeded ? choice.success : choice.failure ?? {};
   // The other cost keys are effect token names, so a cost is just a negative amount.
   const { favour, ...amounts } = choice.cost ?? {};
@@ -152,5 +170,8 @@ export function resolveChoice(
   if (favour) paid.push(`spendObligation:${fillRoles(favour, cast, 'id')}:theyOwe`);
   const effects = [...paid, fillEffects(outcome.effects ?? '', cast)].filter(Boolean).join('|');
 
-  return { succeeded, effects, nextCardId: outcome.next, followUp: outcome.followUp };
+  return {
+    succeeded, effects, nextCardId: outcome.next, followUp: outcome.followUp,
+    caseState: applyChanges(pkg, caseState, outcome.changes),
+  };
 }

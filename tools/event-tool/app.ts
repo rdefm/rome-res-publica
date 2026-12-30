@@ -12,14 +12,16 @@ import { fillCast } from '../../src/engine/castEngine';
 import { splitEffect } from '../../src/engine/effectTokens';
 import { fillEventText } from '../../src/utils/eventText';
 import type {
-  CastRole, EventPackage, Outcome, PackageCard, PackageChoice,
+  CastRole, EventPackage, Outcome, PackageCard, PackageChoice, PackageCondition, StateVar,
 } from '../../src/models/eventPackage';
-import type { EventCast, EventCondition } from '../../src/models/event';
+import type { CaseState, CaseValue, EventCast, EventCondition } from '../../src/models/event';
+import { caseStateOf, isStateCondition, valuesOf } from '../../src/engine/caseState';
 import type { GameState } from '../../src/state/gameStore';
 import { checkPackage } from './check';
 import {
   NEW_FILE_NAME, SETTLEMENTS, addCard, addEffect, cardOfProblem, deleteCard, describeEffect, favourPeople, flowOf, formatPackage, freeId,
   newPackage, plainProblem, removeEffect, CONDITION_TYPES, newCondition, renameCard, setDinnerFavour, settleFavour, winFavour,
+  addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
 } from './model';
 import type { Settlement } from './model';
 import type { EventFile, WriteResult } from './files';
@@ -46,6 +48,8 @@ let setup: SampleOptions = { family: 'standard', season: 0 };
 let seed = 1;
 let play: Play | undefined;
 let moreState = false;
+/** Case state the writer has set for the preview. */
+let previewState: CaseState = {};
 
 // ─── Elements ────────────────────────────────────────────────────────────────
 
@@ -101,8 +105,41 @@ const checkbox = (label: string, checked: boolean, set: (on: boolean) => void) =
   el('label', { className: 'row' },
     el('input', { type: 'checkbox', checked, onchange: (e: any) => set(e.target.checked) }), label);
 
+const STATE_OPERATORS: Array<[string, string]> = [['eq', 'is'], ['ne', 'is not']];
+const varNamed = (name: string) => open!.pkg.state?.find(v => v.name === name);
+const varOptions = (): Array<[string, string]> => (open!.pkg.state ?? []).map(v => [v.name, v.name]);
+
+/** A value of a variable: a list for flags and choices, a box for numbers. */
+function valueControl(key: string, v: StateVar | undefined, value: CaseValue, set: (value: CaseValue) => void) {
+  const values = v && valuesOf(v);
+  return values
+    ? select(key, String(value), values.map(o => [String(o), String(o)]),
+      text => set(values.find(o => String(o) === text) ?? text))
+    : input(key, String(value), text => set(Number(text)), 'number');
+}
+
 /** A condition as choices and numbers. `set` takes the whole new condition. */
-function conditionEditor(key: string, c: EventCondition, set: (c: EventCondition) => void): HTMLElement {
+function cardConditionEditor(key: string, c: PackageCondition, set: (c: PackageCondition) => void): HTMLElement {
+  const vars = open!.pkg.state ?? [];
+  const types: Array<[string, string]> = [
+    ...Object.entries(CONDITION_TYPES),
+    ...(vars.length ? [['state', 'This event’s state'] as [string, string]] : []),
+  ];
+  const type = select(`${key}.type`, c.type, types, v => set(
+    v === 'state' ? newStateCondition(vars[0]) : newCondition(v as EventCondition['type'])));
+  if (!isStateCondition(c)) return conditionEditor(key, c, set, type);
+  const v = varNamed(c.name);
+  return el('div', { className: 'row condition' }, type,
+    select(`${key}.name`, c.name, varOptions(), name => set(newStateCondition(varNamed(name)!))),
+    select(`${key}.op`, c.op, v?.type === 'number' ? OPERATORS : STATE_OPERATORS,
+      op => set({ ...c, op: op as typeof c.op })),
+    valueControl(`${key}.value`, v, c.value, value => set({ ...c, value })));
+}
+
+/** A condition on the game. `type` is the picker to head it with. */
+function conditionEditor(
+  key: string, c: EventCondition, set: (c: EventCondition) => void, type?: HTMLElement,
+): HTMLElement {
   const pick = (part: string, options: Array<[string, string]>, numeric = false) => {
     const now = String((c as any)[part]);
     return select(`${key}.${part}`, now, options,
@@ -110,7 +147,7 @@ function conditionEditor(key: string, c: EventCondition, set: (c: EventCondition
   };
   const amount = () => input(`${key}.value`, (c as any).value,
     v => set({ ...c, value: Number(v) } as EventCondition), 'number');
-  const type = select(`${key}.type`, c.type, Object.entries(CONDITION_TYPES),
+  type ??= select(`${key}.type`, c.type, Object.entries(CONDITION_TYPES),
     v => set(newCondition(v as EventCondition['type'])));
 
   const parts = ((): Child[] => {
@@ -241,6 +278,7 @@ function show(event: EventFile) {
   };
   forms.clear();
   play = undefined;
+  previewState = {};
   cardId = event.pkg.start;
   history = [];
   redraw();
@@ -256,6 +294,7 @@ function create() {
   if (events.some(e => e.name === file)) return alert('There is already an event with that name.');
   open = { name: file, pkg: newPackage(`pkg-${file}`, images[0]), saved: '' };
   play = undefined;
+  previewState = {};
   cardId = 'start';
   history = [];
   tab = 'Card';
@@ -322,7 +361,11 @@ function flowchart(pkg: EventPackage, list: string[]) {
     const from = at.get(edge.from)!;
     const to = at.get(edge.to)!;
     const path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', `M${from.x + 85} ${from.y + 62} L${to.x + 85} ${to.y}`);
+    // An edge that goes back, as to a hub, swings round the side.
+    path.setAttribute('d', to.y > from.y
+      ? `M${from.x + 85} ${from.y + 62} L${to.x + 85} ${to.y}`
+      : `M${from.x + 170} ${from.y + 40} C${from.x + 215} ${from.y + 40} ${to.x + 215} ${to.y + 15} ${to.x + 170} ${to.y + 15}`);
+    path.setAttribute('fill', 'none');
     path.setAttribute('stroke', EDGE_COLOURS[edge.kind]);
     path.setAttribute('stroke-width', '2');
     if (edge.kind === 'later') path.setAttribute('stroke-dasharray', '6 4');
@@ -343,6 +386,7 @@ function flowchart(pkg: EventPackage, list: string[]) {
       el('b', {}, card.title),
       el('small', {}, [
         card.id === pkg.start && 'start',
+        card.hub && 'hub',
         `${card.choices.length} choice${card.choices.length === 1 ? '' : 's'}`,
         later?.label,
       ].filter(Boolean).join(' · ')));
@@ -420,6 +464,25 @@ function favourForms(key: string, out: Outcome) {
   ];
 }
 
+function stateChanges(key: string, out: Outcome): Child[] {
+  const vars = open!.pkg.state ?? [];
+  if (!vars.length) return [];
+  const drop = (i: number) => change(() => {
+    out.changes!.splice(i, 1);
+    if (!out.changes!.length) delete out.changes;
+  });
+  return [
+    ...(out.changes ?? []).map((c, i) => el('div', { className: 'row' },
+      select(`${key}.s${i}`, c.name, varOptions(), name => change(() => { out.changes![i] = newStateChange(varNamed(name)!); })),
+      el('span', {}, 'add' in c ? 'goes up by' : 'becomes'),
+      'add' in c
+        ? input(`${key}.sv${i}`, c.add, v => change(() => { c.add = Math.trunc(Number(v)); }), 'number')
+        : valueControl(`${key}.sv${i}`, varNamed(c.name), c.to, to => change(() => { c.to = to; })),
+      button('×', () => drop(i), { className: 'small' }))),
+    button('Change state', () => change(() => { (out.changes ??= []).push(newStateChange(vars[0])); }), { className: 'small' }),
+  ];
+}
+
 function outcomeEditor(key: string, title: string, out: Outcome) {
   const pkg = open!.pkg;
   const later = out.followUp;
@@ -438,6 +501,7 @@ function outcomeEditor(key: string, title: string, out: Outcome) {
       el('span', { title: segment }, describeEffect(segment, personName)),
       button('×', () => change(() => removeEffect(out, i)), { className: 'small', title: 'Remove' }))),
     favourForms(key, out),
+    stateChanges(key, out),
     el('div', { className: 'row' },
       el('input', {
         placeholder: 'other effect, e.g. fides+3 or leaderRel:{creditor}:-2', 'data-key': `${key}.other`,
@@ -475,9 +539,20 @@ function choiceEditor(
       field('Costs denarii', input(`${key}.den`, cost.denarii, v => setCost('denarii', Number(v)), 'number')),
       field('Costs Fides', input(`${key}.fid`, cost.fides, v => setCost('fides', Number(v)), 'number')),
       field('Costs a favour from', personSelect(`${key}.fav`, cost.favour ?? '', 'nobody', v => setCost('favour', v)))),
+    group('Left off the card unless',
+      (choice.shownIf ?? []).map((condition, j) => el('div', { className: 'row' },
+        cardConditionEditor(`${key}.shown${j}`, condition, v => change(() => { choice.shownIf![j] = v; })),
+        button('×', () => change(() => {
+          choice.shownIf!.splice(j, 1);
+          if (!choice.shownIf!.length) delete choice.shownIf;
+        }), { className: 'small' }))),
+      button('Add a condition', () => change(() => {
+        const vars = open!.pkg.state;
+        (choice.shownIf ??= []).push(vars?.length ? newStateCondition(vars[0]) : newCondition('season'));
+      }), { className: 'small' })),
     group('Locked unless',
       (choice.requires ?? []).map((r, j) => el('div', { className: 'block-edit' },
-        conditionEditor(`${key}.req${j}`, r.condition, v => change(() => { r.condition = v; })),
+        cardConditionEditor(`${key}.req${j}`, r.condition, v => change(() => { r.condition = v; })),
         el('div', { className: 'row' },
           field('Reason shown', input(`${key}.why${j}`, r.reason, v => change(() => { r.reason = v; }))),
           button('×', () => change(() => {
@@ -511,7 +586,7 @@ function choiceEditor(
           ]
           : [
             el('div', { className: 'wide' },
-              conditionEditor(`${key}.m${j}`, m.condition, v => change(() => { m.condition = v; }))),
+              cardConditionEditor(`${key}.m${j}`, m.condition, v => change(() => { m.condition = v; }))),
             field('Label', input(`${key}.ml${j}`, m.label, v => change(() => { m.label = v; }))),
             field('Bonus', input(`${key}.mb${j}`, m.bonus, v => change(() => { m.bonus = Number(v); }), 'number')),
           ],
@@ -552,6 +627,7 @@ function cardEditor(pkg: EventPackage, card: PackageCard) {
     })),
     field('Title', input('card.title', card.title, v => change(() => { card.title = v; }))),
     field('Text', area('card.body', card.body, v => change(() => { card.body = v; }))),
+    checkbox('A hub: the player comes back to this card', !!card.hub, on => put(card, 'hub', on || undefined)),
     field('Image', el('div', { className: 'images' }, images.map(key =>
       button('', () => change(() => { card.image = key; }), { className: card.image === key ? 'on' : '', title: key })))),
     button('Add image…', () => addImageFor(card), { className: 'small' }),
@@ -565,6 +641,50 @@ function cardEditor(pkg: EventPackage, card: PackageCard) {
       if (confirm(`Delete "${card.title}" and every link to it?`)) change(() => { deleteCard(pkg, card.id); cardId = pkg.start; });
     }),
   ];
+}
+
+// ─── State editor ────────────────────────────────────────────────────────────
+
+const ROLLED = '';
+
+function stateVarEditor(pkg: EventPackage, v: StateVar, i: number) {
+  const key = `var${i}`;
+  const starts = () => {
+    const values = valuesOf(v)!.map(o => [String(o), String(o)] as [string, string]);
+    const start = (v as { start?: CaseValue }).start;
+    return field('Starts as', select(`${key}.start`, start === undefined ? ROLLED : String(start),
+      [[ROLLED, 'rolled each time: the truth of this run'], ...values],
+      text => put(v, 'start', text === ROLLED ? undefined : v.type === 'flag' ? text === 'true' : text)));
+  };
+  return el('div', { className: 'block-edit' },
+    el('div', { className: 'row' },
+      field('Name', input(`${key}.name`, v.name, text => {
+        const name = text.trim();
+        if (name === v.name) return;
+        if (!/^\w+$/.test(name) || pkg.state!.some(o => o.name === name)) {
+          alert('Use letters, numbers and underscores, and a name not already taken.');
+          return redraw();
+        }
+        change(() => { renameStateVar(pkg, v.name, name); });
+      })),
+      field('Holds', select(`${key}.type`, v.type,
+        [['flag', 'True or false'], ['number', 'A number'], ['choice', 'One of a list']],
+        type => {
+          if (!confirm(`Change what "${v.name}" holds? Everything that reads or changes it is removed.`)) return redraw();
+          change(() => retypeStateVar(pkg, v.name, type as StateVar['type']));
+        })),
+      button('×', () => {
+        if (confirm(`Delete "${v.name}" and everything that reads or changes it?`)) change(() => deleteStateVar(pkg, v.name));
+      }, { className: 'small' })),
+    v.type === 'choice' && field('Options, separated by commas', input(`${key}.options`, v.options.join(', '), text => change(() => {
+      v.options = listOf(text);
+      if (v.start !== undefined && !v.options.includes(v.start)) delete v.start;
+    }))),
+    v.type === 'number'
+      ? el('div', { className: 'row' }, (['start', 'min', 'max'] as const).map(part =>
+        field({ start: 'Starts at', min: 'Lowest (0)', max: 'Highest' }[part], input(`${key}.${part}`, v[part],
+          text => put(v, part, text === '' && part === 'min' ? undefined : Math.trunc(Number(text))), 'number'))))
+      : starts());
 }
 
 // ─── Event editor ────────────────────────────────────────────────────────────
@@ -607,6 +727,9 @@ function eventEditor(pkg: EventPackage) {
       odds.barred.length
         ? `A new ${FAMILIES[family as FamilyId]} family would not see this: ${odds.barred.join('; ')}.`
         : `A new ${FAMILIES[family as FamilyId]} family can see this.`)),
+    group('State: what the event remembers',
+      (pkg.state ?? []).map((v, i) => stateVarEditor(pkg, v, i)),
+      button('Add a variable', () => change(() => { addStateVar(pkg); }), { className: 'small' })),
     group('Cast: people the text can call {role}',
       cast.map((role, i) => el('div', { className: 'block-edit' },
         el('div', { className: 'row' },
@@ -701,8 +824,15 @@ function favoursOwed(card: PackageCard, cast: EventCast) {
 function previewTab(pkg: EventPackage, card: PackageCard) {
   const cast = sampleCast(pkg, setup);
   const state = sampleState(setup);
-  const view = viewCard(pkg, card.id, state, cast);
-  return view ? [...basics(), ...favoursOwed(card, cast), phone(pkg, view, state)] : [];
+  const caseState = previewCaseState(pkg, previewState);
+  const view = viewCard(pkg, card.id, state, cast, caseState);
+  const found = (pkg.state ?? []).map(v => field(v.name, valueControl(`pv.${v.name}`, v, caseState[v.name], value => {
+    previewState = { ...previewState, [v.name]: value };
+    redraw();
+  })));
+  return view
+    ? [...basics(), ...favoursOwed(card, cast), found.length > 0 && group('Case state', found), phone(pkg, view, state)]
+    : [];
 }
 
 const listOf = (text: string) => text.split(',').map(t => t.trim()).filter(Boolean);
@@ -712,6 +842,7 @@ function wholeState(pkg: EventPackage) {
   const own = sampleState({ family: setup.family });
   const ofType = (type: string) => own.clients.filter(c => c.type === type).length;
   const flags = [...new Set([...pkg.conditions, ...pkg.cards.flatMap(c => c.choices.flatMap(ch => [
+    ...(ch.shownIf ?? []),
     ...(ch.requires ?? []).map(r => r.condition),
     ...(ch.check?.modifiers.flatMap(m => (m.type === 'condition' ? [m.condition] : [])) ?? []),
   ]))].flatMap(c => (c.type === 'flag' ? [c.key] : [])))];
@@ -776,7 +907,8 @@ function playTab(pkg: EventPackage) {
     redraw();
   };
   const now = play;
-  const view = now?.instance && viewCard(pkg, now.instance.cardId, now.state, now.instance.cast);
+  const view = now?.instance && viewCard(pkg, now.instance.cardId, now.state, now.instance.cast,
+    caseStateOf(pkg, now.instance, now.state.rngSeed));
   return [
     ...basics(),
     wholeState(pkg),
@@ -784,7 +916,10 @@ function playTab(pkg: EventPackage) {
       field('Seed', input('st.seed', seed, v => { seed = Math.trunc(Number(v)) || 0; redraw(); }, 'number')),
       button(now ? 'Start again' : 'Start', start)),
     now && el('div', { className: 'odds' },
-      `Now: ${now.state.denarii} denarii · ${now.state.fides} Fides · ${SEASONS[now.state.seasonIndex]}`),
+      [
+        `Now: ${now.state.denarii} denarii · ${now.state.fides} Fides · ${SEASONS[now.state.seasonIndex]}`,
+        ...Object.entries(now.instance?.caseState ?? {}).map(([k, v]) => `${k}: ${v}`),
+      ].join(' · ')),
     now && view && phone(pkg, view, now.state, id => move(choose(pkg, now, id))),
     now && !now.instance && now.state.scheduledFollowUps.length > 0
       && button('Wait for the follow-up', () => move(awaitFollowUp(now))),

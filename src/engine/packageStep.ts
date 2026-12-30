@@ -9,6 +9,7 @@ import type { Client } from '../models/client';
 import { deriveRng } from '../utils/seededRng';
 import type { RngFn } from '../utils/seededRng';
 import { resolveChoice } from './cardRunner';
+import { caseStateOf } from './caseState';
 import type { CardResult } from './cardRunner';
 import { applyEffectString } from './resourceEngine';
 import type { EffectPatch } from './effectRegistry';
@@ -36,8 +37,9 @@ export function stepPackage(
   // reload, or doing something else first, cannot reroll it.
   const result = resolveChoice(pkg, cardId, choiceId, state,
     deriveRng(state.rngSeed, instance.firedAtTurn, `action:check:${pkg.id}:${cardId}:${choiceId}`),
-    instance.cast);
+    instance.cast, caseStateOf(pkg, instance, state.rngSeed));
   if (!result) return null;
+  const carried = pkg.state ? { caseState: result.caseState } : {};
 
   const { _addClient, _removeClient, ...effects } = result.effects
     ? applyEffectString(result.effects, state, { rng: effectRng(), previewClientName, instance })
@@ -52,7 +54,7 @@ export function stepPackage(
     removeClient: _removeClient,
     patch: {
       ...effects,
-      activeEvent: result.nextCardId ? { ...instance, cardId: result.nextCardId } : queue[0] ?? null,
+      activeEvent: result.nextCardId ? { ...instance, ...carried, cardId: result.nextCardId } : queue[0] ?? null,
       pendingEvents: result.nextCardId ? queue : queue.slice(1),
       scheduledFollowUps: later
         ? [...state.scheduledFollowUps, {
@@ -61,6 +63,7 @@ export function stepPackage(
             fallbackCardId: later.fallback,
             dueTurn: state.turnNumber + later.after,
             cast: instance.cast,
+            ...carried,
             targetCharacterId: instance.targetCharacterId,
           }]
         : state.scheduledFollowUps,

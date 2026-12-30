@@ -8,6 +8,7 @@ import type { EffectRef } from './effectRegistry';
 import { splitEffect } from './effectTokens';
 import { TEXT_PLACEHOLDERS } from '../utils/eventText';
 import type { CastRole, EventPackage, Outcome, PackageCard } from '../models/eventPackage';
+import { lintReachableStates, lintStateRefs } from './packageStateLint';
 
 export interface LintRefs {
   /** What each kind of effect argument may name. */
@@ -78,14 +79,39 @@ const condition = z.discriminatedUnion('type', [
   }),
 ]);
 
+const caseValue = z.union([z.boolean(), z.number(), z.string()]);
+const stateCondition = obj({
+  type: z.literal('state'), name: z.string().min(1), op: z.enum(['gt', 'lt', 'gte', 'lte', 'eq', 'ne']), value: caseValue,
+});
+// Checked one after the other rather than as a union, so a mistake is reported
+// by the field it is in.
+const packageCondition = z.custom<unknown>().superRefine((value, ctx) => {
+  const isState = (value as { type?: unknown } | null)?.type === 'state';
+  const parsed = (isState ? stateCondition : condition).safeParse(value);
+  if (!parsed.success) parsed.error.issues.forEach(issue => ctx.addIssue(issue));
+});
+
+const change = z.union([
+  obj({ name: z.string().min(1), to: caseValue }),
+  obj({ name: z.string().min(1), add: z.number().int() }),
+]);
+
+const stateName = z.string().regex(/^\w+$/);
+const stateVar = z.discriminatedUnion('type', [
+  obj({ name: stateName, type: z.literal('flag'), start: z.boolean().optional() }),
+  obj({ name: stateName, type: z.literal('number'), start: z.number().int(), min: z.number().int().optional(), max: z.number().int() }),
+  obj({ name: stateName, type: z.literal('choice'), options: z.array(z.string().min(1)).min(1), start: z.string().optional() }),
+]);
+
 const skill = z.enum(['rhetoric', 'martial', 'intrigus']);
 const modifier = z.discriminatedUnion('type', [
   obj({ type: z.literal('skill'), skill, perPoint: z.number() }),
-  obj({ type: z.literal('condition'), condition, label: z.string().min(1), bonus: z.number() }),
+  obj({ type: z.literal('condition'), condition: packageCondition, label: z.string().min(1), bonus: z.number() }),
 ]);
 
 const outcome = obj({
   effects: z.string().optional(),
+  changes: z.array(change).optional(),
   next: z.string().optional(),
   followUp: obj({ card: z.string(), after: z.number().int().min(1), fallback: z.string().optional() }).optional(),
 });
@@ -106,7 +132,8 @@ const choice = obj({
   label: z.string().min(1),
   detail: z.string().optional(),
   cost: obj({ denarii: z.number().int().positive().optional(), fides: z.number().int().positive().optional(), favour: z.string().min(1).optional() }).optional(),
-  requires: z.array(obj({ condition, reason: z.string().min(1) })).optional(),
+  shownIf: z.array(packageCondition).optional(),
+  requires: z.array(obj({ condition: packageCondition, reason: z.string().min(1) })).optional(),
   check: obj({ base: z.number(), modifiers: z.array(modifier) }).optional(),
   success: outcome,
   failure: outcome.optional(),
@@ -123,6 +150,7 @@ export const EventPackageSchema = obj({
   weight: z.number().min(0),
   seasons: z.array(z.number().int().min(0).max(3)).optional(),
   cast: z.array(castRole).optional(),
+  state: z.array(stateVar).optional(),
   start: z.string().min(1),
   cards: z.array(obj({
     id: z.string().min(1),
@@ -131,6 +159,7 @@ export const EventPackageSchema = obj({
     // Not required here: an absent image is reported as a missing image below.
     image: z.string().default(''),
     choices: z.array(choice).min(1),
+    hub: z.boolean().optional(),
     comments: z.string().optional(),
     privateNotes: z.string().optional(),
   })).min(1),
@@ -152,25 +181,36 @@ function links(card: PackageCard): string[] {
     .filter((next): next is string => next !== undefined);
 }
 
-/** Cards reachable from the start, and any card that can lead back to itself. */
+/** Cards reachable from the start, and any card that can lead back to itself
+ *  without passing through a hub. */
 function walk(pkg: EventPackage): { reached: Set<string>; looping: Set<string> } {
   const cards = new Map(pkg.cards.map(c => [c.id, c]));
   const reached = new Set<string>();
   const looping = new Set<string>();
-  const path = new Set<string>();
 
-  function visit(id: string) {
-    if (path.has(id)) { looping.add(id); return; }
+  function reach(id: string) {
     const card = cards.get(id);
     if (!card || reached.has(id)) return;
     reached.add(id);
+    links(card).forEach(reach);
+  }
+
+  // With the hubs taken out, any loop left is one that avoids them.
+  const path = new Set<string>();
+  const done = new Set<string>();
+  function visit(id: string) {
+    const card = cards.get(id);
+    if (!card || card.hub || done.has(id)) return;
+    if (path.has(id)) { looping.add(id); return; }
     path.add(id);
     links(card).forEach(visit);
     path.delete(id);
+    done.add(id);
   }
 
-  visit(pkg.start);
+  reach(pkg.start);
   // Loops among unreachable cards are reported as unreachable first.
+  reached.forEach(visit);
   return { reached, looping };
 }
 
@@ -254,8 +294,14 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
   if (cardIds.has(pkg.start)) {
     for (const id of cardIds) if (!reached.has(id)) problems.push(`${name} › ${id}: unreachable card`);
   }
-  // Loops are only allowed through hubs, which arrive with ticket 21.
   for (const id of looping) problems.push(`${name} › ${id}: loop back to this card`);
+
+  const stateProblems = lintStateRefs(pkg);
+  problems.push(...stateProblems);
+  // Every state can only be played through once the names and links are sound.
+  const sound = !stateProblems.length && !looping.size && cardIds.has(pkg.start)
+    && pkg.cards.every(c => links(c).every(id => cardIds.has(id)));
+  if (sound) problems.push(...lintReachableStates(pkg));
 
   return problems;
 }

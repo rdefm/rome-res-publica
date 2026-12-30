@@ -3,7 +3,7 @@
 // the content lint and (later) the event tool. No functions in content.
 // engine/packageLint.ts holds the matching runtime schema.
 
-import type { EventCondition, SkillName } from './event';
+import type { CaseValue, ConditionOperator, EventCondition, SkillName } from './event';
 import type { Character } from './character';
 import type { ClientType } from './client';
 
@@ -14,10 +14,32 @@ export type CastRole = { role: string } & (
   | { from: 'leader'; minRelationship?: number; maxRelationship?: number }
 );
 
+/** A variable the event holds while it runs. A flag or choice with no `start`
+ *  is rolled when the event starts: the run's truth. */
+export type StateVar = { name: string } & (
+  | { type: 'flag'; start?: boolean }
+  /** Kept between `min` (0 if absent) and `max`. */
+  | { type: 'number'; start: number; min?: number; max: number }
+  | { type: 'choice'; options: string[]; start?: string }
+);
+
+export interface StateCondition {
+  type: 'state';
+  name: string;
+  /** Only numbers can be ordered. */
+  op: ConditionOperator | 'ne';
+  value: CaseValue;
+}
+
+/** What a card may ask: about the game, or about the event's own state. */
+export type PackageCondition = EventCondition | StateCondition;
+
+export type StateChange = { name: string } & ({ to: CaseValue } | { add: number });
+
 /** Something that moves a check's odds. */
 export type CheckModifier =
   | { type: 'skill'; skill: SkillName; perPoint: number }
-  | { type: 'condition'; condition: EventCondition; label: string; bonus: number };
+  | { type: 'condition'; condition: PackageCondition; label: string; bonus: number };
 
 export interface PackageCheck {
   /** Chance of success in percent before modifiers. */
@@ -26,7 +48,7 @@ export interface PackageCheck {
 }
 
 export interface Requirement {
-  condition: EventCondition;
+  condition: PackageCondition;
   /** Shown on the locked choice. */
   reason: string;
 }
@@ -34,6 +56,8 @@ export interface Requirement {
 export interface Outcome {
   /** Effect string; see engine/effectRegistry.ts. */
   effects?: string;
+  /** Changes to the event's state, made before the next card. */
+  changes?: StateChange[];
   /** Id of the card that follows. Absent ends the event. */
   next?: string;
   /** A card of this package that arrives later with the same cast. */
@@ -57,6 +81,9 @@ export interface PackageChoice {
   /** `favour` spends one favour owed to you by that person: a leader id, or
    *  {role} for a leader role. */
   cost?: { denarii?: number; fides?: number; favour?: string };
+  /** The choice is left off the card unless all of these hold. */
+  shownIf?: PackageCondition[];
+  /** The choice is shown locked, with the reason, unless all of these hold. */
   requires?: Requirement[];
   /** With no check the choice always takes `success`. */
   check?: PackageCheck;
@@ -76,6 +103,8 @@ export interface PackageCard {
   /** Key into data/eventImages.ts. */
   image: string;
   choices: PackageChoice[];
+  /** A card the player returns to. Loops are allowed only through hubs. */
+  hub?: boolean;
   comments?: string;
   privateNotes?: string;
 }
@@ -105,6 +134,7 @@ export interface EventPackage {
   seasons?: number[];
   /** Roles to fill; the event is not eligible unless all of them can be. */
   cast?: CastRole[];
+  state?: StateVar[];
   /** Id of the first card. */
   start: string;
   cards: PackageCard[];

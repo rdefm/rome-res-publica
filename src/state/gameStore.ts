@@ -1918,6 +1918,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   runIdleSeasons: (n) => {
     const { getEventDef, getEventPackage } = require('../engine/eventEngine');
     const { viewCard } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
+    const { caseStateOf } = require('../engine/caseState') as typeof import('../engine/caseState');
     const notes: string[] = [];
     let seasonsCompleted = 0;
 
@@ -1934,14 +1935,20 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       // The guard exists only to keep a malformed def (a branching cycle)
       // from hanging the whole run — it should never actually trip.
       let guard = 0;
+      // A hub comes back round, so prefer what has not been tried yet.
+      const taken = new Set<string>();
       while (get().activeEvent && guard < 20) {
         guard++;
         const active = get().activeEvent!;
         const pkg = getEventPackage(active.defId);
         if (pkg) {
-          const card = viewCard(pkg, active.cardId, get(), active.cast);
+          const card = viewCard(pkg, active.cardId, get(), active.cast, caseStateOf(pkg, active, get().rngSeed));
           const open = card?.choices.filter((c: ChoiceView) => !c.locked) ?? [];
-          const pick = open.find((c: ChoiceView) => c.odds === undefined) ?? open[0];
+          const key = (c: ChoiceView) => `${active.defId}:${active.cardId}:${c.id}`;
+          const fresh = open.filter((c: ChoiceView) => !taken.has(key(c)));
+          const from = fresh.length ? fresh : open;
+          const pick = from.find((c: ChoiceView) => c.odds === undefined) ?? from[0];
+          if (pick) taken.add(key(pick));
           if (!pick) {
             set({ activeEvent: null });
             break;

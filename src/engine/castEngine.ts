@@ -115,6 +115,7 @@ export function dueFollowUps(state: GameState): { due: EventInstance[]; waiting:
       defId: f.defId,
       cardId,
       cast: f.cast,
+      caseState: f.caseState,
       firedAtTurn: state.turnNumber,
       targetCharacterId: f.targetCharacterId,
     });

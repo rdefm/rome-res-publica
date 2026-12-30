@@ -1,7 +1,11 @@
 // The event tool's editing rules: pure, so they can be tested without a browser
 // or a disk. The checks themselves are engine/packageLint.ts.
 
-import type { CastRole, EventPackage, Outcome, PackageCard } from '../../src/models/eventPackage';
+import type {
+  CastRole, EventPackage, Outcome, PackageCard, PackageCondition, StateChange, StateCondition, StateVar,
+} from '../../src/models/eventPackage';
+import { applyChanges, isStateCondition, startState, valuesOf } from '../../src/engine/caseState';
+import type { CaseState } from '../../src/models/event';
 import type { ObligationDirection } from '../../src/models/relationship';
 import { splitEffect, tokenizeSegment } from '../../src/engine/effectTokens';
 import { EventPackageSchema } from '../../src/engine/packageLint';
@@ -150,6 +154,88 @@ export function flowOf(pkg: EventPackage): Flow {
   });
   return { nodes, edges };
 }
+
+// ─── Case state ──────────────────────────────────────────────────────────────
+
+export function addStateVar(pkg: EventPackage): StateVar {
+  const name = freeId('found', (pkg.state ?? []).map(v => v.name), '');
+  const made: StateVar = { name, type: 'flag', start: false };
+  (pkg.state ??= []).push(made);
+  return made;
+}
+
+/** A variable of another type, keeping its name. */
+export function blankStateVar(name: string, type: StateVar['type']): StateVar {
+  if (type === 'flag') return { name, type, start: false };
+  if (type === 'number') return { name, type, start: 0, max: 3 };
+  return { name, type, options: ['one', 'two'] };
+}
+
+const choicesOf = (pkg: EventPackage) => pkg.cards.flatMap(c => c.choices);
+
+/** Changes a variable's type. What read or changed it no longer fits, so goes. */
+export function retypeStateVar(pkg: EventPackage, name: string, type: StateVar['type']): void {
+  const state = [...(pkg.state ?? [])];
+  const at = state.findIndex(v => v.name === name);
+  if (at < 0) return;
+  deleteStateVar(pkg, name);
+  state[at] = blankStateVar(name, type);
+  pkg.state = state;
+}
+
+/** The starting state with the writer's picks, leaving out any that no longer
+ *  fit, numbers held to their range. */
+export function previewCaseState(pkg: EventPackage, picks: CaseState): CaseState {
+  const fitting = (pkg.state ?? []).flatMap(v => {
+    const to = picks[v.name];
+    const ok = valuesOf(v)?.includes(to) ?? typeof to === 'number';
+    return ok ? [{ name: v.name, to }] : [];
+  });
+  return applyChanges(pkg, startState(pkg), fitting);
+}
+
+/** Every condition a choice asks, wherever it sits. */
+const conditionsIn = (pkg: EventPackage): PackageCondition[] => choicesOf(pkg).flatMap(c => [
+  ...(c.shownIf ?? []),
+  ...(c.requires ?? []).map(r => r.condition),
+  ...(c.check?.modifiers ?? []).flatMap(m => (m.type === 'condition' ? [m.condition] : [])),
+]);
+
+/** Renames a variable everywhere. False when the name is taken or unusable. */
+export function renameStateVar(pkg: EventPackage, from: string, to: string): boolean {
+  const found = pkg.state?.find(v => v.name === from);
+  if (!found || !/^\w+$/.test(to) || pkg.state!.some(v => v.name === to)) return false;
+  found.name = to;
+  for (const c of conditionsIn(pkg)) if (isStateCondition(c) && c.name === from) c.name = to;
+  for (const change of outcomes(pkg).flatMap(o => o.changes ?? [])) if (change.name === from) change.name = to;
+  return true;
+}
+
+/** Removes a variable and everything that reads or changes it. */
+export function deleteStateVar(pkg: EventPackage, name: string): void {
+  pkg.state = pkg.state?.filter(v => v.name !== name);
+  if (!pkg.state?.length) delete pkg.state;
+  const reads = (c: PackageCondition) => isStateCondition(c) && c.name === name;
+  for (const c of choicesOf(pkg)) {
+    c.shownIf = c.shownIf?.filter(cond => !reads(cond));
+    if (!c.shownIf?.length) delete c.shownIf;
+    c.requires = c.requires?.filter(r => !reads(r.condition));
+    if (!c.requires?.length) delete c.requires;
+    if (c.check) c.check.modifiers = c.check.modifiers.filter(m => m.type !== 'condition' || !reads(m.condition));
+  }
+  for (const out of outcomes(pkg)) {
+    out.changes = out.changes?.filter(change => change.name !== name);
+    if (!out.changes?.length) delete out.changes;
+  }
+}
+
+const firstValue = (v: StateVar) => (v.type === 'number' ? 1 : v.type === 'flag' ? true : v.options[0]);
+
+export const newStateCondition = (v: StateVar): StateCondition =>
+  ({ type: 'state', name: v.name, op: v.type === 'number' ? 'gte' : 'eq', value: firstValue(v) });
+
+export const newStateChange = (v: StateVar): StateChange =>
+  (v.type === 'number' ? { name: v.name, add: 1 } : { name: v.name, to: firstValue(v) });
 
 // ─── Effects and favours ─────────────────────────────────────────────────────
 

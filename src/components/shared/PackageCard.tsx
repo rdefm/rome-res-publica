@@ -5,6 +5,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { viewCard } from '../../engine/cardRunner';
+import { caseStateOf } from '../../engine/caseState';
 import type { CardView, ChoiceView } from '../../engine/cardRunner';
 import type { EventPackage } from '../../models/eventPackage';
 import type { EventInstance } from '../../models/event';
@@ -23,7 +24,9 @@ interface PackageCardProps {
 export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCardProps) {
   // A condition can read almost any field, so subscribe to the view itself:
   // this re-renders only when something on the card changes.
-  const viewJson = useGameStore(s => JSON.stringify(viewCard(pkg, instance.cardId, s, instance.cast)));
+  const viewJson = useGameStore(s => JSON.stringify(
+    viewCard(pkg, instance.cardId, s, instance.cast, caseStateOf(pkg, instance, s.rngSeed)),
+  ));
   const gensName = useGameStore(s => s.gensName);
   const gensSurname = useGameStore(s => s.gensSurname);
   const gensPlural = useGameStore(s => s.gensPlural);

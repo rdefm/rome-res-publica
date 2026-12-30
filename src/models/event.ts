@@ -79,6 +79,10 @@ export interface CastMember {
 /** Role name → who fills it. */
 export type EventCast = Record<string, CastMember>;
 
+/** A running event's variables, by name (v2 ticket 21). */
+export type CaseValue = boolean | number | string;
+export type CaseState = Record<string, CaseValue>;
+
 /** A package card waiting for its season. */
 export interface ScheduledFollowUp {
   defId: string;
@@ -87,6 +91,8 @@ export interface ScheduledFollowUp {
   fallbackCardId?: string;
   dueTurn: number;
   cast?: EventCast;
+  /** As it stood when the card was scheduled. */
+  caseState?: CaseState;
   targetCharacterId: string;
 }
 
@@ -99,6 +105,8 @@ export interface EventInstance {
   cardId?: string;
   /** Package events with roles only. */
   cast?: EventCast;
+  /** Package events with state only; absent until the first choice. */
+  caseState?: CaseState;
   targetCharacterId: string;
   clientName?: string;
   clientType?: ClientType;

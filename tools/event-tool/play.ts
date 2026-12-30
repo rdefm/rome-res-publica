@@ -4,6 +4,7 @@
 
 import { fillCast, dueFollowUps, fillRoles } from '../../src/engine/castEngine';
 import { stepPackage } from '../../src/engine/packageStep';
+import { caseStateOf } from '../../src/engine/caseState';
 import { deriveRng } from '../../src/utils/seededRng';
 import type { GameState } from '../../src/state/gameStore';
 import type { EventPackage } from '../../src/models/eventPackage';
@@ -21,6 +22,9 @@ export interface Play {
   draws: Record<string, number>;
 }
 
+const stateLines = (caseState: EventInstance['caseState'], before: EventInstance['caseState'] = {}) =>
+  Object.entries(caseState ?? {}).filter(([k, v]) => before[k] !== v).map(([k, v]) => `${k} is ${v}`);
+
 /** A string is why it cannot be played. */
 export function startPlay(pkg: EventPackage, options: SampleOptions, seed: number): Play | string {
   const state = { ...sampleState(options), rngSeed: seed };
@@ -28,12 +32,13 @@ export function startPlay(pkg: EventPackage, options: SampleOptions, seed: numbe
     ? fillCast(pkg.cast, state, deriveRng(seed, state.turnNumber, 'events'))
     : undefined;
   if (cast === null) return 'There is no one in this starting state to fill the cast.';
-  const instance = {
+  const arriving: EventInstance = {
     defId: pkg.id, cardId: pkg.start, cast, firedAtTurn: state.turnNumber,
     targetCharacterId: state.family.find(c => c.isPlayer)!.id,
   };
+  const instance = pkg.state ? { ...arriving, caseState: caseStateOf(pkg, arriving, seed) } : arriving;
   const names = Object.entries(cast ?? {}).map(([role, m]) => `{${role}} is ${m.name}`);
-  return { state, instance, log: names, draws: {} };
+  return { state, instance, log: [...names, ...stateLines(instance.caseState)], draws: {} };
 }
 
 /** The play after taking a choice; unchanged if it is locked. */
@@ -65,6 +70,7 @@ export function choose(pkg: EventPackage, play: Play, choiceId: string): Play {
     ...play.log,
     `${fillRoles(choice.label, play.instance.cast, 'name')}${how}`,
     ...(result.effects ? [`Effects: ${result.effects}`] : []),
+    ...(pkg.state ? stateLines(result.caseState, play.instance.caseState) : []),
     ...called.map(e => `Calls the event ${e.defId}`),
     ...(result.followUp ? [`A card follows in ${result.followUp.after} season(s)`] : []),
     ...(result.nextCardId ? [] : ['The event ends.']),
