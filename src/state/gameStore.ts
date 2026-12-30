@@ -40,6 +40,8 @@ import {
   CANVASS_MIN_RELATIONSHIP,
   CANVASS_EVENT_CHANCE,
   generateRivals,
+  resolveElection,
+  describeDefeat,
   getCanvassFidesCost,
 } from '../engine/electionEngine';
 import { CANVASSING_EVENTS } from '../data/canvassingEvents';
@@ -1789,18 +1791,17 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       finalState = { ...finalState, ...npcPatch };
     }
 
-    // Chunk 1B: resolve pending Tribune candidacy election.
-    // Success chance scales with plebs mood (0–100) and popularesRel.
-    // Floor 40%, ceiling 90% — even a hostile plebs gives some chance.
+    // Resolve a pending Tribune candidacy: the plebs elect ten.
     if (finalState.tribuneCandidateId) {
       const tribuneCharId = finalState.tribuneCandidateId;
       const candidate = finalState.family.find(c => c.id === tribuneCharId);
       if (candidate) {
-        const te = BALANCE.elections.tribuneElection;
-        const plebsScore      = finalState.rome.plebs / 100;
-        const popularesBonus  = Math.max(0, finalState.popularesRel) / te.popularesRelDivisor;
-        const successChance   = Math.min(te.ceiling, te.baseChance + plebsScore * te.plebsWeight + popularesBonus);
-        const won             = deriveRng(finalState.rngSeed, finalState.turnNumber, 'tribuneElection')() < successChance;
+        const result = resolveElection(
+          finalState,
+          deriveRng(finalState.rngSeed, finalState.turnNumber, 'vote:tribune'),
+          { officeId: 'tribune', characterId: tribuneCharId },
+        );
+        const won = result.won;
 
         if (won) {
           finalState = {
@@ -1829,10 +1830,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
             `${candidate.name} is elected Tribune of the Plebs by the Concilium Plebis. Sacrosanctity granted.`
           );
         } else {
-          finalState = { ...finalState, tribuneCandidateId: null };
-          seasonEvents.push(
-            `${candidate.name}'s candidacy for Tribune of the Plebs was rejected by the Concilium Plebis.`
-          );
+          finalState = {
+            ...finalState,
+            tribuneCandidateId: null,
+            lifetimeDignitas: Math.max(0, finalState.lifetimeDignitas - BALANCE.elections.defeatDignitasLoss),
+          };
+          seasonEvents.push(`${candidate.name} is not returned as Tribune. ${describeDefeat(result)}`);
         }
       }
     }

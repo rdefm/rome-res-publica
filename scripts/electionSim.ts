@@ -9,15 +9,6 @@
 //
 // Run: npm run sim:elections
 
-// Imported first, deliberately: balance.ts <-> electionEngine.ts (via
-// data/offices.ts) form a load-order-dependent circular import — harmless
-// under Jest's CJS transform (BALANCE.elections is a pure discoverability
-// re-export nothing actually consumes) but a real TDZ crash under tsx's
-// stricter ESM semantics if electionEngine.ts is the first thing touched.
-// Pulling balance.ts in first here lets the cycle resolve depth-first
-// without ever needing a not-yet-initialized binding. Pre-existing repo
-// quirk, not something this chunk's BALANCE-only scope should fix.
-import '../src/data/balance';
 import { simulateElections, type ElectionSimConfig } from '../src/engine/electionSim';
 import type { Clan, ClanLeader } from '../src/models/clan';
 import type { OfficeId } from '../src/models/office';

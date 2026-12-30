@@ -3,7 +3,6 @@ import {
   calcNpcElectionScore,
   getCanvassFidesCost,
   generateRivals,
-  resolveElection,
   CANVASS_FIDES_COST,
   RIVAL_STRENGTH_BY_OFFICE_RANK,
 } from '../src/engine/electionEngine';
@@ -71,34 +70,6 @@ describe('generateRivals — displayed strength reflects office context', () => 
     const consulRivals = generateRivals('consul', state);
 
     expect(vigintivirateRivals[0].strength).toBeLessThan(consulRivals[0].strength);
-  });
-});
-
-describe('resolveElection — office rank feeds through to NPC vote totals', () => {
-  const originalRandom = Math.random;
-  beforeEach(() => { Math.random = () => 0.5; }); // deterministic mid-roll noise
-  afterEach(() => { Math.random = originalRandom; });
-
-  function makeElectionState(campaigning: string) {
-    // heldOffices/age qualify this leader for both vigintivirate (no prereq)
-    // and consul (prereq: praetor) — isolates the rank multiplier's effect
-    // from prestige, which is identical (based on held praetor) in both cases.
-    const leader = makeLeader({ age: 42, heldOffices: ['quaestor', 'aedile', 'praetor'] });
-    return {
-      campaigning,
-      clients: [],
-      clans: [makeClan({ leaders: [leader] })],
-      campaignVotes: {},
-      flags: {},
-      grandGamesVoteBonus: 0,
-      crisis: { constitution: { level: 0 } },
-    } as any;
-  }
-
-  test('an identical rival scores higher votes in a consul race than a vigintivirate race', () => {
-    const vigintivirateResult = resolveElection(makeElectionState('vigintivirate'), Math.random);
-    const consulResult = resolveElection(makeElectionState('consul'), Math.random);
-    expect(consulResult.topRivalVotes).toBeGreaterThan(vigintivirateResult.topRivalVotes);
   });
 });
 

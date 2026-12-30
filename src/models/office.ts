@@ -1,3 +1,4 @@
+import type { AssemblyId } from './vote';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { SkillCheck } from '../models/event';
@@ -139,10 +140,16 @@ export interface Office {
   latin: string;
   icon: string;
   termSeasons: number;
-  minAge: number;
+  /** Who elects it. */
+  assembly: AssemblyId;
+  /** No age bars a candidate; standing younger than this lowers their sway.
+   *  NPC careers still wait for it. */
+  usualAge: number;
   prerequisite: OfficeId | null;
-  /** Number of simultaneous holders. Player wins if their rank ≤ seats. */
+  /** Number of simultaneous holders, and so of seats at an election. */
   seats: number;
+  /** A different number of seats from a given year (negative = BC). */
+  laterSeats?: { fromYear: number; seats: number };
   desc: string;
   flavor: string;
   active: boolean;

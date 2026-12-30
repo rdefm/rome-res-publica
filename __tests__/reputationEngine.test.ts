@@ -8,7 +8,8 @@ import {
   applyYearlyRelationshipDecay,
   ageAndProcessMortality,
 } from '../src/engine/reputationEngine';
-import { calcPlayerElectionScore, resolveElection } from '../src/engine/electionEngine';
+import { buildElection, resolveElection } from '../src/engine/electionEngine';
+import { useGameStore } from '../src/state/gameStore';
 import type { ElectionRival } from '../src/models/office';
 import type { Clan, ClanLeader } from '../src/models/clan';
 
@@ -269,27 +270,23 @@ describe('ageAndProcessMortality', () => {
 // ─── P2-D: election engine tolerates a canvassed-then-dead leader ───────────
 
 describe('election engine does not crash on a dangling canvassed leader ID', () => {
-  test('calcPlayerElectionScore ignores a campaignVotes entry for a leader no longer in state.clans', () => {
-    const state: any = {
-      clients: [],
+  const withPledges = (campaignVotes: Record<string, 'for'>) => {
+    useGameStore.getState().startGame('standard');
+    return {
+      ...useGameStore.getState(),
+      campaigning: 'quaestor' as const,
       clans: [makeClan({ leaders: [makeLeader({ id: 'survivor', votes: 5 })] })],
-      campaignVotes: { 'dead-leader-id': 'for', survivor: 'for' },
+      campaignVotes,
     };
-    expect(() => calcPlayerElectionScore(state)).not.toThrow();
-    // Only the surviving leader's votes count; the dangling id contributes nothing.
-    const score = calcPlayerElectionScore(state);
-    expect(score).toBe(25 + 5); // PLAYER_BASE_SCORE + survivor's 5 votes
+  };
+  const pull = (votes: Record<string, 'for'>) =>
+    buildElection(withPledges(votes), { officeId: 'quaestor', characterId: null }).leans.city!.player;
+
+  test('a dangling id adds nothing to the player\'s pull', () => {
+    expect(pull({ 'dead-leader-id': 'for', survivor: 'for' })).toBe(pull({}) + 5);
   });
 
   test('resolveElection does not throw when campaignVotes references a dead leader', () => {
-    const state: any = {
-      campaigning: 'quaestor',
-      clients: [],
-      clans: [makeClan({ leaders: [makeLeader({ id: 'survivor', age: 40, votes: 5, heldOffices: [] })] })],
-      campaignVotes: { 'dead-leader-id': 'for' },
-      flags: {},
-      crisis: { constitution: { level: 0 } },
-    };
-    expect(() => resolveElection(state, Math.random)).not.toThrow();
+    expect(() => resolveElection(withPledges({ 'dead-leader-id': 'for' }), Math.random)).not.toThrow();
   });
 });

@@ -160,7 +160,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'client',
     term: 'Clients',
-    definition: 'Dependants in your network who provide passive bonuses each season. Muscle aids trials; Public Support raises Fides income; Voting Sway adds +1 vote per client in elections. Receive them in the morning to keep them: a client neglected for too long warns you and then leaves. Provincial clients never drift.',
+    definition: 'Dependants in your network who provide passive bonuses each season. Muscle aids trials; Public Support raises Fides income; Voting Sway clients add to your pull with every voter block. Receive them in the morning to keep them: a client neglected for too long warns you and then leaves. Provincial clients never drift.',
     relatedTab: 'Familia',
     relatedSection: 'clients',
   },
@@ -253,7 +253,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'election',
     term: 'Elections',
-    definition: 'Resolved in Winter at the end of the season. Vote totals reflect actions taken during the preceding seasons — canvassing, speeches, client sway, and faction relationships.',
+    definition: 'Each office is filled by its assembly: consuls, the praetor and censors by the centuries, quaestors and aediles by the tribes, Tribunes by the plebs. Your standing with the blocks and your canvassing decide your pull. No age bars a candidate, but a young one sways fewer. Offices are filled in Winter, Tribunes at the next season end. Losing costs what you spent and some Dignitas.',
     relatedTab: 'Roma',
     relatedSection: 'offices',
   },
@@ -263,6 +263,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     definition: 'A Public Endowment (granary, portico, or fountain house) built via Munificence — a permanent gift to Rome that grants +1 Fides income every season thereafter. Limited to two per game.',
     relatedTab: 'Roma',
     relatedSection: 'senate',
+  },
+  {
+    id: 'winning-line',
+    term: 'Winning Line',
+    definition: 'More than half the voting units of an assembly. A candidate who reaches it is elected at once; seats nobody fills that way go to the highest totals.',
+    relatedTab: 'Roma',
+    relatedSection: 'offices',
   },
   {
     id: 'ethos',
@@ -550,7 +557,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'praetor',
     term: 'Praetor',
-    definition: 'The third office on the Cursus Honorum. Provides +7 Fides per season and makes a family member eligible to govern a province as legate.',
+    definition: 'The third office on the Cursus Honorum. Provides +7 Fides per season and makes a family member eligible to govern a province as legate. There is one praetor until 242 BC, then two.',
     relatedTab: 'Roma',
     relatedSection: 'offices',
   },
@@ -655,7 +662,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'tribune',
     term: 'Tribune of the Plebs',
-    definition: 'A parallel office outside the Cursus Honorum providing sacrosanctity (trial immunity) and veto power over Senate proceedings. Compatible with holding a Cursus office simultaneously.',
+    definition: 'A parallel office outside the Cursus Honorum, one of ten held for a year, elected by the plebs and closed to patricians. It gives sacrosanctity (trial immunity) and veto power over Senate proceedings. Compatible with holding a Cursus office simultaneously.',
     relatedTab: 'Roma',
     relatedSection: 'offices',
   },

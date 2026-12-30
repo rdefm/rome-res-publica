@@ -188,7 +188,7 @@ function genElectionOpportunity(state: GameState): AgendaItem[] {
       // Already held
       if (memberHeld.includes(office.id)) continue;
       // Age gate
-      if ((member.age ?? 0) < office.minAge) continue;
+      if ((member.age ?? 0) < office.usualAge) continue;
       // Prerequisite gate — only enforced when heldOffices is available
       if (office.prerequisite) {
         // For players, check state.heldOffices; for others, skip the check

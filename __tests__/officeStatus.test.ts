@@ -2,8 +2,8 @@ import { getOfficeStatus, OfficeStatusGameState } from '../src/engine/officeStat
 import { OFFICES } from '../src/data/offices';
 import type { Character } from '../src/models/character';
 
-const QUAESTOR = OFFICES.find(o => o.id === 'quaestor')!;   // minAge 30, no prerequisite
-const AEDILE   = OFFICES.find(o => o.id === 'aedile')!;      // minAge 36, prerequisite 'quaestor'
+const QUAESTOR = OFFICES.find(o => o.id === 'quaestor')!;   // usual age 30, no prerequisite
+const AEDILE   = OFFICES.find(o => o.id === 'aedile')!;      // usual age 36, prerequisite 'quaestor'
 
 function makeCharacter(overrides: Partial<Character> = {}): Character {
   return {
@@ -81,13 +81,10 @@ describe('getOfficeStatus', () => {
     expect(getOfficeStatus(character, QUAESTOR, state)).toEqual({ status: 'served' });
   });
 
-  test('under minimum age → locked with age reason (takes priority over prerequisite)', () => {
-    const character = makeCharacter({ age: 20, heldOffices: [] });
-    const state = makeState();
-    expect(getOfficeStatus(character, AEDILE, state)).toEqual({
-      status: 'locked',
-      reason: 'Min age 36',
-    });
+  test('no age bars a candidate', () => {
+    const character = makeCharacter({ age: 20 });
+    const state = makeState({ heldOffices: ['quaestor'] });
+    expect(getOfficeStatus(character, AEDILE, state)).toEqual({ status: 'eligible' });
   });
 
   test('age ok but missing prerequisite → locked with prerequisite reason', () => {

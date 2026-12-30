@@ -3,12 +3,9 @@ import {
   View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Modal, Pressable, LayoutChangeEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAncestryVotes, getSpoilsBonus } from '../engine/houseEngine';
 import { useGameStore } from '../state/gameStore';
-import type { GameState } from '../state/gameStore';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import type { Character } from '../models/character';
-import { calcPlayerElectionScore, calcNpcElectionScore, PLAYER_BASE_SCORE } from '../engine/electionEngine';
 import ParchmentCard, { PARCHMENT_TEXT } from '../components/shared/ParchmentCard';
 import CandidateHeader from '../components/cursus/CandidateHeader';
 import OfficeCard from '../components/cursus/OfficeCard';
@@ -18,12 +15,10 @@ import StatusSeal from '../components/shared/StatusSeal';
 import type { OfficeStatus } from '../engine/officeStatus';
 import FrescoBackground from '../components/shared/FrescoBackground';
 import GildedPanel from '../components/shared/GildedPanel';
-import PortraitRoundel from '../components/shared/PortraitRoundel';
-import { characterPortraitSubject, leaderPortraitSubject } from '../engine/portraitEngine';
+import ElectionPanel from '../components/cursus/ElectionPanel';
 import { COLORS, FONTS, SPACING, RADIUS, CONTENT_PADDING_BOTTOM } from '../utils/theme';
 import { cursusAssets } from '../utils/cursusAssets';
 import InfoTap from '../components/shared/InfoTap';
-import { ALLIANCES } from '../data/terms';
 
 // ─── Action button + Office card ───────────────────────────────────────────────
 // Chunk C4 of cursus-visual-redesign-plan.md — both extracted to
@@ -66,14 +61,14 @@ function TribunePanel({ character }: { character: Character }) {
     ? (family.find((c: Character) => c.id === tribuneCandidateId)?.name ?? 'Another family member')
     : null;
 
-  // Eligibility: age ok, not already in any office (player uses currentOffice; others use officeId)
-  const ageOk         = character.age >= 30;
+  // Eligibility: not already in any office (player uses currentOffice; others use officeId).
+  // No age bars a candidate.
   const noOtherOffice = character.officeId === null &&
     !(character.isPlayer && currentOffice !== null);
   const tribuneFree   = tribuneHolder === null && tribuneCandidateId === null;
-  const isEligible    = ageOk && noOtherOffice && tribuneFree && !isHolder && !isCandidate;
+  const isEligible    = noOtherOffice && tribuneFree && !isHolder && !isCandidate;
 
-  const seasonsLeft = isHolder ? Math.max(0, 4 - (tribuneSeasonsServed ?? 0)) : 0;
+  const seasonsLeft = isHolder ? Math.max(0, TRIBUNE_OFFICE.termSeasons - (tribuneSeasonsServed ?? 0)) : 0;
   const tribuneIconImg = cursusAssets.officeIcon(TRIBUNE_OFFICE.id);
 
   // Chunk G of cursustabuifixesplan.md — TribuneStatus equivalent to
@@ -94,11 +89,9 @@ function TribunePanel({ character }: { character: Character }) {
       ? `Held by ${holderName}`
       : someoneElseRunning
         ? `${candidateName} running`
-        : !ageOk
-          ? 'Min age 30'
-          : !noOtherOffice
-            ? 'Already holds an office'
-            : undefined;
+        : !noOtherOffice
+          ? 'Already holds an office'
+          : undefined;
   }
 
   return (
@@ -134,7 +127,7 @@ function TribunePanel({ character }: { character: Character }) {
                     <Text style={tp.name}>Tribune of the Plebs</Text>
                   </InfoTap>
                   <Text style={tp.latin}>Tribunus Plebis · Parallel Path</Text>
-                  <Text style={tp.meta}>Min age {TRIBUNE_OFFICE.minAge} · {TRIBUNE_OFFICE.termSeasons} seasons</Text>
+                  <Text style={tp.meta}>Usual age {TRIBUNE_OFFICE.usualAge} · {TRIBUNE_OFFICE.seats} Tribunes · {TRIBUNE_OFFICE.termSeasons} seasons</Text>
                 </View>
                 {isHolder && (
                   <View style={tp.badge}><Text style={tp.badgeText}>IN OFFICE</Text></View>
@@ -183,10 +176,10 @@ function TribunePanel({ character }: { character: Character }) {
               {isCandidate && (
                 <View style={tp.pending}>
                   <Text style={tp.pendingText}>
-                    ⏳ Candidacy declared — the Concilium Plebis votes at next season end.
+                    ⏳ Candidacy declared — the plebs vote by tribes at next season end.
                   </Text>
                   <Text style={tp.pendingSub}>
-                    Success chance increases with Plebs mood and {ALLIANCES.populares} standing.
+                    Your standing with the city and country tribes decides it.
                   </Text>
                 </View>
               )}
@@ -204,11 +197,9 @@ function TribunePanel({ character }: { character: Character }) {
               {/* Not eligible — show reason */}
               {!isHolder && !isCandidate && !someoneElseHolds && !someoneElseRunning && !isEligible && (
                 <Text style={tp.ineligible}>
-                  {!ageOk
-                    ? `Minimum age 30 (current: ${character.age})`
-                    : !noOtherOffice
-                      ? `${character.name} already holds an office`
-                      : 'Not currently available'}
+                  {!noOtherOffice
+                    ? `${character.name} already holds an office`
+                    : 'Not currently available'}
                 </Text>
               )}
             </View>
@@ -264,151 +255,6 @@ const tp = StyleSheet.create({
   declareBtn: { backgroundColor: COLORS.amber + '22', borderWidth: 1, borderColor: COLORS.amber, borderRadius: RADIUS.sm, paddingHorizontal: SPACING.sm, paddingVertical: 6, minHeight: 36, justifyContent: 'center' },
   declareBtnText: { color: COLORS.gold, fontFamily: FONTS.display, fontSize: 12, fontWeight: '700' },
   ineligible: { color: PARCHMENT_TEXT.muted, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, marginTop: SPACING.sm, opacity: 0.7 },
-});
-
-// ─── Election panel ───────────────────────────────────────────────────────────
-
-function ElectionPanel({ character }: { character: Character }) {
-  // QA Audit Fix Plan, Chunk A — was `const state = useGameStore();`, a
-  // full-store subscription re-rendering this panel on every write anywhere
-  // in the app. Field-level selectors instead; calcPlayerElectionScore only
-  // ever reads clients/clans/campaignVotes off the state object it's given
-  // (electionEngine.ts), so those three are selected separately and passed
-  // as a minimal stand-in rather than widening the engine's own signature.
-  const campaigning = useGameStore(s => s.campaigning);
-  const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
-  const electionRivals = useGameStore(s => s.electionRivals);
-  const seasonIndex = useGameStore(s => s.seasonIndex);
-  const clans = useGameStore(s => s.clans);
-  const clients = useGameStore(s => s.clients);
-  const campaignVotes = useGameStore(s => s.campaignVotes);
-  const house = useGameStore(s => s.house);
-  const turnNumber = useGameStore(s => s.turnNumber);
-
-  if (!campaigning || campaigningCharacterId !== character.id) return null;
-
-  const office          = OFFICES.find((o) => o.id === campaigning);
-  const seats           = office?.seats ?? 1;
-  const seasonsToWinter = (3 - seasonIndex + 4) % 4;
-  const playerScore     = calcPlayerElectionScore({ clients, clans, campaignVotes, house, turnNumber } as unknown as GameState);
-  const spoilsVotes     = getSpoilsBonus(house, turnNumber).votes;
-  const ancestryVotes   = getAncestryVotes(house);
-
-  const leaderById = new Map(clans.flatMap(c => c.leaders.map(l => [l.id, l] as const)));
-
-  const candidates = [
-    {
-      name:     character.name,
-      subtitle: `Base ${PLAYER_BASE_SCORE} + clients + canvassed`,
-      votes:    playerScore,
-      isPlayer: true,
-      subject:  characterPortraitSubject(character),
-    },
-    ...electionRivals.map((r) => ({
-      name:     r.name,
-      subtitle: r.highestOffice
-        ? `Ex-${r.highestOffice.charAt(0).toUpperCase() + r.highestOffice.slice(1)} · ${r.clanName}`
-        : r.clanName,
-      votes:    r.strength,
-      isPlayer: false,
-      // electionRivals carries id+clanId back to the real ClanLeader (electionEngine.generateRivals) —
-      // age isn't on ElectionRival itself, so look the leader up for the portrait's age band.
-      subject:  leaderPortraitSubject(leaderById.get(r.id) ?? { id: r.id, name: r.name, age: 40 }, r.clanId),
-    })),
-  ].sort((a, b) => b.votes - a.votes);
-
-  const maxVotes     = Math.max(...candidates.map((c) => c.votes), 1);
-  const playerRank   = candidates.findIndex(c => c.isPlayer) + 1;
-  const onTrackToWin = playerRank <= seats;
-
-  return (
-    <GildedPanel style={ep.panel}>
-      <View style={ep.titleRow}>
-        <Text style={ep.title} numberOfLines={1}>CAMPAIGN: {office?.name?.toUpperCase()}</Text>
-        <Text style={[ep.rankBadge, onTrackToWin ? ep.rankBadgeWin : ep.rankBadgeLose]}>
-          {onTrackToWin ? `✓ Est. #${playerRank}` : `✗ Est. #${playerRank}`}
-        </Text>
-      </View>
-
-      <View style={ep.metaRow}>
-        <Text style={ep.metaText}>
-          {seasonsToWinter === 0 ? '⏳ Election resolves this season' : `⏳ ${seasonsToWinter} Season${seasonsToWinter !== 1 ? 's' : ''} Remaining`}
-        </Text>
-        <Text style={ep.metaDot}>·</Text>
-        <Text style={ep.metaText}>{seats} Seat{seats !== 1 ? 's' : ''} Available</Text>
-      </View>
-
-      <Text style={ep.subheader}>Live Polling Standings</Text>
-      {spoilsVotes > 0 && (
-        <InfoTap termId="war-spoils">
-          <Text style={ep.metaText}>Your votes include +{spoilsVotes} from war spoils.</Text>
-        </InfoTap>
-      )}
-      {ancestryVotes > 0 && (
-        <InfoTap termId="stemmata">
-          <Text style={ep.metaText}>Your votes include +{ancestryVotes} from your family tree.</Text>
-        </InfoTap>
-      )}
-
-      {candidates.map((c, i) => {
-        const inWinningZone = i < seats;
-        const barColor = c.isPlayer
-          ? (inWinningZone ? COLORS.gold : COLORS.amber)
-          : (inWinningZone ? COLORS.laurel : COLORS.crimson);
-
-        return (
-          <React.Fragment key={c.name}>
-            {i === seats && (
-              <View style={ep.seatDivider}>
-                <View style={ep.seatDividerLine} />
-                <Text style={ep.seatDividerLabel}>— winning threshold —</Text>
-                <View style={ep.seatDividerLine} />
-              </View>
-            )}
-            <View style={ep.candidateRow}>
-              <PortraitRoundel subject={c.subject} size={32} frame={c.isPlayer ? 'gold' : 'plain'} />
-              <View style={ep.candidateInfo}>
-                <Text style={[ep.candidateName, c.isPlayer && { color: COLORS.gold }]} numberOfLines={1}>
-                  {c.name}
-                </Text>
-                <Text style={ep.candidateClan} numberOfLines={1}>{c.subtitle}</Text>
-              </View>
-              <View style={ep.voteBarTrack}>
-                <View style={[ep.voteBarFill, {
-                  width: `${(c.votes / maxVotes) * 100}%`,
-                  backgroundColor: barColor,
-                }]} />
-              </View>
-              <Text style={ep.voteCount}>{c.votes}</Text>
-            </View>
-          </React.Fragment>
-        );
-      })}
-    </GildedPanel>
-  );
-}
-
-const ep = StyleSheet.create({
-  panel: { marginBottom: SPACING.md },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.xs },
-  title: { flex: 1, color: COLORS.gold, fontFamily: FONTS.display, fontSize: 15, letterSpacing: 0.5, fontWeight: '700', marginRight: SPACING.sm },
-  rankBadge: { fontFamily: FONTS.display, fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  rankBadgeWin: { color: COLORS.laurel, backgroundColor: 'rgba(80,140,60,0.2)' },
-  rankBadgeLose: { color: COLORS.crimson, backgroundColor: 'rgba(160,40,40,0.2)' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.sm },
-  metaText: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11 },
-  metaDot: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11, marginHorizontal: 5 },
-  subheader: { color: COLORS.goldDim, fontFamily: FONTS.ui, fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: SPACING.sm },
-  candidateRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: SPACING.sm },
-  candidateInfo: { width: 100 },
-  candidateName: { color: COLORS.marble, fontFamily: FONTS.display, fontSize: 12 },
-  candidateClan: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 9, letterSpacing: 0.3 },
-  voteBarTrack: { flex: 1, height: 6, backgroundColor: COLORS.bg, borderRadius: 3, overflow: 'hidden', borderWidth: 1, borderColor: COLORS.border },
-  voteBarFill: { height: '100%', borderRadius: 3 },
-  voteCount: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11, width: 30, textAlign: 'right' },
-  seatDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: 4 },
-  seatDividerLine: { flex: 1, height: 1, backgroundColor: COLORS.border },
-  seatDividerLabel: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 8, letterSpacing: 0.5, marginHorizontal: 4 },
 });
 
 // ─── Office action result modal ───────────────────────────────────────────────
@@ -503,6 +349,9 @@ export default function CursusScreen() {
   const family = useGameStore(s => s.family);
   const familyRank = useGameStore(s => s.familyRank);
   const currentOfficeDef = OFFICES.find((o) => o.id === currentOffice);
+  const campaigning = useGameStore(s => s.campaigning);
+  const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
+  const tribuneCandidateId = useGameStore(s => s.tribuneCandidateId);
 
   const player = family.find(c => c.isPlayer);
   const [selectedCharId, setSelectedCharId] = useState(player?.id ?? '');
@@ -537,7 +386,12 @@ export default function CursusScreen() {
           style={styles.scroll}
           contentContainerStyle={{ paddingBottom: CONTENT_PADDING_BOTTOM }}
         >
-          {selectedChar && <ElectionPanel character={selectedChar} />}
+          {selectedChar && campaigning && campaigningCharacterId === selectedChar.id && (
+            <ElectionPanel character={selectedChar} officeId={campaigning} />
+          )}
+          {selectedChar && tribuneCandidateId === selectedChar.id && (
+            <ElectionPanel character={selectedChar} officeId="tribune" />
+          )}
 
           <Text style={styles.sectionLabel}>OFFICES</Text>
           {selectedChar && OFFICES.map((office) => (

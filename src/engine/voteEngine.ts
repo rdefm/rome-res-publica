@@ -143,6 +143,27 @@ export function countElection(
 }
 
 /**
+ * The units each candidate can expect if every block is counted through, by
+ * trial draws: how a campaign stands against the winning line. Pass a stream
+ * other than the one the real count will use.
+ */
+export function expectedUnits(
+  assembly: AssemblyId, election: Election, leans: ElectionLeans, rng: RngFn, trials = 200,
+): Record<string, number> {
+  const { candidates } = election;
+  const seats = Math.min(election.seats, candidates.length);
+  const units = zeroTally(candidates);
+  for (const block of VOTE_ASSEMBLIES[assembly].blocks) {
+    const votes = zeroTally(candidates);
+    for (let i = 0; i < trials; i++) {
+      for (const id of drawChoices(candidates, leans[block.id] ?? {}, seats, rng)) votes[id]++;
+    }
+    for (const id of candidates) units[id] += (votes[id] / trials) * block.units;
+  }
+  return units;
+}
+
+/**
  * Each candidate's chance of a seat, by trial counts. Pass a stream other than
  * the one the real count will use.
  */

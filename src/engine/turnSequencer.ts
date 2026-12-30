@@ -20,7 +20,7 @@ import {
   checkMilitaryBillPressure,
 } from './crisisEngine';
 import { getTierFromLevel } from '../models/crisis';
-import { tickNpcCareers, resolveElection } from './electionEngine';
+import { tickNpcCareers, resolveElection, describeDefeat } from './electionEngine';
 import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
 import type { Schedulable } from './eventEngine';
 import { fillCast, dueFollowUps, castIntact } from './castEngine';
@@ -84,7 +84,7 @@ import { WAR_EVENT_DEFS, MESSANA_APPEAL_BODY_VIBIUS, MAMERTINE_APPEAL_BODY_AFTER
 import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { CADET_EVENT_DEFS } from '../data/cadetEvents';
 import { COMPROMISING_EVENT_DEFS } from '../data/compromisingEvents';
-import { OFFICES } from '../data/offices';
+import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { AUTO_BILL_TEMPLATES, BILL_TEMPLATES, HISTORICAL_BILL_TEMPLATES } from '../data/billTemplates';
 import { getCityDefinition } from '../data/cityDefinitions';
 import { REGIONS } from '../data/theatreMap';
@@ -250,7 +250,7 @@ export function processSeason(state: GameState): {
 
   // 2b. Resolve player election (Winter only)
   if (newSeasonIndex === 3 && s.campaigning) {
-    const result = resolveElection(s, stream('elections'));
+    const result = resolveElection(s, stream(`vote:${s.campaigning}`));
     if (result.won) {
       const office = OFFICES.find((o) => o.id === s.campaigning);
       // Phase 4, Chunk P4-A — mirror the household-level heldOffices push (above)
@@ -283,7 +283,7 @@ export function processSeason(state: GameState): {
         }
       }
       events.push(
-        `ELECTED! ${s.family.find(c => c.id === s.campaigningCharacterId)?.name ?? 'Your candidate'} wins the ${office?.name ?? ''} — ranked #${result.playerRank} of ${result.seats} seats with ${result.playerVotes} votes.`
+        `ELECTED! ${s.family.find(c => c.id === s.campaigningCharacterId)?.name ?? 'Your candidate'} wins the ${office?.name ?? ''} — placed #${result.playerRank} for ${result.seats} seat${result.seats !== 1 ? 's' : ''}, named by ${result.playerVotes} voting units.`
       );
 
       // ── Contested election event injection (Chunk 1C) ──────────────────────
@@ -301,10 +301,12 @@ export function processSeason(state: GameState): {
         events.push('Your election result is being contested by rivals.');
       }
     } else {
-      s = { ...s, campaigning: null, campaignVotes: {}, electionRivals: [] };
-      events.push(
-        `Defeated. Ranked #${result.playerRank} — only ${result.seats} seat${result.seats !== 1 ? 's' : ''} available. ${result.topRivalName} leads with ${result.topRivalVotes} votes.`
-      );
+      // What was spent on the campaign is already gone; defeat costs standing too.
+      s = {
+        ...s, campaigning: null, campaignVotes: {}, electionRivals: [],
+        lifetimeDignitas: Math.max(0, s.lifetimeDignitas - BALANCE.elections.defeatDignitasLoss),
+      };
+      events.push(describeDefeat(result));
     }
   }
 
@@ -551,7 +553,7 @@ export function processSeason(state: GameState): {
   // 3b. Tribune term tick — parallel path, independent of main office term (Chunk 1C)
   if (s.tribuneHolder) {
     const newTribSeasons = s.tribuneSeasonsServed + 1;
-    if (newTribSeasons >= 4) {
+    if (newTribSeasons >= TRIBUNE_OFFICE.termSeasons) {
       const exTribuneId   = s.tribuneHolder;
       const exTribuneName = s.family.find(c => c.id === exTribuneId)?.name ?? 'The Tribune';
       s = {

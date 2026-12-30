@@ -20,7 +20,7 @@ export type OfficeStatus = 'served' | 'active' | 'held' | 'eligible' | 'locked';
 
 export interface OfficeStatusResult {
   status: OfficeStatus;
-  /** Locked-only — human-phrased first failing gate, e.g. "Min age 36". */
+  /** Locked-only — human-phrased first failing gate, e.g. "Requires Quaestor". */
   reason?: string;
 }
 
@@ -55,12 +55,8 @@ export function getOfficeStatus(
   const prereqMet = !office.prerequisite || (isPlayer
     ? (state.heldOffices.includes(office.prerequisite) || state.currentOffice === office.prerequisite)
     : (character.heldOffices ?? []).includes(office.prerequisite));
-  const ageOk = character.age >= office.minAge;
   const noCampaignActive = !state.campaigning;
 
-  if (!ageOk) {
-    return { status: 'locked', reason: `Min age ${office.minAge}` };
-  }
   if (!prereqMet) {
     const prereqOffice = OFFICES.find(o => o.id === office.prerequisite);
     return { status: 'locked', reason: `Requires ${prereqOffice?.name ?? office.prerequisite}` };

@@ -15,10 +15,9 @@
 //   - `patron`     — numbers stay in models/patronLadder.ts
 //                     (PATRON_TIER_DEFINITIONS is the tier ladder's single
 //                     source of truth). Nothing to re-export; see that file.
-//   - `elections`  — numbers stay in engine/electionEngine.ts as exported
-//                     consts (already imported directly by ForumScreen.tsx
-//                     and gameStore.ts). Re-exported below under
-//                     BALANCE.elections for discoverability only.
+//   - `elections`  — the v1 numbers live in data/electionConstants.ts (the
+//                     engine exports them on) and are listed below under
+//                     BALANCE.elections; the vote-count numbers live here.
 // Every other group's numbers live here directly and are imported by the
 // engine/store code that uses them.
 
@@ -30,7 +29,7 @@ import {
   OFFICE_PRESTIGE,
   RIVAL_STRENGTH_BY_OFFICE_RANK,
   CANVASS_FIDES_COST_BY_OFFICE_RANK,
-} from '../engine/electionEngine';
+} from './electionConstants';
 import type { UnitClass, Veterancy, FormationId, TerrainMod } from '../models/battle';
 
 export const BALANCE = {
@@ -106,18 +105,19 @@ export const BALANCE = {
     // constant comments and the plan's "## Tuning log" appendix.
     rivalStrengthByOfficeRank: RIVAL_STRENGTH_BY_OFFICE_RANK,
     canvassFidesCostByOfficeRank: CANVASS_FIDES_COST_BY_OFFICE_RANK,
-    /** Tribune of the Plebs uses a separate resolution formula (Concilium
-     *  Plebis vote, not resolveElection) — gameStore.endSeason. Belated P2-A
-     *  extraction; values unchanged from the pre-P2-E inline literals. By
-     *  inspection this already lands close to the plan's Tribune/Aedile band
-     *  (~50-60%) at "solid prep" (decent plebs mood + positive Populares
-     *  relationship) — left alone rather than guessed at further. */
-    tribuneElection: {
-      baseChance: 0.40,
-      plebsWeight: 0.40,
-      popularesRelDivisor: 200,
-      ceiling: 0.90,
-    },
+    // v2 ticket 41 — elections on the vote engine. PLACEHOLDERS.
+    /** Sway lost for each year younger than the office's usual age. */
+    youthPenaltyPerYear: 0.03,
+    /** The least share of their sway a young candidate keeps. */
+    youthFloor: 0.4,
+    /** A field is filled out until at least this many must lose. */
+    minLosers: 3,
+    /** More candidates than this and only the player's place and cut-off show. */
+    largeBoardSize: 7,
+    /** Pull added by the peoples-champion flag. */
+    peoplesChampionPull: 5,
+    /** Dignitas lost with a lost election, on top of what was spent. */
+    defeatDignitasLoss: 5,
   },
 
   // ─── P2-C — training ────────────────────────────────────────────────────────

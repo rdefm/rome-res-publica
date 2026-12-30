@@ -7,7 +7,8 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { viewCard } from '../src/engine/cardRunner';
 import { caseStateOf } from '../src/engine/caseState';
-import { calcPlayerElectionScore, resolveElection } from '../src/engine/electionEngine';
+import { buildElection } from '../src/engine/electionEngine';
+import { BALANCE } from '../src/data/balance';
 import { applyInvokeAncestors, invokeAncestorsBonus } from '../src/engine/trialEngine';
 import { getAncestorArgumentBonus, getAncestryVotes } from '../src/engine/houseEngine';
 import { applySuccession } from '../src/engine/inheritanceEngine';
@@ -43,14 +44,13 @@ describe('the family tree', () => {
   });
 
   test('adds votes at elections, in the standing and in the count', () => {
-    const before = calcPlayerElectionScore(store());
-    const counted = () => resolveElection({ ...store(), campaigning: 'quaestor' }, () => 0.5).playerVotes;
-    const countedBefore = counted();
+    // The rich blocks, which ancestors sway, vote first in the centuries.
+    const pull = () => buildElection(store(), { officeId: 'consul', characterId: null }).leans.first!.player;
+    const before = pull();
     store().buyFurnishing('family-tree');
     const votes = getAncestryVotes(store().house);
     expect(votes).toBeGreaterThan(0);
-    expect(calcPlayerElectionScore(store())).toBe(before + votes);
-    expect(counted()).toBe(countedBefore + votes);
+    expect(pull()).toBe(before + votes * BALANCE.standing.pointsPerAncestryVote);
   });
 
   test('strengthens an appeal to the ancestors at a trial', () => {

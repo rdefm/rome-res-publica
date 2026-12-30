@@ -1,64 +1,35 @@
 import type { RngFn } from '../utils/seededRng';
-import { getAncestryVotes, getSpoilsBonus } from './houseEngine';
+import { getBlockStandings, type StandingState } from './standingEngine';
+import { countElection, expectedUnits, winningLine } from './voteEngine';
 import type { ElectionRival, OfficeId } from '../models/office';
 import type { Clan, ClanLeader } from '../models/clan';
 import type { GameState } from '../state/gameStore';
-import { OFFICES } from '../data/offices';
+import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
+import { OTHER_CANDIDATES } from '../data/electionCandidates';
+import { BALANCE } from '../data/balance';
+import type { AssemblyId, Election, ElectionLeans } from '../models/vote';
 import { getTierFromLevel } from '../models/crisis';
+import {
+  PLAYER_BASE_SCORE,
+  CANVASS_FIDES_COST,
+  CANVASS_MIN_RELATIONSHIP,
+  CANVASS_EVENT_CHANCE,
+  OFFICE_PRESTIGE,
+  RIVAL_STRENGTH_BY_OFFICE_RANK,
+  CANVASS_FIDES_COST_BY_OFFICE_RANK,
+} from '../data/electionConstants';
+
+export {
+  PLAYER_BASE_SCORE,
+  CANVASS_FIDES_COST,
+  CANVASS_MIN_RELATIONSHIP,
+  CANVASS_EVENT_CHANCE,
+  OFFICE_PRESTIGE,
+  RIVAL_STRENGTH_BY_OFFICE_RANK,
+  CANVASS_FIDES_COST_BY_OFFICE_RANK,
+};
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-
-export const PLAYER_BASE_SCORE        = 25;
-export const CANVASS_FIDES_COST       = 3;
-export const CANVASS_MIN_RELATIONSHIP = 25;
-export const CANVASS_EVENT_CHANCE     = 0.15;
-
-export const OFFICE_PRESTIGE: Record<string, number> = {
-  vigintivirate: 2,
-  quaestor:      5,
-  tribune:       6,
-  aedile:        8,
-  praetor:       12,
-  consul:        20,
-  censor:        22,
-  dictator:      25,
-};
-
-// ─── P2-E — summit-curve levers (FIRST-PASS / UNVERIFIED) ────────────────────
-// The plan's target win-rate curve (vigintivirate/quaestor easy, praetor/consul
-// genuine summits) isn't reachable from seats-and-prestige alone, since NPC
-// score didn't previously vary by the office being contested. These multipliers
-// are reasoned from the score formulas, not measured by playtest or simulation
-// (see rome-phase2-implementation-plan.md's "## Tuning log" — no sim harness was
-// built this pass; the user chose first-pass-only tuning). Revisit with real
-// data before trusting the exact percentages in the plan's target table.
-
-/** Multiplies calcNpcElectionScore for rivals at each office — reflects the
- *  electorate/rival field naturally getting tougher at higher offices,
- *  additive to (not a replacement for) the existing held-office prestige term. */
-export const RIVAL_STRENGTH_BY_OFFICE_RANK: Record<string, number> = {
-  vigintivirate: 1.0,
-  quaestor:      1.0,
-  tribune:       1.05,
-  aedile:        1.1,
-  praetor:       1.3,
-  consul:        1.5,
-  censor:        1.5,
-  dictator:      1.5,
-};
-
-/** Fides cost of canvassLeader, scaled by office band — makes a full canvassing
- *  run for the top offices a genuine investment, not just a harder roll. */
-export const CANVASS_FIDES_COST_BY_OFFICE_RANK: Record<string, number> = {
-  vigintivirate: CANVASS_FIDES_COST,
-  quaestor:      CANVASS_FIDES_COST,
-  tribune:       4,
-  aedile:        4,
-  praetor:       6,
-  consul:        10,
-  censor:        10,
-  dictator:      10,
-};
 
 export function getCanvassFidesCost(officeId: OfficeId | null): number {
   if (!officeId) return CANVASS_FIDES_COST;
@@ -102,9 +73,9 @@ export function calcCanvassRoll(rhetoric: number, relationship: number, rng: Rng
 // ─── NPC eligibility ──────────────────────────────────────────────────────────
 
 export function isNpcEligibleForOffice(npc: ClanLeader, officeId: string): boolean {
-  const office = OFFICES.find(o => o.id === officeId);
+  const office = findOffice(officeId as OfficeId);
   if (!office) return false;
-  if (npc.age < office.minAge) return false;
+  if (officeId === 'tribune' && npc.rank !== 'plebeian') return false;
   if (office.prerequisite && !npc.heldOffices.includes(office.prerequisite)) return false;
   if (npc.currentOffice !== null) return false;
   if (npc.heldOffices.includes(officeId)) return false;
@@ -115,7 +86,7 @@ export function isNpcEligibleForOffice(npc: ClanLeader, officeId: string): boole
 
 /**
  * officeId is optional so existing display/legacy call sites keep working
- * unscaled; resolveElection and generateRivals pass it to apply the P2-E
+ * unscaled; buildElection and generateRivals pass it to apply the P2-E
  * rank multiplier (RIVAL_STRENGTH_BY_OFFICE_RANK) for the office being contested.
  */
 export function calcNpcElectionScore(npc: ClanLeader, clanInfluence: number, officeId?: OfficeId): number {
@@ -124,22 +95,6 @@ export function calcNpcElectionScore(npc: ClanLeader, clanInfluence: number, off
   const clanBonus = Math.round(clanInfluence * 0.2);
   const rankMultiplier = officeId ? (RIVAL_STRENGTH_BY_OFFICE_RANK[officeId] ?? 1.0) : 1.0;
   return Math.round((20 + npc.skills.rhetoric * 3 + prestige + clanBonus) * rankMultiplier);
-}
-
-// ─── Player election score ────────────────────────────────────────────────────
-
-export function calcPlayerElectionScore(state: GameState): number {
-  const votingSwayBonus = state.clients
-    .filter(c => c.type === 'votingSway')
-    .reduce((sum, c) => sum + (c.bonus.votingSwayBonus ?? 1), 0);
-
-  const lockedFor = state.clans
-    .flatMap(c => c.leaders)
-    .filter(l => state.campaignVotes[l.id] === 'for')
-    .reduce((sum, l) => sum + l.votes, 0);
-
-  return PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + getSpoilsBonus(state.house, state.turnNumber).votes
-    + getAncestryVotes(state.house);
 }
 
 // ─── Generate rivals (display) ────────────────────────────────────────────────
@@ -176,7 +131,8 @@ export function generateRivals(officeId: OfficeId, state: GameState): ElectionRi
 
 function getNextEligibleOffice(npc: ClanLeader): typeof OFFICES[0] | null {
   for (const office of OFFICES) {
-    if (isNpcEligibleForOffice(npc, office.id)) return office;
+    // NPC careers keep to the usual ages; only candidacy itself is open to the young.
+    if (npc.age >= office.usualAge && isNpcEligibleForOffice(npc, office.id)) return office;
   }
   return null;
 }
@@ -227,15 +183,130 @@ export function tickNpcCareers(clans: Clan[], seasonIndex: number, rng: RngFn): 
   return updated;
 }
 
-// ─── Resolve election ─────────────────────────────────────────────────────────
+// ─── Elections ───────────────────────────────────────────────────────────────
+// Every office is filled by its assembly's count (voteEngine). A candidate's
+// pull in a block is a relative weight: the player's from his standing with
+// that block, everyone else's from their election score.
+
+/** Everything an election reads from the game. */
+export type ElectionState = StandingState & Pick<GameState,
+  | 'family' | 'year' | 'campaigning' | 'campaigningCharacterId' | 'campaignVotes' | 'flags'
+  | 'grandGamesVoteBonus' | 'crisis'>;
+
+/** The player's candidate in a count. */
+export const PLAYER_CANDIDATE_ID = 'player';
+
+export interface Candidacy {
+  officeId: OfficeId;
+  characterId: string | null;
+}
+
+export interface ElectionFieldEntry {
+  id: string;
+  name: string;
+  isPlayer: boolean;
+  /** Named leaders only. */
+  leader?: ClanLeader;
+  clanId?: string;
+  clanName?: string;
+}
+
+export interface BuiltElection {
+  assembly: AssemblyId;
+  election: Election;
+  leans: ElectionLeans;
+  /** In the order of election.candidates. */
+  field: ElectionFieldEntry[];
+}
+
+const findOffice = (officeId: OfficeId) =>
+  [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === officeId);
+
+export function getOfficeSeats(officeId: OfficeId, year: number): number {
+  const office = findOffice(officeId);
+  if (!office) return 0;
+  const later = office.laterSeats;
+  return later && year >= later.fromYear ? later.seats : office.seats;
+}
+
+/** How much of their sway a candidate of this age keeps, 0–1. */
+export function getYouthFactor(age: number, officeId: OfficeId): number {
+  const short = (findOffice(officeId)?.usualAge ?? 0) - age;
+  const { youthPenaltyPerYear, youthFloor } = BALANCE.elections;
+  return Math.max(youthFloor, 1 - Math.max(0, short) * youthPenaltyPerYear);
+}
+
+/** What the player has won for this contest beyond standing, felt by every block. */
+function campaignPull(state: ElectionState, officeId: OfficeId): number {
+  const votingSway = state.clients
+    .filter(c => c.type === 'votingSway')
+    .reduce((sum, c) => sum + (c.bonus.votingSwayBonus ?? 1), 0);
+  // Canvassed pledges belong to the campaign they were won in.
+  const pledged = state.campaigning !== officeId ? 0 : state.clans
+    .flatMap(c => c.leaders)
+    .filter(l => state.campaignVotes[l.id] === 'for')
+    .reduce((sum, l) => sum + l.votes, 0);
+  return BALANCE.elections.playerBaseScore + votingSway + pledged
+    + (state.flags['peoples-champion'] ? BALANCE.elections.peoplesChampionPull : 0)
+    + (state.grandGamesVoteBonus ?? 0);
+}
+
+export function buildElection(state: ElectionState, { officeId, characterId }: Candidacy): BuiltElection {
+  const office = findOffice(officeId)!;
+  const seats = getOfficeSeats(officeId, state.year);
+  const character = state.family.find(c => c.id === characterId);
+
+  // The player, then named leaders, then others: a stable order for the lots.
+  const field: ElectionFieldEntry[] = [{
+    id: PLAYER_CANDIDATE_ID, name: character?.name ?? 'Your candidate', isPlayer: true,
+  }];
+  const pulls: number[] = [];
+  for (const clan of state.clans) {
+    for (const leader of clan.leaders) {
+      // Proscribed leaders (Nota Censoria) do not stand.
+      if (leader.proscribed || !isNpcEligibleForOffice(leader, officeId)) continue;
+      field.push({
+        id: leader.id, name: leader.name, isPlayer: false, leader, clanId: clan.id, clanName: clan.name,
+      });
+      pulls.push(calcNpcElectionScore(leader, clan.influence, officeId) * getYouthFactor(leader.age, officeId));
+    }
+  }
+  const wanted = seats + BALANCE.elections.minLosers + 1;
+  const rankMultiplier = RIVAL_STRENGTH_BY_OFFICE_RANK[officeId] ?? 1;
+  for (const other of OTHER_CANDIDATES.slice(0, Math.max(0, wanted - field.length))) {
+    field.push({ id: other.id, name: other.name, isPlayer: false });
+    pulls.push(other.strength * rankMultiplier);
+  }
+
+  const base = campaignPull(state, officeId);
+  const youth = character ? getYouthFactor(character.age, officeId) : 1;
+  const leans: ElectionLeans = Object.fromEntries(
+    getBlockStandings(state, office.assembly).map(({ block, sway }) => [block.id, Object.fromEntries([
+      [PLAYER_CANDIDATE_ID, (base + sway) * youth],
+      ...field.slice(1).map((entry, i) => [entry.id, pulls[i]]),
+    ])]),
+  );
+
+  return {
+    assembly: office.assembly,
+    election: { candidates: field.map(f => f.id), seats },
+    leans,
+    field,
+  };
+}
 
 export interface ElectionResult {
   won: boolean;
+  /** Voting units (centuries or tribes) naming the player when the count ended. */
   playerVotes: number;
   playerRank: number;
   seats: number;
+  /** Units held by the last candidate elected. */
+  cutOff: number;
   topRivalName: string;
   topRivalVotes: number;
+  /** A crowded board: report the player's place and the cut-off only. */
+  large: boolean;
   /**
    * True if the Constitution crisis tier is high enough to make the election
    * disputed. turnSequencer injects evt-election-contested into pendingEvents
@@ -247,70 +318,80 @@ export interface ElectionResult {
   contested: boolean;
 }
 
-export function resolveElection(state: GameState, rng: RngFn): ElectionResult {
-  const empty: ElectionResult = {
-    won: false, playerVotes: 0, playerRank: 999, seats: 0,
-    topRivalName: '', topRivalVotes: 0, contested: false,
-  };
-  if (!state.campaigning) return empty;
+const isLargeBoard = (field: ElectionFieldEntry[]) => field.length > BALANCE.elections.largeBoardSize;
 
-  const office = OFFICES.find(o => o.id === state.campaigning);
-  if (!office) return empty;
+export function resolveElection(state: ElectionState, rng: RngFn, candidacy?: Candidacy): ElectionResult {
+  const standing = candidacy ?? (state.campaigning
+    ? { officeId: state.campaigning, characterId: state.campaigningCharacterId }
+    : null);
+  if (!standing || !findOffice(standing.officeId)) {
+    return {
+      won: false, playerVotes: 0, playerRank: 999, seats: 0, cutOff: 0,
+      topRivalName: '', topRivalVotes: 0, large: false, contested: false,
+    };
+  }
 
-  const seats = office.seats;
+  const { assembly, election, leans, field } = buildElection(state, standing);
+  const count = countElection(assembly, election, leans, rng);
+  const totals = count.steps[count.steps.length - 1].totals;
+  // Winners first, then the rest by their totals.
+  const ranking = [
+    ...count.elected,
+    ...election.candidates.filter(id => !count.elected.includes(id)).sort((a, b) => totals[b] - totals[a]),
+  ];
+  const topRivalId = ranking.find(id => id !== PLAYER_CANDIDATE_ID);
 
-  // ── Player vote total ──────────────────────────────────────────────────────
-  const votingSwayBonus = state.clients
-    .filter(c => c.type === 'votingSway')
-    .reduce((sum, c) => sum + (c.bonus.votingSwayBonus ?? 1), 0);
-  const lockedFor = state.clans
-    .flatMap(c => c.leaders)
-    .filter(l => state.campaignVotes[l.id] === 'for')
-    .reduce((sum, l) => sum + l.votes, 0);
-  const wordOfMouth = Math.round(rng() * 8);
-
-  // Peoples-champion bonus (Chunk 1C): +5 flat votes when flag is active
-  const peoplesChampionBonus = state.flags['peoples-champion'] ? 5 : 0;
-
-  // Grand Games vote bonus (P2-F): a standing bonus applied to every election while
-  // active, fading over time (ticked in turnSequencer's yearly rollover). Distinct
-  // from peoplesChampionBonus above — recasting Grand Games refreshes it to full.
-  const grandGamesBonus = state.grandGamesVoteBonus ?? 0;
-
-  const playerTotal = PLAYER_BASE_SCORE + votingSwayBonus + lockedFor + wordOfMouth + peoplesChampionBonus + grandGamesBonus
-    + getSpoilsBonus(state.house, state.turnNumber).votes + getAncestryVotes(state.house);
-
-  // ── NPC vote pool ──────────────────────────────────────────────────────────
-  // Nota Censoria (Chunk 1C): proscribed leaders contribute 0 votes — filter them out.
-  const npcResults = state.clans.flatMap(clan =>
-    clan.leaders
-      .filter(l => isNpcEligibleForOffice(l, office.id))
-      .filter(l => !l.proscribed)
-      .map(l => ({
-        name:  l.name,
-        votes: Math.round(calcNpcElectionScore(l, clan.influence, office.id) + (rng() * 8 - 4)),
-      }))
-  );
-
-  const allScores  = [playerTotal, ...npcResults.map(n => n.votes)].sort((a, b) => b - a);
-  const playerRank = allScores.indexOf(playerTotal) + 1;
-  const topRival   = [...npcResults].sort((a, b) => b.votes - a.votes)[0];
-
-  // ── Contested election check (Chunk 1C) ───────────────────────────────────
   // High Constitution crisis makes elections unstable — rivals challenge results.
   const constitutionTier = getTierFromLevel(state.crisis.constitution.level);
-  const alwaysContested  = constitutionTier >= 4;
-  const contestedRoll    = constitutionTier >= 3 && rng() < 0.30;
-  const contested        = alwaysContested || contestedRoll;
+  const contested = constitutionTier >= 4 || (constitutionTier >= 3 && rng() < 0.30);
 
   return {
-    won:           playerRank <= seats,
-    playerVotes:   playerTotal,
-    playerRank,
-    seats,
-    topRivalName:  topRival?.name ?? '',
-    topRivalVotes: topRival?.votes ?? 0,
+    won:           count.elected.includes(PLAYER_CANDIDATE_ID),
+    playerVotes:   totals[PLAYER_CANDIDATE_ID],
+    playerRank:    ranking.indexOf(PLAYER_CANDIDATE_ID) + 1,
+    seats:         election.seats,
+    cutOff:        Math.min(...count.elected.map(id => totals[id])),
+    topRivalName:  field.find(f => f.id === topRivalId)?.name ?? '',
+    topRivalVotes: topRivalId ? totals[topRivalId] : 0,
+    large:         isLargeBoard(field),
     contested,
+  };
+}
+
+export function describeDefeat(result: ElectionResult): string {
+  const seats = `${result.seats} seat${result.seats !== 1 ? 's' : ''}`;
+  const rival = result.large
+    ? `The last seat went with ${result.cutOff} voting units; you had ${result.playerVotes}.`
+    : `${result.topRivalName} led with ${result.topRivalVotes} voting units to your ${result.playerVotes}.`;
+  return `Defeated. Placed #${result.playerRank} for ${seats}. ${rival} Your Dignitas suffers.`;
+}
+
+export interface ElectionProjection {
+  seats: number;
+  /** Units that elect a candidate outright. */
+  line: number;
+  /** Expected units of the last seat. */
+  cutOff: number;
+  playerRank: number;
+  large: boolean;
+  /** Strongest first. */
+  rows: (ElectionFieldEntry & { units: number })[];
+}
+
+/** How a campaign stands now. Pass a stream other than the real count's. */
+export function projectElection(state: ElectionState, candidacy: Candidacy, rng: RngFn): ElectionProjection {
+  const { assembly, election, leans, field } = buildElection(state, candidacy);
+  const units = expectedUnits(assembly, election, leans, rng);
+  const rows = field
+    .map(entry => ({ ...entry, units: Math.round(units[entry.id]) }))
+    .sort((a, b) => b.units - a.units);
+  return {
+    seats: election.seats,
+    line: winningLine(assembly),
+    cutOff: rows[election.seats - 1]?.units ?? 0,
+    playerRank: rows.findIndex(r => r.isPlayer) + 1,
+    large: isLargeBoard(field),
+    rows,
   };
 }
 

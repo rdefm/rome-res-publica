@@ -83,9 +83,9 @@ const noRng = () => 0; // zero jitter/word-of-mouth, deterministic scoring
 // ─── Eligibility ────────────────────────────────────────────────────────────
 
 describe('commandMinAge / isEligibleForCommand', () => {
-  test('mirrors consul\'s minAge from offices.ts', () => {
+  test('mirrors consul\'s usual age from offices.ts', () => {
     const consul = OFFICES.find(o => o.id === 'consul')!;
-    expect(commandMinAge()).toBe(consul.minAge);
+    expect(commandMinAge()).toBe(consul.usualAge);
   });
 
   test('a character below the age floor is ineligible', () => {

@@ -5,7 +5,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
 import { describeHouse } from '../src/engine/floorplanEngine';
-import { calcPlayerElectionScore } from '../src/engine/electionEngine';
+import { buildElection } from '../src/engine/electionEngine';
 import { calcResourceIncome } from '../src/engine/resourceEngine';
 import { calcPlayerCommandScore } from '../src/engine/commandEngine';
 import { processSeason } from '../src/engine/turnSequencer';
@@ -49,10 +49,11 @@ describe('war spoils', () => {
   });
 
   test('stack, and count at elections', () => {
-    const before = calcPlayerElectionScore(store());
+    const pull = () => buildElection(store(), { officeId: 'consul', characterId: null }).leans.first!.player;
+    const before = pull();
     useGameStore.setState({ house: won(store().turnNumber).house });
     useGameStore.setState({ house: won(store().turnNumber).house });
-    expect(calcPlayerElectionScore(store())).toBe(before + 2 * cfg.votesStart);
+    expect(pull()).toBe(before + 2 * cfg.votesStart * BALANCE.standing.pointsPerSpoilsVote);
   });
 
   test('add to the season\'s Fides income', () => {

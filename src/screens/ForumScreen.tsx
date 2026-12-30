@@ -5,9 +5,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getAncestryVotes, getSpoilsBonus } from '../engine/houseEngine';
+import { useElectionProjection } from '../components/cursus/useElectionProjection';
 import InfoTap from '../components/shared/InfoTap';
 import { useGameStore } from '../state/gameStore';
-import type { GameState } from '../state/gameStore';
 import ClanGridTile from '../components/forum/ClanGridTile';
 import ClanDetailZone from '../components/forum/ClanDetailZone';
 import DossierPanel from '../components/forum/DossierPanel';
@@ -15,7 +15,6 @@ import { forumAssets } from '../utils/forumAssets';
 import { COLORS, FONTS, SPACING, CONTENT_PADDING_BOTTOM, RADIUS } from '../utils/theme';
 import { OFFICES } from '../data/offices';
 import {
-  calcPlayerElectionScore,
   calcOfficeThreshold,
   CANVASS_FIDES_COST,
   CANVASS_MIN_RELATIONSHIP,
@@ -164,6 +163,8 @@ function CanvassingPanel() {
   const fides = useGameStore(s => s.fides);
   const family = useGameStore(s => s.family);
   const canvassLeader = useGameStore(s => s.canvassLeader);
+  const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
+  const projection = useElectionProjection(campaigning, campaigningCharacterId);
   const house = useGameStore(s => s.house);
   const turnNumber = useGameStore(s => s.turnNumber);
 
@@ -171,7 +172,6 @@ function CanvassingPanel() {
 
   const office   = OFFICES.find(o => o.id === campaigning);
   const threshold = calcOfficeThreshold(campaigning);
-  const playerScore = calcPlayerElectionScore({ clients, clans, campaignVotes, house, turnNumber } as unknown as GameState);
   const spoilsVotes = getSpoilsBonus(house, turnNumber).votes;
   const ancestryVotes = getAncestryVotes(house);
   const playerChar  = family.find(c => c.isPlayer);
@@ -187,18 +187,20 @@ function CanvassingPanel() {
       {/* Header */}
       <Text style={cp.heading}>CANVASSING — {office?.name?.toUpperCase()}</Text>
       <View style={cp.statsRow}>
-        <Text style={cp.stat}>Your score: <Text style={cp.statVal}>{playerScore}</Text></Text>
+        {projection && (
+          <Text style={cp.stat}>Your place: <Text style={cp.statVal}>#{projection.playerRank} for {projection.seats}</Text></Text>
+        )}
         <Text style={cp.stat}>Roll needed: <Text style={cp.statVal}>{threshold}</Text></Text>
         <Text style={cp.stat}>Rhetoric: <Text style={cp.statVal}>{rhetoric}</Text></Text>
       </View>
       {spoilsVotes > 0 && (
         <InfoTap termId="war-spoils">
-          <Text style={cp.hint}>Your score includes +{spoilsVotes} from war spoils.</Text>
+          <Text style={cp.hint}>War spoils on your doorposts help you.</Text>
         </InfoTap>
       )}
       {ancestryVotes > 0 && (
         <InfoTap termId="stemmata">
-          <Text style={cp.hint}>Your score includes +{ancestryVotes} from your family tree.</Text>
+          <Text style={cp.hint}>Your family tree helps you.</Text>
         </InfoTap>
       )}
       <Text style={cp.hint}>

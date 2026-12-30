@@ -1,6 +1,6 @@
 import { useGameStore, INITIAL_STATE } from '../src/state/gameStore';
 import { processSeason } from '../src/engine/turnSequencer';
-import { resolveElection } from '../src/engine/electionEngine';
+import { buildElection } from '../src/engine/electionEngine';
 import { calcResourceIncome } from '../src/engine/resourceEngine';
 import { MUNIFICENCE_ACTS, getMunificenceAct } from '../src/data/munificence';
 import {
@@ -154,27 +154,14 @@ describe('endowment income (resourceEngine)', () => {
 
 // ─── Grand Games vote bonus — decaying standing bonus (electionEngine) ──────
 
-describe('Grand Games vote bonus in resolveElection', () => {
-  const originalRandom = Math.random;
-  beforeEach(() => { Math.random = () => 0; });
-  afterEach(() => { Math.random = originalRandom; });
-
-  function makeElectionState(grandGamesVoteBonus: number) {
-    return {
-      campaigning: 'quaestor',
-      clients: [],
-      clans: [],
-      campaignVotes: {},
-      flags: {},
-      crisis: { constitution: { level: 0 } },
-      grandGamesVoteBonus,
-    } as any;
-  }
-
-  test('a standing bonus adds directly to the player vote total', () => {
-    const without = resolveElection(makeElectionState(0), Math.random);
-    const withBonus = resolveElection(makeElectionState(8), Math.random);
-    expect(withBonus.playerVotes - without.playerVotes).toBe(8);
+describe('Grand Games vote bonus in an election', () => {
+  test('a standing bonus adds to the player\'s pull with every block', () => {
+    useGameStore.getState().startGame('standard');
+    const pull = (grandGamesVoteBonus: number) => buildElection(
+      { ...useGameStore.getState(), grandGamesVoteBonus },
+      { officeId: 'quaestor', characterId: null },
+    ).leans.city!.player;
+    expect(pull(8) - pull(0)).toBe(8);
   });
 });
 

@@ -127,7 +127,7 @@ function OfficeCard({
                     <Text style={rung.name}>{office.name}</Text>
                   </InfoTap>
                   <Text style={rung.latin}>{office.latin}</Text>
-                  <Text style={rung.meta}>Min age {office.minAge} · {office.termSeasons} seasons</Text>
+                  <Text style={rung.meta}>Usual age {office.usualAge} · {office.termSeasons} seasons</Text>
                 </View>
                 {showApplyBtn && (
                   <TouchableOpacity

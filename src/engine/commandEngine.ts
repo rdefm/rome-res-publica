@@ -36,7 +36,7 @@ import {
  *  reading it live off offices.ts rather than duplicating the number in
  *  BALANCE — the two can never drift apart. */
 export function commandMinAge(): number {
-  return OFFICES.find(o => o.id === 'consul')?.minAge ?? 42;
+  return OFFICES.find(o => o.id === 'consul')?.usualAge ?? 42;
 }
 
 export function isEligibleForCommand(character: Character): boolean {
