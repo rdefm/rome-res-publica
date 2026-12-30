@@ -312,6 +312,18 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'display-censure',
+    term: 'Display and censure',
+    definition: 'Romans of this age were expected to live plainly: in 275 BC the censors struck a former consul from the Senate for owning ten pounds of silver plate. Silver, fine couches and a cook all help at dinner, but enough of them together make a heavy show, which each new year may earn censure and cost Dignitas.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'household-cook',
+    term: 'Household cook',
+    definition: 'In this age the cook was among the cheapest of household slaves; only much later was cooking prized as an art. One still feeds guests better than none. His keep is paid at each new year, and he adds to the show your house makes.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'war-spoils',
     term: 'War spoils',
     definition: 'Arms taken from a beaten enemy and fixed up at the victor’s house for every caller to see, an honour Romans remembered. A clear or crushing victory with a family member in command brings them home. They add Dignitas when won, then Fides each season and votes at elections, which fade over about ten years to a small lasting share. They cannot be bought, and they pass to your heir with the house.',

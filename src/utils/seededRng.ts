@@ -39,7 +39,7 @@ export type RngStream =
   | 'extortion' | 'secretBurn' | 'childGrowth' | 'familyMortality' | 'cadet'
   | 'events' | 'trials' | 'trialFiling' | 'leaderCorruption' | 'marriage'
   | 'births' | 'patron' | 'tribuneElection' | 'portraits' | 'seasonPlan' | 'roof' | 'summons'
-  | 'tabernaFire' | 'strain'
+  | 'tabernaFire' | 'censure' | 'strain'
   /** Mid-season player actions, keyed by what was attempted. */
   | `action:${string}`;
 

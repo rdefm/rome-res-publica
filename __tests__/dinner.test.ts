@@ -11,6 +11,7 @@ import { favourOptions, guestList } from '../src/engine/dinnerEngine';
 import { lintPackage } from '../src/engine/packageLint';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import { BALANCE } from '../src/data/balance';
+import { getFurnishingDefinition } from '../src/data/houseFurnishings';
 import type { BlockChoice } from '../src/models/day';
 import type { EventPackage } from '../src/models/eventPackage';
 
@@ -160,6 +161,35 @@ describe('asking a favour', () => {
       { id: 'ok', label: 'Ok', success: {} },
     ] }], favour: { label: 'x', gains: 'y' } };
     expect(lintPackage(bare, refs)).toEqual([expect.stringContaining("'guest'")]);
+  });
+});
+
+describe('a furnished table', () => {
+  const furnish = (...furnishings: string[]) =>
+    useGameStore.setState({ house: { ...store().house, furnishings } });
+  const effect = (id: string) => getFurnishingDefinition(id)!.effect;
+
+  test('couches and a cook raise what a tie wins, and say so', () => {
+    furnish('dining-couches', 'kitchen-cook');
+    const gain = DINNER.relationshipGain + effect('dining-couches').dinnerRegard! + effect('kitchen-cook').dinnerRegard!;
+    const id = guestIds()[0];
+    const before = leader(id).relationship;
+    const offered = findOption(store(), 'evening', tie([id]))!.gains;
+    expect(offered).toContain(`+${gain}`);
+    expect(offered).toContain('Better couches');
+    const { state } = dine(tie([id]));
+    expect(state.clans.flatMap(c => c.leaders).find(l => l.id === id)!.relationship)
+      .toBe(Math.min(100, before + gain));
+  });
+
+  test("silver and a cook raise a favour's odds, listed with what moves them", () => {
+    const id = guestIds()[0];
+    const loan = () => favourOptions(store(), id).find(f => f.id === 'loan')!;
+    const bare = loan().odds;
+    furnish('silver-plate', 'kitchen-cook');
+    const added = effect('silver-plate').dinnerOdds! + effect('kitchen-cook').dinnerOdds!;
+    expect(loan().odds).toBe(Math.min(DINNER.maxOdds, bare + added));
+    expect(loan().factors.map(f => f.label)).toContain('Silver on the table');
   });
 });
 

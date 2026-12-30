@@ -14,6 +14,7 @@ import { EVENT_PACKAGES } from '../data/packages';
 import { evalCondition } from './eventEngine';
 import { fillCast, fillRoles } from './castEngine';
 import { judgementPenalties } from './strainEngine';
+import { getTableBonuses } from './houseEngine';
 import { addObligation, openObligation, regardFor, wantOf } from './relationshipEngine';
 import { adjustReputation, computeReputationDelta } from './reputationEngine';
 
@@ -75,10 +76,20 @@ export function dinnerCost(guests: number): number {
 function oddsFor(state: GameState, leader: ClanLeader, base = dinner().baseOdds) {
   const factors = [
     { label: regardFor(leader.relationship), bonus: Math.round(leader.relationship * dinner().oddsPerRegard) },
+    ...getTableBonuses(state.house).filter(t => t.odds).map(t => ({ label: t.label, bonus: t.odds })),
     ...judgementPenalties(state.family.find(c => c.isPlayer)),
   ];
   const total = factors.reduce((sum, f) => sum + f.bonus, base);
   return { odds: Math.min(dinner().maxOdds, Math.max(dinner().minOdds, total)), factors };
+}
+
+/** The regard each guest gains from a tie, with what the table adds. */
+function tieGain(state: GameState): { gain: number; from: string } {
+  const table = getTableBonuses(state.house).filter(t => t.regard);
+  return {
+    gain: table.reduce((sum, t) => sum + t.regard, dinner().relationshipGain),
+    from: table.map(t => `${t.label} +${t.regard}`).join(', '),
+  };
 }
 
 /** The written favours this guest can be asked. */
@@ -127,9 +138,10 @@ export function describeDinner(state: GameState, choice: BlockChoice): Omit<DayO
   const costs = `Your evening · ${cost} ${MONEY.many}`;
 
   if (choice.option === 'dinner-tie') {
+    const { gain, from } = tieGain(state);
     return {
       title: `Dine with ${names}`,
-      gains: `Regard +${dinner().relationshipGain} with each guest`,
+      gains: `Regard +${gain} with each guest${from ? ` (${from})` : ''}`,
       costs,
       risks: 'None',
     };
@@ -149,7 +161,7 @@ function buildTies(state: GameState, ids: string[]): { state: GameState; outcome
   const notes: string[] = [];
   for (const id of ids) {
     const { clan, leader } = findGuest(s.clans, id)!;
-    const gain = dinner().relationshipGain;
+    const { gain } = tieGain(s);
     const clanVotes = clan.leaders.reduce((sum, l) => sum + l.votes, 0);
     const reputation = adjustReputation(
       s.familyReputations[clan.id] ?? 0, computeReputationDelta(gain, leader.votes, clanVotes),

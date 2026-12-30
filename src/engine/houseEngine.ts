@@ -13,6 +13,7 @@ import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getHouseBusinessDefinition } from '../data/houseBusinesses';
 import { getFurnishingDefinition } from '../data/houseFurnishings';
 import { BALANCE } from '../data/balance';
+import { MONEY } from '../data/terms';
 import { isAtHome } from './dayEngine';
 
 // ─── Furnishings ──────────────────────────────────────────────────────────────
@@ -46,6 +47,69 @@ export function reduceMisfortune(house: OwnedHouse | null | undefined, amount: n
 export function hasWeaver(state: GameState): boolean {
   return furnishingTotal(state.house, 'weavingFides') > 0 && state.family.some(c =>
     (c.role === 'spouse' || (c.role === 'daughter' && c.age >= BALANCE.house.weaverMinAge)) && isAtHome(state, c));
+}
+
+// ─── The table ────────────────────────────────────────────────────────────────
+
+export interface TableBonus {
+  label: string;
+  regard: number;
+  odds: number;
+}
+
+/** What each furnishing the house owns adds to a dinner. */
+export function getTableBonuses(house: OwnedHouse | null | undefined): TableBonus[] {
+  return (house?.furnishings ?? []).flatMap(id => {
+    const f = getFurnishingDefinition(id);
+    const { dinnerRegard: regard = 0, dinnerOdds: odds = 0 } = f?.effect ?? {};
+    return f && (regard || odds) ? [{ label: f.name, regard, odds }] : [];
+  });
+}
+
+/** Whether the house, with one more furnishing if given, makes so much of a
+ *  show that it risks censure. */
+export function isHeavyDisplay(house: OwnedHouse | null | undefined, adding?: string): boolean {
+  const extra = adding ? getFurnishingDefinition(adding)?.effect.display ?? 0 : 0;
+  return furnishingTotal(house, 'display') + extra >= BALANCE.house.display.censureThreshold;
+}
+
+export interface HouseholdTick {
+  house: OwnedHouse;
+  denarii: number;
+  dignitasLost: number;
+  reports: string[];
+}
+
+/** The new year's reckoning: censure for heavy display (roll, 0–1), then the
+ *  yearly costs. What cannot be paid for is lost. */
+export function tickHousehold(house: OwnedHouse, denarii: number, roll: number): HouseholdTick {
+  const reports: string[] = [];
+  let dignitasLost = 0;
+  const { censureChancePerYear, censureDignitas } = BALANCE.house.display;
+  if (isHeavyDisplay(house) && roll < censureChancePerYear) {
+    dignitasLost = censureDignitas;
+    reports.push(`Your show at table is called extravagance, and you are censured for it: -${censureDignitas} Dignitas.`);
+  }
+
+  let left = denarii;
+  const furnishings = house.furnishings.filter(id => {
+    const f = getFurnishingDefinition(id);
+    if (!f?.yearlyCost) return true;
+    if (left >= f.yearlyCost) {
+      left -= f.yearlyCost;
+      reports.push(`${f.name}: -${f.yearlyCost} ${MONEY.many} for the year.`);
+      return true;
+    }
+    reports.push(`${f.name}: you cannot pay the year's ${f.yearlyCost} ${MONEY.many}, and he is sold.`);
+    return false;
+  });
+
+  return {
+    house: furnishings.length === house.furnishings.length ? house : { ...house, furnishings },
+    denarii: left,
+    dignitasLost,
+    reports,
+  };
 }
 
 // ─── War spoils ───────────────────────────────────────────────────────────────

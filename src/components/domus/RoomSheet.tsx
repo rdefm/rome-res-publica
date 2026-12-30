@@ -13,7 +13,7 @@ import InfoTap from '../shared/InfoTap';
 import { domusAssets } from '../../utils/domusAssets';
 import { BIAS_LABELS, MONEY } from '../../data/terms';
 import { BALANCE } from '../../data/balance';
-import { getSpoilsValue } from '../../engine/houseEngine';
+import { getSpoilsValue, isHeavyDisplay } from '../../engine/houseEngine';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 /** Where each room leads. Rooms with nothing to do yet have no entry. */
@@ -111,7 +111,9 @@ function Spoils({ roomId }: { roomId: RoomId }) {
 
 /** What the room can be fitted with, bought or not. */
 function Furnishings({ roomId }: { roomId: RoomId }) {
-  const owned = useGameStore(s => s.house.furnishings);
+  const house = useGameStore(s => s.house);
+  const owned = house.furnishings;
+  const { censureChancePerYear, censureDignitas } = BALANCE.house.display;
   const denarii = useGameStore(s => s.denarii);
   const buyFurnishing = useGameStore(s => s.buyFurnishing);
   const offered = HOUSE_FURNISHINGS.filter(f => f.roomId === roomId);
@@ -136,6 +138,11 @@ function Furnishings({ roomId }: { roomId: RoomId }) {
             {f.glossaryTermId ? <InfoTap termId={f.glossaryTermId}>{title}</InfoTap> : title}
             <Text style={styles.body}>{f.description}</Text>
             <Text style={styles.bonus}>{f.effectText}</Text>
+            {!bought && !!f.effect.display && isHeavyDisplay(house, f.id) && (
+              <Text style={styles.warning}>
+                Warning: with this your house makes a heavy show. Each new year there is a {Math.round(censureChancePerYear * 100)}% chance of censure: -{censureDignitas} Dignitas. What is bought cannot be put away again.
+              </Text>
+            )}
             <Text style={styles.link}>
               {bought ? 'Bought'
                 : canBuy ? `Buy for ${f.cost} ${MONEY.title}`
@@ -303,6 +310,7 @@ const styles = StyleSheet.create({
   alertRow: { borderColor: COLORS.crimson },
   rowDisabled: { opacity: 0.5 },
   heading: { marginTop: SPACING.md },
+  warning: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 11, marginBottom: SPACING.xs },
   rowTitle: { color: PARCHMENT.heading, fontFamily: FONTS.display, fontSize: 14, fontWeight: '700' },
   link: { color: PARCHMENT.gold, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },
   vacate: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },

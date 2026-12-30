@@ -203,6 +203,13 @@ export const BALANCE = {
       goldPerSeason: 4,
       fireChancePerSeason: 0.04,
     },
+    /** Heavy display at table (houseEngine.tickHousehold): from the threshold
+     *  of display points, each new year risks censure. ALL PLACEHOLDERS. */
+    display: {
+      censureThreshold: 3,
+      censureChancePerYear: 0.25,
+      censureDignitas: 10,
+    },
     /** War spoils. A clear or crushing win under a family member's command
      *  earns a set: Dignitas once, then Fides each season and election votes
      *  that fade from Start to Floor over fadeSeasons. Sets stack without

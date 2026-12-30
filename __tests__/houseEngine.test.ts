@@ -1,4 +1,11 @@
-import { computeHouseBonuses, rollTraining, tickRoof } from '../src/engine/houseEngine';
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
+import { computeHouseBonuses, isHeavyDisplay, rollTraining, tickHousehold, tickRoof } from '../src/engine/houseEngine';
+import { getFurnishingDefinition } from '../src/data/houseFurnishings';
+import { processSeason } from '../src/engine/turnSequencer';
+import { useGameStore } from '../src/state/gameStore';
 import { BALANCE } from '../src/data/balance';
 import type { OwnedHouse } from '../src/models/house';
 
@@ -35,6 +42,59 @@ describe('tickRoof', () => {
     expect(result.house.roofLeaking).toBe(true);
     expect(result.dignitasLost).toBe(penalty);
     expect(result.report).toMatch(/unmended.*Dignitas/);
+  });
+});
+
+// ─── The table ────────────────────────────────────────────────────────────────
+
+describe('tickHousehold', () => {
+  const { censureChancePerYear: chance, censureDignitas } = BALANCE.house.display;
+  const cook = getFurnishingDefinition('kitchen-cook')!.yearlyCost!;
+
+  test('display is heavy only from the threshold, and can be foreseen', () => {
+    const house = makeHouse({ furnishings: ['dining-couches'] });
+    expect(isHeavyDisplay(house)).toBe(false);
+    expect(isHeavyDisplay(house, 'silver-plate')).toBe(true);
+  });
+
+  test('heavy display is censured on a low roll only', () => {
+    const house = makeHouse({ furnishings: ['dining-couches', 'silver-plate'] });
+    expect(tickHousehold(house, 0, 0).dignitasLost).toBe(censureDignitas);
+    expect(tickHousehold(house, 0, chance).dignitasLost).toBe(0);
+    expect(tickHousehold(makeHouse({ furnishings: ['silver-plate'] }), 0, 0).dignitasLost).toBe(0);
+  });
+
+  test("the cook's year is paid and reported", () => {
+    const result = tickHousehold(makeHouse({ furnishings: ['kitchen-cook'] }), cook + 5, 0.99);
+    expect(result.denarii).toBe(5);
+    expect(result.house.furnishings).toEqual(['kitchen-cook']);
+    expect(result.reports).toEqual([expect.stringContaining(`-${cook}`)]);
+  });
+
+  test('a cook who cannot be paid for is sold, and nothing is taken', () => {
+    const result = tickHousehold(makeHouse({ furnishings: ['kitchen-cook'] }), cook - 1, 0.99);
+    expect(result.denarii).toBe(cook - 1);
+    expect(result.house.furnishings).toEqual([]);
+    expect(result.reports).toEqual([expect.stringContaining('sold')]);
+  });
+});
+
+describe('the new year in processSeason', () => {
+  const run = (seasonIndex: number) => {
+    useGameStore.getState().startGame('standard');
+    const s = useGameStore.getState();
+    const house = { ...s.house, furnishings: ['kitchen-cook'] };
+    return processSeason({ ...s, seasonIndex, denarii: 500, house });
+  };
+  const wage = `-${getFurnishingDefinition('kitchen-cook')!.yearlyCost}`;
+  const reported = (result: ReturnType<typeof run>) => result.events.some(e => e.includes(wage));
+
+  test('the cook is paid for and reported as Winter turns to Spring', () => {
+    expect(reported(run(3))).toBe(true);
+  });
+
+  test('and at no other turn of the season', () => {
+    expect(reported(run(0))).toBe(false);
   });
 });
 

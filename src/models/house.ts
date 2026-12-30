@@ -129,6 +129,12 @@ export interface FurnishingEffect {
   /** Share (0–1) of the Fides lost to misfortune (an ill omen, a death) that
    *  is kept back. */
   misfortuneReduction?: number;
+  /** Extra regard each guest gains from a dinner held to build a tie. */
+  dinnerRegard?: number;
+  /** Points added to a favour's odds when it is asked over dinner. */
+  dinnerOdds?: number;
+  /** How much of a show it makes. Enough of it risks censure. */
+  display?: number;
 }
 
 export interface FurnishingDefinition {
@@ -138,6 +144,8 @@ export interface FurnishingDefinition {
   /** Short name shown on the floorplan once bought. */
   planLabel: string;
   cost: number;
+  /** Paid at each new year; what it buys is lost if the house cannot pay. */
+  yearlyCost?: number;
   description: string;
   /** The effect in words, shown in the room sheet. */
   effectText: string;

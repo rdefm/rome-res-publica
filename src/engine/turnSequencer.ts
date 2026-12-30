@@ -61,7 +61,7 @@ import { computePatronTier, processFavourCallIns } from './patronEngine';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
 import { BALANCE } from '../data/balance';
 import { computeTotalAssetBonuses } from './assetEngine';
-import { computeHouseBonuses, tickRoof, tickTabernaFires, getSpoilsBonus, reduceHouseLoss } from './houseEngine';
+import { computeHouseBonuses, tickRoof, tickTabernaFires, tickHousehold, getSpoilsBonus, reduceHouseLoss } from './houseEngine';
 import { tickAllCities } from './cityEngine';
 import { applyTroopAttrition, calcMilitaryImperium } from './troopEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
@@ -1002,6 +1002,18 @@ export function processSeason(state: GameState): {
     const fires = tickTabernaFires(s.house, stream('tabernaFire'));
     s = { ...s, house: fires.house };
     events.unshift(...fires.reports);
+  }
+
+  // Family House — the new year's costs, and censure for heavy display.
+  if (s.house && crossedNewYear) {
+    const household = tickHousehold(s.house, s.denarii, stream('censure')());
+    s = {
+      ...s,
+      house: household.house,
+      denarii: household.denarii,
+      lifetimeDignitas: Math.max(0, s.lifetimeDignitas - household.dignitasLost),
+    };
+    events.unshift(...household.reports);
   }
 
   // 7b. NPC consul tick (Chunk 1C) ────────────────────────────────────────────

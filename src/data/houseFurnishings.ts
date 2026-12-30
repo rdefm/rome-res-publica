@@ -12,6 +12,11 @@ const STRONGBOX_LOSS_REDUCTION = 0.25; // PLACEHOLDER
 const SHRINE_FIDES = 1; // PLACEHOLDER
 const SHRINE_MISFORTUNE_REDUCTION = 0.5; // PLACEHOLDER
 const LOOM_FIDES = 2; // PLACEHOLDER
+const COUCH_REGARD = 3; // PLACEHOLDER
+const PLATE_ODDS = 10; // PLACEHOLDER
+const COOK_REGARD = 2; // PLACEHOLDER
+const COOK_ODDS = 5; // PLACEHOLDER
+const COOK_YEARLY = 40; // PLACEHOLDER
 
 export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
   {
@@ -55,6 +60,43 @@ export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
     effectText: `+${LOOM_FIDES} Fides/season while a wife or grown daughter is at home to work it`,
     effect: { weavingFides: LOOM_FIDES },
     glossaryTermId: 'loom',
+  },
+  // Bronze couches, rich coverlets and the cook as a prized craftsman all came
+  // to Rome with the army from Asia in 187 BC (Livy 39.6), so none is offered:
+  // the couches are wood and wool, and the cook an ordinary slave.
+  {
+    id: 'dining-couches',
+    roomId: 'triclinium',
+    name: 'Better couches',
+    planLabel: 'fine couches',
+    cost: 130, // PLACEHOLDER
+    description: 'Well-joined wooden couches with thick cushions and new woollen covers, so that guests stay late and easy.',
+    effectText: `A dinner to build a tie earns +${COUCH_REGARD} more regard with each guest`,
+    effect: { dinnerRegard: COUCH_REGARD, display: 1 },
+    glossaryTermId: 'display-censure',
+  },
+  {
+    id: 'silver-plate',
+    roomId: 'triclinium',
+    name: 'Silver on the table',
+    planLabel: 'silver',
+    cost: 200, // PLACEHOLDER
+    description: 'Silver cups and dishes in place of earthenware. A guest sees at once what kind of house is asking.',
+    effectText: `A favour asked over dinner is +${PLATE_ODDS} more likely`,
+    effect: { dinnerOdds: PLATE_ODDS, display: 2 },
+    glossaryTermId: 'display-censure',
+  },
+  {
+    id: 'kitchen-cook',
+    roomId: 'kitchen',
+    name: 'A cook for the house',
+    planLabel: 'cook',
+    cost: 120, // PLACEHOLDER
+    yearlyCost: COOK_YEARLY,
+    description: 'A slave who knows the hearth and can feed guests properly. His keep and supplies are paid at each new year.',
+    effectText: `+${COOK_REGARD} regard with each guest, and a favour is +${COOK_ODDS} more likely. Costs ${COOK_YEARLY} ${MONEY.many} every year, and he is sold if you cannot pay`,
+    effect: { dinnerRegard: COOK_REGARD, dinnerOdds: COOK_ODDS, display: 1 },
+    glossaryTermId: 'household-cook',
   },
 ];
 
