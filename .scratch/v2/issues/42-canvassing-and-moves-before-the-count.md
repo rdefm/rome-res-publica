@@ -20,3 +20,8 @@
 - From ticket 39: `standingEngine` already counts an open favour owed to the player as sway (the leader's followers). Decide whether calling it in adds to that or replaces it, and spend the favour.
 - From ticket 39: favours owed to the player come from events (`pkg-clan-leader-short` is the first).
 - Design lead (30 Dec 2026): a leader's regard for the player makes them more likely to vote as the player asks, and to argue for the player's side when giving a speech.
+
+## Left over from ticket 41 (elections on the vote engine)
+
+- The canvassing panel's "rival candidate" warning (and its double roll) comes from `generateRivals`, which lists only the top two or three named leaders and ignores youth. `buildElection` counts the whole field, so a real opponent may carry no warning. Make the warning follow the field in the count. Files: `src/screens/ForumScreen.tsx` (`CanvassingPanel`), `src/engine/electionEngine.ts`, `canvassLeader` in `src/state/gameStore.ts`.
+- The to-do list suggests standing for an office only from its `usualAge` (`genElectionOpportunity` in `src/engine/agendaEngine.ts`), although no age bars a candidate. Decide whether it should also suggest younger candidates, and if so say what youth costs them.
