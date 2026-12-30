@@ -413,6 +413,7 @@ export class LocalSaveProvider implements SaveProvider {
       activeBattleBridgeCtx: _abbc,
       selectedTrialId: _sti,
       curiaSubTabRequest: _cstr,
+      officesCharacterRequest: _ocr,
       sectionRequest: _sr,
       curiaBillTargetRequest: _cbtr,
       ...persistedState

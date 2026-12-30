@@ -22,7 +22,7 @@ import {
 import { getTierFromLevel } from '../models/crisis';
 import { tickNpcCareers, resolveElection, describeDefeat, dignitasAfterDefeat } from './electionEngine';
 import { clearEffort, takeCount, effortOf, withEffort } from './campaignMovesEngine';
-import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef } from './eventEngine';
+import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef, officeHolderFor } from './eventEngine';
 import type { Schedulable } from './eventEngine';
 import { fillCast, dueFollowUps, castIntact } from './castEngine';
 import { EVENT_PACKAGES } from '../data/packages';
@@ -1885,7 +1885,7 @@ export function processSeason(state: GameState): {
       const instance: EventInstance = {
         defId: chosenDef.id,
         firedAtTurn: s.turnNumber,
-        targetCharacterId: player?.id ?? 'pc-1',
+        targetCharacterId: officeHolderFor(chosenDef, s.family)?.id ?? player?.id ?? 'pc-1',
         clientName: involvedClient?.name,
         clientType: involvedClient?.type,
         bodyText: messanaAppealBody,

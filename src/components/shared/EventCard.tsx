@@ -12,6 +12,7 @@ import { useGameStore } from '../../state/gameStore';
 import type { EventDef, EventInstance, EventChoice } from '../../models/event';
 import type { ClientType } from '../../models/client';
 import { generateClientName } from '../../engine/clientEngine';
+import { officeEventMan } from '../../engine/eventEngine';
 import { deriveRng } from '../../utils/seededRng';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
@@ -39,6 +40,7 @@ export default function EventCard({ def, instance, onChoiceMade }: EventCardProp
   // Phase 5, Chunk P5-E — lets static event content reference the actual
   // playing family (e.g. '{gensPlural}' -> 'Sergii') via the same
   // interpolation chain {clientName}/{clientType} already established here.
+  const family = useGameStore(s => s.family);
   const gensName = useGameStore(s => s.gensName);
   const gensSurname = useGameStore(s => s.gensSurname);
   const gensPlural = useGameStore(s => s.gensPlural);
@@ -79,6 +81,10 @@ export default function EventCard({ def, instance, onChoiceMade }: EventCardProp
     gensName, gensSurname, gensPlural,
   });
 
+  // An office event about a kinsman names him: it is his office and his skill.
+  const officeMan = officeEventMan(def, instance, family);
+  const kinsmanInOffice = officeMan && !officeMan.isPlayer ? officeMan : null;
+
   const imageSource = EVENT_IMAGES[def.imageKey] ?? null;
 
   // P1-G: if the choice has successText and no skill check, show result text
@@ -107,6 +113,12 @@ export default function EventCard({ def, instance, onChoiceMade }: EventCardProp
 
       {/* Title */}
       <Text style={styles.title}>{instance.title ?? def.title}</Text>
+
+      {kinsmanInOffice && (
+        <Text style={styles.officeMan}>
+          This falls to {kinsmanInOffice.name}'s office. His skill decides any test.
+        </Text>
+      )}
 
       {/* Body */}
       <Text style={styles.body}>{resolvedBody}</Text>
@@ -205,6 +217,12 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.display,
     fontSize: 16,
     fontWeight: '700',
+    marginBottom: SPACING.sm,
+  },
+  officeMan: {
+    color: COLORS.goldDim,
+    fontFamily: FONTS.ui,
+    fontSize: 12,
     marginBottom: SPACING.sm,
   },
   body: {

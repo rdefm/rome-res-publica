@@ -2,6 +2,7 @@ import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { EventCondition, ConditionOperator, EventDef, EventChoice, EventInstance } from '../models/event';
 import type { ClientType } from '../models/client';
+import type { Character } from '../models/character';
 import type { EventPackage } from '../models/eventPackage';
 import { computeTotalClientBonuses } from './clientEngine';
 import { computeTotalAssetBonuses } from './assetEngine';
@@ -221,15 +222,42 @@ export interface ResolveChoiceResult {
   nextEventId?: string;
 }
 
+// ─── Office events ───────────────────────────────────────────────────────────
+
+type Conditioned = Pick<EventDef, 'conditions'>;
+
+const officeOf = (def: Conditioned): string | undefined =>
+  def.conditions.flatMap(c => (c.type === 'office' ? [c.held] : []))[0];
+
+/** The man an office event is raised for: the paterfamilias if he holds the
+ *  office, else whichever kinsman does. Undefined for any other event. */
+export function officeHolderFor(def: Conditioned, family: Character[]): Character | undefined {
+  const officeId = officeOf(def);
+  if (!officeId) return undefined;
+  const holders = family.filter(c => c.officeId === officeId);
+  return holders.find(c => c.isPlayer) ?? holders[0];
+}
+
+/** The man a raised office event is about, even if his term has since ended. */
+export function officeEventMan(
+  def: Conditioned,
+  instance: Pick<EventInstance, 'targetCharacterId'>,
+  family: Character[],
+): Character | undefined {
+  return officeOf(def) ? family.find(c => c.id === instance.targetCharacterId) : undefined;
+}
+
+/** `rollerId` is the man whose skill is tested; the paterfamilias otherwise. */
 export function resolveEventChoice(
   choice: EventChoice,
-  state: GameState
+  state: GameState,
+  rollerId?: string,
 ): ResolveChoiceResult {
   // Determine if skill check succeeded
   let succeeded = true;
   if (choice.skillCheck) {
-    const player = state.family.find(c => c.isPlayer);
-    const baseSkill = (player?.skills as any)?.[choice.skillCheck.skill] ?? 0;
+    const roller = state.family.find(c => c.id === rollerId) ?? state.family.find(c => c.isPlayer);
+    const baseSkill = roller?.skills[choice.skillCheck.skill] ?? 0;
     const skillVal = getEffectiveSkill(baseSkill, choice.skillCheck.skill, state);
     succeeded = skillVal >= choice.skillCheck.difficulty;
   }

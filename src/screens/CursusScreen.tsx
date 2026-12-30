@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Modal, Pressable, LayoutChangeEvent,
 } from 'react-native';
@@ -358,6 +358,16 @@ export default function CursusScreen() {
   const player = family.find(c => c.isPlayer);
   const [selectedCharId, setSelectedCharId] = useState(player?.id ?? '');
   const selectedChar = family.find(c => c.id === selectedCharId) ?? player;
+
+  // An agenda reminder names the man it is about.
+  const officesCharacterRequest = useGameStore(s => s.officesCharacterRequest);
+  const requestOfficesCharacter = useGameStore(s => s.requestOfficesCharacter);
+  useEffect(() => {
+    if (officesCharacterRequest) {
+      setSelectedCharId(officesCharacterRequest);
+      requestOfficesCharacter(null);
+    }
+  }, [officesCharacterRequest]);
   const tribuneSeasonsServed = useGameStore(s => s.tribuneSeasonsServed);
   const officeDef = [...OFFICES, TRIBUNE_OFFICE].find((o) => o.id === selectedChar?.officeId);
   const officeSeasons = selectedChar ? seasonsLeft(selectedChar, tribuneSeasonsServed) : 0;

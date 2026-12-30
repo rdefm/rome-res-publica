@@ -162,6 +162,7 @@ function GameRoot() {
   const selectCharacter = useGameStore(s => s.selectCharacter);
   const selectTrialForBasilica = useGameStore(s => s.selectTrialForBasilica);
   const requestCuriaSubTab = useGameStore(s => s.requestCuriaSubTab);
+  const requestOfficesCharacter = useGameStore(s => s.requestOfficesCharacter);
   const requestCuriaBillTarget = useGameStore(s => s.requestCuriaBillTarget);
   const requestSection = useGameStore(s => s.requestSection);
 
@@ -180,6 +181,7 @@ function GameRoot() {
     //               once the relevant screen store fields are confirmed.
     if (uiNavRequest.selectedCharacterId) {
       selectCharacter(uiNavRequest.selectedCharacterId);
+      if (uiNavRequest.section === 'offices') requestOfficesCharacter(uiNavRequest.selectedCharacterId);
     }
     if (uiNavRequest.trialId) {
       // Curia Tab Redesign, Chunk C4 — trials live in Roma's Senate section (NEGOTIA),

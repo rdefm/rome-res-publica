@@ -9,6 +9,8 @@ import { generateAgenda } from '../src/engine/agendaEngine';
 import { isAedileActive } from '../src/engine/munificenceEngine';
 import { checkCondition } from '../src/engine/ambitionEngine';
 import { resolveOfficeAction } from '../src/engine/officeActionEngine';
+import { officeHolderFor, officeEventMan, resolveEventChoice } from '../src/engine/eventEngine';
+import { EVENT_DEFS } from '../src/data/events';
 
 const fresh = () => {
   useGameStore.getState().startGame('standard');
@@ -135,5 +137,42 @@ describe("the house uses an office's powers whichever man holds it", () => {
       `${pater(s).name}'s term as Consul ends`,
       `${kinsman(s).name}'s term as Quaestor ends`,
     ]));
+  });
+});
+
+describe("an office event goes to the man who holds the office", () => {
+  const def = EVENT_DEFS.find(d => d.id === 'evt-off-quaestor-account-whisper')!;
+  const choice = def.choices.find(c => c.id === 'investigate-quietly')!;
+  const sonQuaestor = () => {
+    const s = fresh();
+    const family = grantOffice(s.family, kinsman(s).id, 'quaestor', 4)
+      .map(c => ({ ...c, skills: { ...c.skills, intrigus: c.isPlayer ? 0 : 10 } }));
+    return { ...s, family, clients: [], ownedAssets: [] };
+  };
+
+  test('it is raised for the son and rolls his skill', () => {
+    const s = sonQuaestor();
+    const man = officeHolderFor(def, s.family)!;
+    expect(man.id).toBe(kinsman(s).id);
+    expect(resolveEventChoice(choice, s, man.id).succeeded).toBe(true);
+    expect(resolveEventChoice(choice, s).succeeded).toBe(false);
+  });
+
+  test('it stays his after the term ends', () => {
+    const s = sonQuaestor();
+    const ended = s.family.map(c => ({ ...c, officeId: null }));
+    expect(officeEventMan(def, { targetCharacterId: kinsman(s).id }, ended)?.id).toBe(kinsman(s).id);
+  });
+
+  test('choosing through the store rolls the son', () => {
+    const s = sonQuaestor();
+    useGameStore.setState(s);
+    useGameStore.setState({
+      activeEvent: { defId: def.id, firedAtTurn: 1, targetCharacterId: kinsman(s).id },
+      pendingEvents: [],
+    });
+    const before = useGameStore.getState().lifetimeDignitas;
+    useGameStore.getState().resolveEvent(choice.id);
+    expect(useGameStore.getState().lifetimeDignitas).toBe(before + 5);
   });
 });

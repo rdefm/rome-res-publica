@@ -436,6 +436,9 @@ export interface GameState {
    *  CuriaScreen watches it, switches its local sub-tab useState, then
    *  clears it. Excluded from persistence (see saveLoad.ts's transient list). */
   curiaSubTabRequest: CuriaSubTab | null;
+  /** Transient deep-link: the man whose offices to show. Set by App.tsx from an
+   *  agenda item; CursusScreen selects him, then clears it. Not persisted. */
+  officesCharacterRequest: string | null;
   /** Transient deep-link: which section of Familia or Roma to open. Read and
    *  cleared by that screen. */
   sectionRequest: TabSection | null;
@@ -873,6 +876,7 @@ export interface GameActions {
   selectTrialForBasilica: (trialId: string | null) => void;
   /** Curia Tab Redesign, Chunk C2 — see curiaSubTabRequest's field comment. */
   requestCuriaSubTab: (tab: CuriaSubTab | null) => void;
+  requestOfficesCharacter: (characterId: string | null) => void;
   requestSection: (section: TabSection | null) => void;
   /** Curia Tab Redesign, Chunk C2 — see curiaBillTargetRequest's field comment. */
   requestCuriaBillTarget: (billId: string | null) => void;
@@ -1313,6 +1317,7 @@ export const INITIAL_STATE: GameState = {
   selectedCharacterId: 'pc-1',
   selectedTrialId: null,
   curiaSubTabRequest: null,
+  officesCharacterRequest: null,
   sectionRequest: null,
   curiaBillTargetRequest: null,
   trainedThisSeason: [],
@@ -3365,6 +3370,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   selectTrialForBasilica: (trialId) => set({ selectedTrialId: trialId }),
   requestCuriaSubTab: (tab) => set({ curiaSubTabRequest: tab }),
+  requestOfficesCharacter: (characterId) => set({ officesCharacterRequest: characterId }),
   requestSection: (section) => set({ sectionRequest: section }),
   requestCuriaBillTarget: (billId) => set({ curiaBillTargetRequest: billId }),
 
@@ -3503,7 +3509,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const { CLAUDIUS_ARC_EVENT_DEFS } = require('../data/claudiusArc');
     const { COMPROMISING_EVENT_DEFS } = require('../data/compromisingEvents');
     const { applyEffectString }   = require('../engine/resourceEngine');
-    const { resolveEventChoice }  = require('../engine/eventEngine');
+    const { resolveEventChoice, officeEventMan } = require('../engine/eventEngine');
 
     // P1-G: search every pool, not just the main one. P3-B added
     // WAR_EVENT_DEFS, P3-C added SUCCESSION_EVENT_DEFS, P3-D added
@@ -3527,7 +3533,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       return;
     }
 
-    const result = resolveEventChoice(choice, s);
+    const result = resolveEventChoice(choice, s, officeEventMan(def, s.activeEvent!, s.family)?.id);
 
     // Branching path — push follow-up event rather than applying effects
     if (result.nextEventId) {
@@ -3963,6 +3969,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     uiNavRequest:  null,
     selectedTrialId: null,
     curiaSubTabRequest: null,
+    officesCharacterRequest: null,
     curiaBillTargetRequest: null,
     sectionRequest: null,
     // The open event survives a reload, so it shows the same card again.
