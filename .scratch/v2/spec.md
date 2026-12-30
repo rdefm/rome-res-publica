@@ -197,6 +197,15 @@ The player starts as the Gens Sergia (patrician, old name, faded fortunes) or th
 119. As a player with a v1 save, I want to be told plainly that it cannot be loaded.
 120. As a player of a later chapter, I want my family, house, ancestors and obligations to be able to carry forward.
 
+### Voting and war command
+
+121. As a player, I want a screen showing the voter blocks and my sway with each, so that I know where I stand before a vote.
+122. As a player, I want to pick the type of vote at the top of that screen, so that I see which blocks decide it.
+123. As a player, I want each block to say what it votes on and why it leans as it does, so that I can act on it.
+124. As a player, I want votes counted block by block, so that I can watch the result build.
+125. As a player, I want to petition a consul, or ask as a favour, for an officer's post, so that I can serve in the war.
+126. As a consul, I want others to petition me for posts, so that appointments create favours owed to me.
+
 ## Implementation Decisions
 
 ### Prerequisites from the go-live specs
@@ -246,6 +255,27 @@ The store stays the single owner of persisted state. The v2 surface is a small s
 - Its play-through and odds preview run the card runner and its checks run the content lint, so the tool cannot disagree with the game.
 - Shot lists and image generation are later. Observation picks are left out.
 - Bundling the runner into the tool needs a build script. That is an explicit tooling change to `package.json`.
+
+### Assemblies, Senate entry and war command
+
+Decided in ticket 35. Research: `plans/v2/roman-assemblies-research.md`.
+
+- The Sergii start as junior senators. The Brutii start outside the Senate, and getting in is a goal (ticket 37).
+- The centuries elect consuls, the praetor and censors and decide war and capital trials. The tribes elect quaestors and curule aediles and pass laws and fines. The plebs elect Tribunes and pass plebiscites.
+- The player has a standing with each voter block. Relationships, clients, ancestors, spoils, money and games built in ordinary play move it, ahead of any vote. Canvassing adds to it.
+- A client counts in their own wealth class and district, less if neglected. A favour brings a clan leader's followers. Ancestors and spoils sway the rich; money and games sway the city.
+- Elections take one or two seasons of canvassing (midday) and dinners (evening). Laws and war votes resolve in the season they are raised.
+- Player moves come before the count: speak, call in favours, bribe. A Tribune can veto, an office-holder can use omens, and a man on a capital charge can go into exile mid-count.
+- A patrician cannot vote in the plebs. He can influence those votes through his plebeian clients and ties, at much less weight than in other votes.
+- Every election uses the one engine, so the family tree counts in all of them. Losing costs what was spent and some standing.
+- A passed law applies the effect named on it; a failed one can be raised again the next year. When the people go against the Senate's advice the law still passes, and senators think less of its proposer and backers.
+- There is one praetor at the start; a second arrives around 242 BC.
+- The censors' review recurs: it can move the player up the speaking order or strike them off.
+- One vote engine counts block by block with a seeded draw. Elections show candidates against the winning line (large boards show only the player's place and the cut-off); laws, war and trials show one yes-or-no bar.
+- No minimum age bars a candidate; youth is a penalty.
+- The consuls command in war. There is no separate command vote, and extending a command is a Senate question.
+- Consuls choose officers, on petition or as a favour. Martial skill, regard, family, service and favours count.
+- An officer plays camp and field events and is sometimes given part of the army with orders (ticket 36).
 
 ### Keeping later chapters possible
 
@@ -310,7 +340,6 @@ These need the design lead. Work that depends on one is **not** ready for an age
 |---|---|---|
 | 1 | What does the day look like on campaign, and who runs the house? | Stories 34–35 |
 | 2 | How does holding an office change the blocks? | Office play, Tribune path |
-| 3 | How do assembly votes and elections work? | Stories 55, 68, 72; trials before the people |
 | 4 | Which Familia sub-tabs exist beyond Family? | Familia layout |
 | 5 | Balance numbers: strain, odds, costs, client upkeep, event frequency | Tuning; engines can be built with constants marked as placeholders |
 

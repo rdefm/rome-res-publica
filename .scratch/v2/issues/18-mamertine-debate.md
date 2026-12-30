@@ -17,6 +17,8 @@
 
 ## Comments
 
+**From ticket 35 (2026-12-30):** Only the Sergii *pater* is in the Senate at the start, as a junior senator. The Brutii *pater* must not be summoned to this debate; they take part only when it goes to the assembly. Summonses currently call any *pater* in Rome.
+
 **From ticket 12:**
 - Summonses are in `src/data/summonses.ts` (type `SummonsDef`), dealt by `dealSummonses` in `engine/dayEngine.ts`. List order is precedence: one per block. A generic "The Senate sits" already claims midday, so put the debate before it.
 - **The first season gets no summons.** They are dealt only at season end; `startGame` deals none. As the opening question, the debate needs one set at new game.

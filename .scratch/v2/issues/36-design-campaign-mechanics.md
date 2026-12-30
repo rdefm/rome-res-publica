@@ -19,6 +19,13 @@
 - For now planning and scouting give a combat bonus: planning adds to the commander's martial, scouting reports the enemy nearby and stops raid surprise. Both last one season.
 - Client neglect runs slower on campaign and stays frozen in captivity.
 
+## Settled in ticket 35 (2026-12-30)
+
+- The consuls command and choose their officers; there is no command vote. The player gets a post by petition or favour, and martial skill counts.
+- As an officer, the *pater* plays events for now: skirmishes, building camp, scouting, disciplining troops and the like.
+- At times he is given a small force with instructions, commanding part of the army.
+- To define here: what runs the rest of the army and the campaign map, what the instructions are and how obeying or ignoring them is judged, and what the player controls when he is consul.
+
 ## Open questions
 
 **Planning and intelligence**
