@@ -35,6 +35,7 @@ function contextLineFor(
   campaigning: string | null,
   campaigningCharacterId: string | null,
   currentOffice: string | null,
+  officeHolderId: string | null,
   officeSeasons: number,
 ): string {
   const isCandidate = campaigning !== null && campaigningCharacterId === character.id;
@@ -42,7 +43,7 @@ function contextLineFor(
     const office = OFFICES.find(o => o.id === campaigning);
     return `Candidate: ${office?.name ?? campaigning}`;
   }
-  const isHolder = currentOffice !== null && campaigningCharacterId === character.id;
+  const isHolder = currentOffice !== null && officeHolderId === character.id;
   if (isHolder) {
     const office = OFFICES.find(o => o.id === currentOffice);
     return `Holds: ${office?.name ?? currentOffice} (${officeSeasons} season${officeSeasons !== 1 ? 's' : ''} left)`;
@@ -56,10 +57,11 @@ export default function CandidateHeader({ selected, onSelect }: CandidateHeaderP
   const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
   const currentOffice = useGameStore(s => s.currentOffice);
   const officeSeasons = useGameStore(s => s.officeSeasons);
+  const officeHolderId = useGameStore(s => s.officeHolderId);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const isCandidate = (c: Character) => campaigning !== null && campaigningCharacterId === c.id;
-  const isHolder = (c: Character) => currentOffice !== null && campaigningCharacterId === c.id;
+  const isHolder = (c: Character) => currentOffice !== null && officeHolderId === c.id;
 
   // Sorted: current campaigners first, then office-holders, then by age desc.
   const eligible = family
@@ -85,7 +87,7 @@ export default function CandidateHeader({ selected, onSelect }: CandidateHeaderP
     onSelect(eligible[(index + 1) % eligible.length].id);
   }
 
-  const contextLine = contextLineFor(character, campaigning, campaigningCharacterId, currentOffice, officeSeasons);
+  const contextLine = contextLineFor(character, campaigning, campaigningCharacterId, currentOffice, officeHolderId, officeSeasons);
 
   return (
     <View style={styles.wrapper}>
@@ -143,7 +145,7 @@ export default function CandidateHeader({ selected, onSelect }: CandidateHeaderP
                   <View style={pk.rowText}>
                     <Text style={pk.rowName}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
                     <Text style={pk.rowSub}>
-                      {contextLineFor(c, campaigning, campaigningCharacterId, currentOffice, officeSeasons)}
+                      {contextLineFor(c, campaigning, campaigningCharacterId, currentOffice, officeHolderId, officeSeasons)}
                     </Text>
                   </View>
                 </TouchableOpacity>

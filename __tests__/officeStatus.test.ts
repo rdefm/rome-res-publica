@@ -37,6 +37,7 @@ function makeState(overrides: Partial<OfficeStatusGameState> = {}): OfficeStatus
     heldOffices: [],
     campaigning: null,
     campaigningCharacterId: null,
+    officeHolderId: null,
     ...overrides,
   };
 }
@@ -44,7 +45,7 @@ function makeState(overrides: Partial<OfficeStatusGameState> = {}): OfficeStatus
 describe('getOfficeStatus', () => {
   test('player currently holding the office → held', () => {
     const character = makeCharacter({ isPlayer: true });
-    const state = makeState({ currentOffice: 'quaestor' });
+    const state = makeState({ currentOffice: 'quaestor', officeHolderId: character.id });
     expect(getOfficeStatus(character, QUAESTOR, state)).toEqual({ status: 'held' });
   });
 

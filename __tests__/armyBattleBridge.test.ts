@@ -251,7 +251,7 @@ describe('applyArmyBattleOutcome', () => {
     const result = applyArmyBattleOutcome({
       army, battleState, romeSide: 'attacker', outcome: battleState.outcome!,
       turnNumber: 10, playerCharacterId: 'pc-1', heldOffices: [], gensName: 'Brutia', rng: Math.random,
-      activeCommand: null,
+      command: null,
       family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null, honouredDead: [],
     });
 
@@ -273,13 +273,13 @@ describe('applyArmyBattleOutcome', () => {
     const result = applyArmyBattleOutcome({
       army, battleState, romeSide: 'attacker', outcome: battleState.outcome!,
       turnNumber: 10, playerCharacterId: 'pc-1', heldOffices: [], gensName: 'Brutia', rng: Math.random,
-      activeCommand: command,
+      command,
       family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null, honouredDead: [],
     });
 
     expect(battleState.outcome!.victor).toBe('attacker'); // sanity — Rome really won
-    expect(result.activeCommand!.battlesWon).toBe(1);
-    expect(result.activeCommand!.battlesLost).toBe(0);
+    expect(result.command!.battlesWon).toBe(1);
+    expect(result.command!.battlesLost).toBe(0);
   });
 
   test('does not tick Command when the army\'s commander is NOT the current holder', () => {
@@ -290,10 +290,10 @@ describe('applyArmyBattleOutcome', () => {
     const result = applyArmyBattleOutcome({
       army, battleState, romeSide: 'attacker', outcome: battleState.outcome!,
       turnNumber: 10, playerCharacterId: 'pc-1', heldOffices: [], gensName: 'Brutia', rng: Math.random,
-      activeCommand: command,
+      command,
       family: [makeCharacter()], flags: {}, pendingEvents: [], pendingSuccession: null, cadetBranch: null, pendingEpilogue: null, honouredDead: [],
     });
 
-    expect(result.activeCommand).toBe(command); // untouched
+    expect(result.command).toBe(command); // untouched
   });
 });

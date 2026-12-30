@@ -65,7 +65,7 @@ import {
   armyUnitToBattleUnit, applyArmyBattleOutcome, applyCommanderFate, armyUnitToTroop,
 } from '../engine/battle/armyBattleBridge';
 import type { Command, OfficerPostKind } from '../models/command';
-import { spendWarChest, recordService } from '../engine/commandEngine';
+import { spendWarChest, houseChest, recordService } from '../engine/commandEngine';
 import { petitionForPost, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
 import { processSeason, buildTriumphBill } from '../engine/turnSequencer';
 import { incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
@@ -377,6 +377,9 @@ export interface GameState {
   // Cursus Honorum
   currentOffice: OfficeId | null;
   officeSeasons: number;
+  /** The man of the house who holds currentOffice. campaigningCharacterId is
+   *  whoever last stood, who may be someone else. */
+  officeHolderId: string | null;
   heldOffices: OfficeId[];
   campaigning: OfficeId | null;
   campaigningCharacterId: string | null;
@@ -1357,6 +1360,7 @@ export const INITIAL_STATE: GameState = {
 
   currentOffice: null,
   officeSeasons: 0,
+  officeHolderId: null,
   heldOffices: [],
   campaigning: null,
   campaigningCharacterId: null,
@@ -4267,20 +4271,17 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // why this can't be paterfamilias?.officeId alone (always null for any
     // ordinary magistracy — only Tribune ever sets that field). currentOffice
     // alone isn't enough either — it's a single household-wide slot that
-    // could be held by a family member instead — so campaigningCharacterId
-    // (the actual holder) must match the player specifically.
+    // could be held by a family member instead — so officeHolderId must match the player specifically.
     const playerHoldsOffice = paterfamilias?.officeId != null
-      || (s.currentOffice !== null && s.campaigningCharacterId === paterfamilias?.id);
-    const ownCommand = s.commands.find(c => c.holderOwner === 'player' && c.warChest > 0)
-      ?? s.commands.find(c => c.holderOwner === 'player');
-    const playerHoldsCommand = !!ownCommand;
+      || (s.currentOffice !== null && s.officeHolderId === paterfamilias?.id);
+    const playerHoldsCommand = s.commands.some(c => c.holderOwner === 'player');
 
     const quote = quoteMuster(regionId, tier, s.theatre, s.cities, s.armies, s.imperium, playerHoldsOffice, playerHoldsCommand);
     if (!quote.eligible || !quote.imperiumOk) return;
 
     // Chunk C4 — a sanctioning command's war chest pays first, personal
     // denarii cover the rest (per the plan's own C3 forward-reference).
-    const chest = spendWarChest(s.commands, ownCommand?.id, quote.costDenarii);
+    const chest = spendWarChest(s.commands, houseChest(s.commands)?.id, quote.costDenarii);
     const warChestSpend = chest.spent;
     const denariiSpend = quote.costDenarii - warChestSpend;
     if (s.denarii < denariiSpend) return;
@@ -4620,7 +4621,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       rng: aftermathRng,
       army: romeArmy, battleState, romeSide: 'attacker', outcome,
       turnNumber: ctx.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName,
-      enemyFieldedElephants: ctx.enemyFieldedElephants, activeCommand: s.commands.find(c => c.holderId === romeArmy.commanderId) ?? null,
+      enemyFieldedElephants: ctx.enemyFieldedElephants, command: s.commands.find(c => c.holderId === romeArmy.commanderId) ?? null,
       family: s.family, flags: s.flags, pendingEvents: s.pendingEvents,
       pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
     });
@@ -4629,7 +4630,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       rng: aftermathRng,
       army: enemyArmy, battleState, romeSide: 'defender', outcome,
       turnNumber: ctx.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName,
-      enemyFieldedElephants: false, activeCommand: null,
+      enemyFieldedElephants: false, command: null,
       family: s.family, flags: s.flags, pendingEvents: s.pendingEvents,
       pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
     }) : null;
@@ -4710,7 +4711,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         ...Object.values(battleState.attacker.wings).map(w => w.captainId ?? ''),
       ], s.year), flags: romeResult.flags, pendingEvents: romeResult.pendingEvents,
       pendingSuccession: romeResult.pendingSuccession, cadetBranch: romeResult.cadetBranch, pendingEpilogue: romeResult.pendingEpilogue, honouredDead: romeResult.honouredDead,
-      commands: s.commands.map(c => (c.id === romeResult.activeCommand?.id ? romeResult.activeCommand : c)),
+      commands: s.commands.map(c => (c.id === romeResult.command?.id ? romeResult.command : c)),
       bills: triumphBills,
       pendingEngagements: s.pendingEngagements.filter(e => e.id !== ctx.engagementId),
       log: [...s.log, ...[...romeResult.ledgerNotes, ...continuation.logEntries.map(e => e.text), ...triumphNotes, ...(award ? [award.report] : [])].map(text => mkLog(label, text, 'neutral'))],
@@ -4730,9 +4731,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // senateAuthorised = character currently holds a formal office.
     // character.officeId is only ever written by the Tribune path, so an
     // ordinary magistracy is read from currentOffice, matched against
-    // campaigningCharacterId (the real holder) — any family member can levy.
+    // officeHolderId — any family member can levy.
     const senateAuthorised = character.officeId != null
-      || (s.currentOffice !== null && s.campaigningCharacterId === character.id);
+      || (s.currentOffice !== null && s.officeHolderId === character.id);
     const cost = calcLevyCost(60, s.crisisLevel, senateAuthorised);
     if (s.denarii < cost) return;
 

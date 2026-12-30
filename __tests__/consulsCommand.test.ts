@@ -115,7 +115,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     selectedCharacterId: 'pc-1', trainedThisSeason: [],
     bills: [], _expandedBill: null, _expandedType: null, billIdSeq: 0,
     clans: [], expandedClanId: null, selectedLeaderId: null,
-    currentOffice: null, officeSeasons: 0, heldOffices: [], campaigning: null,
+    currentOffice: null, officeSeasons: 0, officeHolderId: null, heldOffices: [], campaigning: null,
     campaigningCharacterId: null, campaignVotes: {}, electionRivals: [], pendingAmbitionScopes: [],
     clients: [], ownedAssets: [], ambitions: [], legacyObjectives: [],
     patronTier: 0, trialQueue: [], familyReputations: {},
@@ -170,7 +170,7 @@ describe('the consuls', () => {
   });
 
   test('a man of the house takes one seat', () => {
-    const state = makeState({ currentOffice: 'consul', campaigningCharacterId: 'pc-1', clans: romanClans() });
+    const state = makeState({ currentOffice: 'consul', officeHolderId: 'pc-1', clans: romanClans() });
     expect(sittingConsuls(state).map(c => c.id)).toEqual(['pc-1', 'consul-a']);
   });
 });
@@ -190,7 +190,7 @@ describe('taking a command', () => {
 
   test('a consul of the house gains imperium, petitions and service', () => {
     const state = makeState({
-      currentOffice: 'consul', campaigningCharacterId: 'pc-1', clans: romanClans(),
+      currentOffice: 'consul', officeHolderId: 'pc-1', clans: romanClans(),
     });
     const next = tickCommands(state, rng).state;
     const ours = next.commands.find(c => c.holderOwner === 'player')!;
@@ -220,7 +220,7 @@ describe('timing', () => {
 
   test('a consul of the house elected late takes over from a stand-in', () => {
     const state = makeState({
-      currentOffice: 'consul', campaigningCharacterId: 'pc-1', clans: romanClans(),
+      currentOffice: 'consul', officeHolderId: 'pc-1', clans: romanClans(),
       commands: [npcCommand({ expiresSeason: 14 }), npcCommand({ id: 'command-2', holderId: 'consul-b', expiresSeason: 14 })],
     });
     const next = tickCommands(state, rng).state;
@@ -260,14 +260,28 @@ describe('the end of a command', () => {
 
   test('an extension passed keeps it, and the new consuls still get commands', () => {
     const state = makeState({
-      clans: romanClans(), commands: [npcCommand({ holderId: 'other', expiresSeason: 10 })],
+      clans: romanClans(), seasonIndex: 3, commands: [npcCommand({ holderId: 'other', expiresSeason: 10 })],
       flags: { 'command-extended-command-1': true },
     });
     const next = tickCommands(state, rng).state;
     expect(next.commands.map(c => c.holderId)).toEqual(['other', 'consul-a', 'consul-b']);
     expect(next.commands[0]).toMatchObject({
-      extended: true, expiresSeason: 10 + cmd.termSeasons, warChest: 100 + cmd.extensionWarChestTopUp,
+      extended: true, expiresSeason: 14, warChest: 100 + cmd.extensionWarChestTopUp,
     });
+  });
+
+  test('he stays in command while the Senate has not voted', () => {
+    const bills = [{ id: `${EXTENSION_BILL_PREFIX}command-1` }] as GameState['bills'];
+    const state = makeState({ clans: romanClans(), commands: [npcCommand({ expiresSeason: 10 })], bills });
+    expect(tickCommands(state, rng).state.commands.map(c => c.holderId)).toContain('consul-a');
+  });
+
+  test('another man standing for office does not become consul', () => {
+    const state = makeState({
+      currentOffice: 'consul', officeHolderId: 'pc-1', campaigningCharacterId: 'son',
+      family: [makeCharacter(), son()], clans: romanClans(),
+    });
+    expect(sittingConsuls(state)[0].id).toBe('pc-1');
   });
 
   test('without one the army is left leaderless', () => {

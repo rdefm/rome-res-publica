@@ -822,7 +822,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'prorogation',
     term: 'Prorogation',
-    definition: 'Extending a command past the consular year. It is a Senate question, raised in the season before the command ends; a commander\'s battle record moves the Senate. Refused, his army passes to the new consuls.',
+    definition: 'Extending a command past the consular year. It is a Senate question, raised in the season before the command ends; a commander\'s battle record moves the Senate. Refused, his army passes to the new consuls. If the Senate cannot sit, he stays in command until it votes.',
     relatedTab: 'Roma',
     relatedSection: 'senate',
   },

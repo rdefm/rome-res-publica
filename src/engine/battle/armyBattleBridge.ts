@@ -271,7 +271,7 @@ export interface ArmyBattleOutcomeInput extends CommanderFateSlice {
   enemyFieldedElephants?: boolean;
   /** For the battlesWon/battlesLost tick below — null if no command is
    *  currently held, or the army's commander doesn't hold it. */
-  activeCommand: Command | null;
+  command: Command | null;
 }
 
 export interface ArmyBattleOutcomeResult {
@@ -284,7 +284,7 @@ export interface ArmyBattleOutcomeResult {
   cadetBranch: CadetBranch | null;
   pendingEpilogue: EpilogueOutcome | null;
   honouredDead: HonouredDead[];
-  activeCommand: Command | null;
+  command: Command | null;
   /** True when the army's commander IS the current command holder and this
    *  was a crushing win — the caller (gameStore) queues a Triumph bill off
    *  this (buildTriumphBill, turnSequencer.ts), since no `activeCampaign`-
@@ -310,7 +310,7 @@ function battleHeadline(outcome: BattleOutcome, armyName: string): string {
  * (gameStore) — this file has no reason to import Bill-building machinery.
  */
 export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattleOutcomeResult {
-  const { army, battleState, romeSide, outcome, turnNumber, playerCharacterId, gensName, enemyFieldedElephants, activeCommand } = input;
+  const { army, battleState, romeSide, outcome, turnNumber, playerCharacterId, gensName, enemyFieldedElephants, command } = input;
   const rome = battleState[romeSide];
   const ledgerNotes: string[] = [];
 
@@ -392,14 +392,14 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
   // the future battle bridge (C8)"). Only when this army's commander IS the
   // current holder — a family member commanding an army outside any command
   // (no imperium-granted state army, no command held at all) doesn't feed it.
-  let newActiveCommand = activeCommand;
+  let newCommand = command;
   let crushingWinByCommandHolder = false;
-  if (activeCommand && army.commanderId && activeCommand.holderId === army.commanderId) {
+  if (command && army.commanderId && command.holderId === army.commanderId) {
     if (isVictory) {
-      newActiveCommand = { ...activeCommand, battlesWon: activeCommand.battlesWon + 1 };
+      newCommand = { ...command, battlesWon: command.battlesWon + 1 };
       crushingWinByCommandHolder = outcome.tier === 'crushing';
     } else if (isDefeat) {
-      newActiveCommand = { ...activeCommand, battlesLost: activeCommand.battlesLost + 1 };
+      newCommand = { ...command, battlesLost: command.battlesLost + 1 };
     }
   }
 
@@ -410,7 +410,7 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
   return {
     army: survivingArmy,
     family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
-    activeCommand: newActiveCommand,
+    command: newCommand,
     crushingWinByCommandHolder,
     ledgerNotes,
   };

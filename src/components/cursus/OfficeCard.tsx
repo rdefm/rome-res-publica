@@ -40,6 +40,7 @@ function OfficeCard({
   const currentOffice = useGameStore(s => s.currentOffice);
   const heldOffices = useGameStore(s => s.heldOffices);
   const campaigning = useGameStore(s => s.campaigning);
+  const officeHolderId = useGameStore(s => s.officeHolderId);
   const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
   const tribuneCandidateId = useGameStore(s => s.tribuneCandidateId);
   const declareCampaign = useGameStore(s => s.declareCampaign);
@@ -70,7 +71,7 @@ function OfficeCard({
   const isPlayer = character.isPlayer;
 
   const { status, reason } = getOfficeStatus(character, office, {
-    currentOffice, heldOffices, campaigning, campaigningCharacterId, tribuneCandidateId,
+    currentOffice, officeHolderId, heldOffices, campaigning, campaigningCharacterId, tribuneCandidateId,
   });
 
   const showApplyBtn = status === 'eligible' || status === 'locked';

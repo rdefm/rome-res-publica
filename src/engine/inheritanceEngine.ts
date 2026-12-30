@@ -403,6 +403,7 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
     // cross-generation tracking fields capture what's about to be lost.
     currentOffice: null,
     officeSeasons: 0,
+    officeHolderId: null,
     heldOffices: [],
     campaigning: null,
     campaigningCharacterId: null,
@@ -633,6 +634,7 @@ export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameStat
     // Same cursus-clearing as applySuccession — a fresh line, fresh Cursus.
     currentOffice: null,
     officeSeasons: 0,
+    officeHolderId: null,
     heldOffices: [],
     campaigning: null,
     campaigningCharacterId: null,

@@ -46,7 +46,9 @@ function CommandCard({ command }: { command: Command }) {
         {commandHolderName(state, command)}{command.extended ? ' (extended)' : ''}
       </Text>
       <Text style={styles.rowSub}>
-        War chest {command.warChest} {MONEY.many} · {seasonsLeft} season{seasonsLeft !== 1 ? 's' : ''} left
+        War chest {command.warChest} {MONEY.many} · {seasonsLeft > 0
+          ? `${seasonsLeft} season${seasonsLeft !== 1 ? 's' : ''} left`
+          : 'held over until the Senate votes'}
       </Text>
       {command.posts.map((post, i) => (
         <Text key={i} style={styles.rowSub}>{post.name}: {OFFICER_POSTS[post.kind].name}</Text>

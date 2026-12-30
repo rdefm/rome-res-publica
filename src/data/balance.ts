@@ -1473,7 +1473,7 @@ export const BALANCE = {
       grantImperium: 15,
       grantStateCohorts: 6,       // standard-levy quality, spawned at latium
       grantWarChest: 300,
-      /** Seasons an extension lasts. */
+      /** A command's full year, in seasons. */
       termSeasons: 4,
       /** Senate support for extending: this, plus the battle record. */
       extensionBaseSupport: -5,

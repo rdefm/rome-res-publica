@@ -31,6 +31,7 @@ export interface OfficeStatusGameState {
   heldOffices: OfficeId[];
   campaigning: OfficeId | null;
   campaigningCharacterId: string | null;
+  officeHolderId: string | null;
   tribuneCandidateId?: string | null;
 }
 
@@ -41,9 +42,8 @@ export function getOfficeStatus(
 ): OfficeStatusResult {
   const isPlayer = character.isPlayer;
 
-  const isCurrent = isPlayer
-    ? state.currentOffice === office.id
-    : character.officeId === office.id;
+  const isCurrent = character.officeId === office.id
+    || (state.currentOffice === office.id && state.officeHolderId === character.id);
   const isHeld = isPlayer
     ? state.heldOffices.includes(office.id)
     : (character.heldOffices ?? []).includes(office.id);

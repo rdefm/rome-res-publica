@@ -320,6 +320,8 @@ While Rome is at war with Carthage each consul holds a command: a state legion, 
 - **Data:** `officerPosts.ts` (posts and seats); `BALANCE.campaign.command` and `BALANCE.campaign.officers`.
 - **`commandEngine.ts`:** `seatConsuls` keeps two consuls (NPC careers no longer award the consulship); `tickCommands` ends, extends and grants commands, tables the extension bill (`vote: 'senate'`) a season before the end, draws petitions for a consul of the house and records service.
 - **`officerEngine.ts`:** `postBarrier`, `petitionOdds`, `petitionForPost`, `appointFamily`, `answerPetition`, `canServeInRanks`.
+- **Holding over:** a command whose extension the Senate has not yet voted on (session suspended) stays with its holder.
+- **Family office:** `officeHolderId` is who holds `currentOffice`.
 - **Store:** `commands`; `petitionForPost`, `appointOfficer`, `answerPetition`, `serveInRanks`.
 - **`turnSequencer.ts`:** step 4b, after bills resolve. Upkeep and musters draw on the relevant command's war chest.
 - **UI:** `components/curia/CommandPanel.tsx` (in NEGOTIA).

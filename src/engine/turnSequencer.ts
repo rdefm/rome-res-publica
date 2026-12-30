@@ -98,7 +98,7 @@ import { rollMusteredUnit, settleUpkeep } from './musterEngine';
 import { getRegionRelationship } from './theatreEngine';
 import { upkeepFor } from './armyEngine';
 import type { Army } from '../models/army';
-import { tickCommands, spendWarChest } from './commandEngine';
+import { tickCommands, spendWarChest, houseChest } from './commandEngine';
 import {
   assignCarthaginianOrders,
   assignNpcRomanOrders,
@@ -273,6 +273,7 @@ export function processSeason(state: GameState): {
       s = {
         ...s,
         currentOffice: s.campaigning,
+        officeHolderId: s.campaigningCharacterId,
         officeSeasons: office?.termSeasons ?? 4,
         heldOffices: s.heldOffices.includes(s.campaigning!)
           ? s.heldOffices
@@ -367,7 +368,7 @@ export function processSeason(state: GameState): {
     if (newOfficeSeasons === 0) {
       const officeName = OFFICES.find((o) => o.id === s.currentOffice)?.name ?? '';
       events.push(`Your term as ${officeName} has ended.`);
-      s = { ...s, currentOffice: null, officeSeasons: 0 };
+      s = { ...s, currentOffice: null, officeSeasons: 0, officeHolderId: null };
     } else {
       s = { ...s, officeSeasons: newOfficeSeasons };
     }
@@ -810,13 +811,11 @@ export function processSeason(state: GameState): {
       if (army.owner === 'rome_state') {
         // State money only: his own command's chest, or for a legion left
         // without a commander, one the house holds.
-        const chest = commands.find(c => c.holderId === army.commanderId)
-          ?? commands.find(c => c.holderOwner === 'player' && c.warChest >= cost);
+        const chest = commands.find(c => c.holderId === army.commanderId) ?? houseChest(commands, cost);
         paid = !!chest && chest.warChest >= cost;
         if (paid) commands = spendWarChest(commands, chest!.id, cost).commands;
       } else {
-        const chest = commands.find(c => c.holderOwner === 'player' && c.warChest > 0);
-        const spend = spendWarChest(commands, chest?.id, cost);
+        const spend = spendWarChest(commands, houseChest(commands)?.id, cost);
         paid = denariiAfterUpkeep >= cost - spend.spent;
         if (paid) {
           commands = spend.commands;

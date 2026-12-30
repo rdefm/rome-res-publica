@@ -53,6 +53,10 @@ export function spendWarChest(
   };
 }
 
+/** A command of the house with at least this much in its war chest. */
+export const houseChest = (commands: Command[], atLeast = 1): Command | undefined =>
+  commands.find(c => c.holderOwner === 'player' && c.warChest >= atLeast);
+
 /** Seasons until the next consuls take office, at the start of Winter. */
 export const seasonsToConsularYearEnd = (seasonIndex: number): number =>
   ((WINTER - seasonIndex + 4) % 4) || 4;
@@ -68,7 +72,7 @@ export interface Consul {
   owner: Command['holderOwner'];
 }
 
-type ConsulState = Pick<GameState, 'family' | 'clans' | 'currentOffice' | 'campaigningCharacterId'>
+type ConsulState = Pick<GameState, 'family' | 'clans' | 'currentOffice' | 'officeHolderId'>
   & Partial<Pick<GameState, 'commands'>>;
 
 /** The sitting consuls, a man of the house first. A consul keeps his seat for
@@ -77,7 +81,7 @@ type ConsulState = Pick<GameState, 'family' | 'clans' | 'currentOffice' | 'campa
 export function sittingConsuls(state: ConsulState): Consul[] {
   const inCommand = (state.commands ?? []).filter(c => !c.extended);
   const ours = state.family.filter(c =>
-    (state.currentOffice === 'consul' && c.id === state.campaigningCharacterId)
+    (state.currentOffice === 'consul' && c.id === state.officeHolderId)
     || inCommand.some(k => k.holderId === c.id)).map(c => c.id);
   const theirs = [
     ...inCommand.filter(c => c.holderOwner === 'rome_rival').map(c => c.holderId),
@@ -229,11 +233,14 @@ export function tickCommands(state: GameState, rng: RngFn): { state: GameState; 
           // A new year: men turned down may ask again.
           refused: [],
           grantedSeason: s.turnNumber,
-          expiresSeason: s.turnNumber + C.termSeasons,
+          expiresSeason: s.turnNumber + seasonsToConsularYearEnd(s.seasonIndex),
           warChest: c.warChest + C.extensionWarChestTopUp,
         } : c)),
       };
       events.push(`The Senate extends the command of ${name}.`);
+    } else if (s.bills.some(b => b.id === `${EXTENSION_BILL_PREFIX}${command.id}`)) {
+      // The Senate has not sat on it: he stays until it does.
+      events.push(`The Senate has not voted: ${name} stays in command.`);
     } else {
       s = lapse(s, command);
       if (command.holderOwner === 'player') {

@@ -31,6 +31,7 @@ describe('raiseLevy — sanctioning correctly follows the actual officeholder', 
       ],
       currentOffice: 'aedile',
       campaigningCharacterId: 'son-1',
+      officeHolderId: 'son-1',
       denarii: 1000,
     });
     const before = useGameStore.getState().denarii;
@@ -49,6 +50,7 @@ describe('raiseLevy — sanctioning correctly follows the actual officeholder', 
       ],
       currentOffice: 'aedile',
       campaigningCharacterId: 'son-1',
+      officeHolderId: 'son-1',
       denarii: 1000,
     });
     const before = useGameStore.getState().denarii;
@@ -70,7 +72,8 @@ describe('raiseTroops — playerHoldsOffice requires the PLAYER specifically to 
         { ...player, id: 'son-1', name: 'Gaius', isPlayer: false, officeId: null },
       ],
       currentOffice: 'aedile',
-      campaigningCharacterId: 'son-1', // NOT the player
+      campaigningCharacterId: 'son-1',
+      officeHolderId: 'son-1', // NOT the player
       imperium: 0, // below imperiumThresholdBase (10) — the imperium fallback also can't sanction this
     });
     useGameStore.getState().raiseTroops('campania', 'standard', null);
@@ -83,6 +86,7 @@ describe('raiseTroops — playerHoldsOffice requires the PLAYER specifically to 
     useGameStore.setState({
       currentOffice: 'aedile',
       campaigningCharacterId: player.id,
+      officeHolderId: player.id,
       imperium: 0,
     });
     useGameStore.getState().raiseTroops('campania', 'standard', null);
