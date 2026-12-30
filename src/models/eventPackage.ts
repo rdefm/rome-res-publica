@@ -64,6 +64,8 @@ export interface PackageChoice {
   failure?: Outcome;
   /** Writer's plain-language note beside the numbers. The game ignores it. */
   checkNotes?: string;
+  /** For Claude: what the writer wants changed. The game ignores it. */
+  comments?: string;
   privateNotes?: string;
 }
 
@@ -74,6 +76,7 @@ export interface PackageCard {
   /** Key into data/eventImages.ts. */
   image: string;
   choices: PackageChoice[];
+  comments?: string;
   privateNotes?: string;
 }
 
@@ -105,5 +108,6 @@ export interface EventPackage {
   /** Id of the first card. */
   start: string;
   cards: PackageCard[];
+  comments?: string;
   privateNotes?: string;
 }

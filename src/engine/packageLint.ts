@@ -1,5 +1,5 @@
 // ─── Content lint for event packages ─────────────────────────────────────────
-// Pure, so the tests and (later) the event tool run the same checks. The
+// Pure, so the tests and the event tool run the same checks. The
 // schema here is the runtime half of models/eventPackage.ts.
 
 import { z } from 'zod';
@@ -111,6 +111,7 @@ const choice = obj({
   success: outcome,
   failure: outcome.optional(),
   checkNotes: z.string().optional(),
+  comments: z.string().optional(),
   privateNotes: z.string().optional(),
 });
 
@@ -130,8 +131,10 @@ export const EventPackageSchema = obj({
     // Not required here: an absent image is reported as a missing image below.
     image: z.string().default(''),
     choices: z.array(choice).min(1),
+    comments: z.string().optional(),
     privateNotes: z.string().optional(),
   })).min(1),
+  comments: z.string().optional(),
   privateNotes: z.string().optional(),
 });
 

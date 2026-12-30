@@ -10,32 +10,21 @@ import * as path from 'path';
 import { collectEffectSources } from '../scripts/contentEffects';
 import type { EffectSource } from '../scripts/contentEffects';
 import { ALL_EVENT_POOLS } from '../src/data/eventPools';
-import { ALL_CITIES } from '../src/data/cityDefinitions';
 import { CITY_EVENTS } from '../src/data/cityEvents';
-import { STARTING_CLANS } from '../src/data/startingClans';
-import type { EffectRef } from '../src/engine/effectRegistry';
 import { lintEffectString, lintPackage } from '../src/engine/packageLint';
 import type { LintRefs } from '../src/engine/packageLint';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import { EVENT_IMAGES } from '../src/data/eventImages';
 import { applyEffectString } from '../src/engine/resourceEngine';
-import { CITY_EVENT_TOKEN, getForeignWarTargetEnemyId } from '../src/engine/cityEngine';
+import { CITY_EVENT_TOKEN } from '../src/engine/cityEngine';
+import { EVENT_DEF_IDS, gameEffectRefs } from '../src/engine/lintRefs';
 import { INITIAL_STATE } from '../src/state/gameStore';
 
 const ROOT = path.join(__dirname, '..');
 
-const DEF_IDS = ALL_EVENT_POOLS.flatMap(p => p.defs.map(d => d.id));
+const DEF_IDS = EVENT_DEF_IDS;
 const EVENT_IDS = new Set([...DEF_IDS, ...EVENT_PACKAGES.map(p => p.id)]);
-
-const KNOWN_REFS: Record<EffectRef, Set<string>> = {
-  event: EVENT_IDS,
-  // Ids made during play: content can only name these through a cast role.
-  client: new Set(),
-  character: new Set(),
-  leader: new Set(STARTING_CLANS.flatMap(c => c.leaders.map(l => l.id))),
-  city: new Set(ALL_CITIES.map(c => c.id)),
-  enemy: new Set(['carthage', ...ALL_CITIES.map(getForeignWarTargetEnemyId)]),
-};
+const KNOWN_REFS = gameEffectRefs(EVENT_PACKAGES.map(p => p.id));
 
 function lintEffects(sources: EffectSource[]): string[] {
   return sources.flatMap(({ where, effect }) => lintEffectString(effect, KNOWN_REFS, where));
