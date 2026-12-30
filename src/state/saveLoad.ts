@@ -130,6 +130,7 @@ export const SaveSchema = z.object({
   campaignEfforts: z.record(z.string(), CampaignEffortSchema).default({}),
   failedQuestions: z.array(z.object({ name: z.string(), year: z.number() })).default([]),
   lastNpcVeto: z.object({ leaderId: z.string(), year: z.number() }).nullable().default(null),
+  dictatorOverstayerId: z.string().nullable().default(null),
   voteResults: z.array(z.object({
     billId: z.string(),
     name: z.string(),

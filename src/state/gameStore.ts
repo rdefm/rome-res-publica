@@ -66,7 +66,7 @@ import {
 } from '../engine/battle/armyBattleBridge';
 import type { Command, OfficerPostKind } from '../models/command';
 import { spendWarChest, houseChest, recordService } from '../engine/commandEngine';
-import { nameDictator, sittingDictator, syncRefusal } from '../engine/dictatorEngine';
+import { nameDictator, sittingDictator, syncDictatorPower, syncRefusal } from '../engine/dictatorEngine';
 import { petitionForPost, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
 import { processSeason, buildTriumphBill } from '../engine/turnSequencer';
 import { incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
@@ -630,6 +630,8 @@ export interface GameState {
    * After 3: fires evt-assassination-attempt.
    */
   dictatorOverstaySeasons: number;
+  /** The man of the house who refused to resign. Null when nobody has. */
+  dictatorOverstayerId: string | null;
 
   // ── Tribune candidacy ────────────────────────────────────────────────────────
   /** characterId of the family member who has declared Tribune candidacy, pending election. Null once resolved. */
@@ -1459,6 +1461,7 @@ export const INITIAL_STATE: GameState = {
 
   senatePacked: false,
   dictatorOverstaySeasons: 0,
+  dictatorOverstayerId: null,
 
   lastOfficeActionResult: null,
 
@@ -3750,8 +3753,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     });
     // A Dictator's own action may end the emergency in his last season.
     const after = get();
-    const synced = syncRefusal(after);
-    if (synced !== after) set({ flags: synced.flags });
+    const synced = syncDictatorPower(syncRefusal(after));
+    if (synced !== after) {
+      set({
+        flags: synced.flags,
+        dictatorOverstayerId: synced.dictatorOverstayerId,
+        dictatorOverstaySeasons: synced.dictatorOverstaySeasons,
+      });
+    }
   },
 
   declareTribuneCandidate: (characterId) => {

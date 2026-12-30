@@ -21,6 +21,7 @@ import {
 import { mapSecretTypeToTrialCharge } from '../../engine/secretEngine';
 import { getUnlockedAssetActions } from '../../engine/assetEngine';
 import { getAncestorArgumentBonus } from '../../engine/houseEngine';
+import { isTrialFrozen } from '../../engine/officeTerms';
 import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import InfoTap from '../shared/InfoTap';
@@ -171,6 +172,7 @@ const APPROACH_LABELS: Record<TrialApproach, string> = {
 
 export default function BasilicaSheet({ trialId, onClose }: { trialId: string; onClose: () => void }) {
   const trial = useGameStore(s => s.trials.find(t => t.id === trialId));
+  const frozen = useGameStore(s => s.trials.some(t => t.id === trialId && isTrialFrozen(s, t)));
   const family = useGameStore(s => s.family);
   const clans = useGameStore(s => s.clans);
   const secrets = useGameStore(s => s.secrets);
@@ -253,7 +255,9 @@ export default function BasilicaSheet({ trialId, onClose }: { trialId: string; o
             ? `Trial of ${family.find(c => c.id === familyDefendantId)?.name ?? 'you'}`
             : `vs. ${opponentName}`}
         </Text>
-        <Text style={s.countdown}>{locked ? 'Approach locked — the trial has begun.' : `${seasonsRemaining} season${seasonsRemaining !== 1 ? 's' : ''} to prepare`}</Text>
+        <Text style={s.countdown}>{locked ? 'Approach locked — the trial has begun.'
+          : frozen ? 'Suspended by the Dictator. The case stands still.'
+          : `${seasonsRemaining} season${seasonsRemaining !== 1 ? 's' : ''} to prepare`}</Text>
 
         {/* Strength bars */}
         <View style={s.barsRow}>

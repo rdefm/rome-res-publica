@@ -27,7 +27,7 @@ import { MONEY } from '../data/terms';
 import { summonsFor, refusalText, strainForecast } from './dayEngine';
 import { strainWarning, dangerText } from './strainEngine';
 import { DAY_BLOCKS } from '../data/dayBlocks';
-import { seasonsLeft } from './officeTerms';
+import { seasonsLeft, isTrialFrozen } from './officeTerms';
 
 // ─── Crisis tier copy ─────────────────────────────────────────────────────────
 // Labels and penalty strings sourced directly from the tier tables in
@@ -99,20 +99,21 @@ function genTrials(state: GameState): AgendaItem[] {
       // severity check rather than new plumbing, per the plan's own
       // instruction — "extend agenda #24/#1 severity."
       const losingAndClose = playerStrength < trial.npcStrength && seasonsRemaining <= 2;
+      const frozen = isTrialFrozen(state, trial);
       const severity: AgendaSeverity =
-        resolvesThisSeason || losingAndClose ? 'critical' : 'warning';
+        frozen ? 'info' : resolvesThisSeason || losingAndClose ? 'critical' : 'warning';
 
       return {
         id: `agenda-trial-${trial.id}`,
         category: 'trial' as const,
         severity,
         title: trial.seat === 'defense' ? `Trial of ${defendantName}` : `Prosecuting ${defendantName}`,
-        detail: `Resolves in ${plural(seasonsRemaining, 'season')}. Your strength ${Math.round(playerStrength)} vs their ${Math.round(trial.npcStrength)}.`,
+        detail: `${frozen ? 'Suspended by the Dictator' : `Resolves in ${plural(seasonsRemaining, 'season')}`}. Your strength ${Math.round(playerStrength)} vs their ${Math.round(trial.npcStrength)}.`,
         // Curia Tab Redesign, Chunk C4 moves trials back to Curia (NEGOTIA);
         // this C2 edit only retargets the deep-link tab — CuriaScreen still
         // shows a Basilica-navigation stub until C4 lands.
         target: { tab: 'Roma' as const, section: 'senate' as const, trialId: trial.id },
-        sortWeight: resolvesThisSeason ? 0 : 10,
+        sortWeight: resolvesThisSeason && !frozen ? 0 : 10,
       };
     });
 }

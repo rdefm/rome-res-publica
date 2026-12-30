@@ -6,6 +6,7 @@
 import { TRIBUNE_OFFICE } from '../data/offices';
 import type { Character } from '../models/character';
 import type { OfficeId } from '../models/office';
+import type { TrialState } from '../models/trial';
 
 /** Puts a man in office and adds it to the offices he has held. */
 export function grantOffice(family: Character[], manId: string | null, officeId: OfficeId, seasons: number): Character[] {
@@ -26,6 +27,30 @@ export function grantOffice(family: Character[], manId: string | null, officeId:
  *  is named. The house has the use of an office whichever man holds it. */
 export const familyHolds = (family: Character[], officeId?: string): boolean =>
   family.some(c => (officeId ? c.officeId === officeId : !!c.officeId));
+
+type PowerState = {
+  family: Character[];
+  flags: Record<string, boolean | number>;
+  dictatorOverstayerId?: string | null;
+};
+
+/** The man of the house who has the Dictator's power: its holder, or one who
+ *  refused to give it up and is still alive. */
+export function dictatorInPower({ family, flags, dictatorOverstayerId }: PowerState): Character | null {
+  const sitting = family.find(c => c.officeId === 'dictator');
+  if (sitting) return sitting;
+  if (!flags['dictator-overstaying']) return null;
+  // A save from before the overstayer was recorded: take him to be the pater.
+  return family.find(c => (dictatorOverstayerId ? c.id === dictatorOverstayerId : c.isPlayer)) ?? null;
+}
+
+/** "Suspend All Trials" holds only as long as the man who has that power. */
+export const trialsSuspended = (state: PowerState): boolean =>
+  !!state.flags['dictatorTrialSuspension'] && !!dictatorInPower(state);
+
+/** A trial against the house stands still while trials are suspended. */
+export const isTrialFrozen = (state: PowerState, trial: TrialState): boolean =>
+  trial.defendant.kind === 'family' && trialsSuspended(state);
 
 /** Seasons a man in office has left. */
 export const seasonsLeft = (man: Character, tribuneSeasonsServed: number): number =>

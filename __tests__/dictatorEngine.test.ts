@@ -5,8 +5,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import {
-  isEmergency, sittingDictator, playerCanName, dictatorCandidates, nameDictator, tickDictatorship,
+  isEmergency, sittingDictator, playerCanName, dictatorCandidates, nameDictator, tickDictatorship, syncDictatorPower,
 } from '../src/engine/dictatorEngine';
+import { trialsSuspended } from '../src/engine/officeTerms';
+import { shouldTriggerTrial, buildTrialState } from '../src/engine/trialEngine';
+import { processSeason } from '../src/engine/turnSequencer';
+import { generateAgenda } from '../src/engine/agendaEngine';
 import { tickNpcCareers, isNpcEligibleForOffice } from '../src/engine/electionEngine';
 import { getOfficeStatus } from '../src/engine/officeStatus';
 import { useGameStore } from '../src/state/gameStore';
@@ -188,5 +192,90 @@ describe('refusing to resign', () => {
     expect(tickDictatorship(sitting({ flags })).state.flags.dictatorshipCrisisResolved).toBeUndefined();
     const over = state({ crisis: crisis(), flags });
     expect(tickDictatorship(over).state.flags.dictatorshipCrisisResolved).toBeUndefined();
+  });
+});
+
+describe('"Suspend All Trials"', () => {
+  const suspended = { dictatorTrialSuspension: true };
+  const overstaying = { ...suspended, 'dictator-overstaying': true };
+  const accused = (overrides: Partial<GameState> = {}) => state({
+    family: [man({ corruptionScore: 90 })], trials: [], tribuneHolder: null,
+    familyReputations: { c: -50 }, electionRivals: [], ...overrides,
+  });
+  const hostile = [{ id: 'c', name: 'Clan', influence: 40, leaders: [leader({ relationship: -100 })] }] as unknown as Clan[];
+
+  test('holds while a man of the house is Dictator', () => {
+    const s = state({ family: [man({ officeId: 'dictator' })], flags: suspended });
+    expect(trialsSuspended(s)).toBe(true);
+    expect(syncDictatorPower(s).flags.dictatorTrialSuspension).toBe(true);
+  });
+
+  test('is cleared when the term ends', () => {
+    const s = state({ flags: suspended });
+    expect(trialsSuspended(s)).toBe(false);
+    expect(syncDictatorPower(s).flags.dictatorTrialSuspension).toBeUndefined();
+  });
+
+  test('lasts while he overstays, and ends if he dies', () => {
+    const s = state({ flags: overstaying, dictatorOverstayerId: 'pc-1' });
+    expect(trialsSuspended(s)).toBe(true);
+    const dead = syncDictatorPower({ ...s, family: [man({ id: 'heir' })] });
+    expect(dead.flags.dictatorTrialSuspension).toBeUndefined();
+    expect(dead.flags['dictator-overstaying']).toBeUndefined();
+    expect(dead.dictatorOverstayerId).toBeNull();
+  });
+
+  test('records the man who refuses', () => {
+    const s = state({
+      family: [man(), man({ id: 'son', isPlayer: false, officeId: 'dictator' })],
+      flags: overstaying, dictatorOverstayerId: null,
+    });
+    expect(syncDictatorPower(s).dictatorOverstayerId).toBe('son');
+  });
+
+  test('lets trials be brought again afterwards', () => {
+    const s = accused({ clans: hostile, flags: suspended });
+    expect(shouldTriggerTrial(s, () => 0)).not.toBeNull();
+    expect(shouldTriggerTrial({ ...s, family: [man({ officeId: 'dictator', corruptionScore: 90 })] }, () => 0)).toBeNull();
+  });
+
+  test('the agenda says a frozen trial is suspended', () => {
+    useGameStore.getState().startGame();
+    const base = useGameStore.getState();
+    const pater = base.family.find(c => c.isPlayer)!;
+    const trial = buildTrialState({
+      id: 't', seat: 'defense', charge: 'corruption' as never, chargeSource: 'corruption' as never,
+      prosecutor: { kind: 'leader', leaderId: 'l' }, defendant: { kind: 'family', characterId: pater.id },
+      filedSeason: 1, startsSeason: base.turnNumber + 1, initialNpcStrength: 90, speakerId: pater.id,
+    });
+    const item = generateAgenda({
+      ...base,
+      trials: [trial],
+      flags: { ...base.flags, ...suspended },
+      family: base.family.map(c => (c.isPlayer ? { ...c, officeId: 'dictator' } : c)),
+    }).find(i => i.id === 'agenda-trial-t')!;
+    expect(item.severity).toBe('info');
+    expect(item.detail).toContain('Suspended by the Dictator');
+  });
+
+  test('a trial under way stands still until it ends', () => {
+    const trial = buildTrialState({
+      id: 't', seat: 'defense', charge: 'corruption' as never, chargeSource: 'corruption' as never,
+      prosecutor: { kind: 'leader', leaderId: 'l' }, defendant: { kind: 'family', characterId: 'pc-1' },
+      filedSeason: 1, startsSeason: 0, initialNpcStrength: 30, speakerId: 'pc-1',
+    });
+    useGameStore.getState().startGame();
+    const base = useGameStore.getState();
+    const pater = base.family.find(c => c.isPlayer)!;
+    const due = { ...trial, defendant: { kind: 'family' as const, characterId: pater.id }, startsSeason: base.turnNumber + 2 };
+    const { nextState } = processSeason({
+      ...base,
+      trials: [due],
+      flags: { ...base.flags, ...suspended },
+      family: base.family.map(c => (c.isPlayer ? { ...c, officeId: 'dictator', officeSeasons: 4 } : c)),
+    });
+    expect(nextState.trials[0]).toMatchObject({
+      status: 'preparing', startsSeason: due.startsSeason + 1, npcStrength: due.npcStrength,
+    });
   });
 });

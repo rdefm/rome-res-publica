@@ -10,6 +10,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { useGameStore } from '../../state/gameStore';
 import { computeTotalPrepStrength } from '../../engine/trialEngine';
+import { isTrialFrozen } from '../../engine/officeTerms';
 import { TRIAL_CHARGE_DEFS } from '../../data/trialCharges';
 import InfoTap from '../shared/InfoTap';
 
@@ -23,6 +24,7 @@ export default function TrialBanner() {
   const turnNumber = useGameStore(s => s.turnNumber);
   const family = useGameStore(s => s.family);
   const clans = useGameStore(s => s.clans);
+  const frozen = useGameStore(s => s.trials.some(t => t.status !== 'resolved' && isTrialFrozen(s, t)));
   const selectTrialForBasilica = useGameStore(s => s.selectTrialForBasilica);
   const activeTrial = trials.find(t => t.status !== 'resolved');
 
@@ -62,7 +64,9 @@ export default function TrialBanner() {
             <Text style={styles.heading}>⚖️ {activeTrial.seat === 'defense' ? 'ACTIVE TRIAL' : 'PROSECUTION FILED'}</Text>
           </InfoTap>
           <Text style={styles.sub}>{chargeLabel} · {activeTrial.seat === 'defense' ? defendantName : `vs. ${defendantName}`}</Text>
-          <Text style={styles.sub}>{opponentLine} · {seasonsRemaining} season{seasonsRemaining !== 1 ? 's' : ''} remaining</Text>
+          <Text style={styles.sub}>{opponentLine} · {frozen
+            ? 'suspended by the Dictator'
+            : `${seasonsRemaining} season${seasonsRemaining !== 1 ? 's' : ''} remaining`}</Text>
         </View>
       </View>
       <View style={styles.barsRow}>

@@ -10,7 +10,7 @@ import { BALANCE } from '../data/balance';
 import { OFFICES } from '../data/offices';
 import { findLeader, sittingConsuls } from './commandEngine';
 import { injectNoticeEvent } from './eventEngine';
-import { grantOffice } from './officeTerms';
+import { dictatorInPower, grantOffice } from './officeTerms';
 
 const D = BALANCE.dictator;
 const TERM = OFFICES.find(o => o.id === 'dictator')!.termSeasons;
@@ -79,7 +79,8 @@ export function dictatorCandidates(state: NamingState, namingConsulId?: string):
 
 function install(state: GameState, man: DictatorCandidate): GameState {
   const { [RESOLVED_FLAG]: _resolved, ...flags } = state.flags;
-  const s: GameState = { ...state, flags, dictatorOverstaySeasons: 0 };
+  delete flags.dictatorTrialSuspension;
+  const s: GameState = { ...state, flags, dictatorOverstaySeasons: 0, dictatorOverstayerId: null };
   if (man.owner === 'rome_rival') {
     return {
       ...s,
@@ -112,6 +113,27 @@ export function syncRefusal(state: GameState): GameState {
   if (passed === !!state.flags[RESOLVED_FLAG]) return state;
   const { [RESOLVED_FLAG]: _resolved, ...flags } = state.flags;
   return { ...state, flags: passed ? { ...flags, [RESOLVED_FLAG]: true } : flags };
+}
+
+/** Records who is overstaying, and ends what lasts only while a man of the
+ *  house has the Dictator's power. Returns `state` itself if nothing changes. */
+export function syncDictatorPower(state: GameState): GameState {
+  const man = dictatorInPower(state);
+  const flags = { ...state.flags };
+  let { dictatorOverstayerId, dictatorOverstaySeasons } = state;
+  if (flags['dictator-overstaying'] && man) {
+    dictatorOverstayerId = man.id;
+  } else {
+    // A dead man cannot overstay.
+    delete flags['dictator-overstaying'];
+    dictatorOverstayerId = null;
+    dictatorOverstaySeasons = 0;
+  }
+  if (!man) delete flags.dictatorTrialSuspension;
+  const unchanged = dictatorOverstayerId === state.dictatorOverstayerId
+    && dictatorOverstaySeasons === state.dictatorOverstaySeasons
+    && Object.keys(flags).length === Object.keys(state.flags).length;
+  return unchanged ? state : { ...state, flags, dictatorOverstayerId, dictatorOverstaySeasons };
 }
 
 /** The season's work, run once the crisis tracks have moved. */

@@ -69,8 +69,8 @@ import { noteScandal, tickCensors } from './censorEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
 import { tickSenateResponse } from './senateResponseEngine';
 import { calcAntagonismLevel, tickNpcConsul } from './npcConsulEngine';
-import { tickDictatorship } from './dictatorEngine';
-import { grantOffice, tickOfficeTerms } from './officeTerms';
+import { syncDictatorPower, tickDictatorship } from './dictatorEngine';
+import { grantOffice, tickOfficeTerms, isTrialFrozen } from './officeTerms';
 import {
   npcGatherTick,
   latentSecretDiscoveryTick,
@@ -1986,12 +1986,19 @@ export function processSeason(state: GameState): {
   // trialEngine.resolveTrialOutcome once the session's last beat resolves —
   // see that function's header comment for the full verdict/consequences
   // logic this step used to run inline.
+  // Deaths this season may have ended the Dictator's power.
+  s = syncDictatorPower(s);
   {
     const sessionEvents: string[] = [];
     const trialRng = stream('trials');
 
     const updatedTrials = (s.trials ?? []).map(trial => {
       if (trial.status !== 'preparing') return trial;
+
+      // Suspended by the Dictator: the case stands still, its day put off.
+      if (isTrialFrozen(s, trial)) {
+        return { ...trial, startsSeason: trial.startsSeason + 1 };
+      }
 
       const opponentFound = findOpponentLeader(trial, s.clans);
 

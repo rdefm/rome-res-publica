@@ -773,7 +773,7 @@ export const OFFICES: Office[] = [
         cost: '8 Fides',
         costVal: 8,
         resource: 'fides',
-        desc: 'Use dictatorial authority to suspend all active trials against family members for the duration of this office.',
+        desc: 'Use dictatorial authority to suspend all trials against family members for as long as you hold the Dictator\'s power, overstaying included.',
         spend: { fides: 8 },
         successEffect: 'setFlag:dictatorTrialSuspension:true|fides+4',
         isExtreme: false,

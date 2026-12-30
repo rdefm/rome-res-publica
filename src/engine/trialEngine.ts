@@ -26,6 +26,7 @@ import { resolveDeathNotice } from '../data/cadetEvents';
 import { TRIAL_CHARGE_DEFS } from '../data/trialCharges';
 import { incrementLegacy } from './legacyEngine';
 import { BALANCE } from '../data/balance';
+import { trialsSuspended } from './officeTerms';
 
 // ─── Build a new TrialState ───────────────────────────────────────────────────
 
@@ -538,8 +539,8 @@ export function shouldTriggerTrial(state: GameState, rng: RngFn): {
   if (state.tribuneHolder) return null;
 
   // ── Dictator trial suspension (Chunk 1C) ──────────────────────────────────
-  // The Dictator's "Suspend All Trials" action sets this flag.
-  if (state.flags['dictatorTrialSuspension']) return null;
+  // The Dictator's "Suspend All Trials" action, while he keeps his power.
+  if (trialsSuspended(state)) return null;
 
   // Already a pending trial — only one active trial at a time
   if ((state.trials ?? []).some(t => t.status !== 'resolved')) return null;
