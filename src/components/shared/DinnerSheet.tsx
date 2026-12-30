@@ -1,5 +1,6 @@
 // DinnerSheet — the evening's guests: who to invite, and whether the night is
-// for building a tie or asking a favour.
+// for building a tie or asking a favour. Away from Rome it asks the favour by
+// letter instead.
 
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
@@ -14,27 +15,27 @@ import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from './ScrollModal';
 import InfoTap from './InfoTap';
 
-type Purpose = 'dinner-tie' | 'dinner-favour';
+type Purpose = 'dinner-tie' | 'dinner-favour' | 'letter-favour';
 
 /** Rendered inside SeasonPlanModal, which re-renders it when what it reads changes. */
-export default function DinnerSheet({ onClose }: { onClose: () => void }) {
+export default function DinnerSheet({ onClose, byLetter = false }: { onClose: () => void; byLetter?: boolean }) {
   const state = useGameStore.getState();
   const current = state.seasonPlan.evening;
   const [purpose, setPurpose] = useState<Purpose>(
-    current?.option === 'dinner-favour' ? 'dinner-favour' : 'dinner-tie',
+    byLetter ? 'letter-favour' : current?.option === 'dinner-favour' ? 'dinner-favour' : 'dinner-tie',
   );
   const [invited, setInvited] = useState<string[]>(current?.guestIds ?? []);
   const [favourId, setFavourId] = useState(current?.favourId);
 
-  const asking = purpose === 'dinner-favour';
+  const asking = purpose !== 'dinner-tie';
   const max = asking ? 1 : BALANCE.day.dinner.maxGuests;
   const guests = invited.slice(0, max);
-  const favours = asking && guests[0] ? favourOptions(state, guests[0]) : [];
+  const favours = asking && guests[0] ? favourOptions(state, guests[0], byLetter) : [];
   const choice: BlockChoice = asking
     ? { option: purpose, guestIds: guests, favourId }
     : { option: purpose, guestIds: guests };
   const option = guests.length ? findOption(state, 'evening', choice) : null;
-  const cost = dinnerCost(guests.length);
+  const cost = byLetter ? 0 : dinnerCost(guests.length);
 
   function toggle(id: string) {
     if (guests.includes(id)) setInvited(guests.filter(g => g !== id));
@@ -52,11 +53,11 @@ export default function DinnerSheet({ onClose }: { onClose: () => void }) {
       <TouchableOpacity onPress={onClose} style={styles.back}>
         <Text style={styles.backText}>‹ The season</Text>
       </TouchableOpacity>
-      <InfoTap termId="dinner">
-        <Text style={styles.heading}>Dinner</Text>
+      <InfoTap termId={byLetter ? 'camp-day' : 'dinner'}>
+        <Text style={styles.heading}>{byLetter ? 'A letter to Rome' : 'Dinner'}</Text>
       </InfoTap>
 
-      <View style={styles.purposes}>
+      {!byLetter && <View style={styles.purposes}>
         {([['dinner-tie', 'Build a tie'], ['dinner-favour', 'Ask a favour']] as const).map(([id, label]) => (
           <TouchableOpacity
             key={id}
@@ -67,10 +68,10 @@ export default function DinnerSheet({ onClose }: { onClose: () => void }) {
             <Text style={[styles.purposeText, purpose === id && styles.purposeTextOn]}>{label}</Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </View>}
       <Text style={styles.sub}>
-        {asking ? 'Invite one man and name what you want of him.' : `Tap up to ${max} guests for your couches.`}
-        {' '}{BALANCE.day.dinner.assesPerGuest} {MONEY.many} a guest.
+        {byLetter ? 'Choose one man and name what you want of him.'
+          : `${asking ? 'Invite one man and name what you want of him.' : `Tap up to ${max} guests for your couches.`} ${BALANCE.day.dinner.assesPerGuest} ${MONEY.many} a guest.`}
       </Text>
 
       <ScrollView contentContainerStyle={styles.list}>
@@ -85,7 +86,7 @@ export default function DinnerSheet({ onClose }: { onClose: () => void }) {
               >
                 <View style={styles.cardHead}>
                   <Text style={styles.name}>{guest.name}</Text>
-                  <Text style={styles.detail}>{on ? '✓ invited' : 'invite'}</Text>
+                  <Text style={styles.detail}>{on ? (byLetter ? '✓ chosen' : '✓ invited') : byLetter ? 'write' : 'invite'}</Text>
                 </View>
                 <Text style={styles.detail}>{guest.title} · {guest.standing}</Text>
                 <Text style={styles.want}>Wants {guest.want}.</Text>
@@ -127,7 +128,7 @@ export default function DinnerSheet({ onClose }: { onClose: () => void }) {
         ) : (
           <Text style={styles.detail}>
             {cost > state.denarii ? `You do not have ${cost} ${MONEY.many}.`
-              : !guests.length ? 'Choose a guest.'
+              : !guests.length ? (byLetter ? 'Choose who to write to.' : 'Choose a guest.')
               : 'Choose a favour.'}
           </Text>
         )}
@@ -138,7 +139,7 @@ export default function DinnerSheet({ onClose }: { onClose: () => void }) {
         style={[styles.confirm, !option && styles.confirmOff]}
         onPress={() => set(choice)}
       >
-        <Text style={styles.confirmText}>SET THE EVENING</Text>
+        <Text style={styles.confirmText}>{byLetter ? 'SEND THE LETTER' : 'SET THE EVENING'}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.back} onPress={() => set(null)}>
         <Text style={styles.backText}>Leave the evening empty</Text>

@@ -6,14 +6,14 @@ import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'rea
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import {
-  caseWorkOn, findOption, listBlockOptions, paterAtHome, reconcilePlan, refusalText, sameChoice, strainForecast, strainText,
-  summonsFor,
+  caseWorkOn, findOption, listBlockOptions, paterAtHome, paterAway, reconcilePlan, refusalText, sameChoice,
+  strainForecast, strainText, summonsFor,
 } from '../../engine/dayEngine';
 import { guestList } from '../../engine/dinnerEngine';
 import DinnerSheet from './DinnerSheet';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
-import { CASE_WORK_TITLE, DAY_BLOCKS } from '../../data/dayBlocks';
+import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, DAY_BLOCKS } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from './ScrollModal';
@@ -63,10 +63,12 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
 
   const { plan, cleared } = reconcilePlan(state, state.seasonPlan);
   const notices = { ...state.planNotices, ...cleared };
-  const away = !paterAtHome(state);
+  const atHome = !!paterAtHome(state);
+  const away = !!paterAway(state);
   const hasHabits = Object.values(state.lastSeasonPlan).some(Boolean);
-  const intro = away ? 'You are away from the house.'
+  const intro = !atHome && !away ? 'You are held captive, and the days are not yours.'
     : hasHabits ? "Last season's habits are filled in. Change what matters."
+    : away ? 'You are away from Rome. Choose how to spend each part of the day.'
     : 'Choose how to spend each part of the day.';
 
   const strain = strainForecast(state);
@@ -78,7 +80,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
     setOpenBlock(null);
   }
 
-  if (dining) return <DinnerSheet onClose={() => setDining(false)} />;
+  if (dining) return <DinnerSheet byLetter={away} onClose={() => setDining(false)} />;
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -95,6 +97,11 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
         <Text style={styles.heading}>How will you spend the season?</Text>
       </InfoTap>
       <Text style={styles.sub}>{intro}</Text>
+      {away && (
+        <InfoTap termId="camp-day">
+          <Text style={styles.sub}>Away from Rome</Text>
+        </InfoTap>
+      )}
       {strain && (
         <>
           <InfoTap termId="strain">
@@ -113,13 +120,16 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
       )}
 
       <ScrollView contentContainerStyle={styles.blocks}>
-        {DAY_BLOCKS.map(block => {
+        {DAY_BLOCKS.map(home => {
+          const block = away ? { ...home, ...AWAY_BLOCK_TEXT[home.id] } : home;
           const options = listBlockOptions(state, block.id);
           const choice = plan[block.id];
           const chosen = choice ? findOption(state, block.id, choice) : null;
-          // The evening is chosen on its own sheet, guest by guest.
-          const evening = block.id === 'evening';
-          const canChoose = evening ? !away && guestList(state).length > 0 : options.length > 0;
+          // At home the evening is chosen on its own sheet, guest by guest;
+          // away, only a favour asked by letter is.
+          const canInvite = block.id === 'evening' && guestList(state).length > 0;
+          const evening = block.id === 'evening' && atHome;
+          const canChoose = evening ? canInvite : options.length > 0;
           const tag = !chosen
             ? 'not set'
             : sameChoice(chosen.choice, state.lastSeasonPlan[block.id]) ? 'as last season' : 'changed';
@@ -201,7 +211,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
 
               {!open && (chosen
                 ? <OptionDetail option={chosen} />
-                : <Text style={styles.empty}>{block.emptyText}{away ? '' : ` ${emptyStrain}`}</Text>)}
+                : <Text style={styles.empty}>{strain ? `${block.emptyText} ${emptyStrain}` : 'Nothing here is yours to choose.'}</Text>)}
 
               {open && options.map(option => (
                 <TouchableOpacity
@@ -212,6 +222,12 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                   <OptionDetail option={option} />
                 </TouchableOpacity>
               ))}
+              {open && away && canInvite && (
+                <TouchableOpacity style={styles.option} onPress={() => { setOpenBlock(null); setDining(true); }}>
+                  <Text style={styles.title}>Ask a favour by letter</Text>
+                  <Text style={styles.detail}>Choose who to write to, and what to ask.</Text>
+                </TouchableOpacity>
+              )}
               {open && (
                 <TouchableOpacity style={styles.option} onPress={() => choose(block.id, null)}>
                   <Text style={styles.title}>Leave it empty</Text>

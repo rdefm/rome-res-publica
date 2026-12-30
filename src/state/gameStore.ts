@@ -177,6 +177,7 @@ import type { AncestorRecord, EpilogueOutcome } from '../models/epilogue';
 import { applyTreatyEffects, buildTreatyBill, getDesperationTier, phaseForYear, type TreatySide } from '../engine/warEngine';
 import { generateCadet, isGrowingUp, getChildSkillCap } from '../engine/inheritanceEngine';
 import { caseWorkOn, findOption, summonsFor, reconcilePlan } from '../engine/dayEngine';
+import { planBonus } from '../engine/campEngine';
 import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import type { BlockChoice, BlockId, PlanNotices, SeasonPlan, Summons } from '../models/day';
 import { genderForCharacter, genderForLeader } from '../engine/portraitEngine';
@@ -4588,9 +4589,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const captains = getEligibleFamilyCaptains(s.family, romeArmy.commanderId!, s.flags);
     const romeRoster: Record<string, number> = {};
     const romeCommanderCharacter = s.family.find(c => c.id === romeArmy.commanderId);
-    if (romeCommanderCharacter) romeRoster[romeCommanderCharacter.id] = romeCommanderCharacter.skills.martial;
+    // A plan laid in camp counts as martial here as it does when delegated.
+    const commanderMartial = (romeCommanderCharacter?.skills.martial ?? 0) + planBonus(romeArmy);
+    if (romeCommanderCharacter) romeRoster[romeCommanderCharacter.id] = commanderMartial;
     for (const c of captains) romeRoster[c.characterId] = c.martial;
-    const romeHand = drawStratagemHand(romeCommanderCharacter?.skills.martial ?? 0, romeUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
+    const romeHand = drawStratagemHand(commanderMartial, romeUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
 
     // A raid order that ran into a garrison escalates into this same "Take
     // the Field" tactical path (campaignResolver's move loop, Engagement

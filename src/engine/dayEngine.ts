@@ -9,16 +9,19 @@ import type {
   BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan, StrainChange, Summons, SummonsDef,
 } from '../models/day';
 import type { RngFn } from '../utils/seededRng';
-import { CASE_WORK_TITLE, DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN } from '../data/dayBlocks';
+import {
+  AWAY_REST_TITLE, CASE_WORK_TITLE, DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN,
+} from '../data/dayBlocks';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
 import { SUMMONSES } from '../data/summonses';
 import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
-import { describeDinner, guestNames, isDinner, resolveDinner } from './dinnerEngine';
+import { describeDinner, guestNames, hasGuests, resolveDinner } from './dinnerEngine';
+import {
+  HOME_REGION, campArmies, drillMen, inspectTroops, planStrategy, scoutReport, sendScouts, standDownPreparations,
+} from './campEngine';
 import { getLessonBonus, getRestRelief } from './houseEngine';
-
-const HOME_REGION = 'latium';
 
 /** Captives, posted family members and commanders in the field are away. */
 export function isAtHome(state: GameState, c: Character): boolean {
@@ -50,20 +53,30 @@ function lessonOdds(state: GameState): number {
   return Math.min(1, BALANCE.day.teachSon.chance + getLessonBonus(state.house));
 }
 
-/** The pater, if he is in Rome to spend a day there. Camp days are not yet
- *  designed, so a pater away from home has no options. */
+/** The pater, if he is free to spend a day anywhere. A captive is not. */
+export function freePater(state: GameState): Character | null {
+  return state.family.find(c => c.isPlayer && !c.captivity) ?? null;
+}
+
+/** The pater, if he is in Rome to spend a day there. */
 export function paterAtHome(state: GameState): Character | null {
   const pater = state.family.find(c => c.isPlayer);
   return pater && isAtHome(state, pater) ? pater : null;
+}
+
+/** The pater, if he is commanding or posted away from Rome. */
+export function paterAway(state: GameState): Character | null {
+  const pater = freePater(state);
+  return pater && !isAtHome(state, pater) ? pater : null;
 }
 
 function receptionFides(state: GameState): number {
   return state.clients.length * BALANCE.day.receiveClients.fidesPerClient;
 }
 
-/** What a rest block does to strain in this house. */
+/** What a rest block does to strain. The house's comforts stay at home. */
 function restStrain(state: GameState): number {
-  return BALANCE.strain.perChoice.rest - getRestRelief(state.house);
+  return BALANCE.strain.perChoice.rest - (paterAtHome(state) ? getRestRelief(state.house) : 0);
 }
 
 /** A strain change as the player is told it. */
@@ -71,59 +84,110 @@ export function strainText(change: number): string {
   return `Strain ${change > 0 ? '+' : '−'}${Math.abs(change)}`;
 }
 
-export function listBlockOptions(state: GameState, block: BlockId): DayOption[] {
-  const pater = paterAtHome(state);
-  if (!pater) return [];
-  const day = BALANCE.day;
-  const strain = BALANCE.strain.perChoice;
+function option(
+  choice: BlockChoice, title: string, gains: string, time: string, risks = 'None',
+): DayOption {
+  const costs = `${time} · ${strainText(BALANCE.strain.perChoice[choice.option])}`;
+  return { choice, title, gains, costs, risks };
+}
+
+/** A lesson for each son at home who has something left to learn, taught in
+ *  person or by letter. */
+function lessonOptions(
+  state: GameState, pater: Character, id: 'teach-son' | 'letter-son', time: string,
+): DayOption[] {
+  return state.family.flatMap(son => {
+    if (son.role !== 'son' || son.isPlayer || !isAtHome(state, son)) return [];
+    const skill = lessonFor(pater, son);
+    if (!skill) return [];
+    return [option(
+      { option: id, targetId: son.id },
+      DAY_OPTION_TITLES[id].replace('{son}', son.name),
+      `${SKILL_LABELS[skill]} +1 (${Math.round(lessonOdds(state) * 100)}% chance)`,
+      time,
+      'The lesson may not take',
+    )];
+  });
+}
+
+/** Receiving callers, or answering their letters; nobody calls on no clients. */
+function clientOptions(state: GameState, id: 'receive-clients' | 'letter-clients', time: string): DayOption[] {
+  const waiting = state.clients.length;
+  if (!waiting) return [];
+  return [option(
+    { option: id }, DAY_OPTION_TITLES[id], `Fides +${receptionFides(state)} · ${waiting} waiting`, time,
+  )];
+}
+
+function accountsOption(id: 'accounts' | 'letter-accounts', time: string): DayOption {
+  return option({ option: id }, DAY_OPTION_TITLES[id], `${MONEY.title} +${BALANCE.day.accounts.asses}`, time);
+}
+
+function restOption(state: GameState, title: string, gains: string): DayOption {
+  return {
+    choice: { option: 'rest' },
+    title,
+    gains: `${gains} · ${strainText(restStrain(state))}`,
+    costs: 'Your afternoon',
+    risks: 'None',
+  };
+}
+
+function homeOptions(state: GameState, pater: Character, block: BlockId): DayOption[] {
+  if (block === 'morning') return clientOptions(state, 'receive-clients', 'Your morning');
+  if (block !== 'afternoon') return [];
+  return [
+    accountsOption('accounts', 'Your afternoon'),
+    ...lessonOptions(state, pater, 'teach-son', 'Your afternoon'),
+    restOption(state, DAY_OPTION_TITLES.rest, 'A quiet afternoon'),
+  ];
+}
+
+/** Away from Rome: camp routine by day, and one letter home in the evening. */
+function awayOptions(state: GameState, pater: Character, block: BlockId): DayOption[] {
+  const camp = BALANCE.day.camp;
+  const hasArmy = campArmies(state, pater.id).length > 0;
 
   if (block === 'morning') {
-    const waiting = state.clients.length;
-    // With no clients nobody calls.
-    if (!waiting) return [];
-    return [{
-      choice: { option: 'receive-clients' },
-      title: DAY_OPTION_TITLES['receive-clients'],
-      gains: `Fides +${receptionFides(state)} · ${waiting} waiting`,
-      costs: `Your morning · ${strainText(strain['receive-clients'])}`,
-      risks: 'None',
-    }];
+    if (!hasArmy) return [];
+    const morning = (id: 'inspect-troops' | 'plan-strategy' | 'send-scouts', gains: string) =>
+      option({ option: id }, DAY_OPTION_TITLES[id], gains, 'Your morning');
+    return [
+      morning('inspect-troops', `Army loyalty +${camp.inspectLoyalty}`),
+      morning('plan-strategy', `Martial +${camp.planMartialBonus} in your army's battles this season`),
+      morning('send-scouts', 'Report of the enemy nearby · no raid can surprise your army this season'),
+    ];
   }
 
   if (block === 'afternoon') {
-    const lessons: DayOption[] = [];
-    for (const son of state.family) {
-      if (son.role !== 'son' || son.isPlayer || !isAtHome(state, son)) continue;
-      const skill = lessonFor(pater, son);
-      if (!skill) continue;
-      lessons.push({
-        choice: { option: 'teach-son', targetId: son.id },
-        title: DAY_OPTION_TITLES['teach-son'].replace('{son}', son.name),
-        gains: `${SKILL_LABELS[skill]} +1 (${Math.round(lessonOdds(state) * 100)}% chance)`,
-        costs: `Your afternoon · ${strainText(strain['teach-son'])}`,
-        risks: 'The lesson may not take',
-      });
-    }
     return [
-      {
-        choice: { option: 'accounts' },
-        title: DAY_OPTION_TITLES.accounts,
-        gains: `${MONEY.title} +${day.accounts.asses}`,
-        costs: `Your afternoon · ${strainText(strain.accounts)}`,
-        risks: 'None',
-      },
-      ...lessons,
-      {
-        choice: { option: 'rest' },
-        title: DAY_OPTION_TITLES.rest,
-        gains: `A quiet afternoon · ${strainText(restStrain(state))}`,
-        costs: 'Your afternoon',
-        risks: 'None',
-      },
+      ...(hasArmy ? [option(
+        { option: 'drill' }, DAY_OPTION_TITLES.drill, `Army strength +${camp.drillStrength}`, 'Your afternoon',
+      )] : []),
+      option(
+        { option: 'supplies' }, DAY_OPTION_TITLES.supplies,
+        `${MONEY.title} +${camp.suppliesAsses}`, 'Your afternoon',
+      ),
+      restOption(state, AWAY_REST_TITLE, 'A quiet afternoon'),
+    ];
+  }
+
+  if (block === 'evening') {
+    return [
+      ...clientOptions(state, 'letter-clients', 'Your evening'),
+      accountsOption('letter-accounts', 'Your evening'),
+      ...lessonOptions(state, pater, 'letter-son', 'Your evening'),
     ];
   }
 
   return [];
+}
+
+export function listBlockOptions(state: GameState, block: BlockId): DayOption[] {
+  const home = paterAtHome(state);
+  if (home) return homeOptions(state, home, block);
+  const away = paterAway(state);
+  return away ? awayOptions(state, away, block) : [];
 }
 
 const guestKey = (c: BlockChoice) => [...(c.guestIds ?? [])].sort().join();
@@ -134,15 +198,17 @@ export function sameChoice(a: BlockChoice | null, b: BlockChoice | null): boolea
     && a.favourId === b.favourId && guestKey(a) === guestKey(b);
 }
 
-/** The evening's choices are too many to list, so a dinner is described from
- *  the choice itself (engine/dinnerEngine). */
-function dinnerOption(state: GameState, choice: BlockChoice): DayOption | null {
-  const dinner = paterAtHome(state) && describeDinner(state, choice);
-  return dinner ? { ...dinner, choice } : null;
+/** The choices naming a guest are too many to list, so each is described from
+ *  the choice itself (engine/dinnerEngine). Dinners are in Rome; a favour is
+ *  asked by letter only from away. */
+function guestOption(state: GameState, choice: BlockChoice): DayOption | null {
+  const there = choice.option === 'letter-favour' ? paterAway(state) : paterAtHome(state);
+  const described = there && describeDinner(state, choice);
+  return described ? { ...described, choice } : null;
 }
 
 export function findOption(state: GameState, block: BlockId, choice: BlockChoice): DayOption | null {
-  if (isDinner(choice)) return block === 'evening' ? dinnerOption(state, choice) : null;
+  if (hasGuests(choice)) return block === 'evening' ? guestOption(state, choice) : null;
   return listBlockOptions(state, block).find(o => sameChoice(o.choice, choice)) ?? null;
 }
 
@@ -205,10 +271,10 @@ export function caseWorkOn(state: GameState, block: BlockId) {
   return state.caseWork?.find(w => w.block === block);
 }
 
-/** Where the season's plan will take the pater's strain; null while he is away
- *  from home, when it does not move. */
+/** Where the season's plan will take the pater's strain; null while he is a
+ *  captive, when it does not move. */
 export function strainForecast(state: GameState): StrainChange | null {
-  const pater = paterAtHome(state);
+  const pater = freePater(state);
   if (!pater) return null;
   const r = BALANCE.strain;
   const before = pater.strain ?? 0;
@@ -236,7 +302,7 @@ export function strainForecast(state: GameState): StrainChange | null {
 export function resolveSeasonPlan(
   state: GameState, rng: RngFn,
 ): { state: GameState; results: BlockResult[]; carriedOut: SeasonPlan } {
-  let s = state;
+  let s = standDownPreparations(state);
   const results: BlockResult[] = [];
   const carriedOut: SeasonPlan = { ...EMPTY_SEASON_PLAN };
   const plan = state.seasonPlan ?? EMPTY_SEASON_PLAN;
@@ -263,7 +329,7 @@ export function resolveSeasonPlan(
 
     const choice = plan[id];
     if (!choice) continue;
-    const pater = paterAtHome(state);
+    const pater = freePater(state);
     const option = findOption(state, id, choice);
     if (!option || !pater) {
       results.push({ block: id, title: lostTitle(state, choice), outcome: 'Not done: it was no longer possible.' });
@@ -273,14 +339,17 @@ export function resolveSeasonPlan(
     let outcome: string;
     switch (choice.option) {
       case 'receive-clients':
+      case 'letter-clients':
         s = { ...s, fides: s.fides + receptionFides(s) };
         outcome = `Fides +${receptionFides(s)}`;
         break;
       case 'accounts':
+      case 'letter-accounts':
         s = { ...s, denarii: s.denarii + day.accounts.asses };
         outcome = `${MONEY.title} +${day.accounts.asses}`;
         break;
-      case 'teach-son': {
+      case 'teach-son':
+      case 'letter-son': {
         const son = s.family.find(c => c.id === choice.targetId)!;
         const skill = lessonFor(pater, son)!;
         if (rng() < lessonOdds(s)) {
@@ -298,8 +367,29 @@ export function resolveSeasonPlan(
       case 'rest':
         outcome = 'You rested.';
         break;
+      case 'inspect-troops':
+        s = inspectTroops(s, pater.id);
+        outcome = `Army loyalty +${day.camp.inspectLoyalty}`;
+        break;
+      case 'plan-strategy':
+        s = planStrategy(s, pater.id);
+        outcome = 'Your battle plan is laid for the season.';
+        break;
+      case 'send-scouts':
+        outcome = scoutReport(s, pater.id);
+        s = sendScouts(s, pater.id);
+        break;
+      case 'drill':
+        s = drillMen(s, pater.id);
+        outcome = `Army strength +${day.camp.drillStrength}`;
+        break;
+      case 'supplies':
+        s = { ...s, denarii: s.denarii + day.camp.suppliesAsses };
+        outcome = `${MONEY.title} +${day.camp.suppliesAsses}`;
+        break;
       case 'dinner-tie':
       case 'dinner-favour':
+      case 'letter-favour':
         ({ state: s, outcome } = resolveDinner(state, s, choice, rng));
         break;
     }

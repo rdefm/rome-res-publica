@@ -4,7 +4,7 @@
 // Each generator is a private function; the public API is at the bottom.
 
 import { clientStanding } from './clientEngine';
-import { paterAtHome } from './dayEngine';
+import { freePater, paterAtHome } from './dayEngine';
 import type { GameState } from '../state/gameStore';
 import { reduceHouseLoss } from './houseEngine';
 import { computeExtortionDrain } from './secretEngine';
@@ -551,17 +551,23 @@ function genPatronTierProximity(state: GameState): AgendaItem[] {
 
 function genNeglectedClients(state: GameState): AgendaItem[] {
   const warned = (state.clients ?? []).filter(c => clientStanding(c).standing === 'warned');
-  // Away from home the pater cannot receive them, and nothing is moving.
-  if (!warned.length || !paterAtHome(state)) return [];
+  // A captive cannot reach them, and nothing is moving.
+  if (!warned.length || !freePater(state)) return [];
+  const detail = paterAtHome(state)
+    ? 'Receive your clients one morning to keep them.'
+    : 'Write to your clients one evening to keep them.';
+  // What one more neglected season takes; a client with no more than that
+  // is leaving this season.
+  const wear = paterAtHome(state) ? 1 : BALANCE.clients.attention.awayWear;
   return warned.map(c => ({
       id: `agenda-warning-client-${c.id}`,
       category: 'family' as const,
       severity: 'warning' as const,
       title: `${c.name} may leave you`,
-      detail: 'Receive your clients one morning to keep them.',
+      detail,
       target: { tab: 'Familia' as const, section: 'clients' as const },
       // Leaving this season sorts first.
-      sortWeight: clientStanding(c).attention > 1 ? 10 : 0,
+      sortWeight: clientStanding(c).attention > wear ? 10 : 0,
     }));
 }
 

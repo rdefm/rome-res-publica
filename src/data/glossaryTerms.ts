@@ -94,6 +94,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'camp-day',
+    term: 'The day away from Rome',
+    definition: 'While the paterfamilias commands or serves away from Rome the day is spent on camp routine, and one letter home each evening does a thing he would have done in person. Clients left unwritten drift away, but more slowly. A captive has no day of his own.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'summons',
     term: 'Summons',
     definition: 'A call on one part of the day that replaces what you had planned for it. Some can be refused, at a stated cost; your usual choice returns the next season.',

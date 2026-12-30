@@ -121,14 +121,15 @@ export function isWaitingOnHouse(client: Client): boolean {
 }
 
 /** One season at the door: receiving keeps every client, neglect wears them
- *  down. `warned` are those now close to leaving, `left` those who have gone. */
+ *  down by `wear`. `warned` are those now close to leaving, `left` those who
+ *  have gone. */
 export function tendClients(
-  clients: Client[], received: boolean,
+  clients: Client[], received: boolean, wear = 1,
 ): { clients: Client[]; warned: Client[]; left: Client[] } {
   const { max } = BALANCE.clients.attention;
   const tended = clients.map(c => (c.isProvincialClient
     ? c
-    : { ...c, attention: received ? max : (c.attention ?? max) - 1 }));
+    : { ...c, attention: received ? max : (c.attention ?? max) - wear }));
   // Provincial clients are never worn down, so they never reach 0.
   const gone = (c: Client) => (c.attention ?? max) <= 0;
   const kept = tended.filter(c => !gone(c));

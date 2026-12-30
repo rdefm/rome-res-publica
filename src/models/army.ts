@@ -122,4 +122,8 @@ export interface Army {
   ordersThisSeason: MovementOrder | null;
   fatigued: boolean;
   unpaidSeasons: number;
+  /** A battle plan laid in camp; lends the commander martial this season. */
+  planned?: boolean;
+  /** Scouts are out: no raid surprises this army this season. */
+  scouted?: boolean;
 }

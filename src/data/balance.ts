@@ -175,7 +175,11 @@ export const BALANCE = {
     /** PLACEHOLDER upkeep numbers. A client starts at `max`, loses 1 each
      *  season the pater does not receive them, is warned about at `warnAt` or
      *  below, and leaves at 0. */
-    attention: { max: 4, warnAt: 2 },
+    attention: {
+      max: 4, warnAt: 2,
+      /** Lost in a neglected season the pater is away from Rome, against 1 at home. PLACEHOLDER. */
+      awayWear: 0.5,
+    },
   },
   // Location and business BONUS VALUES live in their content files
   // (data/houseLocations.ts, houseBusinesses.ts). Only the training roll
@@ -1640,6 +1644,14 @@ export const BALANCE = {
   day: {
     receiveClients: { fidesPerClient: 1 },
     accounts: { asses: 10 },
+    /** Away from Rome. ALL PLACEHOLDERS. */
+    camp: {
+      inspectLoyalty: 5,
+      drillStrength: 5,
+      suppliesAsses: 10,
+      /** Added to the commander's martial in the army's battles that season. */
+      planMartialBonus: 2,
+    },
     teachSon: { chance: 0.6 },
     /** The evening's guests. ALL PLACEHOLDERS. */
     dinner: {
@@ -1664,6 +1676,8 @@ export const BALANCE = {
     /** Change for each block carried out. */
     perChoice: {
       'receive-clients': 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 0, 'dinner-favour': 0,
+      'inspect-troops': 6, 'plan-strategy': 7, 'send-scouts': 6, drill: 8, supplies: 8,
+      'letter-clients': 4, 'letter-accounts': 5, 'letter-son': 4, 'letter-favour': 0,
     },
     /** A block taken by a summons or visitor he answers. */
     summons: 8,

@@ -3,7 +3,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { z } from 'zod';
-import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
+import { DAY_OPTION_IDS, EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import type { GameState } from './gameStore';
 
 const BlockIdSchema = z.enum(['morning', 'midday', 'afternoon', 'evening']);
@@ -83,7 +83,7 @@ const EventInstanceSchema = z.object({
 }).passthrough();
 
 const BlockChoiceSchema = z.object({
-  option: z.enum(['receive-clients', 'accounts', 'teach-son', 'rest', 'dinner-tie', 'dinner-favour']),
+  option: z.enum(DAY_OPTION_IDS),
   targetId: z.string().optional(),
   guestIds: z.array(z.string()).optional(),
   favourId: z.string().optional(),

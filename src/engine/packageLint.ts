@@ -9,6 +9,7 @@ import { splitEffect } from './effectTokens';
 import { TEXT_PLACEHOLDERS } from '../utils/eventText';
 import type { CastRole, EventPackage, Outcome, PackageCard } from '../models/eventPackage';
 import { lintReachableStates, lintStateRefs } from './packageStateLint';
+import { DAY_OPTION_IDS } from '../data/dayBlocks';
 
 export interface LintRefs {
   /** What each kind of effect argument may name. */
@@ -76,7 +77,7 @@ const condition = z.discriminatedUnion('type', [
   obj({
     type: z.literal('dayChoice'),
     block: z.enum(['morning', 'midday', 'afternoon', 'evening']),
-    option: z.enum(['receive-clients', 'accounts', 'teach-son', 'rest', 'dinner-tie', 'dinner-favour']),
+    option: z.enum(DAY_OPTION_IDS),
   }),
 ]);
 

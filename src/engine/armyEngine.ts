@@ -50,6 +50,8 @@ export function combine(
     ordersThisSeason: null,
     fatigued: a.fatigued || b.fatigued,
     unpaidSeasons: Math.max(a.unpaidSeasons, b.unpaidSeasons),
+    planned: a.planned || b.planned,
+    scouted: a.scouted || b.scouted,
   };
 }
 
@@ -89,6 +91,8 @@ export function divide(
     ordersThisSeason: null,
     fatigued: army.fatigued,
     unpaidSeasons: 0,
+    planned: army.planned,
+    scouted: army.scouted,
   };
 
   return [remainingArmy, newArmy];

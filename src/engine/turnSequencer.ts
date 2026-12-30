@@ -105,7 +105,7 @@ import {
   applyCarthageReinforcement,
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
-import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome } from './dayEngine';
+import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome, freePater } from './dayEngine';
 import { closeCaseSeason } from './caseEngine';
 import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
@@ -199,14 +199,21 @@ export function processSeason(state: GameState): {
   // before anything moves on.
   const strain = strainForecast(s);
   const atHome = paterAtHome(s) !== null;
+  const free = freePater(s) !== null;
   const spent = resolveSeasonPlan(s, stream('seasonPlan'));
   s = spent.state;
 
   // 0b. Clients — kept by a morning received, worn down by one that was not.
-  // Nothing moves while the pater is away, since he could not have received them.
+  // Away from Rome a letter keeps them, and neglect tells more slowly. Nothing
+  // moves while he is a captive, since he could not have reached them.
   const clientNotices: string[] = [];
-  if (atHome) {
-    const tended = tendClients(s.clients, spent.carriedOut.morning?.option === 'receive-clients');
+  if (free) {
+    const tended = tendClients(
+      s.clients,
+      spent.carriedOut.morning?.option === 'receive-clients'
+        || spent.carriedOut.evening?.option === 'letter-clients',
+      atHome ? 1 : BALANCE.clients.attention.awayWear,
+    );
     s = { ...s, clients: tended.clients };
     clientNotices.push(
       ...tended.left.map(c => `${c.name} has stopped calling and found another patron.`),

@@ -34,6 +34,7 @@ import { BALANCE } from '../data/balance';
 import { REGIONS, THEATRE_EDGES } from '../data/theatreMap';
 import { getAdjacent, getRegion } from './theatreEngine';
 import { armyStrength, armyPowerOf } from './armyEngine';
+import { planBonus } from './campEngine';
 import { applyForcedMarchAttrition, rollSeaLaneStorm, applyStormAttrition } from './movementEngine';
 import { ENEMY_GENERALS } from '../data/enemyGenerals';
 import { abstractResolver, type AbstractCommanderFateResult } from './battle/abstractResolver';
@@ -234,11 +235,11 @@ export function resolveEngagement(
     defender,
     {
       terrain,
-      generalMartialA: commanderMartial(attacker.commanderId, family, clans),
-      generalMartialB: commanderMartial(defender.commanderId, family, clans),
+      generalMartialA: commanderMartial(attacker.commanderId, family, clans) + planBonus(attacker),
+      generalMartialB: commanderMartial(defender.commanderId, family, clans) + planBonus(defender),
       fatigueA: attacker.fatigued,
       fatigueB: defender.fatigued,
-      defenderSurprised: !!engagement.raiding,
+      defenderSurprised: !!engagement.raiding && !defender.scouted,
     },
     rng,
   );
