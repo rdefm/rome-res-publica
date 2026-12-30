@@ -162,8 +162,6 @@ export default function MusterPickerModal({
   const provinces   = useGameStore(s => s.cities);
   const family      = useGameStore(s => s.family);
   const crisisLevel = useGameStore(s => s.crisisLevel);
-  const currentOffice          = useGameStore(s => s.currentOffice);
-  const officeHolderId = useGameStore(s => s.officeHolderId);
 
   // @ts-ignore — raiseLevy is added to GameActions in Chunk M
   const raiseLevy = useGameStore(s => s.raiseLevy);
@@ -172,9 +170,7 @@ export default function MusterPickerModal({
 
   // Determine levy cost for display.
   // senateAuthorised = character currently holds a formal office.
-  // His own office; the household slot is a leftover fallback (ticket 47).
-  const senateAuthorised = character?.officeId != null
-    || (currentOffice !== null && officeHolderId === character?.id);
+  const senateAuthorised = character?.officeId != null;
   const levyCost = calcLevyCost(60, crisisLevel, senateAuthorised);
 
   // Provinces the character has previously raised troops in.

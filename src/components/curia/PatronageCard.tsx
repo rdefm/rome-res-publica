@@ -8,7 +8,7 @@
 //
 // checkMunificenceRequirements/getMunificenceCost/getMunificenceEffects read
 // exactly six GameState fields (confirmed by reading munificenceEngine.ts):
-// currentOffice, munificenceUsage, patronTier, turnNumber, denarii, fides.
+// family, munificenceUsage, patronTier, turnNumber, denarii, fides.
 // Field-level selectors for each, then a slice object for the three engine
 // calls — `as unknown as GameState` is deliberate, not a papered-over
 // mismatch: the slice is missing the rest of GameState on purpose, and
@@ -19,12 +19,12 @@ import { COLORS, FONTS, SPACING, RADIUS, bronzePlaque } from '../../utils/theme'
 import { curiaAssets } from '../../utils/curiaAssets';
 import { useGameStore } from '../../state/gameStore';
 import type { GameState } from '../../state/gameStore';
-import { checkMunificenceRequirements, getMunificenceCost, getMunificenceEffects } from '../../engine/munificenceEngine';
+import { checkMunificenceRequirements, getMunificenceCost, getMunificenceEffects, isAedileActive } from '../../engine/munificenceEngine';
 import type { MunificenceAct } from '../../data/munificence';
 import { MONEY } from '../../data/terms';
 
 export default function PatronageCard({ act }: { act: MunificenceAct }) {
-  const currentOffice = useGameStore(s => s.currentOffice);
+  const family = useGameStore(s => s.family);
   const munificenceUsage = useGameStore(s => s.munificenceUsage);
   const patronTier = useGameStore(s => s.patronTier);
   const turnNumber = useGameStore(s => s.turnNumber);
@@ -33,13 +33,13 @@ export default function PatronageCard({ act }: { act: MunificenceAct }) {
   const performMunificence = useGameStore(s => s.performMunificence);
 
   const stateSlice = {
-    currentOffice, munificenceUsage, patronTier, turnNumber, denarii, fides,
+    family, munificenceUsage, patronTier, turnNumber, denarii, fides,
   } as unknown as GameState;
 
   const check = checkMunificenceRequirements(stateSlice, act);
   const cost = getMunificenceCost(stateSlice, act);
   const effects = getMunificenceEffects(stateSlice, act);
-  const aedileActive = !!act.aedileDiscount && currentOffice === 'aedile';
+  const aedileActive = !!act.aedileDiscount && isAedileActive(stateSlice);
 
   const effectParts: string[] = [];
   if (effects.plebs)                            effectParts.push(`Plebs +${effects.plebs}`);

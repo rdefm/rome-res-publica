@@ -2011,7 +2011,7 @@ export const EVENT_DEFS: EventDef[] = [
   // severe rumor than a routine veto standoff).
   //
   // "office" conditions below depend on the eventEngine.ts fix earlier in
-  // this commit (state.currentOffice, not the nonexistent player.heldOffice)
+  // this commit (any man of the house's officeId, not a player.heldOffice field)
   // — without it this whole category is unreachable content.
 
   // ── Crisis-track-reactive ───────────────────────────────────────────────

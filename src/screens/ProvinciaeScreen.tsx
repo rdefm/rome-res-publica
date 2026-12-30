@@ -21,6 +21,7 @@ import type { AmbassadorActionId } from '../engine/cityEngine';
 import type { RegionId } from '../models/theatre';
 import { calcTotalImperium } from '../engine/troopEngine';
 import { reachable } from '../engine/movementEngine';
+import { familyHolds } from '../engine/officeTerms';
 
 export default function ProvinciaeScreen() {
   const [selectedProvinceId, setSelectedProvinceId] = useState<string | null>(null);
@@ -49,8 +50,6 @@ export default function ProvinciaeScreen() {
   const denarii                  = useGameStore(s => s.denarii);
   const family                   = useGameStore(s => s.family);
   const clients                  = useGameStore(s => s.clients);
-  const currentOffice            = useGameStore(s => s.currentOffice);
-  const officeHolderId   = useGameStore(s => s.officeHolderId);
   const selectedCharacterId      = useGameStore(s => s.selectedCharacterId);
   const bills                    = useGameStore(s => s.bills);
   const armies                   = useGameStore(s => s.armies);
@@ -96,11 +95,8 @@ export default function ProvinciaeScreen() {
   };
 
   // Campaign Map plan, Chunk C3 — same "senateAuthorised = holds a formal
-  // office" rule gameStore.raiseLevy already uses for personal levies.
-  // His own office; the household slot is a leftover fallback (ticket 47).
-  const paterfamilias = family.find(c => c.isPlayer);
-  const playerHoldsOffice = paterfamilias?.officeId != null
-    || (currentOffice !== null && officeHolderId === paterfamilias?.id);
+  // office" rule gameStore.raiseTroops uses: any man of the house will do.
+  const playerHoldsOffice = familyHolds(family);
   // Holding a command sanctions muster the same way.
   const playerHoldsCommand = commands.some(c => c.holderOwner === 'player');
 

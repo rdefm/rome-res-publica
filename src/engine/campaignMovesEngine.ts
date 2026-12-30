@@ -17,6 +17,7 @@ import { isAtHome } from './campEngine';
 import { openObligation, settleObligation } from './relationshipEngine';
 import { outsiderWeight } from './standingEngine';
 import { assemblyOf, billOfContest, sideOf } from './assemblyEngine';
+import { familyHolds } from './officeTerms';
 
 export const EMPTY_EFFORT: CampaignEffort = {
   blockSway: {}, pledges: [], spoke: false, favoursCalled: [], bribed: [], omen: false, countOwed: false,
@@ -40,7 +41,7 @@ export type ElectionRace = Race & { race: RaceId; officeId: OfficeId };
 /** What the move lists are read from. */
 export type CampaignState = Pick<GameState,
   | 'campaigning' | 'campaigningCharacterId' | 'tribuneCandidateId' | 'campaignEfforts' | 'campaignVotes'
-  | 'family' | 'clans' | 'obligations' | 'familyRank' | 'denarii' | 'currentOffice' | 'tribuneHolder'
+  | 'family' | 'clans' | 'obligations' | 'familyRank' | 'denarii' | 'tribuneHolder'
   | 'cities' | 'armies' | 'bills'>;
 
 type RaceState = Pick<GameState, 'campaigning' | 'campaigningCharacterId' | 'tribuneCandidateId'>;
@@ -330,8 +331,8 @@ export function bribe(
 // ─── Omens ───────────────────────────────────────────────────────────────────
 
 /** Only a house with a man in office can have the omens read. */
-export const holdsOffice = (state: Pick<GameState, 'currentOffice' | 'tribuneHolder'>) =>
-  state.currentOffice !== null || state.tribuneHolder !== null;
+export const holdsOffice = (state: Pick<GameState, 'family' | 'tribuneHolder'>) =>
+  familyHolds(state.family) || state.tribuneHolder !== null;
 
 /** Null for a house with no office-holder: the move is not offered at all. */
 export function omenOption(state: CampaignState, raceId: ContestId): MoveOption | null {

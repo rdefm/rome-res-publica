@@ -58,7 +58,7 @@ export default function CampaignMoves({ race }: { race: ContestId }) {
     campaigning: s.campaigning, campaigningCharacterId: s.campaigningCharacterId,
     tribuneCandidateId: s.tribuneCandidateId, campaignEfforts: s.campaignEfforts, family: s.family,
     campaignVotes: s.campaignVotes, clans: s.clans, obligations: s.obligations, familyRank: s.familyRank, denarii: s.denarii,
-    currentOffice: s.currentOffice, tribuneHolder: s.tribuneHolder, cities: s.cities, armies: s.armies,
+    tribuneHolder: s.tribuneHolder, cities: s.cities, armies: s.armies,
     bills: s.bills,
   })));
   const speakForCampaign = useGameStore(s => s.speakForCampaign);

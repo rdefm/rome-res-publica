@@ -4,10 +4,9 @@
 // affordance (there is no separate panel — in-office actions have always
 // rendered inline in the same card, see OfficeCard.tsx's own header comment).
 //
-// Held office (player only — non-player family members holding the
-// household office slot have never had actionable UI, see officeStatus.ts):
-// the real, interactive ActionButton list (moved out of the card, same
-// gate/afford logic, unchanged). Every other status: the same actions as
+// Held office (whichever man of the house holds it): the real, interactive
+// ActionButton list, gated on and rolled with his own skills. Every other
+// status: the same actions as
 // read-only reference rows (name, cost, desc, and a parsed impact summary
 // via engine/actionImpactText.ts) — this replaces the plan's one-line
 // greyed "Powers preview" caption with the full detail view.
@@ -33,7 +32,7 @@ interface OfficeActionsModalProps {
 export default function OfficeActionsModal({
   visible, onClose, office, character, status,
 }: OfficeActionsModalProps) {
-  const isLiveActionable = character.isPlayer && status === 'held';
+  const isLiveActionable = status === 'held';
 
   return (
     <ScrollModal visible={visible} onClose={onClose} title={office.name} subtitle={office.latin}>

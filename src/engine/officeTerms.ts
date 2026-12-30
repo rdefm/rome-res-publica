@@ -25,6 +25,11 @@ export function grantOffice(family: Character[], manId: string | null, officeId:
   });
 }
 
+/** Whether any man of the house holds `officeId`, or any office at all if none
+ *  is named. The house has the use of an office whichever man holds it. */
+export const familyHolds = (family: Character[], officeId?: string): boolean =>
+  family.some(c => (officeId ? c.officeId === officeId : !!c.officeId));
+
 /** Seasons a man in office has left. */
 export const seasonsLeft = (man: Character, tribuneSeasonsServed: number): number =>
   man.officeId === 'tribune'

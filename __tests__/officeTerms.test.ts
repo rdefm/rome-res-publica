@@ -3,8 +3,12 @@ import { processSeason } from '../src/engine/turnSequencer';
 import { sittingConsuls } from '../src/engine/commandEngine';
 import { calcResourceIncome } from '../src/engine/resourceEngine';
 import { useGameStore, GameState } from '../src/state/gameStore';
+import { calcLevyCost } from '../src/engine/troopEngine';
 import { BALANCE } from '../src/data/balance';
 import { generateAgenda } from '../src/engine/agendaEngine';
+import { isAedileActive } from '../src/engine/munificenceEngine';
+import { checkCondition } from '../src/engine/ambitionEngine';
+import { resolveOfficeAction } from '../src/engine/officeActionEngine';
 
 const fresh = () => {
   useGameStore.getState().startGame('standard');
@@ -85,5 +89,51 @@ describe('each man keeps his own office', () => {
     useGameStore.setState({ family: base.family.map(c => ({ ...c, isPlayer: c.id === heirId })) });
     useGameStore.getState().declareCampaign('quaestor');
     expect(useGameStore.getState().campaigningCharacterId).toBe(heirId);
+  });
+});
+
+describe("the house uses an office's powers whichever man holds it", () => {
+  const sonIn = (officeId: 'aedile' | 'consul' | 'quaestor', seasons = 4) => {
+    const s = fresh();
+    return { ...s, family: grantOffice(s.family, kinsman(s).id, officeId, seasons) };
+  };
+
+  test("a son's aedileship earns the discount", () => {
+    expect(isAedileActive(sonIn('aedile'))).toBe(true);
+  });
+
+  test("a son's office completes the ambition to hold it", () => {
+    const s = sonIn('consul');
+    expect(checkCondition({ type: 'hold_office', officeId: 'consul' }, s)).toBe(true);
+    expect(checkCondition({ type: 'hold_office', officeId: 'consul' }, s, pater(s).id)).toBe(false);
+  });
+
+  test("an office action is rolled with the holder's skill", () => {
+    const base = sonIn('quaestor');
+    const s = {
+      ...base,
+      flags: { ...base.flags, activeCampaignExists: true },
+      family: base.family.map(c => ({ ...c, skills: { ...c.skills, intrigus: c.isPlayer ? 0 : 10 } })),
+    };
+    const patch = resolveOfficeAction('forge-generals-accounts', kinsman(s).id, s, () => 0);
+    expect(patch.flags?.['quaestor-forge-success']).toBe(true);
+  });
+
+  test("a son's office sanctions his own levy", () => {
+    useGameStore.setState(sonIn('quaestor'));
+    const before = useGameStore.getState() as GameState;
+    useGameStore.getState().raiseLevy(kinsman(before).id, before.cities[0].id);
+    const after = useGameStore.getState();
+    expect(before.denarii - after.denarii).toBe(calcLevyCost(60, before.crisisLevel, true));
+  });
+
+  test('two men whose terms end both show in the agenda', () => {
+    const base = sonIn('quaestor', 1);
+    const s = { ...base, family: grantOffice(base.family, pater(base).id, 'consul', 1) };
+    const titles = generateAgenda(s).filter(i => i.id.startsWith('agenda-office-term-')).map(i => i.title);
+    expect(titles).toEqual(expect.arrayContaining([
+      `${pater(s).name}'s term as Consul ends`,
+      `${kinsman(s).name}'s term as Quaestor ends`,
+    ]));
   });
 });

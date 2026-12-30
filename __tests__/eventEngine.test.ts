@@ -488,24 +488,19 @@ describe('getEventDef', () => {
 // matching debug state, the pure-function equivalent of DebugPanel's
 // force-fire tool for a chat session without a live device.
 
-describe("evalCondition — 'office' fix (P5-C)", () => {
-  test('matches when state.currentOffice equals the held office', () => {
-    const cond: EventCondition = { type: 'office', held: 'quaestor' };
-    expect(evalCondition(cond, makeState({ currentOffice: 'quaestor' }) as any)).toBe(true);
-    expect(evalCondition(cond, makeState({ currentOffice: 'aedile' }) as any)).toBe(false);
-    expect(evalCondition(cond, makeState({ currentOffice: null }) as any)).toBe(false);
-  });
+const holding = (officeId: string | null) => makeState({
+  family: [
+    { id: 'pc-1', isPlayer: true, officeId: null },
+    { id: 'son-1', isPlayer: false, officeId },
+  ],
+});
 
-  test('is independent of any per-character officeId field', () => {
-    // Regression guard: the old (broken) implementation read a nonexistent
-    // player.heldOffice field. Confirm a character-level officeId does NOT
-    // make the condition pass — only state.currentOffice matters.
-    const cond: EventCondition = { type: 'office', held: 'consul' };
-    const state = makeState({
-      currentOffice: null,
-      family: [{ id: 'pc-1', isPlayer: true, officeId: 'consul' }],
-    });
-    expect(evalCondition(cond, state as any)).toBe(false);
+describe("evalCondition — 'office'", () => {
+  test('matches an office held by any man of the house', () => {
+    const cond: EventCondition = { type: 'office', held: 'quaestor' };
+    expect(evalCondition(cond, holding('quaestor') as any)).toBe(true);
+    expect(evalCondition(cond, holding('aedile') as any)).toBe(false);
+    expect(evalCondition(cond, holding(null) as any)).toBe(false);
   });
 });
 
@@ -610,7 +605,7 @@ describe('P5-C Batch II — schema and eligibility', () => {
     expect(isEventEligible(EVENT_DEFS.find(d => d.id === 'evt-rome-stability-high-complacency')!, extremeState as any)).toBe(true);
   });
 
-  test('office-gated events fire only while the player holds that exact office', () => {
+  test('office-gated events fire only while a man of the house holds that exact office', () => {
     const officeByEvent: Record<string, string> = {
       'evt-off-quaestor-account-whisper': 'quaestor',
       'evt-off-aedile-market-weights': 'aedile',
@@ -620,9 +615,9 @@ describe('P5-C Batch II — schema and eligibility', () => {
     };
     for (const [id, office] of Object.entries(officeByEvent)) {
       const def = EVENT_DEFS.find(d => d.id === id)!;
-      expect(isEventEligible(def, makeState({ currentOffice: null }) as any)).toBe(false);
-      expect(isEventEligible(def, makeState({ currentOffice: 'vigintivirate' }) as any)).toBe(false);
-      expect(isEventEligible(def, makeState({ currentOffice: office }) as any)).toBe(true);
+      expect(isEventEligible(def, holding(null) as any)).toBe(false);
+      expect(isEventEligible(def, holding('vigintivirate') as any)).toBe(false);
+      expect(isEventEligible(def, holding(office) as any)).toBe(true);
     }
   });
 

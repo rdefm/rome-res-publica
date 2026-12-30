@@ -16,6 +16,7 @@ import { TREATY_TERMS } from '../../data/treatyTerms';
 import { computeTreatyBudget, computePackagePrice, getDesperationTier, losingSide, getEligibleTreatyTerms } from '../../engine/warEngine';
 import { FONTS, SPACING, RADIUS, COLORS } from '../../utils/theme';
 import InfoTap from '../shared/InfoTap';
+import { familyHolds } from '../../engine/officeTerms';
 
 interface NegotiationScreenProps {
   warId: string;
@@ -28,7 +29,12 @@ function capitalize(s: string): string {
 }
 
 export default function NegotiationScreen({ warId, visible, onClose }: NegotiationScreenProps) {
-  const { wars, currentOffice, cities, tableTreaty, acceptAiTreatyOffer, refuseAiTreatyOffer } = useGameStore();
+  const wars = useGameStore(s => s.wars);
+  const family = useGameStore(s => s.family);
+  const cities = useGameStore(s => s.cities);
+  const tableTreaty = useGameStore(s => s.tableTreaty);
+  const acceptAiTreatyOffer = useGameStore(s => s.acceptAiTreatyOffer);
+  const refuseAiTreatyOffer = useGameStore(s => s.refuseAiTreatyOffer);
   const war = wars.find(w => w.id === warId);
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -44,7 +50,7 @@ export default function NegotiationScreen({ warId, visible, onClose }: Negotiati
   const romeIsLoser = losingSide(war.warScore) === 'rome';
   const budget = computeTreatyBudget(war.warScore);
   const price = computePackagePrice(selected);
-  const isConsul = currentOffice === 'consul';
+  const isConsul = familyHolds(family, 'consul');
 
   function toggleTerm(id: string) {
     const term = eligibleTerms.find(t => t.id === id);

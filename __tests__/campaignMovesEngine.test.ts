@@ -22,6 +22,9 @@ const son = () => store().family.find(c => c.role === 'son')!;
 const cfg = BALANCE.canvassing;
 const lands = () => 0;
 const fails = () => 0.999;
+const sonTakesOffice = () => useGameStore.setState({
+  family: store().family.map(c => (c.id === son().id ? { ...c, officeId: 'aedile', officeSeasons: 4 } : c)),
+});
 
 /** The player's pull with the country tribes in the quaestor race. */
 const pull = (state: GameState = store(), officeId: 'quaestor' | 'tribune' = 'quaestor') =>
@@ -131,12 +134,12 @@ describe('a bribe', () => {
 describe('omens', () => {
   test('are only for a house with an office-holder', () => {
     expect(omenOption(store(), 'magistracy')).toBeNull();
-    useGameStore.setState({ currentOffice: 'aedile' });
+    sonTakesOffice();
     expect(omenOption(store(), 'magistracy')).not.toBeNull();
   });
 
   test('put the count off to the season after Winter', () => {
-    useGameStore.setState({ currentOffice: 'aedile' });
+    sonTakesOffice();
     const named = nameOmen(store(), 'magistracy')!.state;
     const atWinter = takeCount(named, 'magistracy', 3);
     expect(atWinter).toMatchObject({ due: false, putOff: true });

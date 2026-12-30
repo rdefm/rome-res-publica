@@ -13,7 +13,7 @@ import { computeExtortionDrain } from './secretEngine';
 import type { AgendaItem, AgendaSeverity } from '../models/agenda';
 import type { CrisisTrackId } from '../models/crisis';
 import { SEVERITY_ORDER } from '../models/agenda';
-import { OFFICES } from '../data/offices';
+import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { effortOf, pledgedIds, runningRaces, seasonsToCount } from './campaignMovesEngine';
 import { CORRUPTION_TRIAL_THRESHOLD, computeTotalPrepStrength } from './trialEngine';
 import { getClanStanding } from './reputationEngine';
@@ -27,6 +27,7 @@ import { MONEY } from '../data/terms';
 import { summonsFor, refusalText, strainForecast } from './dayEngine';
 import { strainWarning, dangerText } from './strainEngine';
 import { DAY_BLOCKS } from '../data/dayBlocks';
+import { seasonsLeft } from './officeTerms';
 
 // ─── Crisis tier copy ─────────────────────────────────────────────────────────
 // Labels and penalty strings sourced directly from the tier tables in
@@ -305,25 +306,27 @@ function genCorruptionExposure(state: GameState): AgendaItem[] {
 }
 
 // ─── Generator 8 — Office term ending ────────────────────────────────────────
-// officeSeasons is decremented at the start of each processSeason call.
-// When it reaches 0 the term ends. officeSeasons === 1 means this is the
-// last season — the bonus disappears when the player clicks End Season.
+// Terms tick down at the start of each processSeason call, so one season left
+// means the office goes when the player clicks End Season. One item per man.
 
 function genOfficeTerm(state: GameState): AgendaItem[] {
-  if (!state.currentOffice || state.officeSeasons !== 1) return [];
-
-  const office = OFFICES.find(o => o.id === state.currentOffice);
-  const player = state.family.find(c => c.isPlayer);
-
-  return [{
-    id: `agenda-office-term-${state.currentOffice}`,
-    category: 'office' as const,
-    severity: 'info',
-    title: `${player?.name ?? 'Your'}'s term as ${office?.name ?? state.currentOffice} ends`,
-    detail: 'Passive Fides bonus ends with it.',
-    target: { tab: 'Roma' as const, section: 'offices' as const },
-    sortWeight: 0,
-  }];
+  return state.family
+    .filter(man => man.officeId && seasonsLeft(man, state.tribuneSeasonsServed) === 1)
+    .map(man => {
+      const officeId = man.officeId as string;
+      const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === officeId);
+      return {
+        id: `agenda-office-term-${man.id}`,
+        category: 'office' as const,
+        severity: 'info' as const,
+        title: `${man.name}'s term as ${office?.name ?? officeId} ends`,
+        detail: BALANCE.income.officeFidesBonus[officeId]
+          ? 'Passive Fides bonus ends with it.'
+          : 'The powers of the office end with it.',
+        target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: man.id },
+        sortWeight: 0,
+      };
+    });
 }
 
 // ─── Generator 9 — Coming of age ──────────────────────────────────────────────

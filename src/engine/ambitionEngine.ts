@@ -33,8 +33,6 @@ export function checkCondition(
   switch (condition.type) {
 
     case 'hold_office': {
-      // Check player's current office OR any family member's officeId field
-      if (state.currentOffice === condition.officeId) return true;
       return state.family.some(m =>
         m.officeId === condition.officeId &&
         (!assignedCharacterId || m.id === assignedCharacterId)
@@ -43,7 +41,6 @@ export function checkCondition(
 
     case 'win_election': {
       // Same as hold_office for now — resolved at election time
-      if (state.currentOffice === condition.officeId) return true;
       return state.family.some(m =>
         m.officeId === condition.officeId &&
         (!assignedCharacterId || m.id === assignedCharacterId)

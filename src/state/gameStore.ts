@@ -185,6 +185,7 @@ import { portraitAssets } from '../utils/portraitAssets';
 // gameStore.ts without first mocking @react-native-async-storage/async-storage.
 import { evaluateAchievements } from '../engine/achievementEngine';
 import { MONEY } from '../data/terms';
+import { familyHolds } from '../engine/officeTerms';
 
 export interface LogEntry {
   id: string;
@@ -1073,7 +1074,7 @@ export interface GameActions {
   refuseAiTreatyOffer: (warId: string) => void;
   /** Tables a term package as a special Senate bill (warEngine.buildTreatyBill),
    *  through the existing bill pipeline — resolves on a normal season-end
-   *  pass like any other bill. Gated on currentOffice === 'consul' per the
+   *  pass like any other bill. Gated on a consul in the house per the
    *  M10 scope decision (negotiation is a consular act). No-ops if the war
    *  already has a treaty pending, or during the 4-turn re-table lockout
    *  after a failed ratification. */
@@ -1794,8 +1795,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     // Chunk 1B: assign NPC co-consul when player wins the Consul election
     const playerJustBecameConsul =
-      s.currentOffice !== 'consul' &&
-      finalState.currentOffice === 'consul' &&
+      !familyHolds(s.family, 'consul') &&
+      familyHolds(finalState.family, 'consul') &&
       !finalState.npcConsul;
     if (playerJustBecameConsul) {
       const { assignNpcConsul } = require('../engine/npcConsulEngine');
@@ -4283,9 +4284,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!region) return;
 
     const paterfamilias = s.family.find(c => c.isPlayer);
-    // His own office; the household slot is a leftover fallback (ticket 47).
-    const playerHoldsOffice = paterfamilias?.officeId != null
-      || (s.currentOffice !== null && s.officeHolderId === paterfamilias?.id);
+    const playerHoldsOffice = familyHolds(s.family);
     const playerHoldsCommand = s.commands.some(c => c.holderOwner === 'player');
 
     const quote = quoteMuster(regionId, tier, s.theatre, s.cities, s.armies, s.imperium, playerHoldsOffice, playerHoldsCommand);
@@ -4741,8 +4740,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!character) return;
 
     // senateAuthorised = character currently holds a formal office.
-    const senateAuthorised = character.officeId != null
-      || (s.currentOffice !== null && s.officeHolderId === character.id);
+    const senateAuthorised = character.officeId != null;
     const cost = calcLevyCost(60, s.crisisLevel, senateAuthorised);
     if (s.denarii < cost) return;
 
@@ -5204,7 +5202,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   tableTreaty: (warId, termIds) => {
     const s = get();
-    if (s.currentOffice !== 'consul') return;
+    if (!familyHolds(s.family, 'consul')) return;
     const war = s.wars.find(w => w.id === warId);
     if (!war || war.treaty) return;
     if (getDesperationTier(war.warScore) === 'none') return;

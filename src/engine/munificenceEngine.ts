@@ -7,6 +7,7 @@ import type { GameState } from '../state/gameStore';
 import { BALANCE } from '../data/balance';
 import { MUNIFICENCE_ACTS, type MunificenceAct, type MunificenceActEffects } from '../data/munificence';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
+import { familyHolds } from './officeTerms';
 
 export interface MunificenceUsageEntry {
   lastUsedTurn?: number;
@@ -18,9 +19,8 @@ export type MunificenceUsage = Record<string, MunificenceUsageEntry>;
 
 // ─── Aedile discount ──────────────────────────────────────────────────────────
 
-/** Player's current office is tracked at state.currentOffice, not on the character. */
 export function isAedileActive(state: GameState): boolean {
-  return state.currentOffice === 'aedile';
+  return familyHolds(state.family, 'aedile');
 }
 
 // ─── Shared slot check ────────────────────────────────────────────────────────

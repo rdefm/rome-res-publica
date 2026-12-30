@@ -34,7 +34,7 @@ function makeState(overrides: Record<string, any> = {}) {
       constitution: { id: 'constitution', level: 0, tier: 0, namedCrisis: null },
       economy:      { id: 'economy', level: 0, tier: 0, namedCrisis: null },
     },
-    currentOffice: null,
+    family: [],
     munificenceUsage: {},
     endowments: [],
     ...overrides,
@@ -103,15 +103,17 @@ describe('checkMunificenceRequirements', () => {
 
 // ─── Aedile discount math (pure) ──────────────────────────────────────────────
 
+const holding = (officeId: string) => [{ id: 'son-1', isPlayer: false, officeId }];
+
 describe('Aedile discount', () => {
-  test('isAedileActive reflects state.currentOffice', () => {
-    expect(isAedileActive(makeState({ currentOffice: 'aedile' }))).toBe(true);
-    expect(isAedileActive(makeState({ currentOffice: 'consul' }))).toBe(false);
+  test('isAedileActive sees an aedile in any man of the house', () => {
+    expect(isAedileActive(makeState({ family: holding('aedile') }))).toBe(true);
+    expect(isAedileActive(makeState({ family: holding('consul') }))).toBe(false);
   });
 
   test('halves cost and scales effects ×1.5 for games acts while holding Aedile', () => {
-    const notAedile = makeState({ patronTier: 3, currentOffice: null });
-    const aedile    = makeState({ patronTier: 3, currentOffice: 'aedile' });
+    const notAedile = makeState({ patronTier: 3 });
+    const aedile    = makeState({ patronTier: 3, family: holding('aedile') });
 
     const baseCost   = getMunificenceCost(notAedile, grandGames);
     const discounted = getMunificenceCost(aedile, grandGames);
@@ -124,7 +126,7 @@ describe('Aedile discount', () => {
   });
 
   test('does not scale acts without aedileDiscount (e.g. Public Feast)', () => {
-    const aedile = makeState({ currentOffice: 'aedile' });
+    const aedile = makeState({ family: holding('aedile') });
     const cost = getMunificenceCost(aedile, publicFeast);
     expect(cost.denarii).toBe(publicFeast.costs.denarii);
   });

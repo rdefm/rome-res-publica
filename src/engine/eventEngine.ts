@@ -8,6 +8,7 @@ import { computeTotalAssetBonuses } from './assetEngine';
 import { fillCast } from './castEngine';
 import { furnishingsInUse } from './houseEngine';
 import { BALANCE } from '../data/balance';
+import { familyHolds } from './officeTerms';
 
 // ─── Effective skill (July 2026 fixes, Chunk D) ──────────────────────────────
 // clientEngine's rolled rhetoricalBonus/martialBonus and assetEngine's
@@ -88,11 +89,8 @@ export function evalCondition(cond: EventCondition, state: GameState): boolean {
       return state.seasonIndex === cond.index;
     }
     case 'office': {
-      // Player office is tracked at state.currentOffice (the household-wide
-      // single office slot), never on the character object — Character has no
-      // 'heldOffice' field. Phase 5, Chunk P5-C: fixed a dead condition that
-      // read a nonexistent field and so could never match for the player.
-      return state.currentOffice === cond.held;
+      // Any man of the house: the player runs the whole house.
+      return familyHolds(state.family, cond.held);
     }
     // ── Chunk 2B: four-track crisis conditions ────────────────────────────
     case 'crisisTrack': {

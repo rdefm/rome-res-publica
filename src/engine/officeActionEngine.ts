@@ -470,9 +470,9 @@ export function resolveOfficeAction(
     let success = true;
     if (action.skillCheck) {
       const sc = action.skillCheck;
-      const char = sc.characterId === 'player'
-        ? state.family.find(c => c.isPlayer)
-        : state.family.find(c => c.id === sc.characterId);
+      // In an office action, 'player' is the man using the office.
+      const rollerId = sc.characterId === 'player' ? characterId : sc.characterId;
+      const char = state.family.find(c => c.id === rollerId);
       const skillVal = char ? ((char.skills as unknown as Record<string, number>)[sc.skill] ?? 0) : 0;
       const roll = rngInt(rng, 1, 10);
       success = roll + skillVal >= sc.difficulty;
