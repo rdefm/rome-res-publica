@@ -11,6 +11,7 @@ import type { EventPackage } from '../../models/eventPackage';
 import type { EventInstance } from '../../models/event';
 import { EVENT_IMAGES } from '../../data/eventImages';
 import { DAY_BLOCKS } from '../../data/dayBlocks';
+import { GLOSSARY_TERMS } from '../../data/glossaryTerms';
 import { fillEventText } from '../../utils/eventText';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import InfoTap from './InfoTap';
@@ -51,6 +52,23 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
       <Image source={EVENT_IMAGES[view.card.image]} style={styles.art} />
       <Text style={styles.title}>{text(view.card.title)}</Text>
       <Text style={styles.body}>{text(view.card.body)}</Text>
+      {view.meter && (
+        <View>
+          <InfoTap termId="judge-leaning">
+            <Text style={styles.meterText}>
+              {view.meter.label} {view.meter.band} ({view.meter.value} of {view.meter.max})
+            </Text>
+          </InfoTap>
+          <View style={styles.meterTrack}>
+            <View style={[styles.meterFill, { width: `${(view.meter.value / view.meter.max) * 100}%` }]} />
+          </View>
+        </View>
+      )}
+      {view.card.term && (
+        <InfoTap termId={view.card.term}>
+          <Text style={styles.oddsKey}>{GLOSSARY_TERMS.find(t => t.id === view.card.term)?.term}</Text>
+        </InfoTap>
+      )}
       {view.choices.some(c => c.odds !== undefined) && (
         <InfoTap termId="check">
           <Text style={styles.oddsKey}>Odds of success are shown beside a check</Text>
@@ -127,6 +145,21 @@ const styles = StyleSheet.create({
     color: COLORS.dust,
     fontFamily: FONTS.ui,
     fontSize: 11,
+  },
+  meterText: {
+    color: COLORS.marble,
+    fontFamily: FONTS.display,
+    fontSize: 12,
+  },
+  meterTrack: {
+    height: 8,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    marginTop: SPACING.xs,
+  },
+  meterFill: {
+    height: '100%',
+    backgroundColor: COLORS.gold,
   },
   choices: {
     gap: SPACING.sm,

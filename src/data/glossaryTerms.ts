@@ -52,6 +52,24 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'senate',
   },
   {
+    id: 'judge-leaning',
+    term: 'The Judge\'s Leaning',
+    definition: 'A private suit is decided by one citizen judge. Each thing said at the hearing can move him. Where he leans when both sides have finished decides the sentence, and law and the right form of words move him more than pity does.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'sacramentum',
+    term: 'Sacramentum',
+    definition: 'An old way of bringing a suit, as a wager. Each side swore to its claim and staked a sum, fifty asses where less than a thousand was in dispute. The loser forfeited the stake to the treasury, not to the winner.',
+    relatedTab: 'Domus',
+  },
+  {
+    id: 'adjournment',
+    term: 'Adjournment',
+    definition: 'A hearing could be put off when something stood against it, such as an ill omen. In a case of yours it gives one more season to look into things, and can be tried once.',
+    relatedTab: 'Domus',
+  },
+  {
     id: 'case-file',
     term: 'Case File',
     definition: 'A law case you have taken up stays open on your home screen until its hearing. Each lead you follow there spends a block of your day, so you cannot look into everything.',

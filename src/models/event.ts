@@ -131,6 +131,9 @@ export interface EventInstance {
   cast?: EventCast;
   /** Package events with state only; absent until the first choice. */
   caseState?: CaseState;
+  /** Law cases only: the report cards of the leads followed, kept so that an
+   *  adjourned case reopens with its findings. */
+  caseReports?: string[];
   targetCharacterId: string;
   clientName?: string;
   clientType?: ClientType;

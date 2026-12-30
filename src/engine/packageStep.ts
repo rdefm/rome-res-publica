@@ -54,6 +54,11 @@ export function stepPackage(
     && cardId !== pkg.caseFile.card;
   const showNext = result.nextCardId !== undefined && !files;
 
+  // Leading back to it from the hearing is an adjournment: less time, and what
+  // was found is still in the file.
+  const adjourned = cardId === pkg.caseFile?.hearing;
+  const seasons = adjourned ? pkg.caseFile!.adjournment ?? 1 : pkg.caseFile?.seasons ?? 0;
+
   return {
     result,
     addClient: _addClient,
@@ -63,10 +68,10 @@ export function stepPackage(
       ...(files ? { cases: [...(state.cases ?? []), {
         defId: pkg.id,
         firedAtTurn: instance.firedAtTurn,
-        hearingTurn: state.turnNumber + pkg.caseFile!.seasons,
+        hearingTurn: state.turnNumber + seasons,
         cast: instance.cast,
         ...carried,
-        reports: [],
+        reports: instance.caseReports ?? [],
         targetCharacterId: instance.targetCharacterId,
       }] } : {}),
       activeEvent: showNext ? { ...instance, ...carried, cardId: result.nextCardId } : queue[0] ?? null,

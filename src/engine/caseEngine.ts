@@ -26,6 +26,7 @@ export function caseInstance(pkg: EventPackage, open: OpenCase, cardId = pkg.cas
     cardId,
     cast: open.cast,
     caseState: open.caseState,
+    caseReports: open.reports,
     firedAtTurn: open.firedAtTurn,
     targetCharacterId: open.targetCharacterId,
     // removeClient: goes to this client rather than the oldest of the type.

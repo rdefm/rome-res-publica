@@ -64,6 +64,34 @@
         "found"
       ],
       "start": "untried"
+    },
+    {
+      "name": "lean",
+      "type": "number",
+      "start": 40,
+      "max": 100
+    },
+    {
+      "name": "opening",
+      "type": "choice",
+      "options": [
+        "none",
+        "law",
+        "form",
+        "pity",
+        "house"
+      ],
+      "start": "none"
+    },
+    {
+      "name": "swore",
+      "type": "flag",
+      "start": false
+    },
+    {
+      "name": "adjourned",
+      "type": "flag",
+      "start": false
     }
   ],
   "caseFile": {
@@ -77,15 +105,16 @@
     "client": {
       "name": "Titus Volusius",
       "type": "muscle"
-    }
+    },
+    "adjournment": 1
   },
-  "privateNotes": "The first law case. truth: usury = the client is right about the interest; padded = the tablets record more than was counted out; concealed = he took a second loan and has not said so. All numbers are placeholders. The hearing card is a stand-in until ticket 23.",
+  "privateNotes": "The first law case. truth: usury = the client is right about the interest; padded = the tablets record more than was counted out; concealed = he took a second loan and has not said so. lean is how far the judge leans to Volusius: 65 and over wins, under 35 loses. Law and form move it more than pity. Odds never depend on the truth unless a lead has already shown it. All numbers are placeholders.",
   "cards": [
     {
       "id": "door",
       "title": "The veteran's debt",
       "image": "portrait-paterfamilias",
-      "body": "Titus Volusius served two summers in the legions, and since he came home he has waited among the men at your door, though you have never counted him yours. Today he stays when the others go. He borrowed from Marcus Fannius to buy an ox and seed. Fannius now claims five hundred asses, and means to have him before the praetor. He says he owes money, but not so much: the interest, he thinks, is more than the law allows. Take him as your client and you owe him your counsel, and old law lays a curse on a patron who defrauds one.",
+      "body": "Titus Volusius served two summers in the legions, and since he came home he has waited among the men at your door, though you have never counted him yours. Today he stays when the others go. He borrowed from Marcus Fannius to buy an ox and seed. Fannius now claims five hundred asses, and means to have him before the praetor. {backer} has lent Fannius his name, and will speak for him. He says he owes money, but not so much: the interest, he thinks, is more than the law allows. Take him as your client and you owe him your counsel, and old law lays a curse on a patron who defrauds one.",
       "choices": [
         {
           "id": "take",
@@ -111,7 +140,7 @@
       "title": "Volusius against Fannius",
       "image": "portrait-paterfamilias",
       "hub": true,
-      "body": "Titus Volusius borrowed from Marcus Fannius after his second summer in the field. Fannius claims five hundred asses. Volusius says the interest is unlawful. What the law caps, and whether it still allows any interest at all, is argued; lenders take it regardless. There is not time to look into everything.",
+      "body": "Titus Volusius borrowed from Marcus Fannius after his second summer in the field. Fannius claims five hundred asses, and {backer} will speak for him. Volusius says the interest is unlawful. What the law caps, and whether it still allows any interest at all, is argued; lenders take it regardless. There is not time to look into everything.",
       "choices": [
         {
           "id": "tablets",
@@ -317,6 +346,33 @@
           "detail": "Pay him what he will take, and there is no hearing",
           "cost": {
             "denarii": 100
+          },
+          "success": {
+            "effects": "setFlag:veteransDebtSettled:true"
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "adjourned",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": "settle-late",
+          "label": "Settle with Fannius",
+          "detail": "He has seen you put it off, and asks more",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "adjourned",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "cost": {
+            "denarii": 200
           },
           "success": {
             "effects": "setFlag:veteransDebtSettled:true"
@@ -597,14 +653,2004 @@
       "id": "hearing",
       "title": "The day of the hearing",
       "image": "portrait-paterfamilias",
-      "body": "The praetor has named a judge. Titus Volusius waits at your door in a clean tunic, ready to go down to the Forum.",
+      "meter": {
+        "state": "lean",
+        "label": "The judge leans",
+        "bands": [
+          {
+            "from": 0,
+            "label": "against you"
+          },
+          {
+            "from": 35,
+            "label": "between you"
+          },
+          {
+            "from": 65,
+            "label": "your way"
+          }
+        ]
+      },
+      "body": "The praetor has named a judge, one citizen, and both sides have taken him. Titus Volusius waits at your door in a clean tunic. {backer} is already in the Forum beside Fannius. Each side stakes fifty asses on its oath, and as his patron the stake is yours to find if he loses.",
       "choices": [
         {
           "id": "go",
-          "label": "Stand beside him",
-          "success": {}
+          "label": "Go down and argue it",
+          "detail": "Three turns each, and the judge decides",
+          "success": {
+            "next": "opening"
+          }
+        },
+        {
+          "id": "gift",
+          "label": "Send the judge a gift first",
+          "detail": "If it is taken badly, he will hold it against you",
+          "cost": {
+            "denarii": 50
+          },
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "intrigus",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 10
+              }
+            ],
+            "next": "opening"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -15
+              }
+            ],
+            "next": "opening"
+          }
+        },
+        {
+          "id": "omen",
+          "label": "Ask the augurs for an ill omen",
+          "detail": "One more season to look into it. Fail, and you argue today",
+          "cost": {
+            "fides": 3
+          },
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "adjourned",
+              "op": "eq",
+              "value": false
+            }
+          ],
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "intrigus",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "adjourned",
+                "to": true
+              }
+            ],
+            "next": "file"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "adjourned",
+                "to": true
+              }
+            ],
+            "next": "opening"
+          }
+        },
+        {
+          "id": "settle",
+          "label": "Settle at the praetor's steps",
+          "detail": "Fannius knows you are short of time",
+          "cost": {
+            "denarii": 200
+          },
+          "success": {
+            "effects": "setFlag:veteransDebtSettled:true"
+          }
+        },
+        {
+          "id": "settle-favour",
+          "label": "Ask {backer} to call Fannius off",
+          "detail": "A favour owed you, and a smaller sum",
+          "cost": {
+            "favour": "{backer}",
+            "denarii": 80
+          },
+          "success": {
+            "effects": "setFlag:veteransDebtSettled:true"
+          }
+        }
+      ],
+      "term": "adjournment"
+    },
+    {
+      "id": "opening",
+      "title": "You answer first",
+      "image": "portrait-paterfamilias",
+      "meter": {
+        "state": "lean",
+        "label": "The judge leans",
+        "bands": [
+          {
+            "from": 0,
+            "label": "against you"
+          },
+          {
+            "from": 35,
+            "label": "between you"
+          },
+          {
+            "from": 65,
+            "label": "your way"
+          }
+        ]
+      },
+      "body": "{backer} opens, and is brief: Volusius set his mark to the tablets, the sum is written, and a man pays what he has set his mark to. The judge turns to you.",
+      "choices": [
+        {
+          "id": "law",
+          "label": "Argue that the interest is unlawful",
+          "detail": "The law weighs most with a judge",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              },
+              {
+                "type": "condition",
+                "condition": {
+                  "type": "state",
+                  "name": "lender",
+                  "op": "eq",
+                  "value": "found"
+                },
+                "label": "You know how Fannius lends",
+                "bonus": 10
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 18
+              },
+              {
+                "name": "opening",
+                "to": "law"
+              }
+            ],
+            "next": "reply-law"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "opening",
+                "to": "law"
+              }
+            ],
+            "next": "reply-law"
+          }
+        },
+        {
+          "id": "form",
+          "label": "Attack the form of the claim",
+          "detail": "A wrong word can lose a suit, yours as well as theirs",
+          "check": {
+            "base": 35,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              },
+              {
+                "type": "condition",
+                "condition": {
+                  "type": "state",
+                  "name": "readTablets",
+                  "op": "eq",
+                  "value": true
+                },
+                "label": "You have read the tablets",
+                "bonus": 15
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "opening",
+                "to": "form"
+              }
+            ],
+            "next": "reply-form"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -10
+              },
+              {
+                "name": "opening",
+                "to": "form"
+              }
+            ],
+            "next": "reply-form"
+          }
+        },
+        {
+          "id": "pity",
+          "label": "Show the judge his scars",
+          "detail": "He will be sorry for him, which is not the same as agreeing",
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 5
+              },
+              {
+                "name": "opening",
+                "to": "pity"
+              }
+            ],
+            "next": "reply-pity"
+          }
+        },
+        {
+          "id": "house",
+          "label": "Speak as the head of your house",
+          "detail": "Your ancestors' name stands behind him",
+          "requires": [
+            {
+              "condition": {
+                "type": "resource",
+                "key": "lifetimeDignitas",
+                "op": "gte",
+                "value": 20
+              },
+              "reason": "Your house has not the name for it yet."
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              },
+              {
+                "name": "opening",
+                "to": "house"
+              }
+            ],
+            "next": "reply-pity"
+          }
         }
       ]
+    },
+    {
+      "id": "reply-law",
+      "title": "They answer on the law",
+      "image": "portrait-paterfamilias",
+      "meter": {
+        "state": "lean",
+        "label": "The judge leans",
+        "bands": [
+          {
+            "from": 0,
+            "label": "against you"
+          },
+          {
+            "from": 35,
+            "label": "between you"
+          },
+          {
+            "from": 65,
+            "label": "your way"
+          }
+        ]
+      },
+      "body": "{backer} says that every lender in the Forum takes as much, that custom has long allowed it, and that the judge has surely paid it himself.",
+      "choices": [
+        {
+          "id": "custom",
+          "label": "Answer custom with the old laws",
+          "detail": "Because you opened on the law",
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 12
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-padded",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw less counted out than is written",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "check": {
+            "base": 60,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 22
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-usury",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw three hundred, as written",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 5
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-concealed",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw the first loan only, and may be asked about the spring",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 5
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -12
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "lender-padded",
+          "label": "Show how Fannius lends to others",
+          "detail": "He keeps part back and writes the whole",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lender",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "lender-usury",
+          "label": "Show how Fannius lends to others",
+          "detail": "Others were charged the same and paid in fear",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lender",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 12
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "concede",
+          "label": "Own the second loan, and dispute only the interest",
+          "detail": "Better from you than from them",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "swear",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              },
+              {
+                "type": "condition",
+                "condition": {
+                  "type": "state",
+                  "name": "pressed",
+                  "op": "eq",
+                  "value": "found"
+                },
+                "label": "You have had it out with him alone",
+                "bonus": 10
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "rest",
+          "label": "Let what has been said stand",
+          "detail": "Nothing gained, nothing risked",
+          "success": {
+            "changes": [],
+            "next": "rejoinder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-form",
+      "title": "They answer on the form",
+      "image": "portrait-paterfamilias",
+      "meter": {
+        "state": "lean",
+        "label": "The judge leans",
+        "bands": [
+          {
+            "from": 0,
+            "label": "against you"
+          },
+          {
+            "from": 35,
+            "label": "between you"
+          },
+          {
+            "from": 65,
+            "label": "your way"
+          }
+        ]
+      },
+      "body": "{backer} goes through the words of the claim again, slowly, so that the judge hears each one, and says that nothing in them is wanting.",
+      "choices": [
+        {
+          "id": "words",
+          "label": "Hold them to the very words",
+          "detail": "Because you opened on the form",
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 10
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -6
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-padded",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw less counted out than is written",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "check": {
+            "base": 60,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 22
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-usury",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw three hundred, as written",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 5
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-concealed",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw the first loan only, and may be asked about the spring",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 5
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -12
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "lender-padded",
+          "label": "Show how Fannius lends to others",
+          "detail": "He keeps part back and writes the whole",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lender",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "lender-usury",
+          "label": "Show how Fannius lends to others",
+          "detail": "Others were charged the same and paid in fear",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lender",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 12
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "concede",
+          "label": "Own the second loan, and dispute only the interest",
+          "detail": "Better from you than from them",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "swear",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              },
+              {
+                "type": "condition",
+                "condition": {
+                  "type": "state",
+                  "name": "pressed",
+                  "op": "eq",
+                  "value": "found"
+                },
+                "label": "You have had it out with him alone",
+                "bonus": 10
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "rest",
+          "label": "Let what has been said stand",
+          "detail": "Nothing gained, nothing risked",
+          "success": {
+            "changes": [],
+            "next": "rejoinder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-pity",
+      "title": "They answer on the debt",
+      "image": "portrait-paterfamilias",
+      "meter": {
+        "state": "lean",
+        "label": "The judge leans",
+        "bands": [
+          {
+            "from": 0,
+            "label": "against you"
+          },
+          {
+            "from": 35,
+            "label": "between you"
+          },
+          {
+            "from": 65,
+            "label": "your way"
+          }
+        ]
+      },
+      "body": "{backer} says that he too honours a soldier, and a great house, but that neither pays a debt, and the judge was not named to be kind.",
+      "choices": [
+        {
+          "id": "turn",
+          "label": "Turn to the interest after all",
+          "detail": "Because they say you have no argument",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 12
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-padded",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw less counted out than is written",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "check": {
+            "base": 60,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 22
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-usury",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw three hundred, as written",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 5
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "witnesses-concealed",
+          "label": "Call the men who saw the money counted",
+          "detail": "They saw the first loan only, and may be asked about the spring",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "witnesses",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 5
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -12
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "lender-padded",
+          "label": "Show how Fannius lends to others",
+          "detail": "He keeps part back and writes the whole",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lender",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "padded"
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "lender-usury",
+          "label": "Show how Fannius lends to others",
+          "detail": "Others were charged the same and paid in fear",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lender",
+              "op": "eq",
+              "value": "found"
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "usury"
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 12
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "concede",
+          "label": "Own the second loan, and dispute only the interest",
+          "detail": "Better from you than from them",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "readTablets",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "swear",
+          "label": "Have Volusius swear he had less than is written",
+          "detail": "If the judge does not believe him, it goes hard",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              },
+              {
+                "type": "condition",
+                "condition": {
+                  "type": "state",
+                  "name": "pressed",
+                  "op": "eq",
+                  "value": "found"
+                },
+                "label": "You have had it out with him alone",
+                "bonus": 10
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 15
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -18
+              },
+              {
+                "name": "swore",
+                "to": true
+              }
+            ],
+            "next": "rejoinder"
+          }
+        },
+        {
+          "id": "rest",
+          "label": "Let what has been said stand",
+          "detail": "Nothing gained, nothing risked",
+          "success": {
+            "changes": [],
+            "next": "rejoinder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rejoinder",
+      "title": "The last word",
+      "image": "portrait-paterfamilias",
+      "meter": {
+        "state": "lean",
+        "label": "The judge leans",
+        "bands": [
+          {
+            "from": 0,
+            "label": "against you"
+          },
+          {
+            "from": 35,
+            "label": "between you"
+          },
+          {
+            "from": 65,
+            "label": "your way"
+          }
+        ]
+      },
+      "body": "{backer} closes by asking what becomes of lending in Rome if a man may borrow and then haggle. The judge shifts on his seat. You have one more turn.",
+      "choices": [
+        {
+          "id": "comrades",
+          "label": "Have the men of his maniple stand by him",
+          "detail": "What sort of man he is",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "askedComrades",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "check": {
+            "base": 55,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 10
+              }
+            ],
+            "next": "judgment"
+          },
+          "failure": {
+            "changes": [],
+            "next": "judgment"
+          }
+        },
+        {
+          "id": "farm",
+          "label": "Tell the judge what the farm is",
+          "detail": "What losing it would mean",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "sawFarm",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 6
+              }
+            ],
+            "next": "judgment"
+          }
+        },
+        {
+          "id": "oath",
+          "label": "Stake your own word on his oath",
+          "detail": "Because he has sworn",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "swore",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 12
+              }
+            ],
+            "next": "judgment"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -12
+              }
+            ],
+            "next": "judgment"
+          }
+        },
+        {
+          "id": "law-again",
+          "label": "End where you began, on the law",
+          "detail": "Because you opened on it",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "opening",
+              "op": "eq",
+              "value": "law"
+            }
+          ],
+          "check": {
+            "base": 55,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 10
+              }
+            ],
+            "next": "judgment"
+          },
+          "failure": {
+            "changes": [],
+            "next": "judgment"
+          }
+        },
+        {
+          "id": "form-again",
+          "label": "End on the fault in their words",
+          "detail": "Because you opened on it",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "opening",
+              "op": "eq",
+              "value": "form"
+            }
+          ],
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 8
+              }
+            ],
+            "next": "judgment"
+          },
+          "failure": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": -4
+              }
+            ],
+            "next": "judgment"
+          }
+        },
+        {
+          "id": "patron",
+          "label": "Put your own name behind him",
+          "detail": "A patron's weight",
+          "cost": {
+            "fides": 5
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 10
+              }
+            ],
+            "next": "judgment"
+          }
+        },
+        {
+          "id": "friend",
+          "label": "Have {friend} come and sit beside you",
+          "detail": "A favour owed you",
+          "cost": {
+            "favour": "{friend}"
+          },
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 12
+              }
+            ],
+            "next": "judgment"
+          }
+        },
+        {
+          "id": "mercy",
+          "label": "Ask the judge to be merciful",
+          "detail": "It moves him a little",
+          "success": {
+            "changes": [
+              {
+                "name": "lean",
+                "add": 4
+              }
+            ],
+            "next": "judgment"
+          }
+        }
+      ]
+    },
+    {
+      "id": "judgment",
+      "title": "The judge gives sentence",
+      "image": "portrait-paterfamilias",
+      "meter": {
+        "state": "lean",
+        "label": "The judge leans",
+        "bands": [
+          {
+            "from": 0,
+            "label": "against you"
+          },
+          {
+            "from": 35,
+            "label": "between you"
+          },
+          {
+            "from": 65,
+            "label": "your way"
+          }
+        ]
+      },
+      "body": "The judge finds for neither side whole. Volusius owes what was truly lent and a fair sum on it, and owes it now.",
+      "choices": [
+        {
+          "id": "won",
+          "label": "Take Volusius home",
+          "detail": "Fides +5. {backer} will not forget it",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "gte",
+              "value": 65
+            }
+          ],
+          "success": {
+            "effects": "fides+5|leaderRel:{backer}:-20|setFlag:veteransDebtWon:true",
+            "followUp": {
+              "card": "after-win",
+              "after": 3,
+              "fallback": "after-win"
+            }
+          }
+        },
+        {
+          "id": "split-pay",
+          "label": "Pay what is due for him",
+          "detail": "Fides +3",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "gte",
+              "value": 35
+            },
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "lt",
+              "value": 65
+            }
+          ],
+          "cost": {
+            "denarii": 80
+          },
+          "success": {
+            "effects": "fides+3|leaderRel:{backer}:-5|setFlag:veteransDebtSplit:true",
+            "followUp": {
+              "card": "after-split",
+              "after": 2,
+              "fallback": "after-split"
+            }
+          }
+        },
+        {
+          "id": "split-time",
+          "label": "Ask {backer} to get him time to pay",
+          "detail": "You will owe a favour for it",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "gte",
+              "value": 35
+            },
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "lt",
+              "value": 65
+            }
+          ],
+          "success": {
+            "effects": "createObligation:{backer}:youOwe:Got Volusius time to pay|setFlag:veteransDebtSplit:true",
+            "followUp": {
+              "card": "after-split",
+              "after": 2,
+              "fallback": "after-split"
+            }
+          }
+        },
+        {
+          "id": "split-leave",
+          "label": "Leave him to find it",
+          "detail": "Fides −2",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "gte",
+              "value": 35
+            },
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "lt",
+              "value": 65
+            }
+          ],
+          "success": {
+            "effects": "fides-2|leaderRel:{backer}:-5|setFlag:veteransDebtSplit:true",
+            "followUp": {
+              "card": "after-split",
+              "after": 2,
+              "fallback": "after-split"
+            }
+          }
+        },
+        {
+          "id": "lost-free",
+          "label": "Pay his debt and keep him free",
+          "detail": "Fides −4, and the stake of 50 asses is forfeit",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "lt",
+              "value": 35
+            }
+          ],
+          "cost": {
+            "denarii": 150
+          },
+          "success": {
+            "effects": "fides-4|denarii-50|setFlag:veteransDebtLost:true",
+            "followUp": {
+              "card": "after-loss",
+              "after": 2,
+              "fallback": "after-loss"
+            }
+          }
+        },
+        {
+          "id": "lost-taken",
+          "label": "Let Fannius take him",
+          "detail": "Fides −10, the stake of 50 asses is forfeit, and he is lost to you",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "lt",
+              "value": 35
+            }
+          ],
+          "success": {
+            "effects": "fides-10|denarii-50|removeClient:muscle|setFlag:veteransDebtLost:true",
+            "followUp": {
+              "card": "after-taken",
+              "after": 2,
+              "fallback": "after-taken"
+            }
+          }
+        }
+      ],
+      "term": "sacramentum",
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "gte",
+              "value": 65
+            }
+          ],
+          "body": "The judge finds that Volusius swore truly. The claim as Fannius made it fails, his stake goes to the treasury, and Volusius keeps his farm."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "lean",
+              "op": "lt",
+              "value": 35
+            }
+          ],
+          "body": "The judge finds for Fannius, the whole five hundred. Volusius cannot pay it, and Fannius may lay hands on him when the days allowed are out."
+        }
+      ]
+    },
+    {
+      "id": "after-win",
+      "title": "Volusius after the harvest",
+      "image": "portrait-paterfamilias",
+      "body": "Titus Volusius comes to your door with the first of what his field gave. He will not be refused.",
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "body": "Fannius has found the men who saw the second loan made, and {backer} tells it wherever you are spoken of: your client swore to a falsehood, and you stood by him."
+        }
+      ],
+      "choices": [
+        {
+          "id": "thanks",
+          "label": "Accept it",
+          "detail": "40 asses, Fides +2",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "ne",
+              "value": "concealed"
+            }
+          ],
+          "success": {
+            "effects": "denarii+40|fides+2"
+          }
+        },
+        {
+          "id": "answer",
+          "label": "Answer for what you said",
+          "detail": "Fides −6",
+          "shownIf": [
+            {
+              "type": "state",
+              "name": "truth",
+              "op": "eq",
+              "value": "concealed"
+            }
+          ],
+          "success": {
+            "effects": "fides-6|leaderRel:{backer}:-10"
+          }
+        }
+      ]
+    },
+    {
+      "id": "after-split",
+      "title": "The debt is paid",
+      "image": "portrait-paterfamilias",
+      "body": "Titus Volusius has paid the last of what the judge set. His ox is still his own. He is at your door before light, with the others.",
+      "choices": [
+        {
+          "id": "greet",
+          "label": "Greet him",
+          "detail": "Fides +1",
+          "success": {
+            "effects": "fides+1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "after-loss",
+      "title": "{backer} has not forgotten",
+      "image": "portrait-paterfamilias",
+      "body": "{backer} meets you in the Forum and asks, before others, whether you have any more debtors who need a voice.",
+      "choices": [
+        {
+          "id": "cool",
+          "label": "Answer him coldly",
+          "detail": "He will like you the less",
+          "success": {
+            "effects": "leaderRel:{backer}:-10"
+          }
+        },
+        {
+          "id": "courtesy",
+          "label": "Send him a courtesy and let it end",
+          "cost": {
+            "denarii": 30
+          },
+          "success": {
+            "effects": "leaderRel:{backer}:10"
+          }
+        }
+      ]
+    },
+    {
+      "id": "after-taken",
+      "title": "His comrades at your door",
+      "image": "portrait-paterfamilias",
+      "body": "Two men of Volusius's maniple wait among your callers. He is working off the debt on Fannius's land, they say, and his family has nothing.",
+      "choices": [
+        {
+          "id": "give",
+          "label": "Give them something for his family",
+          "detail": "Fides +3",
+          "cost": {
+            "denarii": 60
+          },
+          "success": {
+            "effects": "fides+3"
+          }
+        },
+        {
+          "id": "turn",
+          "label": "Send them away",
+          "detail": "Fides −3",
+          "success": {
+            "effects": "fides-3"
+          }
+        }
+      ]
+    }
+  ],
+  "cast": [
+    {
+      "role": "backer",
+      "from": "leader",
+      "maxRelationship": 30
+    },
+    {
+      "role": "friend",
+      "from": "leader"
     }
   ]
 }

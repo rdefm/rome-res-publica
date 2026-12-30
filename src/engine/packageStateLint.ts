@@ -8,7 +8,7 @@ import type {
 } from '../models/eventPackage';
 import { applyChanges, isStateCondition, rollable, startState, stateHolds } from './caseState';
 
-const MAX_STATES = 5000;
+const MAX_STATES = 30000;
 
 const conditionsOf = (c: PackageChoice): PackageCondition[] =>
   [...(c.shownIf ?? []), ...(c.requires ?? []).map(r => r.condition)];
@@ -44,6 +44,9 @@ export function lintStateRefs(pkg: EventPackage): string[] {
   };
 
   for (const card of pkg.cards) {
+    if (card.meter && vars.get(card.meter.state)?.type !== 'number') {
+      problems.push(`${name} › ${card.id} › meter: state '${card.meter.state}' is not a declared number`);
+    }
     for (const variant of card.variants ?? []) {
       variant.when.forEach(cond => check(`${name} › ${card.id} › variant`, cond));
     }
@@ -99,6 +102,29 @@ const describe = (cs: CaseState) => {
   return parts.length ? ` when ${parts.join(', ')}` : '';
 };
 
+/** The variables each card, or any card after it, has a condition on. States
+ *  that differ only in others play out alike, so are checked once. */
+function liveVars(pkg: EventPackage): Map<string, Set<string>> {
+  const live = new Map(pkg.cards.map(card => [card.id, new Set(
+    card.choices.flatMap(c => conditionsOf(c).filter(isStateCondition).map(cond => cond.name)),
+  )]));
+  const after = (card: PackageCard) => [
+    ...card.choices.flatMap(c => [c.success, c.failure])
+      .flatMap(o => [o?.next, o?.followUp?.card, o?.followUp?.fallback]),
+    card.id === pkg.caseFile?.card ? pkg.caseFile.hearing : undefined,
+  ];
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const card of pkg.cards) {
+      const mine = live.get(card.id)!;
+      const size = mine.size;
+      for (const id of after(card)) live.get(id ?? '')?.forEach(v => mine.add(v));
+      grew ||= mine.size > size;
+    }
+  }
+  return live;
+}
+
 /** Plays every choice from every truth. Run only on a package whose links and
  *  state names are sound. */
 export function lintReachableStates(pkg: EventPackage): string[] {
@@ -106,8 +132,11 @@ export function lintReachableStates(pkg: EventPackage): string[] {
   const nodes = new Map<string, Node>();
   const queue: Node[] = [];
 
+  const live = liveVars(pkg);
+
   function reach(cardId: string, state: CaseState): string {
-    const key = `${cardId} ${JSON.stringify(state)}`;
+    const read = live.get(cardId)!;
+    const key = `${cardId} ${JSON.stringify(Object.entries(state).filter(([name]) => read.has(name)))}`;
     if (!nodes.has(key)) {
       const node = { card: cards.get(cardId)!, state, exits: [] };
       nodes.set(key, node);

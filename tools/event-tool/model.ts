@@ -209,6 +209,7 @@ export function renameStateVar(pkg: EventPackage, from: string, to: string): boo
   const found = pkg.state?.find(v => v.name === from);
   if (!found || !/^\w+$/.test(to) || pkg.state!.some(v => v.name === to)) return false;
   found.name = to;
+  for (const card of pkg.cards) if (card.meter?.state === from) card.meter.state = to;
   for (const c of conditionsIn(pkg)) if (isStateCondition(c) && c.name === from) c.name = to;
   for (const change of outcomes(pkg).flatMap(o => o.changes ?? [])) if (change.name === from) change.name = to;
   return true;
@@ -223,6 +224,7 @@ export function deleteStateVar(pkg: EventPackage, name: string): void {
     // A variant that asked about it can no longer be chosen.
     card.variants = card.variants?.filter(v => !v.when.some(reads));
     if (!card.variants?.length) delete card.variants;
+    if (card.meter?.state === name) delete card.meter;
   }
   for (const c of choicesOf(pkg)) {
     c.shownIf = c.shownIf?.filter(cond => !reads(cond));

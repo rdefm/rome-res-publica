@@ -35,7 +35,16 @@ export interface ChoiceView {
   factors: OddsFactor[];
 }
 
+export interface MeterView {
+  label: string;
+  /** What the value reads as. */
+  band: string;
+  value: number;
+  max: number;
+}
+
 export interface CardView {
+  meter?: MeterView;
   card: PackageCard;
   choices: ChoiceView[];
 }
@@ -125,6 +134,14 @@ function lockReason(
   return undefined;
 }
 
+function meterView(pkg: EventPackage, card: PackageCard, caseState: CaseState): MeterView | undefined {
+  const variable = pkg.state?.find(v => v.name === card.meter?.state);
+  if (variable?.type !== 'number') return undefined;
+  const value = Number(caseState[variable.name]);
+  const band = [...card.meter!.bands].reverse().find(b => value >= b.from) ?? card.meter!.bands[0];
+  return { label: card.meter!.label, band: band.label, value, max: variable.max };
+}
+
 /** `caseState` is the running event's (engine/caseState); left out, the first
  *  option of everything rolled. */
 export function viewCard(
@@ -137,6 +154,7 @@ export function viewCard(
   const optional = (text: string | undefined) => (text === undefined ? undefined : named(text));
   const body = card.variants?.find(v => v.when.every(c => stateHolds(c, caseState)))?.body ?? card.body;
   return {
+    meter: meterView(pkg, card, caseState),
     card: { ...card, title: named(card.title), body: named(body) },
     choices: card.choices.filter(c => shown(c, state, caseState)).map(choice => {
       const assessed = choice.check ? assess(choice.check, state, caseState) : undefined;

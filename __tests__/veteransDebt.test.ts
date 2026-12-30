@@ -30,9 +30,14 @@ const client = () => store().clients.find(c => c.name === NAME);
 /** The veteran at the door, with nothing else going on. */
 function arrive(seed = 1) {
   store().startGame('sergii');
+  const [backer, friend] = store().clans.flatMap(c => c.leaders);
+  const member = (l: typeof backer) => ({ source: 'leader' as const, id: l.id, name: l.name });
   useGameStore.setState({
     rngSeed: seed, pendingEvents: [], summonses: [], flags: { messanaResolved: true },
-    activeEvent: { defId: CASE, firedAtTurn: 1, targetCharacterId: 'pc-1' },
+    activeEvent: {
+      defId: CASE, firedAtTurn: 1, targetCharacterId: 'pc-1',
+      cast: { backer: member(backer), friend: member(friend) },
+    },
   });
 }
 

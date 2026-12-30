@@ -110,10 +110,21 @@ export interface PackageCard {
   /** Key into data/eventImages.ts. */
   image: string;
   choices: PackageChoice[];
+  /** A number variable shown on the card, so the player sees it shift. */
+  meter?: Meter;
+  /** Glossary term the card offers to explain. */
+  term?: string;
   /** A card the player returns to. Loops are allowed only through hubs. */
   hub?: boolean;
   comments?: string;
   privateNotes?: string;
+}
+
+export interface Meter {
+  state: string;
+  label: string;
+  /** What a value reads as: the last band it has reached, lowest first. */
+  bands: { from: number; label: string }[];
 }
 
 /** How a written favour is listed at dinner. */
@@ -137,6 +148,8 @@ export interface CaseFileDef {
   seasons: number;
   /** The blocks of the day a lead can take. */
   blocks: BlockId[];
+  /** Seasons added when a choice on the hearing card leads back to `card`. */
+  adjournment?: number;
   /** The client the case is for. It lapses if they stop being one. */
   client?: { name: string; type: ClientType };
 }
