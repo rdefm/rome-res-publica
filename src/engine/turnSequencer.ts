@@ -1971,21 +1971,19 @@ export function processSeason(state: GameState): {
   // 14. Corruption tick
   // Chunk 1C: Tribune holder is sacrosanct — skip corruption accumulation for them.
   {
-    const player = s.family.find(c => c.isPlayer);
-    if (player && player.id !== s.tribuneHolder) {
-      const assetBonuses = computeTotalAssetBonuses(s.ownedAssets);
-      const houseBonuses = computeHouseBonuses(s.house, s.turnNumber);
-      const shield = (assetBonuses.corruptionShield ?? 0) + houseBonuses.corruptionShield;
-      const newScore = tickCorruption(player.corruptionScore, s.crisisLevel, shield);
-      if (newScore !== player.corruptionScore) {
-        s = {
-          ...s,
-          family: s.family.map(c =>
-            c.isPlayer ? { ...c, corruptionScore: newScore } : c
-          ),
-        };
-      }
-    }
+    const assetBonuses = computeTotalAssetBonuses(s.ownedAssets);
+    const houseBonuses = computeHouseBonuses(s.house, s.turnNumber);
+    const shield = (assetBonuses.corruptionShield ?? 0) + houseBonuses.corruptionShield;
+    s = {
+      ...s,
+      family: s.family.map(c => {
+        if (c.id === s.tribuneHolder) return c;
+        const ticked = tickCorruption(c.corruptionScore, s.crisisLevel, shield);
+        // A crisis adds to the paterfamilias's score alone; a kinsman's only fades.
+        const newScore = c.isPlayer ? ticked : Math.min(c.corruptionScore, ticked);
+        return newScore === c.corruptionScore ? c : { ...c, corruptionScore: newScore };
+      }),
+    };
   }
 
   // 15. Trial prep growth + jury lean + session entry (Phase 4, P4-C grew

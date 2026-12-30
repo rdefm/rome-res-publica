@@ -11,6 +11,8 @@ import { checkCondition } from '../src/engine/ambitionEngine';
 import { resolveOfficeAction } from '../src/engine/officeActionEngine';
 import { officeHolderFor, officeEventMan, resolveEventChoice } from '../src/engine/eventEngine';
 import { EVENT_DEFS } from '../src/data/events';
+import { applyEffectString } from '../src/engine/resourceEngine';
+import { shouldTriggerTrial } from '../src/engine/trialEngine';
 
 const fresh = () => {
   useGameStore.getState().startGame('standard');
@@ -174,5 +176,59 @@ describe("an office event goes to the man who holds the office", () => {
     const before = useGameStore.getState().lifetimeDignitas;
     useGameStore.getState().resolveEvent(choice.id);
     expect(useGameStore.getState().lifetimeDignitas).toBe(before + 5);
+  });
+});
+
+describe('personal results are the man\'s own', () => {
+  const scores = (family: GameState['family']) => ({
+    pater: family.find(c => c.isPlayer)!.corruptionScore,
+    son: family.find(c => c.role === 'son')!.corruptionScore,
+  });
+  const corrupt = (s: GameState, pater: number, son: number) => ({
+    ...s,
+    family: s.family.map(c => (c.isPlayer ? { ...c, corruptionScore: pater }
+      : c.id === kinsman(s).id ? { ...c, corruptionScore: son } : c)),
+  });
+
+  test('corruption, skill and secret go to the actor', () => {
+    const s = corrupt(fresh(), 0, 0);
+    const patch = applyEffectString('corruption+6|martial+1|createLatentSecret:embezzlement', s, {
+      rng: () => 0.5, actorId: kinsman(s).id,
+    });
+    expect(scores(patch.family!)).toEqual({ pater: 0, son: 6 });
+    expect(patch.family!.find(c => c.id === kinsman(s).id)!.skills.martial).toBe(kinsman(s).skills.martial + 1);
+    expect(patch.latentSecrets!.at(-1)!.characterId).toBe(kinsman(s).id);
+  });
+
+  test("a son's bribe in an office event is on him", () => {
+    const base = corrupt(fresh(), 0, 0);
+    const s = { ...base, family: grantOffice(base.family, kinsman(base).id, 'aedile', 4) };
+    useGameStore.setState(s);
+    useGameStore.setState({
+      activeEvent: { defId: 'evt-off-aedile-market-weights', firedAtTurn: 1, targetCharacterId: kinsman(s).id },
+      pendingEvents: [],
+    });
+    useGameStore.getState().resolveEvent('look-away');
+    expect(scores(useGameStore.getState().family)).toEqual({ pater: 0, son: 6 });
+  });
+
+  test("a son's corruption can bring him to trial", () => {
+    const base = corrupt(fresh(), 0, 80);
+    const s = {
+      ...base,
+      trials: [],
+      tribuneHolder: null,
+      familyReputations: Object.fromEntries(base.clans.map(c => [c.id, -100])),
+    };
+    expect(shouldTriggerTrial(s, () => 0)).toMatchObject({ charge: 'peculatus', accusedId: kinsman(s).id });
+  });
+
+  test("a son's corruption fades, and a crisis does not add to it", () => {
+    const base = corrupt(fresh(), 10, 10);
+    expect(scores(processSeason({ ...base, crisisLevel: 0 }).nextState.family)).toEqual({ pater: 9, son: 9 });
+    const crisis = Object.fromEntries(
+      Object.entries(base.crisis).map(([id, track]) => [id, { ...track, level: 80 }]),
+    ) as GameState['crisis'];
+    expect(scores(processSeason({ ...base, crisis }).nextState.family)).toEqual({ pater: 12, son: 10 });
   });
 });

@@ -478,7 +478,7 @@ export function resolveOfficeAction(
       success = roll + skillVal >= sc.difficulty;
     }
     const effectStr = success ? (action.successEffect ?? '') : (action.failureEffect ?? '');
-    if (effectStr) effectPatch = applyEffectString(effectStr, stateAfterCost, { rng });
+    if (effectStr) effectPatch = applyEffectString(effectStr, stateAfterCost, { rng, actorId: characterId });
   } else if (action.effect) {
     const legacyResult = action.effect(stateAfterCost, rng, targetContext, characterId);
     const { logMsg: legacyLog, ...legacyPatch } = legacyResult;

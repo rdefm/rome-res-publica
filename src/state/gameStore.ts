@@ -3533,7 +3533,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       return;
     }
 
-    const result = resolveEventChoice(choice, s, officeEventMan(def, s.activeEvent!, s.family)?.id);
+    const actorId: string | undefined = officeEventMan(def, s.activeEvent!, s.family)?.id;
+    const result = resolveEventChoice(choice, s, actorId);
 
     // Branching path — push follow-up event rather than applying effects
     if (result.nextEventId) {
@@ -3564,6 +3565,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
           rng: actionRng(`event:${s.activeEvent.defId}`),
           previewClientName,
           instance: s.activeEvent,
+          actorId,
         })
       : {};
 

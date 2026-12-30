@@ -559,8 +559,10 @@ export function shouldTriggerTrial(state: GameState, rng: RngFn): {
   const hostileLeader = accusingClan.leaders[0];
   if (hostileLeader && state.flags[`blacklisted-${hostileLeader.id}`]) return null;
 
-  if (player.corruptionScore > CORRUPTION_TRIAL_THRESHOLD && rng() < 0.20) {
-    return { charge: 'peculatus', chargeSource: 'corruption', accusedId: player.id, accusingClanId: accusingClan.id };
+  // Any man of the house answers for his own corruption; the worst first.
+  const mostCorrupt = [...state.family].sort((a, b) => b.corruptionScore - a.corruptionScore)[0];
+  if (mostCorrupt.corruptionScore > CORRUPTION_TRIAL_THRESHOLD && rng() < 0.20) {
+    return { charge: 'peculatus', chargeSource: 'corruption', accusedId: mostCorrupt.id, accusingClanId: accusingClan.id };
   }
 
   // ── Crisis track check (Chunk 1C) ─────────────────────────────────────────

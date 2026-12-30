@@ -35,6 +35,9 @@ export interface ApplyEffectOptions {
   rng: RngFn;
   previewClientName?: string;
   instance?: EventInstance | null;
+  /** The man who acted: personal results (corruption, skills, secrets) are
+   *  his. The paterfamilias when no one else is named. */
+  actorId?: string;
 }
 
 export type EffectPatch = Partial<GameState> & { _addClient?: Client; _removeClient?: string };
@@ -121,8 +124,14 @@ function passOnTies(state: GameState, patch: EffectPatch, rng: RngFn) {
   }];
 }
 
-function updatePlayer(ctx: EffectContext, update: (c: Character) => Character) {
-  ctx.patch.family = (ctx.patch.family ?? ctx.state.family).map(c => (c.isPlayer ? update(c) : c));
+function actorOf({ state, patch, actorId }: EffectContext): Character | undefined {
+  const family = patch.family ?? state.family;
+  return family.find(c => c.id === actorId) ?? family.find(c => c.isPlayer);
+}
+
+function updateActor(ctx: EffectContext, update: (c: Character) => Character) {
+  const id = actorOf(ctx)?.id;
+  ctx.patch.family = (ctx.patch.family ?? ctx.state.family).map(c => (c.id === id ? update(c) : c));
 }
 
 function romeStat(stat: keyof GameState['rome']): EffectTokenSpec {
@@ -155,14 +164,16 @@ const legacyCrisis = delta(({ state, patch }, amount) => {
   patch.crisisLevel = clamp((patch.crisisLevel ?? state.crisisLevel) + amount, 0, 100);
 });
 
-/** 'rhetoric' trains the youngest non-player; the other skills the player. */
+/** 'rhetoric' trains the youngest non-player; the other skills the man who acted. */
 function skillGrant(skill: 'rhetoric' | 'martial' | 'intrigus'): EffectTokenSpec {
-  return delta(({ state, patch }, amount) => {
+  return delta((ctx, amount) => {
+    const { state, patch } = ctx;
     const family = patch.family ?? state.family;
+    const actorId = actorOf(ctx)?.id;
     const youngest = family.filter(c => !c.isPlayer).sort((a, b) => a.age - b.age)[0];
     const rhetoricTarget = youngest?.id ?? state.family.find(c => c.isPlayer)?.id;
     patch.family = family.map(char => {
-      const targeted = skill === 'rhetoric' ? char.id === rhetoricTarget : char.isPlayer;
+      const targeted = skill === 'rhetoric' ? char.id === rhetoricTarget : char.id === actorId;
       if (!targeted) return char;
       return {
         ...char,
@@ -233,10 +244,10 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
 
   // ── Characters (key±N) ────────────────────────────────────────────────────
   corruption: delta((ctx, amount) =>
-    updatePlayer(ctx, c => ({ ...c, corruptionScore: clamp((c.corruptionScore ?? 0) + amount, 0, 100) }))
+    updateActor(ctx, c => ({ ...c, corruptionScore: clamp((c.corruptionScore ?? 0) + amount, 0, 100) }))
   ),
   imperium: delta((ctx, amount) =>
-    updatePlayer(ctx, c => {
+    updateActor(ctx, c => {
       const imperium = (c as Character & { imperium?: number }).imperium ?? 0;
       return { ...c, imperium: Math.max(0, imperium + amount) };
     })
@@ -396,11 +407,12 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   // secretEngine.latentSecretDiscoveryTick may later turn it into a Secret.
   createLatentSecret: colon(
     [oneOf('type', SECRET_TYPES), optional(oneOf('potency', ['1', '2', '3']))],
-    ({ state, patch, rng }, [type, potency]) => {
-      const player = (patch.family ?? state.family).find(c => c.isPlayer);
-      if (!player) return;
+    (ctx, [type, potency]) => {
+      const { state, patch, rng } = ctx;
+      const actor = actorOf(ctx);
+      if (!actor) return;
       const latent = generateLatentSecret(
-        player.id, player.name, type as SecretType,
+        actor.id, actor.name, type as SecretType,
         parseInt(potency ?? '1', 10) as 1 | 2 | 3, state.turnNumber, rng,
       );
       patch.latentSecrets = [...(patch.latentSecrets ?? state.latentSecrets ?? []), latent];
