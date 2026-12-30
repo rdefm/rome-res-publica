@@ -1,0 +1,102 @@
+// Playing an event through from a chosen starting state and seed. Everything
+// that decides something is the game's own code; this only holds the state
+// between cards and moves time on to a follow-up.
+
+import { fillCast, dueFollowUps, fillRoles } from '../../src/engine/castEngine';
+import { stepPackage } from '../../src/engine/packageStep';
+import { deriveRng } from '../../src/utils/seededRng';
+import type { GameState } from '../../src/state/gameStore';
+import type { EventPackage } from '../../src/models/eventPackage';
+import type { EventInstance } from '../../src/models/event';
+import { sampleState } from './sample';
+import type { SampleOptions } from './sample';
+
+export interface Play {
+  state: GameState;
+  /** The card showing; absent once the event has ended or is waiting. */
+  instance?: EventInstance;
+  /** What happened, oldest first. */
+  log: string[];
+  /** Times each effect stream has been drawn from, as the game counts them. */
+  draws: Record<string, number>;
+}
+
+/** A string is why it cannot be played. */
+export function startPlay(pkg: EventPackage, options: SampleOptions, seed: number): Play | string {
+  const state = { ...sampleState(options), rngSeed: seed };
+  const cast = pkg.cast
+    ? fillCast(pkg.cast, state, deriveRng(seed, state.turnNumber, 'events'))
+    : undefined;
+  if (cast === null) return 'There is no one in this starting state to fill the cast.';
+  const instance = {
+    defId: pkg.id, cardId: pkg.start, cast, firedAtTurn: state.turnNumber,
+    targetCharacterId: state.family.find(c => c.isPlayer)!.id,
+  };
+  const names = Object.entries(cast ?? {}).map(([role, m]) => `{${role}} is ${m.name}`);
+  return { state, instance, log: names, draws: {} };
+}
+
+/** The play after taking a choice; unchanged if it is locked. */
+export function choose(pkg: EventPackage, play: Play, choiceId: string): Play {
+  if (!play.instance) return play;
+  const draws = { ...play.draws };
+  const key = `event:${pkg.id}`;
+  const effectRng = () => {
+    const draw = draws[key] ?? 0;
+    draws[key] = draw + 1;
+    return deriveRng(play.state.rngSeed, play.state.turnNumber, `action:${key}:${draw}`);
+  };
+  const before = { ...play.state, pendingEvents: [] };
+  const step = stepPackage(pkg, play.instance, choiceId, before, effectRng);
+  if (!step) return play;
+
+  const { activeEvent, ...patch } = step.patch;
+  let clients = before.clients;
+  if (step.addClient) clients = [...clients, step.addClient];
+  if (step.removeClient) clients = clients.filter(c => c.id !== step.removeClient);
+
+  const card = pkg.cards.find(c => c.id === play.instance!.cardId)!;
+  const choice = card.choices.find(c => c.id === choiceId)!;
+  const { result } = step;
+  // Once the card ends, the store would show the first event called next.
+  const called = [...(!result.nextCardId && activeEvent ? [activeEvent] : []), ...(patch.pendingEvents ?? [])];
+  const how = choice.check ? (result.succeeded ? ': success' : ': failure') : '';
+  const log = [
+    ...play.log,
+    `${fillRoles(choice.label, play.instance.cast, 'name')}${how}`,
+    ...(result.effects ? [`Effects: ${result.effects}`] : []),
+    ...called.map(e => `Calls the event ${e.defId}`),
+    ...(result.followUp ? [`A card follows in ${result.followUp.after} season(s)`] : []),
+    ...(result.nextCardId ? [] : ['The event ends.']),
+  ];
+  return {
+    state: { ...before, ...patch, clients, pendingEvents: [] },
+    instance: result.nextCardId ? activeEvent! : undefined,
+    log,
+    draws,
+  };
+}
+
+/** Moves to the season the next follow-up is due and shows it. Nothing else a
+ *  season does is run. */
+export function awaitFollowUp(play: Play): Play {
+  const waiting = play.state.scheduledFollowUps;
+  if (play.instance || !waiting.length) return play;
+  const turnNumber = Math.min(...waiting.map(f => f.dueTurn));
+  const seasonIndex = (play.state.seasonIndex + turnNumber - play.state.turnNumber) % 4;
+  const state: GameState = { ...play.state, turnNumber, seasonIndex: seasonIndex as GameState['seasonIndex'] };
+  // Cards due together are shown one after the other.
+  const next = waiting.find(f => f.dueTurn === turnNumber)!;
+  const [instance] = dueFollowUps({ ...state, scheduledFollowUps: [next] }).due;
+  const still = waiting.filter(f => f !== next);
+  return {
+    ...play,
+    // A new season starts the effect streams again, as in the game.
+    draws: {},
+    state: { ...state, scheduledFollowUps: still },
+    instance,
+    log: [...play.log, instance
+      ? `Season ${turnNumber}: the follow-up arrives.`
+      : `Season ${turnNumber}: the follow-up is dropped, as someone in the cast has gone.`],
+  };
+}

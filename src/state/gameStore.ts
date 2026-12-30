@@ -3376,41 +3376,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const pkg = (require('../engine/eventEngine') as typeof import('../engine/eventEngine'))
       .getEventPackage(s.activeEvent.defId);
     if (pkg) {
-      const { resolveChoice } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
-      const { applyEffectString } = require('../engine/resourceEngine') as typeof import('../engine/resourceEngine');
-      const instance = s.activeEvent;
-      const cardId = instance.cardId ?? pkg.start;
-      // The check's roll comes from what is being decided and nothing else, so
-      // a reload, or doing something else first, cannot reroll it.
-      const result = resolveChoice(pkg, cardId, choiceId, s,
-        deriveRng(s.rngSeed, instance.firedAtTurn, `action:check:${pkg.id}:${cardId}:${choiceId}`),
-        instance.cast);
-      if (!result) return; // locked
-
-      const { _addClient, _removeClient, ...statePatch } = result.effects
-        ? applyEffectString(result.effects, s, {
-            rng: actionRng(`event:${pkg.id}`), previewClientName, instance,
-          })
-        : {} as import('../engine/effectRegistry').EffectPatch;
-      // A nextEvent: patch already holds the whole queue.
-      const queue = statePatch.pendingEvents ?? s.pendingEvents;
-      set({
-        ...statePatch,
-        activeEvent: result.nextCardId ? { ...instance, cardId: result.nextCardId } : queue[0] ?? null,
-        pendingEvents: result.nextCardId ? queue : queue.slice(1),
-        scheduledFollowUps: result.followUp
-          ? [...s.scheduledFollowUps, {
-              defId: pkg.id,
-              cardId: result.followUp.card,
-              fallbackCardId: result.followUp.fallback,
-              dueTurn: s.turnNumber + result.followUp.after,
-              cast: instance.cast,
-              targetCharacterId: instance.targetCharacterId,
-            }]
-          : s.scheduledFollowUps,
-      });
-      if (_addClient) set(s2 => ({ clients: [...s2.clients, _addClient] }));
-      if (_removeClient) get().removeClient(_removeClient);
+      const { stepPackage } = require('../engine/packageStep') as typeof import('../engine/packageStep');
+      const step = stepPackage(pkg, s.activeEvent, choiceId, s,
+        () => actionRng(`event:${pkg.id}`), previewClientName);
+      if (!step) return; // locked
+      const { patch, addClient, removeClient } = step;
+      set(patch);
+      if (addClient) set(s2 => ({ clients: [...s2.clients, addClient] }));
+      if (removeClient) get().removeClient(removeClient);
       return;
     }
 

@@ -3,25 +3,34 @@
 
 import { COLORS } from '../../src/utils/theme';
 import { STARTING_CLANS } from '../../src/data/startingClans';
-import { DAY_BLOCKS } from '../../src/data/dayBlocks';
+import { OFFICES, TRIBUNE_OFFICE } from '../../src/data/offices';
+import { ALL_ASSET_DEFINITIONS } from '../../src/data/cityAssets';
+import { DAY_BLOCKS, DAY_OPTION_TITLES } from '../../src/data/dayBlocks';
 import { viewCard } from '../../src/engine/cardRunner';
+import type { CardView } from '../../src/engine/cardRunner';
+import { fillCast } from '../../src/engine/castEngine';
 import { splitEffect } from '../../src/engine/effectTokens';
 import { fillEventText } from '../../src/utils/eventText';
 import type {
   CastRole, EventPackage, Outcome, PackageCard, PackageChoice,
 } from '../../src/models/eventPackage';
+import type { EventCast, EventCondition } from '../../src/models/event';
+import type { GameState } from '../../src/state/gameStore';
 import { checkPackage } from './check';
 import {
   NEW_FILE_NAME, SETTLEMENTS, addCard, addEffect, cardOfProblem, deleteCard, describeEffect, favourPeople, flowOf, formatPackage, freeId,
-  newPackage, plainProblem, removeEffect, renameCard, setDinnerFavour, settleFavour, winFavour,
+  newPackage, plainProblem, removeEffect, CONDITION_TYPES, newCondition, renameCard, setDinnerFavour, settleFavour, winFavour,
 } from './model';
 import type { Settlement } from './model';
 import type { EventFile, WriteResult } from './files';
-import { sampleCast, sampleState } from './sample';
+import { CLIENT_TYPES, CRISIS_TRACKS, FAMILIES, familyOdds, sampleCast, sampleState } from './sample';
+import type { FamilyId, FamilyOdds, SampleOptions } from './sample';
+import { awaitFollowUp, choose, startPlay } from './play';
+import type { Play } from './play';
 
 const LEADERS = STARTING_CLANS.flatMap(c => c.leaders.map(l => ({ id: l.id, name: l.name })));
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
-const TABS = ['Card', 'Preview', 'Event', 'Problems'] as const;
+const TABS = ['Card', 'Preview', 'Play', 'Event', 'Problems'] as const;
 
 let events: EventFile[] = [];
 let images: string[] = [];
@@ -32,7 +41,11 @@ const forms = new Map<string, Record<string, string>>();
 let cardId = '';
 let tab: (typeof TABS)[number] = 'Card';
 let history: string[] = [];
-const preview = { denarii: 200, fides: 20, season: 0, owed: [] as string[] };
+/** The starting state the preview and the play-through share. */
+let setup: SampleOptions = { family: 'standard', season: 0 };
+let seed = 1;
+let play: Play | undefined;
+let moreState = false;
 
 // ─── Elements ────────────────────────────────────────────────────────────────
 
@@ -72,14 +85,122 @@ function select(
   return node;
 }
 
-/** A small piece of data written as JSON; a slip is refused, not saved. */
-function json(key: string, value: unknown, set: (v: any) => void) {
-  return el('textarea', {
-    className: 'json', 'data-key': key, value: JSON.stringify(value),
-    onchange: (e: any) => {
-      try { set(JSON.parse(e.target.value)); } catch (error) { alert(`Not valid: ${(error as Error).message}`); }
-    },
-  });
+// ─── Pickers ─────────────────────────────────────────────────────────────────
+
+const OPERATORS: Array<[string, string]> = [
+  ['gte', 'at least'], ['gt', 'more than'], ['lte', 'at most'], ['lt', 'less than'], ['eq', 'exactly'],
+];
+const CRISES: Array<[string, string]> = CRISIS_TRACKS.map(t => [t, t]);
+const OFFICE_OPTIONS: Array<[string, string]> = [...OFFICES, TRIBUNE_OFFICE].map(o => [o.id, o.name]);
+const ASSET_OPTIONS: Array<[string, string]> = ALL_ASSET_DEFINITIONS.map(a => [a.id, a.name]);
+const BLOCK_OPTIONS: Array<[string, string]> = DAY_BLOCKS.map(b => [b.id, b.label]);
+const DAY_OPTIONS: Array<[string, string]> = Object.entries(DAY_OPTION_TITLES)
+  .map(([id, title]) => [id, title.replace('{son}', 'a son').replace(/\{guests\}/, 'guests')]);
+
+const checkbox = (label: string, checked: boolean, set: (on: boolean) => void) =>
+  el('label', { className: 'row' },
+    el('input', { type: 'checkbox', checked, onchange: (e: any) => set(e.target.checked) }), label);
+
+/** A condition as choices and numbers. `set` takes the whole new condition. */
+function conditionEditor(key: string, c: EventCondition, set: (c: EventCondition) => void): HTMLElement {
+  const pick = (part: string, options: Array<[string, string]>, numeric = false) => {
+    const now = String((c as any)[part]);
+    return select(`${key}.${part}`, now, options,
+      v => set({ ...c, [part]: numeric ? Number(v) : v } as EventCondition));
+  };
+  const amount = () => input(`${key}.value`, (c as any).value,
+    v => set({ ...c, value: Number(v) } as EventCondition), 'number');
+  const type = select(`${key}.type`, c.type, Object.entries(CONDITION_TYPES),
+    v => set(newCondition(v as EventCondition['type'])));
+
+  const parts = ((): Child[] => {
+    switch (c.type) {
+      case 'season': return [pick('index', SEASONS.map((s, i) => [String(i), s]), true)];
+      case 'flag': return [
+        input(`${key}.key`, c.key, v => set({ ...c, key: v.trim() })),
+        select(`${key}.equals`, String(c.equals), [['true', 'is set'], ['false', 'is not set']],
+          v => set({ ...c, equals: v === 'true' })),
+      ];
+      case 'resource': return [pick('key', [
+        ['fides', 'Fides'], ['denarii', 'denarii'], ['lifetimeDignitas', 'lifetime Dignitas'], ['crisisLevel', 'crisis level'],
+      ]), pick('op', OPERATORS), amount()];
+      case 'rome': return [pick('key', [['stability', 'stability'], ['plebs', 'plebs'], ['treasury', 'treasury']]),
+        pick('op', OPERATORS), amount()];
+      case 'crisisTrack': return [pick('track', CRISES), pick('op', OPERATORS), amount()];
+      case 'multiCrisis': {
+        const list = c.conditions;
+        const replace = (i: number, part: object) =>
+          set({ ...c, conditions: list.map((item, n) => (n === i ? { ...item, ...part } : item)) });
+        return [el('div', {},
+          list.map((item, i) => el('div', { className: 'row' },
+            select(`${key}.t${i}`, item.track, CRISES, v => replace(i, { track: v })),
+            select(`${key}.o${i}`, item.op, OPERATORS, v => replace(i, { op: v })),
+            input(`${key}.v${i}`, item.value, v => replace(i, { value: Number(v) }), 'number'),
+            button('×', () => set({ ...c, conditions: list.filter((_, n) => n !== i) }), { className: 'small' }))),
+          button('Add a crisis', () => set({ ...c, conditions: [...list, { track: 'unrest', op: 'gte', value: 30 }] }),
+            { className: 'small' }))];
+      }
+      case 'hasClient': return [pick('clientType', CLIENT_TYPES)];
+      case 'clientCount': return [pick('clientType', CLIENT_TYPES), pick('op', OPERATORS), amount()];
+      case 'office': return [pick('held', OFFICE_OPTIONS)];
+      case 'asset': return [pick('definitionId', ASSET_OPTIONS)];
+      case 'dayChoice': return [pick('block', BLOCK_OPTIONS), pick('option', DAY_OPTIONS)];
+      default: return [];
+    }
+  })();
+  return el('div', { className: 'row condition' }, type, ...parts.filter((p): p is Node => p instanceof Node));
+}
+
+/** Who fits a leader or family role at the start of a game, for each family. */
+function fits(role: CastRole): string {
+  return (Object.keys(FAMILIES) as FamilyId[]).map(family => {
+    const state = sampleState({ ...setup, family });
+    const names: string[] = [];
+    const taken = new Set<string>();
+    // Draw until nobody new turns up.
+    for (;;) {
+      const without = {
+        ...state,
+        family: state.family.filter(c => !taken.has(c.id)),
+        clients: state.clients.filter(c => !taken.has(c.id)),
+        clans: state.clans.map(clan => ({ ...clan, leaders: clan.leaders.filter(l => !taken.has(l.id)) })),
+      } as GameState;
+      const member = fillCast([role], without, () => 0)?.[role.role];
+      if (!member) break;
+      taken.add(member.id);
+      names.push(member.name);
+    }
+    return `${FAMILIES[family]}: ${names.join(', ') || 'no one'}`;
+  }).join(' · ');
+}
+
+function castLimits(key: string, role: CastRole, set: (role: CastRole) => void): Child[] {
+  const limit = (part: string, value: unknown) => {
+    const next: any = { ...role, [part]: value };
+    if (value === undefined) delete next[part];
+    set(next);
+  };
+  const number = (part: string, label: string, value: number | undefined) =>
+    field(label, input(`${key}.${part}`, value, v => limit(part, v === '' ? undefined : Number(v)), 'number'));
+  if (role.from === 'client') {
+    return [field('Of type', select(`${key}.type`, role.clientType ?? '', [['', 'any'], ...CLIENT_TYPES],
+      v => limit('clientType', v || undefined)))];
+  }
+  if (role.from === 'leader') {
+    return [el('div', { className: 'row' },
+      number('minRelationship', 'Regard for you at least (−100 to 100)', role.minRelationship),
+      number('maxRelationship', 'and at most', role.maxRelationship))];
+  }
+  const relations = ['spouse', 'son', 'daughter', 'brother', 'sister'] as const;
+  return [
+    el('div', { className: 'row' }, relations.map(r => checkbox(r, role.relation?.includes(r) ?? false, on => {
+      const next = relations.filter(o => (o === r ? on : role.relation?.includes(o)));
+      limit('relation', next.length ? next : undefined);
+    }))),
+    el('div', { className: 'row' },
+      number('minAge', 'Age at least', role.minAge),
+      number('maxAge', 'and at most', role.maxAge)),
+  ];
 }
 
 // ─── State ───────────────────────────────────────────────────────────────────
@@ -119,6 +240,7 @@ function show(event: EventFile) {
     saved: formatPackage(event.pkg), publishedId: event.publishedId,
   };
   forms.clear();
+  play = undefined;
   cardId = event.pkg.start;
   history = [];
   redraw();
@@ -133,6 +255,7 @@ function create() {
   if (!NEW_FILE_NAME.test(file)) return alert('Use small letters, numbers and dashes.');
   if (events.some(e => e.name === file)) return alert('There is already an event with that name.');
   open = { name: file, pkg: newPackage(`pkg-${file}`, images[0]), saved: '' };
+  play = undefined;
   cardId = 'start';
   history = [];
   tab = 'Card';
@@ -323,7 +446,19 @@ function outcomeEditor(key: string, title: string, out: Outcome) {
       button('Add', () => other.trim() && change(() => addEffect(out, other)), { className: 'small' })));
 }
 
-function choiceEditor(card: PackageCard, choice: PackageChoice, i: number) {
+function oddsLine(choice: PackageChoice, odds: Partial<Record<FamilyId, FamilyOdds>>) {
+  const parts = (Object.keys(FAMILIES) as FamilyId[]).map(family => {
+    const found = odds[family]?.choices[choice.id];
+    if (!found || (found.odds === undefined && !found.locked)) return '';
+    const chance = found.odds === undefined ? '' : `${found.odds}%`;
+    return `${FAMILIES[family]} ${[chance, found.locked && `locked (${found.locked})`].filter(Boolean).join(', ')}`;
+  }).filter(Boolean);
+  return parts.length > 0 && el('div', { className: 'odds' }, `Odds for a new ${parts.join(' · ')}`);
+}
+
+function choiceEditor(
+  card: PackageCard, choice: PackageChoice, i: number, odds: Partial<Record<FamilyId, FamilyOdds>>,
+) {
   const key = `c${i}`;
   const cost = choice.cost ?? {};
   const setCost = (part: 'denarii' | 'fides' | 'favour', value: unknown) => {
@@ -333,6 +468,7 @@ function choiceEditor(card: PackageCard, choice: PackageChoice, i: number) {
   };
   const check = choice.check;
   return group(`Choice ${i + 1}`,
+    oddsLine(choice, odds),
     field('Label', input(`${key}.label`, choice.label, v => change(() => { choice.label = v; }))),
     field('What the player is told it does', input(`${key}.detail`, choice.detail, v => put(choice, 'detail', v))),
     el('div', { className: 'row' },
@@ -340,13 +476,14 @@ function choiceEditor(card: PackageCard, choice: PackageChoice, i: number) {
       field('Costs Fides', input(`${key}.fid`, cost.fides, v => setCost('fides', Number(v)), 'number')),
       field('Costs a favour from', personSelect(`${key}.fav`, cost.favour ?? '', 'nobody', v => setCost('favour', v)))),
     group('Locked unless',
-      (choice.requires ?? []).map((r, j) => el('div', { className: 'row' },
-        field('Condition', json(`${key}.req${j}`, r.condition, v => change(() => { r.condition = v; }))),
-        field('Reason shown', input(`${key}.why${j}`, r.reason, v => change(() => { r.reason = v; }))),
-        button('×', () => change(() => {
-          choice.requires!.splice(j, 1);
-          if (!choice.requires!.length) delete choice.requires;
-        }), { className: 'small' }))),
+      (choice.requires ?? []).map((r, j) => el('div', { className: 'block-edit' },
+        conditionEditor(`${key}.req${j}`, r.condition, v => change(() => { r.condition = v; })),
+        el('div', { className: 'row' },
+          field('Reason shown', input(`${key}.why${j}`, r.reason, v => change(() => { r.reason = v; }))),
+          button('×', () => change(() => {
+            choice.requires!.splice(j, 1);
+            if (!choice.requires!.length) delete choice.requires;
+          }), { className: 'small' })))),
       button('Add a requirement', () => change(() => {
         (choice.requires ??= []).push({ condition: { type: 'flag', key: 'someFlag', equals: true }, reason: 'Not yet.' });
       }), { className: 'small' })),
@@ -365,7 +502,7 @@ function choiceEditor(card: PackageCard, choice: PackageChoice, i: number) {
       }), 'Decided by a check'),
     check && group('Check',
       field('Base chance (%)', input(`${key}.base`, check.base, v => change(() => { check.base = Number(v); }), 'number')),
-      check.modifiers.map((m, j) => el('div', { className: 'row' },
+      check.modifiers.map((m, j) => el('div', { className: 'row wrap' },
         m.type === 'skill'
           ? [
             field('Skill', select(`${key}.m${j}`, m.skill, [['rhetoric', 'Rhetoric'], ['martial', 'Martial'], ['intrigus', 'Intrigus']],
@@ -373,7 +510,8 @@ function choiceEditor(card: PackageCard, choice: PackageChoice, i: number) {
             field('Per point', input(`${key}.mp${j}`, m.perPoint, v => change(() => { m.perPoint = Number(v); }), 'number')),
           ]
           : [
-            field('If', json(`${key}.m${j}`, m.condition, v => change(() => { m.condition = v; }))),
+            el('div', { className: 'wide' },
+              conditionEditor(`${key}.m${j}`, m.condition, v => change(() => { m.condition = v; }))),
             field('Label', input(`${key}.ml${j}`, m.label, v => change(() => { m.label = v; }))),
             field('Bonus', input(`${key}.mb${j}`, m.bonus, v => change(() => { m.bonus = Number(v); }), 'number')),
           ],
@@ -394,7 +532,17 @@ function choiceEditor(card: PackageCard, choice: PackageChoice, i: number) {
     button('Delete choice', () => change(() => { card.choices.splice(i, 1); }), { className: 'small' }));
 }
 
+/** Both families' odds; a package too broken to run shows none. */
+function bothOdds(pkg: EventPackage, id: string): Partial<Record<FamilyId, FamilyOdds>> {
+  try {
+    return { standard: familyOdds(pkg, id, 'standard'), sergii: familyOdds(pkg, id, 'sergii') };
+  } catch {
+    return {};
+  }
+}
+
 function cardEditor(pkg: EventPackage, card: PackageCard) {
+  const odds = bothOdds(pkg, card.id);
   return [
     field('Card name in the file', input('card.id', card.id, v => {
       const id = v.trim();
@@ -409,7 +557,7 @@ function cardEditor(pkg: EventPackage, card: PackageCard) {
     button('Add image…', () => addImageFor(card), { className: 'small' }),
     field('Comment for Claude', area('card.comments', card.comments, v => put(card, 'comments', v))),
     field('Private notes', area('card.private', card.privateNotes, v => put(card, 'privateNotes', v))),
-    ...card.choices.map((choice, i) => choiceEditor(card, choice, i)),
+    ...card.choices.map((choice, i) => choiceEditor(card, choice, i, odds)),
     button('Add choice', () => change(() => {
       card.choices.push({ id: freeId('choice', card.choices.map(c => c.id)), label: 'New choice', success: {} });
     })),
@@ -450,20 +598,28 @@ function eventEditor(pkg: EventPackage) {
           put(pkg, 'seasons', next.length ? next : undefined);
         },
       }), season)))),
-    field('Only if (all must hold)', json('ev.conditions', pkg.conditions, v => change(() => { pkg.conditions = v; }))),
+    group('Only if (all must hold)',
+      pkg.conditions.map((condition, i) => el('div', { className: 'row' },
+        conditionEditor(`ev.cond${i}`, condition, v => change(() => { pkg.conditions[i] = v; })),
+        button('×', () => change(() => { pkg.conditions.splice(i, 1); }), { className: 'small' }))),
+      button('Add a condition', () => change(() => { pkg.conditions.push(newCondition('season')); }), { className: 'small' })),
+    ...Object.entries(bothOdds(pkg, pkg.start)).map(([family, odds]) => el('div', { className: 'odds' },
+      odds.barred.length
+        ? `A new ${FAMILIES[family as FamilyId]} family would not see this: ${odds.barred.join('; ')}.`
+        : `A new ${FAMILIES[family as FamilyId]} family can see this.`)),
     group('Cast: people the text can call {role}',
-      cast.map((role, i) => {
-        const { role: called, from, ...limits } = role;
-        return el('div', { className: 'row' },
-          field('Role', input(`cast${i}.role`, called, v => change(() => { role.role = v.trim(); }))),
-          field('Filled by', select(`cast${i}.from`, from, [['family', 'Family'], ['client', 'A client'], ['leader', 'A clan leader']],
-            v => change(() => { cast[i] = { role: called, from: v } as CastRole; }))),
-          field('Limits', json(`cast${i}.limits`, limits, v => change(() => { cast[i] = { ...v, role: called, from } as CastRole; }))),
+      cast.map((role, i) => el('div', { className: 'block-edit' },
+        el('div', { className: 'row' },
+          field('Role', input(`cast${i}.role`, role.role, v => change(() => { role.role = v.trim(); }))),
+          field('Filled by', select(`cast${i}.from`, role.from,
+            [['family', 'Family'], ['client', 'A client'], ['leader', 'A clan leader']],
+            v => change(() => { cast[i] = { role: role.role, from: v } as CastRole; }))),
           button('×', () => change(() => {
             cast.splice(i, 1);
             if (!cast.length) delete pkg.cast;
-          }), { className: 'small' }));
-      }),
+          }), { className: 'small' })),
+        castLimits(`cast${i}`, role, next => change(() => { cast[i] = next; })),
+        el('small', {}, `Fits now. ${fits(role)}`))),
       button('Add a role', () => change(() => {
         (pkg.cast ??= []).push({ role: freeId('person', cast.map(r => r.role), ''), from: 'leader' });
       }), { className: 'small' })),
@@ -473,49 +629,166 @@ function eventEditor(pkg: EventPackage) {
   ];
 }
 
-// ─── Preview ─────────────────────────────────────────────────────────────────
+// ─── Preview and play ────────────────────────────────────────────────────────
 
-function phone(pkg: EventPackage, card: PackageCard) {
-  const cast = sampleCast(pkg);
-  const view = viewCard(pkg, card.id, sampleState(preview), cast);
-  if (!view) return [];
+/** The card as the phone shows it; `take` makes the choices pressable. */
+function phone(pkg: EventPackage, view: CardView, state: GameState, take?: (choiceId: string) => void) {
   const text = (s: string) => fillEventText(s, {
-    clientName: 'Titus', clientType: 'client', gensName: 'Brutus', gensSurname: 'Brutus', gensPlural: 'Bruti',
+    gensName: state.gensName, gensSurname: state.gensSurname, gensPlural: state.gensPlural,
   });
   const dayCondition = pkg.conditions.find(c => c.type === 'dayChoice');
-  const block = card.id === pkg.start
+  const block = view.card.id === pkg.start
     && DAY_BLOCKS.find(b => dayCondition?.type === 'dayChoice' && b.id === dayCondition.block);
-  // Everyone whose favour a choice here spends, to try it locked and open.
-  const payers = [...new Set(card.choices.map(c => c.cost?.favour).filter((f): f is string => !!f)
-    .map(f => cast[f.replace(/[{}]/g, '')]?.id ?? f))];
+  return el('div', { className: 'phone' }, el('div', { className: 'card' },
+    block && el('div', { className: 'block' }, block.label),
+    el('img', { src: `/image/${encodeURIComponent(view.card.image)}`, alt: view.card.image }),
+    el('div', { className: 'title' }, text(view.card.title)),
+    el('div', { className: 'body' }, text(view.card.body)),
+    view.choices.map(choice => {
+      const factors = choice.factors.map(f => `${f.label} (${f.bonus >= 0 ? '+' : '−'}${Math.abs(f.bonus)})`);
+      const notes = [choice.costText, ...factors, choice.detail].filter(Boolean).join(' · ');
+      const open = take && !choice.locked;
+      return el('div', {
+        className: `choice${choice.locked ? ' locked' : ''}${open ? ' open' : ''}`,
+        onclick: open ? () => take(choice.id) : null,
+      },
+        el('div', { className: 'label' }, el('span', {}, choice.label),
+          choice.odds !== undefined && el('span', {}, `${choice.odds}%`)),
+        notes && el('div', { className: 'notes' }, notes),
+        choice.locked && el('div', { className: 'why' }, choice.locked));
+    })));
+}
 
+function set(part: Partial<SampleOptions>) {
+  setup = { ...setup, ...part };
+  redraw();
+}
+
+/** A number that, left empty, keeps the family's own. */
+function startNumber(label: string, key: string, value: number | undefined, own: number, put: (v?: number) => void) {
+  const box = input(key, value, v => put(v === '' ? undefined : Number(v)), 'number');
+  box.placeholder = String(own);
+  return field(label, box);
+}
+
+/** The parts of the starting state every preview needs. */
+function basics() {
+  const own = sampleState({ family: setup.family });
   return [
     el('div', { className: 'row' },
-      field('Denarii', input('pv.den', preview.denarii, v => { preview.denarii = Number(v); redraw(); }, 'number')),
-      field('Fides', input('pv.fid', preview.fides, v => { preview.fides = Number(v); redraw(); }, 'number')),
-      field('Season', select('pv.season', String(preview.season), SEASONS.map((s, i) => [String(i), s]),
-        v => { preview.season = Number(v); redraw(); }))),
-    ...payers.map(id => el('label', { className: 'row' }, el('input', {
-      type: 'checkbox', checked: preview.owed.includes(id),
-      onchange: () => {
-        preview.owed = preview.owed.includes(id) ? preview.owed.filter(o => o !== id) : [...preview.owed, id];
-        redraw();
-      },
-    }), `${personName(id)} owes this family a favour`)),
-    el('div', { className: 'phone' }, el('div', { className: 'card' },
-      block && el('div', { className: 'block' }, block.label),
-      el('img', { src: `/image/${encodeURIComponent(view.card.image)}`, alt: view.card.image }),
-      el('div', { className: 'title' }, text(view.card.title)),
-      el('div', { className: 'body' }, text(view.card.body)),
-      view.choices.map(choice => {
-        const factors = choice.factors.map(f => `${f.label} (${f.bonus >= 0 ? '+' : '−'}${Math.abs(f.bonus)})`);
-        const notes = [choice.costText, ...factors, choice.detail].filter(Boolean).join(' · ');
-        return el('div', { className: `choice${choice.locked ? ' locked' : ''}` },
-          el('div', { className: 'label' }, el('span', {}, choice.label),
-            choice.odds !== undefined && el('span', {}, `${choice.odds}%`)),
-          notes && el('div', { className: 'notes' }, notes),
-          choice.locked && el('div', { className: 'why' }, choice.locked));
-      }))),
+      field('Family', select('st.family', setup.family!, Object.entries(FAMILIES), v => set({ family: v as FamilyId }))),
+      field('Season', select('st.season', String(setup.season), SEASONS.map((s, i) => [String(i), s]),
+        v => set({ season: Number(v) })))),
+    el('div', { className: 'row' },
+      startNumber('Denarii', 'st.den', setup.denarii, own.denarii, denarii => set({ denarii })),
+      startNumber('Fides', 'st.fid', setup.fides, own.fides, fides => set({ fides }))),
+  ];
+}
+
+function setFavour(list: 'owed' | 'owing', id: string, on: boolean) {
+  const others = (setup[list] ?? []).filter(o => o !== id);
+  set({ [list]: on ? [...others, id] : others });
+}
+
+/** Ticks for who owes a favour, for everyone a choice on the card asks. */
+function favoursOwed(card: PackageCard, cast: EventCast) {
+  const payers = [...new Set(card.choices.map(c => c.cost?.favour).filter((f): f is string => !!f)
+    .map(f => cast[f.replace(/[{}]/g, '')]?.id ?? f))];
+  return payers.map(id => checkbox(`${personName(id)} owes this family a favour`, setup.owed?.includes(id) ?? false,
+    on => setFavour('owed', id, on)));
+}
+
+function previewTab(pkg: EventPackage, card: PackageCard) {
+  const cast = sampleCast(pkg, setup);
+  const state = sampleState(setup);
+  const view = viewCard(pkg, card.id, state, cast);
+  return view ? [...basics(), ...favoursOwed(card, cast), phone(pkg, view, state)] : [];
+}
+
+const listOf = (text: string) => text.split(',').map(t => t.trim()).filter(Boolean);
+
+/** Everything else a condition or a cast can read. */
+function wholeState(pkg: EventPackage) {
+  const own = sampleState({ family: setup.family });
+  const ofType = (type: string) => own.clients.filter(c => c.type === type).length;
+  const flags = [...new Set([...pkg.conditions, ...pkg.cards.flatMap(c => c.choices.flatMap(ch => [
+    ...(ch.requires ?? []).map(r => r.condition),
+    ...(ch.check?.modifiers.flatMap(m => (m.type === 'condition' ? [m.condition] : [])) ?? []),
+  ]))].flatMap(c => (c.type === 'flag' ? [c.key] : [])))];
+
+  return el('details', { open: moreState, ontoggle: (e: any) => { moreState = e.target.open; } },
+    el('summary', {}, 'More of the starting state'),
+    el('div', { className: 'row' },
+      startNumber('Lifetime Dignitas', 'st.dig', setup.lifetimeDignitas, own.lifetimeDignitas,
+        lifetimeDignitas => set({ lifetimeDignitas })),
+      startNumber('Crisis level', 'st.crisisLevel', setup.crisisLevel, own.crisisLevel, crisisLevel => set({ crisisLevel }))),
+    el('div', { className: 'row' }, (['stability', 'plebs', 'treasury'] as const).map(k =>
+      startNumber(`Rome ${k}`, `st.${k}`, setup.rome?.[k], own.rome[k], v => set({ rome: { ...setup.rome, [k]: v } })))),
+    el('div', { className: 'row' }, CRISIS_TRACKS.map(k =>
+      startNumber(`${k} crisis`, `st.c.${k}`, setup.crisis?.[k], own.crisis[k].level,
+        v => set({ crisis: { ...setup.crisis, [k]: v } })))),
+    el('div', { className: 'row' }, CLIENT_TYPES.map(([type, label]) =>
+      startNumber(`${label} clients`, `st.n.${type}`, setup.clients?.[type], ofType(type),
+        v => set({ clients: { ...setup.clients, [type]: v } })))),
+    el('div', { className: 'row' },
+      startNumber('Pater’s strain', 'st.strain', setup.strain, 0, strain => set({ strain })),
+      startNumber('Seasons ill', 'st.ill', setup.illSeasons, 0, illSeasons => set({ illSeasons }))),
+    field('Office held', select('st.office', setup.office ?? '', [['', 'none'], ...OFFICE_OPTIONS],
+      v => set({ office: v || undefined }))),
+    el('div', { className: 'row' },
+      checkbox('Standing for office', !!setup.campaigning, campaigning => set({ campaigning })),
+      checkbox('Governing a city', !!setup.governing, governing => set({ governing }))),
+    el('div', { className: 'row' }, DAY_BLOCKS.map(b =>
+      field(b.label, select(`st.day.${b.id}`, setup.day?.[b.id] ?? '', [['', '—'], ...DAY_OPTIONS],
+        v => set({ day: { ...setup.day, [b.id]: v || undefined } }))))),
+    field(`Flags set, separated by commas${flags.length ? ` (this event reads: ${flags.join(', ')})` : ''}`,
+      input('st.flags', setup.flags?.join(', '), v => set({ flags: listOf(v) }))),
+    group('Assets owned',
+      (setup.assets ?? []).map(id => el('div', { className: 'row' },
+        el('span', {}, ASSET_OPTIONS.find(a => a[0] === id)?.[1] ?? id),
+        button('×', () => set({ assets: setup.assets!.filter(a => a !== id) }), { className: 'small' }))),
+      select('st.asset', '', [['', 'add one…'], ...ASSET_OPTIONS], v => v && set({ assets: [...(setup.assets ?? []), v] }))),
+    group('Clan leaders',
+      LEADERS.map(({ id, name }) => el('div', { className: 'row' },
+        el('span', {}, name),
+        startNumber('Regard', `st.r.${id}`, setup.regard?.[id],
+          own.clans.flatMap(c => c.leaders).find(l => l.id === id)!.relationship,
+          v => {
+            const regard = { ...setup.regard };
+            if (v === undefined) delete regard[id];
+            else regard[id] = v;
+            set({ regard });
+          }),
+        checkbox('owes you', setup.owed?.includes(id) ?? false, on => setFavour('owed', id, on)),
+        checkbox('you owe', setup.owing?.includes(id) ?? false, on => setFavour('owing', id, on))))));
+}
+
+function playTab(pkg: EventPackage) {
+  const start = () => {
+    const made = startPlay(pkg, setup, seed);
+    if (typeof made === 'string') return alert(made);
+    play = made;
+    redraw();
+  };
+  const move = (next: Play) => {
+    play = next;
+    cardId = next.instance?.cardId ?? cardId;
+    redraw();
+  };
+  const now = play;
+  const view = now?.instance && viewCard(pkg, now.instance.cardId, now.state, now.instance.cast);
+  return [
+    ...basics(),
+    wholeState(pkg),
+    el('div', { className: 'row' },
+      field('Seed', input('st.seed', seed, v => { seed = Math.trunc(Number(v)) || 0; redraw(); }, 'number')),
+      button(now ? 'Start again' : 'Start', start)),
+    now && el('div', { className: 'odds' },
+      `Now: ${now.state.denarii} denarii · ${now.state.fides} Fides · ${SEASONS[now.state.seasonIndex]}`),
+    now && view && phone(pkg, view, now.state, id => move(choose(pkg, now, id))),
+    now && !now.instance && now.state.scheduledFollowUps.length > 0
+      && button('Wait for the follow-up', () => move(awaitFollowUp(now))),
+    now && el('ol', {}, now.log.map(line => el('li', {}, line))),
   ];
 }
 
@@ -525,6 +798,7 @@ function panel(list: string[]): Array<Child> {
   const pkg = open!.pkg;
   const card = pkg.cards.find(c => c.id === cardId) ?? pkg.cards[0];
   if (tab === 'Event') return eventEditor(pkg);
+  if (tab === 'Play') return playTab(pkg);
   if (tab === 'Problems') {
     if (!list.length) return ['No problems. This can be published.'];
     return list.map(p => el('div', {
@@ -537,7 +811,7 @@ function panel(list: string[]): Array<Child> {
     }, plainProblem(p, pkg)));
   }
   if (!card) return ['This event has no cards.'];
-  return tab === 'Card' ? cardEditor(pkg, card) : phone(pkg, card);
+  return tab === 'Card' ? cardEditor(pkg, card) : previewTab(pkg, card);
 }
 
 /** A hand-broken file must still open far enough to say what is wrong, so a

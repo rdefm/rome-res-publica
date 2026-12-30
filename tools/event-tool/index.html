@@ -35,7 +35,6 @@ label { display: flex; flex-direction: column; gap: 3px; color: var(--dust); }
 input, textarea, select { background: var(--parchment); color: var(--parchmentText); border: 1px solid var(--parchmentBorder); padding: 5px 7px; font: inherit; width: 100%; }
 input[type=checkbox] { width: auto; }
 textarea { resize: vertical; min-height: 56px; }
-textarea.json { font-family: Consolas, monospace; font-size: 12px; min-height: 38px; }
 fieldset { border: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 8px; }
 legend { color: var(--gold); font-family: Cinzel, Georgia, serif; }
 .row { display: flex; gap: 6px; align-items: flex-end; }
@@ -57,6 +56,17 @@ label.row > * { flex: 0 0 auto; }
 .card .block { color: var(--gold); font: 700 11px Cinzel, Georgia, serif; }
 .choice { background: var(--parchment); color: var(--parchmentText); border: 2px solid var(--parchmentBorder); padding: 8px; min-height: 44px; }
 .choice.locked { opacity: .55; }
+.choice.open { cursor: pointer; }
+.choice.open:hover { border-color: var(--gold); }
+.odds { color: var(--gold); font-size: 12px; }
+.row.wrap { flex-wrap: wrap; }
+.row.condition { flex-wrap: wrap; flex: 1; }
+.wide { flex: 1 0 100%; }
+.block-edit { display: flex; flex-direction: column; gap: 5px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+details { display: flex; flex-direction: column; gap: 7px; }
+details > * { margin-bottom: 7px; }
+summary { color: var(--gold); cursor: pointer; }
+ol { margin: 0; padding-left: 20px; color: var(--dust); overflow-wrap: anywhere; }
 .choice .label { display: flex; justify-content: space-between; gap: 8px; font: 700 14px Cinzel, Georgia, serif; }
 .choice .notes { color: var(--parchmentDark); font-size: 12px; margin-top: 4px; }
 .choice .why { font-size: 12px; font-style: italic; margin-top: 4px; }

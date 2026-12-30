@@ -5,6 +5,9 @@ import type { CastRole, EventPackage, Outcome, PackageCard } from '../../src/mod
 import type { ObligationDirection } from '../../src/models/relationship';
 import { splitEffect, tokenizeSegment } from '../../src/engine/effectTokens';
 import { EventPackageSchema } from '../../src/engine/packageLint';
+import { OFFICES } from '../../src/data/offices';
+import { ALL_ASSET_DEFINITIONS } from '../../src/data/cityAssets';
+import type { EventCondition } from '../../src/models/event';
 
 /** A name for a new event's file. */
 export const NEW_FILE_NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -265,4 +268,43 @@ export function plainProblem(problem: string, pkg: EventPackage): string {
     side && (side === 'cost' ? 'price' : `on ${side}`),
   ].filter(Boolean).join(', ');
   return `${at || 'This event'}: ${rest.join(': ')}`;
+}
+
+// ─── Conditions ──────────────────────────────────────────────────────────────
+
+/** Every kind of condition, with the words the picker offers it under. */
+export const CONDITION_TYPES: Record<EventCondition['type'], string> = {
+  season: 'It is the season',
+  flag: 'A flag is set or not',
+  resource: 'The house has',
+  rome: 'Rome stands at',
+  crisisTrack: 'A crisis is at',
+  multiCrisis: 'Several crises are at',
+  hasClient: 'Has a client of type',
+  clientCount: 'Number of clients',
+  office: 'Holds the office',
+  asset: 'Owns',
+  campaigning: 'Is standing for office',
+  governing: 'Is governing a city',
+  dayChoice: 'The pater spent the day',
+};
+
+/** A filled-in condition of a kind, for the writer to change. */
+export function newCondition(type: EventCondition['type']): EventCondition {
+  const all: { [T in EventCondition['type']]: Extract<EventCondition, { type: T }> } = {
+    season: { type: 'season', index: 0 },
+    flag: { type: 'flag', key: 'someFlag', equals: true },
+    resource: { type: 'resource', key: 'fides', op: 'gte', value: 20 },
+    rome: { type: 'rome', key: 'stability', op: 'gte', value: 50 },
+    crisisTrack: { type: 'crisisTrack', track: 'war', op: 'gte', value: 30 },
+    multiCrisis: { type: 'multiCrisis', conditions: [{ track: 'war', op: 'gte', value: 30 }] },
+    hasClient: { type: 'hasClient', clientType: 'publicSupport' },
+    clientCount: { type: 'clientCount', clientType: 'publicSupport', op: 'gte', value: 2 },
+    office: { type: 'office', held: OFFICES[0].id },
+    asset: { type: 'asset', definitionId: ALL_ASSET_DEFINITIONS[0].id },
+    campaigning: { type: 'campaigning' },
+    governing: { type: 'governing' },
+    dayChoice: { type: 'dayChoice', block: 'morning', option: 'receive-clients' },
+  };
+  return all[type];
 }
