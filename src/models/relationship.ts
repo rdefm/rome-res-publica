@@ -15,6 +15,8 @@ export interface Obligation {
   madeTurn: number;
   madeYear: number;
   madeSeasonIndex: number;
+  /** Made with an earlier head of the house; shows as fading from then on. */
+  inherited?: boolean;
   /** Absent while the favour is still open. */
   settled?: { how: 'spent' | 'cancelled'; turn: number };
 }

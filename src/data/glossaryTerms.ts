@@ -556,7 +556,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'succession',
     term: 'Succession',
-    definition: 'When the paterfamilias dies — of age or in battle — the family does not simply lose a member. A funeral is chosen, and an heir confirmed: the eldest eligible child by default, or another at the cost of family trust. The new paterfamilias\'s own skills then drive Fides income.',
+    definition: 'When the paterfamilias dies — of age or in battle — the family does not simply lose a member. A funeral is chosen, and an heir confirmed: the eldest eligible child by default, or another at the cost of family trust. The house, ancestors, clan friendships and feuds and favours pass to the heir. What was personal passes weakened: each leader\'s regard fades toward neutral, old favours show as fading, and some clients need winning over. A son owns nothing while his father lives. The new paterfamilias\'s own skills then drive Fides income.',
     relatedTab: 'Familia',
     relatedSection: 'family',
   },

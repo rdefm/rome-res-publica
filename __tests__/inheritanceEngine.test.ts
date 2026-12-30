@@ -7,13 +7,21 @@
 // birth mechanic alive across successions, so it belongs alongside the
 // other succession-adjacent tests here rather than starting a new file.
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
 import {
   mortalityChance, rollsDead, getHeirOrder, detectPaterfamiliasDeath,
   generateCadet, promoteCadetToParterfamilias, needsSpouse, generateSpouse,
-  isBirthEligible, applySuccession,
+  isBirthEligible, applySuccession, listInheritance,
   isGrowingUp, getChildSkillCap, computeChildSkillTargets, applyChildPassiveGrowth,
 } from '../src/engine/inheritanceEngine';
 import { resolveDeathNotice } from '../src/data/cadetEvents';
+import { useGameStore } from '../src/state/gameStore';
+import { addObligation, isFading } from '../src/engine/relationshipEngine';
+import { clientStanding, tendClients } from '../src/engine/clientEngine';
+import type { Client } from '../src/models/client';
 import { BALANCE } from '../src/data/balance';
 import type { Character, CadetBranch } from '../src/models/character';
 
@@ -403,5 +411,119 @@ describe('CADET_EVENT_DEFS — content sanity', () => {
     const { CADET_EVENT_DEFS } = require('../src/data/cadetEvents');
     const visit = CADET_EVENT_DEFS.find((d: any) => d.id === 'evt-cadet-visit');
     expect(visit.conditions).toEqual([{ type: 'flag', key: 'cadet-visits-exhausted', equals: false }]);
+  });
+});
+
+// ─── Heirs inherit (v2 ticket 17) ───────────────────────────────────────────
+
+describe('what the heir takes on', () => {
+  const store = () => useGameStore.getState();
+  const notice = () => [store().activeEvent, ...store().pendingEvents]
+    .find(e => e?.defId === 'evt-succession-inheritance');
+  const leader = (id: string) => store().clans.flatMap(c => c.leaders).find(l => l.id === id)!;
+  const max = BALANCE.clients.attention.max;
+  const WHO = 'valerius-flaccus';
+
+  const client = (i: number): Client => ({
+    id: `client-${i}`, name: `Client ${i}`, type: 'publicSupport', flavourTitle: 'Potter',
+    flavourText: '', bonus: {}, acquiredTurn: 1,
+  });
+
+  /** Kills the pater of a new game and confirms the eldest heir. */
+  function succeed(seed = 1) {
+    store().startGame('standard');
+    const pater = store().family.find(c => c.isPlayer)!;
+    const son = makeCharacter({ id: 'son-heir', name: 'Titus', role: 'son', isPlayer: false, age: 25 });
+    const death = detectPaterfamiliasDeath([...store().family, son], pater.id, []);
+    const event = { defId: 'evt-succession-heir', firedAtTurn: store().turnNumber, targetCharacterId: pater.id };
+    const flaccus = { ...leader(WHO), relationship: 60 };
+    useGameStore.setState({
+      rngSeed: seed,
+      family: death.family,
+      pendingSuccession: death.pendingSuccession,
+      clans: store().clans.map(c => ({ ...c, leaders: c.leaders.map(l => (l.id === WHO ? flaccus : l)) })),
+      obligations: addObligation([], store(), WHO, 'youOwe', 'He stood surety for you.'),
+      clients: [
+        ...Array.from({ length: 12 }, (_, i) => client(i)),
+        { ...client(99), isProvincialClient: true },
+      ],
+      summonses: [{ defId: 'senate-session', block: 'midday', declined: true }],
+      activeEvent: event,
+      pendingEvents: [{ ...event, defId: 'evt-family-death-natural' }],
+    });
+    store().resolveEvent('confirm-eldest');
+  }
+
+  test('regard moves toward neutral and open favours show as fading', () => {
+    succeed();
+    expect(leader(WHO).relationship).toBe(60 * BALANCE.succession.inheritedRegardShare);
+    const [owed] = store().obligations;
+    expect(owed.settled).toBeUndefined();
+    expect(isFading(owed, store().turnNumber)).toBe(true);
+  });
+
+  test('clan standing passes whole', () => {
+    store().startGame('standard');
+    const before = store().familyReputations;
+    succeed();
+    expect(store().familyReputations).toEqual(before);
+  });
+
+  test('every client passes, and some local ones need winning over', () => {
+    succeed();
+    const { clients } = store();
+    expect(clients).toHaveLength(13);
+    const wavering = clients.filter(c => clientStanding(c).standing === 'warned');
+    expect(wavering.length).toBeGreaterThan(0);
+    expect(wavering.length).toBeLessThan(12);
+    expect(clients.find(c => c.isProvincialClient)!.attention ?? max).toBe(max);
+    // Receiving them wins them over.
+    const received = tendClients(clients, true).clients;
+    expect(received.every(c => clientStanding(c).standing !== 'warned')).toBe(true);
+  });
+
+  test('the same seed gives the same waverers', () => {
+    succeed(7);
+    const first = store().clients;
+    succeed(7);
+    expect(store().clients).toEqual(first);
+  });
+
+  test("the dead man's choice to stay away is not the heir's", () => {
+    succeed();
+    expect(store().summonses).toEqual([{ defId: 'senate-session', block: 'midday', declined: false }]);
+  });
+
+  test('the succession summary lists what was inherited', () => {
+    succeed();
+    const body = notice()!.bodyText!;
+    expect(body).toContain('Titus');
+    expect(body).toContain('house');
+    expect(body).toContain('Client 0');
+    expect(body).toContain('need winning over');
+    expect(body).toContain('He stood surety for you');
+    expect(body).toContain(leader(WHO).name);
+  });
+
+  test('events already waiting are not repeated', () => {
+    succeed();
+    const queued = [store().activeEvent!, ...store().pendingEvents].map(e => e.defId);
+    expect(queued).toEqual(['evt-family-death-natural', 'evt-succession-inheritance']);
+  });
+
+  test('a favour with someone since dead is not listed', () => {
+    succeed();
+    const gone = { ...store().obligations[0], id: 'obl-gone', personId: 'nobody' };
+    useGameStore.setState({ obligations: [...store().obligations, gone] });
+    expect(listInheritance(store(), []).houseOwes.map(o => o.id)).not.toContain('obl-gone');
+  });
+
+  test('no son holds money or property: it all belongs to the house', () => {
+    store().startGame('standard');
+    const son = makeCharacter({ id: 'son-heir', role: 'son', isPlayer: false, age: 25 });
+    for (const c of [...store().family, son]) {
+      expect(Object.keys(c).filter(k => /denarii|money|asset|house|property/i.test(k))).toEqual([]);
+    }
+    expect(store().ownedAssets.every(a => !a.assignedCharacterId)).toBe(true);
   });
 });

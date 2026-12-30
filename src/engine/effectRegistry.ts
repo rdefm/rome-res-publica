@@ -17,7 +17,8 @@ import type { Character } from '../models/character';
 import type { ObligationDirection } from '../models/relationship';
 import { buildClient, generateClientName } from './clientEngine';
 import { applyTrackDelta } from './crisisEngine';
-import { applySuccession, promoteCadetToParterfamilias } from './inheritanceEngine';
+import { applySuccession, inheritTies, listInheritance, promoteCadetToParterfamilias } from './inheritanceEngine';
+import { buildInheritanceBody } from '../data/successionEvents';
 import { generateLatentSecret } from './secretEngine';
 import { castFor } from './castEngine';
 import { reduceMisfortune } from './houseEngine';
@@ -101,6 +102,20 @@ function colon(params: ParamSpec[], apply: EffectTokenSpec['apply']): EffectToke
 
 function bare(apply: (ctx: EffectContext) => void): EffectTokenSpec {
   return { form: 'bare', params: [], apply };
+}
+
+/** Passes the dead man's ties to the new head of the house and queues the
+ *  notice saying what came with them. */
+function passOnTies(state: GameState, patch: EffectPatch, rng: RngFn) {
+  const { patch: ties, waveringIds } = inheritTies({ ...state, ...patch } as GameState, rng);
+  Object.assign(patch, ties);
+  const now = { ...state, ...patch } as GameState;
+  patch.pendingEvents = [...(now.pendingEvents ?? []), {
+    defId: 'evt-succession-inheritance',
+    firedAtTurn: now.turnNumber,
+    targetCharacterId: now.family.find(c => c.isPlayer)?.id ?? '',
+    bodyText: buildInheritanceBody(listInheritance(now, waveringIds)),
+  }];
 }
 
 function updatePlayer(ctx: EffectContext, update: (c: Character) => Character) {
@@ -235,7 +250,9 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   }),
   continueAsCadet: bare(({ state, patch, rng }) => {
     const cadet = patch.cadetBranch ?? state.cadetBranch;
-    if (cadet) Object.assign(patch, promoteCadetToParterfamilias(cadet, { ...state, ...patch } as GameState, rng));
+    if (!cadet) return;
+    Object.assign(patch, promoteCadetToParterfamilias(cadet, { ...state, ...patch } as GameState, rng));
+    passOnTies(state, patch, rng);
   }),
   cadetVisited: bare(({ state, patch }) => {
     const cadet = patch.cadetBranch ?? state.cadetBranch;
@@ -391,7 +408,7 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   // 'alt' is the "name a different heir" choice; it falls back to the default
   // heir when there is no other. With no eligible heir at all it does nothing
   // (the cadet-branch path handles that).
-  succeedPaterfamilias: colon([oneOf('which', ['default', 'alt'])], ({ state, patch }, [which]) => {
+  succeedPaterfamilias: colon([oneOf('which', ['default', 'alt'])], ({ state, patch, rng }, [which]) => {
     const pending = state.pendingSuccession;
     const heirId = which === 'alt'
       ? (pending?.eligibleHeirIds[1] ?? pending?.eligibleHeirIds[0])
@@ -399,6 +416,7 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
     if (pending && heirId) {
       const isAlternative = which === 'alt' && heirId === pending.eligibleHeirIds[1];
       Object.assign(patch, applySuccession({ ...state, ...patch } as GameState, heirId, isAlternative));
+      passOnTies(state, patch, rng);
     }
   }),
   setPendingEpilogue: colon([oneOf('outcome', EPILOGUES)], ({ patch }, [outcome]) => {

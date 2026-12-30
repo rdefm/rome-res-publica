@@ -6,6 +6,11 @@ import { TRAIT_DEFINITIONS } from '../data/traits';
 import { BALANCE } from '../data/balance';
 import { OFFICES } from '../data/offices';
 import { getHighestOffice } from './electionEngine';
+import { getClanStanding } from './reputationEngine';
+import { regardFor } from './relationshipEngine';
+import { getHouseLocationDefinition } from '../data/houseLocations';
+import type { ClanStanding } from '../models/clan';
+import type { Obligation, ObligationDirection } from '../models/relationship';
 import { LEADER_PRAENOMINA } from '../data/clientNames';
 import { ROMAN_NAMES_MALE, ROMAN_NAMES_FEMALE } from '../data/romanNames';
 
@@ -423,6 +428,95 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
   }
 
   return patch;
+}
+
+// ─── What passes to an heir (v2 ticket 17) ──────────────────────────────────
+// The house, its goods, its ancestors and each clan's standing are the
+// household's and pass untouched. What was the dead man's own (a leader's
+// regard, a favour, a client's loyalty) passes weakened. Sons hold nothing of
+// their own before this: money and property live on GameState, never on a
+// Character.
+
+export interface Inheritance {
+  patch: Pick<GameState, 'clans' | 'obligations' | 'clients' | 'summonses'>;
+  /** Ids of the clients who must be received before they will stay. */
+  waveringIds: string[];
+}
+
+export function inheritTies(state: GameState, rng: RngFn): Inheritance {
+  const { inheritedRegardShare, clientWaverChance } = BALANCE.succession;
+  const { max, warnAt } = BALANCE.clients.attention;
+  const waveringIds: string[] = [];
+
+  const clients = (state.clients ?? []).map(c => {
+    if (c.isProvincialClient || rng() >= clientWaverChance) return c;
+    waveringIds.push(c.id);
+    return { ...c, attention: Math.min(c.attention ?? max, warnAt) };
+  });
+
+  return {
+    waveringIds,
+    patch: {
+      clients,
+      clans: (state.clans ?? []).map(clan => ({
+        ...clan,
+        leaders: clan.leaders.map(l => ({ ...l, relationship: Math.round(l.relationship * inheritedRegardShare) })),
+      })),
+      obligations: (state.obligations ?? []).map(o => (o.settled ? o : { ...o, inherited: true })),
+      // Staying away was the dead man's decision, not the heir's.
+      summonses: (state.summonses ?? []).map(s => ({ ...s, declined: false })),
+    },
+  };
+}
+
+/** Everything the new head of the house holds, for the succession summary. */
+export interface InheritanceList {
+  heirName?: string;
+  houseName?: string;
+  masks: string[];
+  clients: string[];
+  waveringClients: string[];
+  owedToHouse: Obligation[];
+  houseOwes: Obligation[];
+  friendlyClans: string[];
+  hostileClans: string[];
+  /** Leaders whose regard is warm or cold enough to be worth naming. */
+  friends: { name: string; regard: string }[];
+  foes: { name: string; regard: string }[];
+}
+
+/** Read from the game after inheritTies has been applied. */
+export function listInheritance(state: GameState, waveringIds: string[]): InheritanceList {
+  const clients = state.clients ?? [];
+  // A favour dies with the person on the other side of it.
+  const living = new Set((state.clans ?? []).flatMap(c => c.leaders.map(l => l.id)));
+  const open = (state.obligations ?? []).filter(o => !o.settled && living.has(o.personId));
+  const owed = (direction: ObligationDirection) => open.filter(o => o.direction === direction);
+  const clansStanding = (wanted: ClanStanding[]) => (state.clans ?? [])
+    .filter(c => wanted.includes(getClanStanding(c.id, state.familyReputations ?? {}, state.electionRivals ?? [])))
+    .map(c => c.name);
+  const neutral = regardFor(0);
+  const notable = (state.clans ?? [])
+    .flatMap(c => c.leaders)
+    .filter(l => regardFor(l.relationship) !== neutral)
+    .map(l => ({ name: l.name, regard: regardFor(l.relationship), warm: l.relationship > 0 }));
+  const leaders = (warm: boolean) => notable
+    .filter(l => l.warm === warm)
+    .map(({ name, regard }) => ({ name, regard }));
+
+  return {
+    heirName: state.family.find(c => c.isPlayer)?.name,
+    houseName: getHouseLocationDefinition(state.house?.locationId ?? '')?.name,
+    masks: (state.honouredDead ?? []).map(d => d.name),
+    clients: clients.map(c => c.name),
+    waveringClients: clients.filter(c => waveringIds.includes(c.id)).map(c => c.name),
+    owedToHouse: owed('theyOwe'),
+    houseOwes: owed('youOwe'),
+    friendlyClans: clansStanding(['ally']),
+    hostileClans: clansStanding(['hostile', 'rival']),
+    friends: leaders(true),
+    foes: leaders(false),
+  };
 }
 
 // ─── Phase 3, Chunk P3-D — Cadet Branch ─────────────────────────────────────

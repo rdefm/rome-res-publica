@@ -6937,7 +6937,471 @@
   "campaignVotes": {},
   "electionRivals": [],
   "highestOfficeEverHeld": null,
-  "paterfamiliasGenerations": 2
+  "paterfamiliasGenerations": 2,
+  "clients": [
+   {
+    "id": "client-muscle",
+    "name": "The muscle",
+    "type": "muscle",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1
+   },
+   {
+    "id": "client-publicSupport",
+    "name": "The publicSupport",
+    "type": "publicSupport",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1
+   },
+   {
+    "id": "client-votingSway",
+    "name": "The votingSway",
+    "type": "votingSway",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1
+   }
+  ],
+  "clans": [
+   {
+    "id": "cornelii",
+    "name": "Gens Cornelia",
+    "gensName": "Cornelius",
+    "sigil": "🦅",
+    "accentColor": "#c9a84c",
+    "influence": 85,
+    "desc": "The most powerful patrician family. Controls aristocratic senate seats and priesthoods.",
+    "leaders": [
+     {
+      "id": "cornelius-scipio",
+      "name": "P. Cornelius Scipio",
+      "title": "Elder Statesman",
+      "emoji": "👴",
+      "age": 68,
+      "sphere": "Aristocratic Senate",
+      "relationship": 3,
+      "favour": 1,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 18,
+      "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
+      "want": "new men kept out of the consulship",
+      "skills": {
+       "rhetoric": 8,
+       "martial": 4,
+       "intrigus": 6
+      },
+      "traits": [
+       "father_of_senate"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul",
+       "censor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "cornelius-rufus",
+      "name": "Cn. Cornelius Rufus",
+      "title": "Military Hero",
+      "emoji": "⚔️",
+      "age": 44,
+      "sphere": "Veteran Centuries",
+      "relationship": 10,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 12,
+      "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
+      "want": "an army to lead against Carthage",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 8,
+       "intrigus": 4
+      },
+      "traits": [
+       "conqueror"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor"
+      ],
+      "currentOffice": "consul",
+      "turnsLeftInOffice": 2
+     },
+     {
+      "id": "cornelius-merula",
+      "name": "L. Cornelius Merula",
+      "title": "Flamen Dialis",
+      "emoji": "🏛️",
+      "age": 52,
+      "sphere": "Sacred Colleges",
+      "relationship": -5,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "tradition",
+      "votes": 8,
+      "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
+      "want": "no public business done on an ill-omened day",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 2,
+       "intrigus": 5
+      },
+      "traits": [
+       "ancient_blood"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "cornelius-scipio-minor",
+      "name": "Cn. Cornelius Scipio Minor",
+      "title": "Junior Senator",
+      "emoji": "🛡️",
+      "age": 19,
+      "sphere": "Senatorial Apprentice",
+      "relationship": 0,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 5,
+      "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
+      "want": "a first office, and men to vote for him",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 6,
+       "intrigus": 4
+      },
+      "heldOffices": [],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "valerii",
+    "name": "Gens Valeria",
+    "gensName": "Valerius",
+    "sigil": "🐺",
+    "accentColor": "#a8c4d4",
+    "influence": 60,
+    "desc": "Ancient plebeian clan. Populist sympathies, strong in the tribal assembly.",
+    "leaders": [
+     {
+      "id": "valerius-flaccus",
+      "name": "M. Valerius Flaccus",
+      "title": "Tribune Champion",
+      "emoji": "✊",
+      "age": 39,
+      "sphere": "Tribal Assembly",
+      "relationship": 23,
+      "favour": 2,
+      "blackmail": false,
+      "bias": "populares",
+      "votes": 15,
+      "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
+      "want": "grain and land for the city poor",
+      "skills": {
+       "rhetoric": 7,
+       "martial": 4,
+       "intrigus": 6
+      },
+      "traits": [
+       "silver_tongue"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "tribune"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "valerius-antias",
+      "name": "C. Valerius Antias",
+      "title": "Merchant Prince",
+      "emoji": "💰",
+      "age": 55,
+      "sphere": "Equestrian Order",
+      "relationship": 15,
+      "favour": 1,
+      "blackmail": false,
+      "bias": "commerce",
+      "votes": 10,
+      "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
+      "want": "the sea lanes to Sicily kept open",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 3,
+       "intrigus": 7
+      },
+      "traits": [
+       "sharp_mind"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "valerius-messalla",
+      "name": "L. Valerius Messalla",
+      "title": "Young Advocate",
+      "emoji": "📣",
+      "age": 32,
+      "sphere": "Popular Assembly",
+      "relationship": 8,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "populares",
+      "votes": 4,
+      "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
+      "want": "to be elected quaestor",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 3,
+       "intrigus": 5
+      },
+      "heldOffices": [
+       "vigintivirate"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "fabii",
+    "name": "Gens Fabia",
+    "gensName": "Fabius",
+    "sigil": "🐗",
+    "accentColor": "#6a3d8f",
+    "influence": 70,
+    "desc": "Ancient rivals of your family. Control northern tribal votes.",
+    "leaders": [
+     {
+      "id": "fabius-maximus",
+      "name": "Q. Fabius Maximus",
+      "title": "Clan Patriarch",
+      "emoji": "🧓",
+      "age": 61,
+      "sphere": "Northern Tribes",
+      "relationship": -20,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 14,
+      "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
+      "want": "to see your house stay small",
+      "skills": {
+       "rhetoric": 7,
+       "martial": 6,
+       "intrigus": 5
+      },
+      "traits": [
+       "ruthless"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "fabius-buteo",
+      "name": "M. Fabius Buteo",
+      "title": "Censor",
+      "emoji": "📜",
+      "age": 57,
+      "sphere": "Census & Contracts",
+      "relationship": -7,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "tradition",
+      "votes": 9,
+      "bio": "Less hostile than his patriarch — approachable if the price is right.",
+      "want": "the public contracts for his friends",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 3,
+       "intrigus": 7
+      },
+      "traits": [
+       "nobilitas"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul"
+      ],
+      "currentOffice": "censor",
+      "turnsLeftInOffice": 4
+     },
+     {
+      "id": "fabius-pictor",
+      "name": "Q. Fabius Pictor",
+      "title": "Young Hawk",
+      "emoji": "🦅",
+      "age": 31,
+      "sphere": "Junior Senate Bloc",
+      "relationship": -2,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 6,
+      "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
+      "want": "a war in which to win a name",
+      "skills": {
+       "rhetoric": 4,
+       "martial": 6,
+       "intrigus": 4
+      },
+      "heldOffices": [
+       "vigintivirate"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "claudii",
+    "name": "Gens Claudia",
+    "gensName": "Claudius",
+    "sigil": "⚖️",
+    "accentColor": "#8b1a1a",
+    "influence": 75,
+    "desc": "Haughty patricians who view your family as upstarts.",
+    "leaders": [
+     {
+      "id": "claudius-pulcher",
+      "name": "Ap. Claudius Pulcher",
+      "title": "Legal Mastermind",
+      "emoji": "⚖️",
+      "age": 49,
+      "sphere": "Legal Colleges",
+      "relationship": -15,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 16,
+      "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
+      "want": "your house answering to him",
+      "skills": {
+       "rhetoric": 8,
+       "martial": 3,
+       "intrigus": 9
+      },
+      "traits": [
+       "ruthless"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "claudius-marcellus",
+      "name": "M. Claudius Marcellus",
+      "title": "Military Governor",
+      "emoji": "🛡️",
+      "age": 41,
+      "sphere": "Provincial Legions",
+      "relationship": -5,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 11,
+      "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
+      "want": "a second command in the field",
+      "skills": {
+       "rhetoric": 4,
+       "martial": 7,
+       "intrigus": 5
+      },
+      "traits": [
+       "soldier_born"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": "aedile",
+      "turnsLeftInOffice": 3
+     },
+     {
+      "id": "claudius-nero",
+      "name": "Ti. Claudius Nero",
+      "title": "Aspiring Magistrate",
+      "emoji": "🗡️",
+      "age": 37,
+      "sphere": "Patrician Courts",
+      "relationship": -2,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 5,
+      "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
+      "want": "the aedileship, ahead of any rival",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 5,
+       "intrigus": 6
+      },
+      "traits": [
+       "sharp_mind"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   }
+  ],
+  "obligations": [],
+  "summonses": [],
+  "pendingEvents": [
+   {
+    "defId": "evt-succession-inheritance",
+    "firedAtTurn": 10,
+    "targetCharacterId": "cadet-1",
+    "bodyText": "Gaius takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
+   }
+  ]
  },
  "corruption+5": {
   "family": [
@@ -10029,12 +10493,6 @@
    "secret-burned-recently": false
   }
  },
- "fides-2|setFlag:sibyl-reported:false": {
-  "fides": 98,
-  "flags": {
-   "sibyl-reported": false
-  }
- },
  "fides-3": {
   "fides": 97
  },
@@ -10066,16 +10524,6 @@
     "namedCrisis": null
    }
   }
- },
- "fides-3|nextEvent:evt-succession-heir": {
-  "fides": 97,
-  "pendingEvents": [
-   {
-    "defId": "evt-succession-heir",
-    "firedAtTurn": 10,
-    "targetCharacterId": "pc-1"
-   }
-  ]
  },
  "fides-3|setFlag:rep-new-man-sponsored:false": {
   "fides": 97,
@@ -10174,19 +10622,6 @@
   "fides": 96,
   "flags": {
    "rep-new-man-declined": false
-  }
- },
- "fides-4|setFlag:sibyl-escalated:false": {
-  "fides": 96,
-  "flags": {
-   "sibyl-escalated": false
-  }
- },
- "fides-4|setFlag:sibyl-reported:false|setFlag:sibyl-escalated:true": {
-  "fides": 96,
-  "flags": {
-   "sibyl-reported": false,
-   "sibyl-escalated": true
   }
  },
  "fides-4|setFlag:trial-resolved-prosecution-won:false": {
@@ -22510,6 +22945,38 @@
    }
   ]
  },
+ "misfortuneFides-2": {
+  "fides": 98
+ },
+ "misfortuneFides-2|setFlag:sibyl-reported:false": {
+  "fides": 98,
+  "flags": {
+   "sibyl-reported": false
+  }
+ },
+ "misfortuneFides-3|nextEvent:evt-succession-heir": {
+  "fides": 97,
+  "pendingEvents": [
+   {
+    "defId": "evt-succession-heir",
+    "firedAtTurn": 10,
+    "targetCharacterId": "pc-1"
+   }
+  ]
+ },
+ "misfortuneFides-4|setFlag:sibyl-escalated:false": {
+  "fides": 96,
+  "flags": {
+   "sibyl-escalated": false
+  }
+ },
+ "misfortuneFides-4|setFlag:sibyl-reported:false|setFlag:sibyl-escalated:true": {
+  "fides": 96,
+  "flags": {
+   "sibyl-reported": false,
+   "sibyl-escalated": true
+  }
+ },
  "nextEvent:evt-succession-funeral": {
   "pendingEvents": [
    {
@@ -23151,7 +23618,57 @@
  "setFlag:messanaResolved:true|tableRefuseMamertineBill": {
   "flags": {
    "messanaResolved": true
-  }
+  },
+  "bills": [
+   {
+    "id": "start-1",
+    "name": "Lex Agraria",
+    "desc": "Redistribution of public land to the urban poor.",
+    "type": "populist",
+    "support": -15,
+    "turnsLeft": 3,
+    "passEffect": "stability+6|plebs+8",
+    "failEffect": "plebs-5|crisis-unrest+4",
+    "repealable": false
+   },
+   {
+    "id": "start-2",
+    "name": "Bellum Punicum",
+    "desc": "Authorization of war funding against Carthage.",
+    "type": "military",
+    "support": -30,
+    "turnsLeft": 2,
+    "passEffect": "crisis-war-10|fides+4",
+    "failEffect": "crisis-war+12",
+    "repealable": false
+   },
+   {
+    "id": "start-3",
+    "name": "Lex Frumentaria",
+    "desc": "Subsidized grain distribution to Rome's urban poor.",
+    "type": "populist",
+    "support": 20,
+    "turnsLeft": 4,
+    "duration": 20,
+    "renewable": true,
+    "renewalFlavour": "The grain subsidy has lapsed. The people grow hungry and watchful.",
+    "passEffect": "plebs+10|stability+3",
+    "failEffect": "plebs-6|crisis-unrest+3",
+    "repealable": true
+   },
+   {
+    "id": "refuse-mamertines--264",
+    "name": "Do Not Answer the Mamertine Call",
+    "desc": "A motion urging the Senate to leave Messana to its fate rather than risk war with Carthage over a strait none of Rome's neighbours will fight for.",
+    "type": "military",
+    "support": -40,
+    "turnsLeft": 3,
+    "passEffect": "fides+5",
+    "failEffect": "setFlag:messanaJoinsRome:true|startWar:carthage:major:0|fides-5",
+    "playerSubmitted": true,
+    "repealable": false
+   }
+  ]
  },
  "setFlag:npcTribuneActive:false|setFlag:depose-tribune-consequence:true": {
   "flags": {
@@ -23232,7 +23749,7 @@
    "sibyl-reported": true
   }
  },
- "setFlag:sibyl-reported:true|fides-3": {
+ "setFlag:sibyl-reported:true|misfortuneFides-3": {
   "flags": {
    "sibyl-reported": true
   },
@@ -24155,7 +24672,472 @@
    "heirId": "heir-1",
    "regentId": "npc-wife",
    "untilYear": -261
-  }
+  },
+  "clients": [
+   {
+    "id": "client-muscle",
+    "name": "The muscle",
+    "type": "muscle",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1,
+    "attention": 2
+   },
+   {
+    "id": "client-publicSupport",
+    "name": "The publicSupport",
+    "type": "publicSupport",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1
+   },
+   {
+    "id": "client-votingSway",
+    "name": "The votingSway",
+    "type": "votingSway",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1
+   }
+  ],
+  "clans": [
+   {
+    "id": "cornelii",
+    "name": "Gens Cornelia",
+    "gensName": "Cornelius",
+    "sigil": "🦅",
+    "accentColor": "#c9a84c",
+    "influence": 85,
+    "desc": "The most powerful patrician family. Controls aristocratic senate seats and priesthoods.",
+    "leaders": [
+     {
+      "id": "cornelius-scipio",
+      "name": "P. Cornelius Scipio",
+      "title": "Elder Statesman",
+      "emoji": "👴",
+      "age": 68,
+      "sphere": "Aristocratic Senate",
+      "relationship": 3,
+      "favour": 1,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 18,
+      "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
+      "want": "new men kept out of the consulship",
+      "skills": {
+       "rhetoric": 8,
+       "martial": 4,
+       "intrigus": 6
+      },
+      "traits": [
+       "father_of_senate"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul",
+       "censor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "cornelius-rufus",
+      "name": "Cn. Cornelius Rufus",
+      "title": "Military Hero",
+      "emoji": "⚔️",
+      "age": 44,
+      "sphere": "Veteran Centuries",
+      "relationship": 10,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 12,
+      "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
+      "want": "an army to lead against Carthage",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 8,
+       "intrigus": 4
+      },
+      "traits": [
+       "conqueror"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor"
+      ],
+      "currentOffice": "consul",
+      "turnsLeftInOffice": 2
+     },
+     {
+      "id": "cornelius-merula",
+      "name": "L. Cornelius Merula",
+      "title": "Flamen Dialis",
+      "emoji": "🏛️",
+      "age": 52,
+      "sphere": "Sacred Colleges",
+      "relationship": -5,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "tradition",
+      "votes": 8,
+      "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
+      "want": "no public business done on an ill-omened day",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 2,
+       "intrigus": 5
+      },
+      "traits": [
+       "ancient_blood"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "cornelius-scipio-minor",
+      "name": "Cn. Cornelius Scipio Minor",
+      "title": "Junior Senator",
+      "emoji": "🛡️",
+      "age": 19,
+      "sphere": "Senatorial Apprentice",
+      "relationship": 0,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 5,
+      "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
+      "want": "a first office, and men to vote for him",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 6,
+       "intrigus": 4
+      },
+      "heldOffices": [],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "valerii",
+    "name": "Gens Valeria",
+    "gensName": "Valerius",
+    "sigil": "🐺",
+    "accentColor": "#a8c4d4",
+    "influence": 60,
+    "desc": "Ancient plebeian clan. Populist sympathies, strong in the tribal assembly.",
+    "leaders": [
+     {
+      "id": "valerius-flaccus",
+      "name": "M. Valerius Flaccus",
+      "title": "Tribune Champion",
+      "emoji": "✊",
+      "age": 39,
+      "sphere": "Tribal Assembly",
+      "relationship": 23,
+      "favour": 2,
+      "blackmail": false,
+      "bias": "populares",
+      "votes": 15,
+      "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
+      "want": "grain and land for the city poor",
+      "skills": {
+       "rhetoric": 7,
+       "martial": 4,
+       "intrigus": 6
+      },
+      "traits": [
+       "silver_tongue"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "tribune"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "valerius-antias",
+      "name": "C. Valerius Antias",
+      "title": "Merchant Prince",
+      "emoji": "💰",
+      "age": 55,
+      "sphere": "Equestrian Order",
+      "relationship": 15,
+      "favour": 1,
+      "blackmail": false,
+      "bias": "commerce",
+      "votes": 10,
+      "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
+      "want": "the sea lanes to Sicily kept open",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 3,
+       "intrigus": 7
+      },
+      "traits": [
+       "sharp_mind"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "valerius-messalla",
+      "name": "L. Valerius Messalla",
+      "title": "Young Advocate",
+      "emoji": "📣",
+      "age": 32,
+      "sphere": "Popular Assembly",
+      "relationship": 8,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "populares",
+      "votes": 4,
+      "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
+      "want": "to be elected quaestor",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 3,
+       "intrigus": 5
+      },
+      "heldOffices": [
+       "vigintivirate"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "fabii",
+    "name": "Gens Fabia",
+    "gensName": "Fabius",
+    "sigil": "🐗",
+    "accentColor": "#6a3d8f",
+    "influence": 70,
+    "desc": "Ancient rivals of your family. Control northern tribal votes.",
+    "leaders": [
+     {
+      "id": "fabius-maximus",
+      "name": "Q. Fabius Maximus",
+      "title": "Clan Patriarch",
+      "emoji": "🧓",
+      "age": 61,
+      "sphere": "Northern Tribes",
+      "relationship": -20,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 14,
+      "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
+      "want": "to see your house stay small",
+      "skills": {
+       "rhetoric": 7,
+       "martial": 6,
+       "intrigus": 5
+      },
+      "traits": [
+       "ruthless"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "fabius-buteo",
+      "name": "M. Fabius Buteo",
+      "title": "Censor",
+      "emoji": "📜",
+      "age": 57,
+      "sphere": "Census & Contracts",
+      "relationship": -7,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "tradition",
+      "votes": 9,
+      "bio": "Less hostile than his patriarch — approachable if the price is right.",
+      "want": "the public contracts for his friends",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 3,
+       "intrigus": 7
+      },
+      "traits": [
+       "nobilitas"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul"
+      ],
+      "currentOffice": "censor",
+      "turnsLeftInOffice": 4
+     },
+     {
+      "id": "fabius-pictor",
+      "name": "Q. Fabius Pictor",
+      "title": "Young Hawk",
+      "emoji": "🦅",
+      "age": 31,
+      "sphere": "Junior Senate Bloc",
+      "relationship": -2,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 6,
+      "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
+      "want": "a war in which to win a name",
+      "skills": {
+       "rhetoric": 4,
+       "martial": 6,
+       "intrigus": 4
+      },
+      "heldOffices": [
+       "vigintivirate"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "claudii",
+    "name": "Gens Claudia",
+    "gensName": "Claudius",
+    "sigil": "⚖️",
+    "accentColor": "#8b1a1a",
+    "influence": 75,
+    "desc": "Haughty patricians who view your family as upstarts.",
+    "leaders": [
+     {
+      "id": "claudius-pulcher",
+      "name": "Ap. Claudius Pulcher",
+      "title": "Legal Mastermind",
+      "emoji": "⚖️",
+      "age": 49,
+      "sphere": "Legal Colleges",
+      "relationship": -15,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 16,
+      "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
+      "want": "your house answering to him",
+      "skills": {
+       "rhetoric": 8,
+       "martial": 3,
+       "intrigus": 9
+      },
+      "traits": [
+       "ruthless"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "claudius-marcellus",
+      "name": "M. Claudius Marcellus",
+      "title": "Military Governor",
+      "emoji": "🛡️",
+      "age": 41,
+      "sphere": "Provincial Legions",
+      "relationship": -5,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 11,
+      "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
+      "want": "a second command in the field",
+      "skills": {
+       "rhetoric": 4,
+       "martial": 7,
+       "intrigus": 5
+      },
+      "traits": [
+       "soldier_born"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": "aedile",
+      "turnsLeftInOffice": 3
+     },
+     {
+      "id": "claudius-nero",
+      "name": "Ti. Claudius Nero",
+      "title": "Aspiring Magistrate",
+      "emoji": "🗡️",
+      "age": 37,
+      "sphere": "Patrician Courts",
+      "relationship": -2,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 5,
+      "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
+      "want": "the aedileship, ahead of any rival",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 5,
+       "intrigus": 6
+      },
+      "traits": [
+       "sharp_mind"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   }
+  ],
+  "obligations": [],
+  "summonses": [],
+  "pendingEvents": [
+   {
+    "defId": "evt-succession-inheritance",
+    "firedAtTurn": 10,
+    "targetCharacterId": "pc-1",
+    "bodyText": "Marcus Brutus takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nOf these, need winning over (receive them in the morning): The muscle.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
+   }
+  ]
  },
  "succeedPaterfamilias:default": {
   "family": [
@@ -24334,7 +25316,472 @@
    "heirId": "heir-1",
    "regentId": "npc-wife",
    "untilYear": -261
-  }
+  },
+  "clients": [
+   {
+    "id": "client-muscle",
+    "name": "The muscle",
+    "type": "muscle",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1,
+    "attention": 2
+   },
+   {
+    "id": "client-publicSupport",
+    "name": "The publicSupport",
+    "type": "publicSupport",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1
+   },
+   {
+    "id": "client-votingSway",
+    "name": "The votingSway",
+    "type": "votingSway",
+    "flavourTitle": "",
+    "flavourText": "",
+    "bonus": {},
+    "acquiredTurn": 1
+   }
+  ],
+  "clans": [
+   {
+    "id": "cornelii",
+    "name": "Gens Cornelia",
+    "gensName": "Cornelius",
+    "sigil": "🦅",
+    "accentColor": "#c9a84c",
+    "influence": 85,
+    "desc": "The most powerful patrician family. Controls aristocratic senate seats and priesthoods.",
+    "leaders": [
+     {
+      "id": "cornelius-scipio",
+      "name": "P. Cornelius Scipio",
+      "title": "Elder Statesman",
+      "emoji": "👴",
+      "age": 68,
+      "sphere": "Aristocratic Senate",
+      "relationship": 3,
+      "favour": 1,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 18,
+      "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
+      "want": "new men kept out of the consulship",
+      "skills": {
+       "rhetoric": 8,
+       "martial": 4,
+       "intrigus": 6
+      },
+      "traits": [
+       "father_of_senate"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul",
+       "censor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "cornelius-rufus",
+      "name": "Cn. Cornelius Rufus",
+      "title": "Military Hero",
+      "emoji": "⚔️",
+      "age": 44,
+      "sphere": "Veteran Centuries",
+      "relationship": 10,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 12,
+      "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
+      "want": "an army to lead against Carthage",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 8,
+       "intrigus": 4
+      },
+      "traits": [
+       "conqueror"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor"
+      ],
+      "currentOffice": "consul",
+      "turnsLeftInOffice": 2
+     },
+     {
+      "id": "cornelius-merula",
+      "name": "L. Cornelius Merula",
+      "title": "Flamen Dialis",
+      "emoji": "🏛️",
+      "age": 52,
+      "sphere": "Sacred Colleges",
+      "relationship": -5,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "tradition",
+      "votes": 8,
+      "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
+      "want": "no public business done on an ill-omened day",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 2,
+       "intrigus": 5
+      },
+      "traits": [
+       "ancient_blood"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "cornelius-scipio-minor",
+      "name": "Cn. Cornelius Scipio Minor",
+      "title": "Junior Senator",
+      "emoji": "🛡️",
+      "age": 19,
+      "sphere": "Senatorial Apprentice",
+      "relationship": 0,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 5,
+      "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
+      "want": "a first office, and men to vote for him",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 6,
+       "intrigus": 4
+      },
+      "heldOffices": [],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "valerii",
+    "name": "Gens Valeria",
+    "gensName": "Valerius",
+    "sigil": "🐺",
+    "accentColor": "#a8c4d4",
+    "influence": 60,
+    "desc": "Ancient plebeian clan. Populist sympathies, strong in the tribal assembly.",
+    "leaders": [
+     {
+      "id": "valerius-flaccus",
+      "name": "M. Valerius Flaccus",
+      "title": "Tribune Champion",
+      "emoji": "✊",
+      "age": 39,
+      "sphere": "Tribal Assembly",
+      "relationship": 23,
+      "favour": 2,
+      "blackmail": false,
+      "bias": "populares",
+      "votes": 15,
+      "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
+      "want": "grain and land for the city poor",
+      "skills": {
+       "rhetoric": 7,
+       "martial": 4,
+       "intrigus": 6
+      },
+      "traits": [
+       "silver_tongue"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "tribune"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "valerius-antias",
+      "name": "C. Valerius Antias",
+      "title": "Merchant Prince",
+      "emoji": "💰",
+      "age": 55,
+      "sphere": "Equestrian Order",
+      "relationship": 15,
+      "favour": 1,
+      "blackmail": false,
+      "bias": "commerce",
+      "votes": 10,
+      "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
+      "want": "the sea lanes to Sicily kept open",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 3,
+       "intrigus": 7
+      },
+      "traits": [
+       "sharp_mind"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "valerius-messalla",
+      "name": "L. Valerius Messalla",
+      "title": "Young Advocate",
+      "emoji": "📣",
+      "age": 32,
+      "sphere": "Popular Assembly",
+      "relationship": 8,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "populares",
+      "votes": 4,
+      "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
+      "want": "to be elected quaestor",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 3,
+       "intrigus": 5
+      },
+      "heldOffices": [
+       "vigintivirate"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "fabii",
+    "name": "Gens Fabia",
+    "gensName": "Fabius",
+    "sigil": "🐗",
+    "accentColor": "#6a3d8f",
+    "influence": 70,
+    "desc": "Ancient rivals of your family. Control northern tribal votes.",
+    "leaders": [
+     {
+      "id": "fabius-maximus",
+      "name": "Q. Fabius Maximus",
+      "title": "Clan Patriarch",
+      "emoji": "🧓",
+      "age": 61,
+      "sphere": "Northern Tribes",
+      "relationship": -20,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 14,
+      "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
+      "want": "to see your house stay small",
+      "skills": {
+       "rhetoric": 7,
+       "martial": 6,
+       "intrigus": 5
+      },
+      "traits": [
+       "ruthless"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "fabius-buteo",
+      "name": "M. Fabius Buteo",
+      "title": "Censor",
+      "emoji": "📜",
+      "age": 57,
+      "sphere": "Census & Contracts",
+      "relationship": -7,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "tradition",
+      "votes": 9,
+      "bio": "Less hostile than his patriarch — approachable if the price is right.",
+      "want": "the public contracts for his friends",
+      "skills": {
+       "rhetoric": 6,
+       "martial": 3,
+       "intrigus": 7
+      },
+      "traits": [
+       "nobilitas"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor",
+       "consul"
+      ],
+      "currentOffice": "censor",
+      "turnsLeftInOffice": 4
+     },
+     {
+      "id": "fabius-pictor",
+      "name": "Q. Fabius Pictor",
+      "title": "Young Hawk",
+      "emoji": "🦅",
+      "age": 31,
+      "sphere": "Junior Senate Bloc",
+      "relationship": -2,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 6,
+      "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
+      "want": "a war in which to win a name",
+      "skills": {
+       "rhetoric": 4,
+       "martial": 6,
+       "intrigus": 4
+      },
+      "heldOffices": [
+       "vigintivirate"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   },
+   {
+    "id": "claudii",
+    "name": "Gens Claudia",
+    "gensName": "Claudius",
+    "sigil": "⚖️",
+    "accentColor": "#8b1a1a",
+    "influence": 75,
+    "desc": "Haughty patricians who view your family as upstarts.",
+    "leaders": [
+     {
+      "id": "claudius-pulcher",
+      "name": "Ap. Claudius Pulcher",
+      "title": "Legal Mastermind",
+      "emoji": "⚖️",
+      "age": 49,
+      "sphere": "Legal Colleges",
+      "relationship": -15,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 16,
+      "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
+      "want": "your house answering to him",
+      "skills": {
+       "rhetoric": 8,
+       "martial": 3,
+       "intrigus": 9
+      },
+      "traits": [
+       "ruthless"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor",
+       "aedile",
+       "praetor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     },
+     {
+      "id": "claudius-marcellus",
+      "name": "M. Claudius Marcellus",
+      "title": "Military Governor",
+      "emoji": "🛡️",
+      "age": 41,
+      "sphere": "Provincial Legions",
+      "relationship": -5,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "military",
+      "votes": 11,
+      "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
+      "want": "a second command in the field",
+      "skills": {
+       "rhetoric": 4,
+       "martial": 7,
+       "intrigus": 5
+      },
+      "traits": [
+       "soldier_born"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": "aedile",
+      "turnsLeftInOffice": 3
+     },
+     {
+      "id": "claudius-nero",
+      "name": "Ti. Claudius Nero",
+      "title": "Aspiring Magistrate",
+      "emoji": "🗡️",
+      "age": 37,
+      "sphere": "Patrician Courts",
+      "relationship": -2,
+      "favour": 0,
+      "blackmail": false,
+      "bias": "optimates",
+      "votes": 5,
+      "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
+      "want": "the aedileship, ahead of any rival",
+      "skills": {
+       "rhetoric": 5,
+       "martial": 5,
+       "intrigus": 6
+      },
+      "traits": [
+       "sharp_mind"
+      ],
+      "heldOffices": [
+       "vigintivirate",
+       "quaestor"
+      ],
+      "currentOffice": null,
+      "turnsLeftInOffice": null
+     }
+    ]
+   }
+  ],
+  "obligations": [],
+  "summonses": [],
+  "pendingEvents": [
+   {
+    "defId": "evt-succession-inheritance",
+    "firedAtTurn": 10,
+    "targetCharacterId": "pc-1",
+    "bodyText": "Marcus Brutus takes up what was left.\n\nThe house (Subura), with its goods and its money.\n\nClients: The muscle; The publicSupport; The votingSway.\n\nOf these, need winning over (receive them in the morning): The muscle.\n\nFriendships: M. Valerius Flaccus (well disposed); C. Valerius Antias (well disposed).\n\nFeuds: Q. Fabius Maximus (cool); Ap. Claudius Pulcher (cool)."
+   }
+  ]
  },
  "treasury+20|plebs-8|crisis-economy-12": {
   "rome": {

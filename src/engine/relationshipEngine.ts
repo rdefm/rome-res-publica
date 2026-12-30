@@ -21,7 +21,7 @@ export function regardFor(score: number): string {
 }
 
 export function isFading(obligation: Obligation, turnNumber: number): boolean {
-  return turnNumber - obligation.madeTurn >= BALANCE.favours.fadeAfterSeasons;
+  return !!obligation.inherited || turnNumber - obligation.madeTurn >= BALANCE.favours.fadeAfterSeasons;
 }
 
 /** The oldest open favour with this person in this direction. A faded one

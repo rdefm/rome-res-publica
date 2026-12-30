@@ -18,7 +18,8 @@ function statusOf(o: Obligation, turnNumber: number, gone: boolean): string {
   if (o.settled) return o.settled.how === 'spent' ? 'repaid' : 'set aside';
   if (gone) return `died with ${o.personName}`;
   const owed = o.direction === 'theyOwe' ? 'owed to you' : 'you owe this';
-  return isFading(o, turnNumber) ? `${owed} · old, fading` : owed;
+  if (!isFading(o, turnNumber)) return owed;
+  return `${owed} · ${o.inherited ? 'inherited' : 'old'}, fading`;
 }
 
 export default function PersonMemory({ leader, clanId }: { leader: ClanLeader; clanId: string }) {

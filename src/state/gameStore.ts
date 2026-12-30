@@ -3482,18 +3482,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const { _addClient, _removeClient, ...statePatch } = patch as any;
 
-    // Phase 3, P3-C — merge any events the resolved choice just queued
-    // (via the nextEvent: effect-string token, resourceEngine.ts) with the
-    // pre-existing queue, FIFO, rather than computing nextEvent/remaining
-    // from the stale pre-patch s.pendingEvents alone (which would silently
-    // drop a same-turn chained scene — the old two-line version here did
-    // exactly that whenever statePatch.pendingEvents was set, since
-    // `pendingEvents: remainingPending` below always won the object-spread
-    // race). When the queue was empty before this choice, the newly-queued
-    // event is promoted straight to activeEvent instead of waiting.
-    const mergedPending = [...s.pendingEvents, ...(statePatch.pendingEvents ?? [])];
-    const nextEvent = mergedPending[0] ?? null;
-    const remainingPending = mergedPending.slice(1);
+    // Effect tokens that queue an event return the whole queue with it
+    // appended, so a patched queue replaces the old one. When the queue was
+    // empty, the new event is promoted straight to activeEvent.
+    const queue = statePatch.pendingEvents ?? s.pendingEvents;
+    const nextEvent = queue[0] ?? null;
+    const remainingPending = queue.slice(1);
 
     set({ ...statePatch, activeEvent: nextEvent, pendingEvents: remainingPending });
 

@@ -849,6 +849,12 @@ export const BALANCE = {
      *  instead of silently dying out the first time a spouse is missing.
      *  FIRST-PASS/UNVERIFIED, same treatment as every other constant here. */
     remarriageChance: 0.15,
+    /** Share of a leader's regard, warm or cold, that passes to an heir.
+     *  PLACEHOLDER. */
+    inheritedRegardShare: 0.5,
+    /** Chance each of the dead man's clients needs winning over by the heir.
+     *  PLACEHOLDER. */
+    clientWaverChance: 1 / 3,
   },
 
   /** Phase 3, Chunk P3-D — Cadet Branch. FIRST-PASS/UNVERIFIED, same
