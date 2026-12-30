@@ -42,3 +42,7 @@
 **Outcomes**
 - What does a passed or failed law change?
 - What happens when the people go against the Senate's advice?
+
+## Left over from ticket 33
+
+- The painted family tree adds votes to v1 elections (`houseEngine.getAncestryVotes`, read by `electionEngine`) but not to command elections, though war-spoils votes count in both. Decide whether it should, under "What counts" and whether the two elections share machinery.
