@@ -4,9 +4,9 @@ import React from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import type { RomaSheetRef } from '../../models/agenda';
-import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
 import { isAtWar } from '../../engine/commandEngine';
 import { getDesperationTier } from '../../engine/warEngine';
+import { dossierSecrets } from '../../engine/romaSummaryEngine';
 import SummarySheet from '../shared/SummarySheet';
 import InfoTap from '../shared/InfoTap';
 import LawCard from '../curia/LawCard';
@@ -55,8 +55,10 @@ function War() {
 }
 
 function Dossier() {
-  const none = useGameStore(s => !s.secrets.some(x => (x.status === 'held' || x.status === 'extorting')
-    && (x.holder === 'player' || (x.subject.kind === 'family' && x.discovered))));
+  const none = useGameStore(s => {
+    const { held, against } = dossierSecrets(s.secrets);
+    return held.length === 0 && against.length === 0;
+  });
   return none ? <Empty text="You hold no secrets, and know of none held against you." /> : <DossierPanel />;
 }
 
@@ -67,12 +69,12 @@ const TITLES = {
   works: 'Games and public works',
   dossier: 'Dossiers and secrets',
   offices: 'Offices',
+  voters: 'The voters',
 } as const;
 
 export default function RomaSheet({ sheet, onClose }: { sheet: RomaSheetRef; onClose: () => void }) {
   const clan = useGameStore(s => sheet.kind === 'clan' ? s.clans.find(c => c.id === sheet.id) : undefined);
   const title = sheet.kind === 'clan' ? clan?.name ?? 'Clan'
-    : sheet.kind === 'voters' ? VOTE_ASSEMBLIES[sheet.id].name
     : TITLES[sheet.kind];
 
   return (

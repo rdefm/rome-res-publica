@@ -1,6 +1,6 @@
 // ─── ClanGridTile ─────────────────────────────────────────────────────────────
 // Forum redesign, Chunk C0 — replaces ClanCard's collapsible header. One of
-// 4 always-visible tiles in ForumScreen's fixed clan grid; tapping selects
+// 4 always-visible tiles in PeopleSection's fixed clan grid; tapping selects
 // which clan ClanDetailZone shows below, reusing the existing
 // expandedClanId store field as-is (plans/forum-redesign.md Finding 1 — the
 // store already models "one clan selected at a time," this is a pure

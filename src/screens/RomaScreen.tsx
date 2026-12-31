@@ -23,8 +23,11 @@ const SECTIONS: SectionDef<RomaSection>[] = [
   { key: 'people',  label: 'PEOPLE' },
 ];
 
-const ROMA_SHEETS: SheetRef['kind'][] = ['offices', 'voters', 'clan', 'laws', 'trials', 'war', 'works', 'dossier'];
-const isRomaSheet = (sheet: SheetRef): sheet is RomaSheetRef => ROMA_SHEETS.includes(sheet.kind);
+// A record, so that a new kind of sheet cannot be left out.
+const ROMA_SHEETS: Record<RomaSheetRef['kind'], true> = {
+  offices: true, voters: true, clan: true, laws: true, trials: true, war: true, works: true, dossier: true,
+};
+const isRomaSheet = (sheet: SheetRef): sheet is RomaSheetRef => sheet.kind in ROMA_SHEETS;
 
 export default function RomaScreen() {
   // The rows read most of the state (through the agenda), so subscribe to
@@ -41,6 +44,12 @@ export default function RomaScreen() {
   const selectTrialForBasilica = useGameStore(s => s.selectTrialForBasilica);
   const [basilica, setBasilica] = useState<{ trialId: string | null; visible: boolean }>(
     { trialId: null, visible: false });
+
+  // Going anywhere else shuts it, so it cannot cover what was asked for.
+  const navRequest = useGameStore(s => s.uiNavRequest);
+  useEffect(() => {
+    if (navRequest) setBasilica(b => ({ ...b, visible: false }));
+  }, [navRequest]);
 
   useEffect(() => {
     if (!selectedTrialId) return;

@@ -1,6 +1,6 @@
 // ─── ClanDetailZone ───────────────────────────────────────────────────────────
 // Forum redesign, Chunk C0 — replaces ClanCard's inline-expanded content.
-// Rendered once by ForumScreen, below the clan grid, for whichever clan is
+// Rendered once by PeopleSection, below the clan grid, for whichever clan is
 // currently selected (expandedClanId) — never more than one clan's detail
 // on screen, and it no longer occupies that clan's own position in a
 // vertical list, so switching clans costs zero scrolling past others'

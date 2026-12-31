@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
+import { dossierSecrets } from '../../engine/romaSummaryEngine';
 import type { Secret } from '../../models/secret';
 import { isDeterred, payOffCost, discreditChance } from '../../engine/secretEngine';
 import { SECRET_TYPE_DEFS, SECRET_CLASS_BY_TYPE } from '../../data/secretDefinitions';
@@ -343,10 +344,7 @@ export default function DossierPanel() {
   const secrets = useGameStore(s => s.secrets);
   const [expanded, setExpanded] = useState(true);
 
-  const heldByYou = secrets.filter(s => s.holder === 'player' && (s.status === 'held' || s.status === 'extorting'));
-  const heldAgainstYou = secrets.filter(
-    s => s.holder !== 'player' && s.subject.kind === 'family' && s.discovered && (s.status === 'held' || s.status === 'extorting')
-  );
+  const { held: heldByYou, against: heldAgainstYou } = dossierSecrets(secrets);
 
   if (heldByYou.length === 0 && heldAgainstYou.length === 0) return null;
 

@@ -28,8 +28,11 @@ const SECTIONS: SectionDef<DomusSection>[] = [
   { key: 'clients', label: 'CLIENTS' },
 ];
 
-const DOMUS_SHEETS: SheetRef['kind'][] = ['room', 'shop', 'character', 'client', 'tree', 'directives', 'legacy', 'patron'];
-const isDomusSheet = (sheet: SheetRef): sheet is DomusSheetRef => DOMUS_SHEETS.includes(sheet.kind);
+// A record, so that a new kind of sheet cannot be left out.
+const DOMUS_SHEETS: Record<DomusSheetRef['kind'], true> = {
+  room: true, shop: true, character: true, client: true, tree: true, directives: true, legacy: true, patron: true,
+};
+const isDomusSheet = (sheet: SheetRef): sheet is DomusSheetRef => sheet.kind in DOMUS_SHEETS;
 
 export default function DomusScreen() {
   const gensName = useGameStore(s => s.gensName);

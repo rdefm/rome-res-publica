@@ -44,6 +44,15 @@ describe('a failing bill in the agenda', () => {
       .toBe('attend-assembly');
   });
 
+  test('asks nothing when the midday is spent on a case', () => {
+    const s = quietState({ bills: [failing], seasonPlan: {} as any });
+    const item = expiring({
+      ...s, caseWork: [{ caseId: 'c', leadId: 'l', block: 'midday', turnNumber: s.turnNumber }],
+    } as any);
+    expect(item.severity).toBe('info');
+    expect(item.detail).toContain(SENATE_CLOSED.caseWork);
+  });
+
   test('is a plain warning while attending', () => {
     const item = expiring(quietState({
       bills: [failing], seasonPlan: { midday: { option: 'attend-senate' } } as any,

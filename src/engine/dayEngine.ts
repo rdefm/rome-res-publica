@@ -6,7 +6,7 @@
 import type { GameState } from '../state/gameStore';
 import type { Character, CharacterSkills } from '../models/character';
 import type {
-  BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan, StrainChange, Summons, SummonsDef,
+  BlockChoice, BlockId, BlockResult, DayOption, DayOptionId, PlanNotices, SeasonPlan, StrainChange, Summons, SummonsDef,
 } from '../models/day';
 import type { Bill } from '../models/bill';
 import type { RngFn } from '../utils/seededRng';
@@ -14,7 +14,7 @@ import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { moveReport } from './senateDebateEngine';
 import {
   AWAY_REST_TITLE, CASE_WORK_TITLE, DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN,
-  ASSEMBLY_CLOSED, SENATE_CLOSED, SENATE_CLOSED_QUESTION,
+  ASSEMBLY_CLOSED, ATTENDANCE_OPTIONS, SENATE_CLOSED, SENATE_CLOSED_QUESTION,
 } from '../data/dayBlocks';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
@@ -164,6 +164,26 @@ export function questionClosed(state: GameState, bill: Bill): string | null {
   if (assemblyOf(bill) === 'plebs' && state.familyRank === 'patrician') return ASSEMBLY_CLOSED.patrician;
   if (caseWorkOn(state, 'midday')) return SENATE_CLOSED.caseWork;
   return state.seasonPlan?.midday?.option === 'attend-assembly' ? null : ASSEMBLY_CLOSED.notChosen;
+}
+
+/** The midday block that opens bills to the house. */
+export interface Attendance {
+  option: DayOptionId;
+  title: string;
+  chosen: boolean;
+}
+
+/** The house's attendance this season; null when its midday cannot be given. */
+export function middayAttendance(state: GameState): Attendance | null {
+  const option = listBlockOptions(state, 'midday')
+    .map(o => o.choice.option)
+    .find(id => ATTENDANCE_OPTIONS.includes(id));
+  if (!option) return null;
+  // A forced sitting already opens the Senate; any other summons or a case holds the block.
+  const chosen = (option === 'attend-senate' && senateClosed(state) === null)
+    || state.seasonPlan?.midday?.option === option;
+  if (!chosen && (summonsFor(state, 'midday')?.forced || caseWorkOn(state, 'midday'))) return null;
+  return { option, title: DAY_OPTION_TITLES[option], chosen };
 }
 
 /** One block of one race a day, worked in the Forum. */

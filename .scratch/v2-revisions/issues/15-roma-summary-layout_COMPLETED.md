@@ -8,13 +8,13 @@
 
 **Spec:** `.scratch/v2-revisions/spec.md`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Three sections; no separate Voters section
-- [ ] Nothing available today is dropped
-- [ ] Active bills stay directly visible in Senate, not behind a row
-- [ ] Agenda navigation still lands on the right place
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Three sections; no separate Voters section
+- [x] Nothing available today is dropped
+- [x] Active bills stay directly visible in Senate, not behind a row
+- [x] Agenda navigation still lands on the right place
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 ## Notes from ticket 04
 

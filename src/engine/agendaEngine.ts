@@ -6,7 +6,7 @@
 import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { assemblyOf } from './assemblyEngine';
 import { clientStanding } from './clientEngine';
-import { freePater, paterAtHome, questionClosed, senateClosed } from './dayEngine';
+import { freePater, middayAttendance, paterAtHome, questionClosed, senateClosed } from './dayEngine';
 import type { GameState } from '../state/gameStore';
 import { reduceHouseLoss } from './houseEngine';
 import { computeExtortionDrain } from './secretEngine';
@@ -27,7 +27,7 @@ import { REGIONS } from '../data/theatreMap';
 import { MONEY } from '../data/terms';
 import { summonsFor, refusalText, strainForecast } from './dayEngine';
 import { strainWarning, dangerText } from './strainEngine';
-import { ASSEMBLY_CLOSED, DAY_BLOCKS, SENATE_CLOSED, SENATE_CLOSED_QUESTION } from '../data/dayBlocks';
+import { ASSEMBLY_CLOSED, DAY_BLOCKS, SENATE_CLOSED_QUESTION } from '../data/dayBlocks';
 import { seasonsLeft, isTrialFrozen } from './officeTerms';
 
 // ─── Crisis tier copy ─────────────────────────────────────────────────────────
@@ -238,10 +238,14 @@ function genSenateIdle(state: GameState): AgendaItem[] {
 /** How urgent a bill is, and what stands between the house and acting on it.
  *  A bill the house cannot act on this season asks nothing of the player. */
 function billAsk(state: GameState, bill: Bill, detail: string): { severity: AgendaSeverity; detail: string } {
-  const closed = assemblyOf(bill) ? questionClosed(state, bill) : senateClosed(state);
+  const assembly = assemblyOf(bill);
+  let closed = assembly ? questionClosed(state, bill) : senateClosed(state);
   if (!closed) return { severity: 'warning', detail };
-  const openable = closed === SENATE_CLOSED.notChosen || closed === SENATE_CLOSED.stayingAway
-    || closed === ASSEMBLY_CLOSED.notChosen || closed === SENATE_CLOSED_QUESTION;
+  // A senator's question is closed for whatever closes the Senate to the house.
+  if (closed === SENATE_CLOSED_QUESTION) closed = senateClosed(state)!;
+  const attendance = middayAttendance(state);
+  const openable = !!attendance && !attendance.chosen && closed !== ASSEMBLY_CLOSED.patrician
+    && (!!assembly || attendance.option === 'attend-senate');
   return { severity: openable ? 'warning' : 'info', detail: `${detail} ${closed}` };
 }
 

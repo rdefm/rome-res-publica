@@ -7,27 +7,19 @@ import type { GameState } from '../state/gameStore';
 import type { Character } from '../models/character';
 import type { AgendaItem, RomaSection, RomaSheetRef } from '../models/agenda';
 import type { AssemblyId } from '../models/vote';
-import type { DayOptionId } from '../models/day';
-import { ATTENDANCE_OPTIONS, DAY_OPTION_TITLES } from '../data/dayBlocks';
+import type { Secret } from '../models/secret';
 import { MUNIFICENCE_ACTS } from '../data/munificence';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { VOTE_ASSEMBLIES } from '../data/voteBlocks';
 import { generateAgenda } from './agendaEngine';
 import { effortOf, runningRaces, seasonsToCount } from './campaignMovesEngine';
-import { caseWorkOn, listBlockOptions, senateClosed, summonsFor } from './dayEngine';
+import { middayAttendance, type Attendance } from './dayEngine';
 import { sameSheet, type SummaryRowItem } from './domusSummaryEngine';
 import { checkMunificenceRequirements } from './munificenceEngine';
 import { seasonsLeft } from './officeTerms';
 import { getBlockStandings } from './standingEngine';
 
 export type RomaRow = SummaryRowItem<RomaSheetRef>;
-
-/** The midday block that opens bills to the house. */
-export interface Attendance {
-  option: DayOptionId;
-  title: string;
-  chosen: boolean;
-}
 
 export interface RomaView {
   hot: Record<RomaSection, boolean>;
@@ -42,18 +34,6 @@ const ASSEMBLIES: AssemblyId[] = ['centuries', 'tribes', 'plebs'];
 
 const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-function attendanceOf(state: GameState): Attendance | null {
-  const option = listBlockOptions(state, 'midday')
-    .map(o => o.choice.option)
-    .find(id => ATTENDANCE_OPTIONS.includes(id));
-  if (!option) return null;
-  // A forced sitting already opens the Senate; any other summons or a case holds the block.
-  const chosen = (option === 'attend-senate' && senateClosed(state) === null)
-    || state.seasonPlan?.midday?.option === option;
-  if (!chosen && (summonsFor(state, 'midday')?.forced || caseWorkOn(state, 'midday'))) return null;
-  return { option, title: DAY_OPTION_TITLES[option], chosen };
-}
 
 function lawsSummary(state: GameState): string {
   const laws = state.activeLaws ?? [];
@@ -95,10 +75,12 @@ function worksSummary(state: GameState): string {
   return open.length ? `${open.map(a => a.name).join(', ')} within your means` : 'Nothing you can pay for now';
 }
 
+const officeById = (id: string | null | undefined) =>
+  [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === id);
+
 function officeSummary(state: GameState, man: Character): string {
   const parts: string[] = [];
-  const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === man.officeId);
-  if (office) {
+  if (officeById(man.officeId)) {
     const left = seasonsLeft(man, state.tribuneSeasonsServed);
     parts.push(`${plural(left, 'season')} left`);
   } else {
@@ -112,7 +94,7 @@ function officeSummary(state: GameState, man: Character): string {
 }
 
 function officeTitle(man: Character): string {
-  const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === man.officeId);
+  const office = officeById(man.officeId);
   const name = man.isPlayer ? 'You' : man.name;
   return office ? `${name}: ${office.name}` : name;
 }
@@ -125,6 +107,16 @@ function swaySummary(state: GameState, assembly: AssemblyId): string {
   return best.length
     ? `Your sway: ${best.map(s => `+${Math.round(s.sway)} ${s.block.name.toLowerCase()}`).join(', ')}`
     : 'Your sway: none';
+}
+
+/** The secrets in play that the house knows of: what it holds, and what is held
+ *  against it. */
+export function dossierSecrets(secrets: Secret[]): { held: Secret[]; against: Secret[] } {
+  const live = secrets.filter(s => s.status === 'held' || s.status === 'extorting');
+  return {
+    held: live.filter(s => s.holder === 'player'),
+    against: live.filter(s => s.holder !== 'player' && s.subject.kind === 'family' && s.discovered),
+  };
 }
 
 export function describeRoma(state: GameState): RomaView {
@@ -158,12 +150,9 @@ export function describeRoma(state: GameState): RomaView {
   const voters = ASSEMBLIES.map(id => row(
     { kind: 'voters', id }, capitalise(VOTE_ASSEMBLIES[id].name), swaySummary(state, id)));
 
-  const held = state.secrets.filter(s => s.holder === 'player'
-    && (s.status === 'held' || s.status === 'extorting')).length;
-  const against = state.secrets.filter(s => s.holder !== 'player' && s.subject.kind === 'family'
-    && s.discovered && (s.status === 'held' || s.status === 'extorting')).length;
+  const { held, against } = dossierSecrets(state.secrets);
   const dossier = row({ kind: 'dossier' }, 'Dossiers and secrets',
-    held || against ? `${held} held · ${against} against you` : 'No secrets yet');
+    held.length || against.length ? `${held.length} held · ${against.length} against you` : 'No secrets yet');
 
   const hotClans = asks.flatMap(i => (i.target?.sheet?.kind === 'clan' ? [i.target.sheet.id] : []));
 
@@ -174,7 +163,7 @@ export function describeRoma(state: GameState): RomaView {
       offices: sectionAsks('offices') || [...men, ...elections].some(r => r.hot),
       people: sectionAsks('people') || dossier.hot,
     },
-    attendance: attendanceOf(state),
+    attendance: middayAttendance(state),
     senate: { laws, trials, war, works },
     offices: { men, elections, voters },
     people: { dossier, hotClans },
