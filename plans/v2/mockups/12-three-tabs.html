@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three tabs and the vote count</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f0d0b;color:#f0ebe0;font-family:Georgia,serif;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:16px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+#phone{width:390px;height:844px;background:#1a1714;border:2px solid #4a3f2f;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;position:relative;flex:none}
+#res{display:flex;justify-content:space-between;padding:10px 12px;font:12px system-ui;border-bottom:1px solid #4a3f2f;background:#2e2a24;align-items:center}
+#res b{color:#c9a84c}
+#res button{border:1px solid #c9a84c;border-radius:4px;padding:5px 8px;background:#6b1414;font:700 11px Georgia}
+#sections{display:flex;border-bottom:1px solid #4a3f2f}
+#sections button{flex:1;padding:11px 4px;font:700 12px Georgia;letter-spacing:1px;color:#9c8e7e;border-bottom:3px solid transparent}
+#sections button.on{color:#c9a84c;border-bottom-color:#c9a84c}
+.dot{display:inline-block;width:7px;height:7px;border-radius:4px;background:#d4a017;margin-left:5px;vertical-align:middle}
+#body{flex:1;overflow-y:auto;padding:10px}
+#tabs{display:flex;background:#e8dcc8;border-top:2px solid #8B6914}
+#tabs button{flex:1;padding:8px 0 10px;color:#5a3c1a;font:700 11px Georgia;letter-spacing:1px}
+#tabs button.on{color:#8b1a1a;box-shadow:inset 0 3px #8b1a1a}
+#tabs img{display:block;margin:0 auto 3px;width:24px;height:24px;object-fit:contain;filter:brightness(0) sepia(1);opacity:.7}
+.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#342e26;border:1px solid #4a3f2f;border-radius:8px;padding:10px;margin-bottom:8px;min-height:52px}
+.row .m{flex:1}.row b{display:block;font-size:14px}.row small{display:block;font:11px system-ui;color:#9c8e7e;margin-top:2px}
+.row.hot{border-color:#d4a017}
+.row i{font:normal 16px system-ui;color:#9c8e7e}
+h3{margin:10px 2px 6px;font:700 11px Georgia;letter-spacing:2px;color:#7a6230}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
+.card{background:#342e26;border:1px solid #4a3f2f;border-radius:8px;padding:10px;margin-bottom:10px}
+.card h4{margin:0;font-size:15px}.card p{margin:4px 0;font:italic 12px Georgia;color:#9c8e7e}
+.fx{font:12px system-ui;border-radius:4px;padding:5px 8px;margin-top:4px}
+.pass{background:#3d6b4f55}.fail{background:#8b1a1a55}
+.acts{display:flex;gap:6px;margin-top:8px}
+.acts button{flex:1;border:1px solid #a07840;border-radius:6px;padding:8px 2px;font:700 11px Georgia}
+.acts button small{display:block;font:10px system-ui;color:#9c8e7e}
+.acts button.sel{background:#c9a84c33;border-color:#c9a84c}
+.acts button:disabled{opacity:.35;cursor:default}
+.big{display:block;width:100%;background:#6b1414;border:2px solid #c9a84c;border-radius:8px;padding:12px;font:700 14px Georgia;margin-bottom:10px}
+.note{font:12px system-ui;color:#d4a017;border:1px dashed #7a6230;border-radius:6px;padding:8px;margin-bottom:10px}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow-y:auto;background:#e8dcc8;color:#2a1f0e;border-top:3px solid #8B6914;border-radius:14px 14px 0 0;padding:14px;z-index:3}
+.scrim{position:absolute;inset:0;background:#000a;z-index:2}
+.map{width:100%;border-radius:8px;border:2px solid #8B6914;margin-bottom:8px;display:block}
+/* count */
+#count{position:absolute;inset:0;background:#1a1714;z-index:4;display:flex;flex-direction:column;padding:16px;gap:8px}
+#count h2{margin:0;color:#c9a84c;font-size:18px}
+.tot{display:flex;justify-content:space-between;font:700 30px Georgia}
+.bar{height:16px;background:#2e2a24;border-radius:8px;position:relative;overflow:hidden}
+.bar div{position:absolute;top:0;bottom:0;width:0;transition:width .7s}
+.line{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#f0ebe0}
+.blk{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;font:12px system-ui;opacity:.3;transition:opacity .3s}
+.blk.on{opacity:1}
+.pips{display:flex;flex-wrap:wrap;gap:2px}
+.pips u{width:6px;height:9px;background:#4a3f2f;border-radius:1px;transition:background .2s,transform .2s}
+.pips u.y{background:#6fa383;transform:translateY(-2px)}.pips u.n{background:#b3342c;transform:translateY(2px)}
+#seal{font:700 30px Georgia;text-align:center;letter-spacing:4px;transform:scale(3);opacity:0;transition:transform .35s,opacity .35s}
+#seal.in{transform:scale(1) rotate(-6deg);opacity:1}
+aside{max-width:340px;font:13px/1.5 system-ui;color:#d8d0c0}
+aside h1{font:700 20px Georgia;color:#c9a84c;margin:0 0 8px}
+aside button{display:block;width:100%;text-align:left;border:1px solid #4a3f2f;border-radius:6px;padding:8px 10px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div id="res"><span><b>Fides</b> <span id="fides">34</span> · <b>Asses</b> 210 · <b>Dignitas</b> 58</span><button onclick="planSheet()">SEASON PLAN</button></div>
+  <div id="sections"></div>
+  <div id="body"></div>
+  <div id="tabs"></div>
+</div>
+
+<aside>
+  <h1>Three tabs, for review</h1>
+  <p>Everything here is sample data. Tabs, sections, rows and buttons work.</p>
+  <p><b>Try the vote:</b></p>
+  <button onclick="go('Roma',0);attending=false;render()">1. Senate before spending the block</button>
+  <button onclick="go('Roma',0);attend()">2. Attend the Senate and act on bills</button>
+  <button onclick="tally(0)">3. Count: a war vote (centuries)</button>
+  <button onclick="tally(1)">4. Count: a law (tribes)</button>
+  <button onclick="tally(2)">5. Count: a Senate-only decree</button>
+  <p><b>Pattern used throughout:</b> a section is a list of one-line summaries; tapping one opens a sheet. A gold border and dot mean it needs you.</p>
+  <p><b>Counting</b> happens at season end, one block at a time, and stops once a side has a majority, as the engine counts it. Tap to skip.</p>
+</aside>
+
+<script>
+const IMG='../../../src/assets/images/';
+const TABS=[['Domus','icon-tab-domus.png',['HOUSE','FAMILY','CLIENTS']],['Roma','icon-tab-curia.png',['SENATE','OFFICES','PEOPLE']],['Orbis','icon-tab-provinciae.png',['MAP','ARMIES','HOLDINGS']]];
+const HOT={Roma:[0],Domus:[2],Orbis:[]};
+let tab='Domus',sec={Domus:0,Roma:0,Orbis:0},attending=false,side={},fides=34,timers=[];
+const row=(t,s,hot)=>`<button class="row${hot?' hot':''}" onclick="sheet('${t.replace(/'/g,'’')}','${s.replace(/'/g,'’')}')"><span class="m"><b>${t}</b><small>${s}</small></span><i>›</i></button>`;
+const h=t=>`<h3>${t}</h3>`;
+
+const PAGES={
+'Domus0':()=>{const r=(n,c,s,hot)=>`<button onclick="sheet('${n}','${s}')" style="grid-column:${c};background:${hot?'#4a3a22':'#342e26'};border:1px solid ${hot?'#d4a017':'#8B6914'};padding:6px;font-size:12px;min-height:58px">${n}<br><small style="font:10px system-ui;color:#9c8e7e">${s}</small></button>`;
+ return `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-bottom:10px">${r('Door','2 / 4','Petitioner waiting',1)}${r('Cubiculum','1','master')}${r('Atrium','2 / 4','shrine · loom · roof')}${r('Cubiculum','4','daughters')}${r('Cubiculum','1','sons')}${r('Ala','4','bare walls')}${r('Ala','1','tablets')}${r('Stores','1','grain 40/60')}${r('Tablinum','2 / 4','accounts and letters')}${r('Dining','4','3 couches')}${r('Kitchen','1','hearth')}${r('Hortus','2 / 5','kitchen garden')}</div>`+h('OPEN CASES')+row('The veterans’ debt','Hearing in 2 seasons · 1 lead unfollowed',1)},
+'Domus1':()=>row('Lucius Sergius (you)','44 · Quaestor · Strain 52, watch it')+row('Aemilia','39 · wife')+row('Marcus','17 · son · Rhetoric 4 · can be taught')+row('Sergia','14 · daughter · unbetrothed')+row('Family tree and ancestors','3 masks in the atrium')+h('THE HOUSE’S FUTURE')+row('Domestic directives','1 active')+row('Legacy and ambition','Consular Line: 1 of 3'),
+'Domus2':()=>row('Your patron ladder','Rank: Eques · next rank at Dignitas 75')+h('CLIENTS · 6')+row('Titus the potter','Lawsuit · waiting on you',1)+row('Gnaeus, veteran','Muscle · content')+row('Philo the scribe','Public support · content')+row('3 others','All content'),
+'Roma0':()=>`<div style="display:flex;gap:6px;margin-bottom:10px;font:11px system-ui">${[['War',62],['Unrest',31],['Law',20],['Economy',44]].map(([n,v])=>`<button onclick="sheet('${n} crisis','${v} of 100')" style="flex:1;border:1px solid ${v>50?'#8b1a1a':'#4a3f2f'};border-radius:6px;padding:6px">${n}<br><b style="font-size:15px">${v}</b></button>`).join('')}</div>`
+ +(attending?'<div class="note">You are attending the Senate (midday). Act on any bill below; Fides costs still apply.</div>':'<button class="big" onclick="attend()">ATTEND THE SENATE<br><small style="font:11px system-ui">Uses your midday block</small></button>')
+ +h('BEFORE THE SENATE')+BILLS.map(billCard).join('')
+ +h('ALSO HERE')+row('Laws in force','2 · Lex de Viis, Lex Sumptuaria')+row('Trials','None pending')+row('War and peace','At war with Carthage')+row('Games and public works','Grand Games available')+row('Propose a bill','Free of your time'),
+'Roma1':()=>row('You: Quaestor','3 seasons left · 2 actions ready',1)+row('Marcus Sergius','No office · too young')+h('ELECTIONS · COUNTED IN WINTER')+row('Stand for Aedile','Eligible · estimated 41%')+row('Cursus honorum','All offices and their powers')+h('THE VOTERS')+row('Centuries','Your sway: +8 first class, −4 cavalry')+row('Tribes','Your sway: +12 country tribes')+row('Plebs','Your sway: none'),
+'Roma2':()=>row('Dossiers and secrets','1 secret held · it can be used',1)+h('GENTES')+`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${['Fabii','Claudii','Cornelii','Valerii','Aemilii','Fulvii'].map(n=>`<button class="row" style="justify-content:center;text-align:center" onclick="sheet('${n}','Leaders, regard, favours owed')"><b>${n}</b></button>`).join('')}</div>`,
+'Orbis0':()=>`<img class="map" src="${IMG}map_italia.png" onclick="sheet('Latium','Tap a region on the map to open its sheet')" alt="Map of Italy">`+row('Season’s movements','1 army moved · watch',1),
+'Orbis1':()=>row('Consular army I','Strength 80 · loyalty 62 · in Sicily')+row('Consular army II','Strength 95 · loyalty 70 · Latium')+h('COMMAND')+row('Muster troops','From your cities')+row('Officer posts','1 post open to your house')+row('War status','Carthage · Rome ahead'),
+'Orbis2':()=>h('CITIES YOU HOLD OR INFLUENCE')+row('Capua','Insulae, Vineyard · +32 Asses')+row('Tarentum','Client city · support 55')+h('ABROAD')+row('Governorship','None')+row('Envoys and treaties','No mission open')
+};
+
+const BILLS=[
+{n:'War on Carthage',who:'The centuries decide',d:'The consuls ask for war.',p:'War begins · War crisis −12',f:'War crisis +10',a:'centuries'},
+{n:'Lex de Aquis',who:'The tribes decide',d:'Aqueducts to the outlying districts.',p:'Stability +8 · Economy crisis −8',f:'Economy crisis +5',a:'tribes'},
+{n:'Senatus Consultum de Bello',who:'The Senate decides',d:'Emergency war powers for the consuls.',p:'War crisis −12 · Fides +5',f:'War crisis +10',a:'senate'}];
+function billCard(b,i){const off=attending?'':'disabled';return `<div class="card"><h4>${b.n}</h4><p>${b.d} ${b.who}.</p><div class="fx pass"><b>If it passes:</b> ${b.p}</div><div class="fx fail"><b>If it fails:</b> ${b.f}</div>
+<div class="acts">${b.a!=='senate'?['yes','no'].map(s=>`<button ${off} class="${side[i]===s?'sel':''}" onclick="side[${i}]='${s}';render()">BACK ${s.toUpperCase()}<small>free</small></button>`).join(''):`<button ${off} class="${side[i]==='v'?'sel':''}" onclick="spend(4,${i},'v')">VOTE<small>4 Fides</small></button>`}
+<button ${off} onclick="spend(6,${i})">SPEECH<small>6 Fides</small></button><button ${off} onclick="spend(8,${i})">DELAY<small>8 Fides</small></button></div></div>`}
+
+function render(){const t=TABS.find(x=>x[0]===tab);
+ document.getElementById('sections').innerHTML=t[2].map((n,i)=>`<button class="${sec[tab]===i?'on':''}" onclick="go('${tab}',${i})">${n}${HOT[tab].includes(i)?'<span class="dot"></span>':''}</button>`).join('');
+ document.getElementById('body').innerHTML=PAGES[tab+sec[tab]]();
+ document.getElementById('tabs').innerHTML=TABS.map(([n,ic])=>`<button class="${n===tab?'on':''}" onclick="go('${n}',sec['${n}'])"><img src="${IMG+ic}" alt="">${n.toUpperCase()}</button>`).join('');
+ document.getElementById('fides').textContent=fides}
+function close_(){clearTimers();document.querySelectorAll('.sheet,.scrim,#count').forEach(e=>e.remove())}
+function go(t,i){close_();tab=t;sec[t]=i;render();document.getElementById('body').scrollTop=0}
+function attend(){attending=true;render()}
+function spend(c,i,v){fides-=c;if(v)side[i]=v;render()}
+function open_(html){close_();document.getElementById('phone').insertAdjacentHTML('beforeend',`<div class="scrim" onclick="close_()"></div><div class="sheet">${html}</div>`)}
+function sheet(t,s){open_(`<h2 style="margin:0 0 6px;font-size:18px">${t}</h2><p>${s}</p><p style="font:italic 12px Georgia;color:#5a4a30">The full panel for this item opens here: today’s content, in a sheet.</p><button class="big" style="color:#f0ebe0" onclick="close_()">Close</button>`)}
+function planSheet(){open_(`<h2 style="margin:0 0 8px;font-size:18px">The season</h2>${[['Morning','Receive your clients'],['Midday',attending?'Attend the Senate':'Canvass, or attend the Senate'],['Afternoon','Go over the accounts'],['Evening','Dine with guests']].map(([a,b])=>`<div style="border:1px solid #b8a070;padding:8px;margin-bottom:6px"><small>${a.toUpperCase()}</small><br><b>${b}</b></div>`).join('')}<button class="big" style="color:#f0ebe0" onclick="tally(0)">END THE SEASON</button>`)}
+
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+const COUNTS=[
+{t:'War on Carthage',u:'centuries',line:97,blocks:[['Cavalry',18,.7],['First class',80,.68],['Second class',20,.6],['Third class',20,.45],['Fourth class',20,.4],['Fifth class',30,.4],['Unarmed',5,.4]]},
+{t:'Lex de Aquis',u:'tribes',line:17,blocks:[['City tribes',4,.75],['Country tribes',29,.4]]},
+{t:'Senatus Consultum de Bello',u:'senators',line:151,blocks:[['Consulars',20,.7],['Praetorians',40,.65],['Aedilicians',60,.55],['Quaestorians',80,.5],['Junior senators',100,.55]]}];
+function tally(k){close_();const c=COUNTS[k];let y=0,n=0,done=false;
+ const steps=c.blocks.map(([name,units,lean],bi)=>{const v=[];for(let i=0;i<units&&!done;i++){const yes=Math.floor((i+1)*lean)>Math.floor(i*lean);yes?y++:n++;v.push(yes);if(y>=c.line||n>=c.line)done=true}return{name,units,bi,v,y,n}});
+ const carried=y>=c.line;
+ document.getElementById('phone').insertAdjacentHTML('beforeend',`<div id="count"><h2>${c.t}</h2><small style="font:12px system-ui;color:#9c8e7e">${c.line} ${c.u} decide it · tap to skip</small>
+ <div class="tot"><span style="color:#6fa383" id="ty">0</span><span style="color:#b3342c" id="tn">0</span></div>
+ <div class="bar"><div id="by" style="left:0;background:#3d6b4f"></div><div id="bn" style="right:0;background:#8b1a1a"></div><span class="line"></span></div>
+ ${steps.map(s=>`<div class="blk" id="b${s.bi}"><span>${s.name}</span><span class="pips">${'<u></u>'.repeat(s.units)}</span><span id="s${s.bi}" style="text-align:right"></span></div>`).join('')}
+ <div style="flex:1"></div><div id="seal" style="color:${carried?'#6fa383':'#b3342c'}">${carried?'CARRIED':'REJECTED'}</div>
+ <div style="text-align:center;font:13px system-ui">${carried?BILLS[k].p:BILLS[k].f}</div><button class="big" id="done" style="visibility:hidden" onclick="close_()">Continue</button></div>`);
+ const el=document.getElementById('count');let Y=0,N=0,at=300;const total=steps.reduce((a,s)=>a+s.units,0);
+ const show=(s,i)=>{const yes=s.v[i];yes?Y++:N++;document.querySelectorAll('#b'+s.bi+' u')[i].className=yes?'y':'n';
+  ty.textContent=Y;tn.textContent=N;by.style.width=Math.min(50,Y/c.line*50)+'%';bn.style.width=Math.min(50,N/c.line*50)+'%';
+  document.getElementById('s'+s.bi).textContent=s.v.slice(0,i+1).filter(x=>x).length+'–'+s.v.slice(0,i+1).filter(x=>!x).length};
+ const finish=()=>{seal.classList.add('in');document.getElementById('done').style.visibility='visible'};
+ const events=[];steps.forEach(s=>{if(!s.v.length)return;events.push({f:()=>document.getElementById('b'+s.bi).classList.add('on'),w:350});s.v.forEach((_,i)=>events.push({f:()=>show(s,i),w:Math.max(12,900/s.units)}))});
+ let next=0;events.forEach(e=>{const idx=events.indexOf(e);timers.push(setTimeout(()=>{e.f();next=idx+1},at));at+=e.w});
+ timers.push(setTimeout(finish,at+500));
+ el.onclick=ev=>{if(ev.target.id==='done'||next>=events.length)return;clearTimers();events.slice(next).forEach(e=>e.f());next=events.length;finish()}}
+render();
+</script>
+</body>
+</html>

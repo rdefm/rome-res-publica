@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Event card</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f0d0b;color:#f0ebe0;font-family:Georgia,serif;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+#phone{width:390px;height:844px;background:#1a1714;border:2px solid #4a3f2f;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;flex:none}
+#scroll{flex:1;overflow-y:auto}
+.art{height:300px;background:#342e26 center/cover;position:relative;border-bottom:3px solid #8B6914}
+.art div{position:absolute;inset:auto 0 0;padding:48px 16px 10px;background:linear-gradient(transparent,#1a1714f2)}
+.art small{font:700 11px Georgia;letter-spacing:2px;color:#c9a84c}
+.art h1{margin:2px 0 0;font-size:26px;color:#f0ebe0}
+.body{font-size:17px;line-height:1.55;padding:12px 16px 4px;margin:0}
+.ch{display:block;width:calc(100% - 24px);margin:10px 12px;text-align:left;background:#e8dcc8;color:#2a1f0e;border:3px solid #b8a070;border-radius:8px;padding:12px}
+.ch.sel{border-color:#8b1a1a;box-shadow:0 0 0 2px #c9a84c}
+.ch:disabled{opacity:.45;cursor:default}
+.top{display:flex;justify-content:space-between;gap:8px;font-size:16px;font-weight:700}
+.odds{white-space:nowrap;font:700 15px system-ui}
+.cost{display:inline-block;font:700 12px system-ui;background:#4a1a1a;color:#f0ebe0;border-radius:4px;padding:3px 7px;margin-top:6px}
+.why{font:12px system-ui;color:#5a4a30;margin-top:6px}
+.out{display:grid;grid-template-columns:64px 1fr;gap:6px;margin-top:6px;font:13px system-ui;align-items:start}
+.out>span:first-child{font-weight:700;font-size:11px;text-transform:uppercase;padding-top:5px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.g,.b,.n{border-radius:12px;padding:3px 9px}
+.g{background:#3d6b4f;color:#fff}.b{background:#8b1a1a;color:#fff}.n{background:#c8b890}
+#bar{padding:10px 12px;border-top:1px solid #4a3f2f;background:#2e2a24}
+#go{width:100%;min-height:50px;background:#6b1414;border:2px solid #c9a84c;border-radius:8px;font-size:15px;font-weight:700}
+#go:disabled{opacity:.4;cursor:default}
+aside{max-width:320px;font:13px/1.5 system-ui;color:#d8d0c0}
+aside h2{font:700 20px Georgia;color:#c9a84c;margin:0 0 8px}
+aside button{display:block;width:100%;text-align:left;background:none;border:1px solid #4a3f2f;border-radius:6px;padding:8px 10px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="phone"><div id="scroll"></div><div id="bar"><button id="go"></button></div></div>
+<aside>
+  <h2>Event card, for review</h2>
+  <p>Sample events and numbers. The art is the one portrait the game has, standing in.</p>
+  <button onclick="open_(0)">1. Costs, odds and a skill check</button>
+  <button onclick="open_(1)">2. A demand (The Price of Silence)</button>
+  <button onclick="ev=0;sel=1;done=true;render()">3. The result screen</button>
+  <p><b>What changes from today:</b></p>
+  <ul>
+    <li>Full screen instead of a scroll pop-up.</li>
+    <li>Art 300px tall (today 120), body text 17 (today 14).</li>
+    <li>Each choice shows cost, odds and why, and every effect.</li>
+    <li>Green is a gain, red a loss.</li>
+    <li>Tap to select, then confirm, so scrolling never commits a choice.</li>
+    <li>The result lists what actually changed.</li>
+  </ul>
+</aside>
+<script>
+const ART='../../../src/assets/images/portrait-paterfamilias.png';
+const EV=[
+{k:'MORNING · ATRIUM',t:'The creditor follows him in',x:'“He is mine until the debt is paid,” the man says, one hand on the veteran’s arm. Your other clients are watching to see what your protection is worth.',c:[
+ {l:'Pay the debt',cost:'Costs 60 Asses',s:[['g','Veteran becomes your client'],['g','He owes you a favour']]},
+ {l:'Argue the law',odds:'55%',why:'Base 40 · Rhetoric 5 +25 · creditor is a Fabian man −10',s:[['g','+5 Fides'],['g','Veteran becomes your client']],f:[['b','−3 Dignitas'],['b','−5 regard: Fabii']]},
+ {l:'Call on M’. Valerius',cost:'Spends 1 favour he owes you',s:[['g','Veteran becomes your client'],['n','Follow-up: something may come of this']]},
+ {l:'Let him be taken',s:[['b','−4 Fides'],['b','Clients lose faith']]},
+ {l:'Buy the debt outright',cost:'Costs 300 Asses',no:'You have 210 Asses.',s:[['g','Veteran becomes your client']]}]},
+{k:'A MESSAGE',t:'The Price of Silence',x:'Gaius Fabius lets you know, without quite saying it, what he holds and what he wants for it: your support for his Lex Sumptuaria.',c:[
+ {l:'Give him what he wants',s:[['b','You must back Lex Sumptuaria'],['n','He keeps the secret and may ask again']]},
+ {l:'Refuse him outright',s:[['b','He may spread the scandal or bring a trial'],['n','No cost now']]}]}];
+let ev=0,sel=null,done=false;
+const chips=a=>`<span class="chips">${a.map(([k,t])=>`<span class="${k}">${t}</span>`).join('')}</span>`;
+const head=(e,h)=>`<div class="art" style="background-image:url('${ART}');height:${h}px"><div><small>${e.k}</small><h1>${e.t}</h1></div></div>`;
+function render(){const e=EV[ev],s=document.getElementById('scroll'),g=document.getElementById('go');
+ if(done){const c=e.c[sel];s.innerHTML=head(e,300)+`<p class="body"><b style="color:#6fa383">You succeed.</b><br><i>You cite the old law on a soldier’s debt. The creditor lets go of the man’s arm.</i></p><div class="ch"><div class="top">What changed</div><div class="out"><span></span>${chips([['g','Fides 34 → 39'],['g','New client: the veteran']])}</div></div>`;g.disabled=false;g.textContent='CONTINUE';g.onclick=()=>open_(ev);return}
+ const top=s.scrollTop;
+ s.innerHTML=head(e,300)+`<p class="body">${e.x}</p>`+e.c.map((c,i)=>`<button class="ch${sel===i?' sel':''}" ${c.no?'disabled':''} onclick="sel=${i};render()"><div class="top"><span>${c.l}</span><span class="odds">${c.odds||''}</span></div>${c.cost?`<span class="cost">${c.cost}</span>`:''}${c.no?`<div class="why"><b>${c.no}</b></div>`:''}${c.why?`<div class="why">${c.why}</div>`:''}<div class="out"><span>${c.f?'Success':'Effect'}</span>${chips(c.s)}</div>${c.f?`<div class="out"><span>Failure</span>${chips(c.f)}</div>`:''}</button>`).join('');
+ s.scrollTop=top;
+ g.disabled=sel===null;g.textContent=sel===null?'CHOOSE AN ANSWER':e.c[sel].l.toUpperCase();g.onclick=()=>{done=true;s.scrollTop=0;render()}}
+function open_(i){ev=i;sel=null;done=false;document.getElementById('scroll').scrollTop=0;render()}
+render();
+</script>
+</body>
+</html>
