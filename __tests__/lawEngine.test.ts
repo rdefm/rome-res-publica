@@ -1,4 +1,6 @@
-import { enactLaws, migrateLawIds } from '../src/engine/lawEngine';
+import { enactLaws, lawIdOf, migrateLawIds } from '../src/engine/lawEngine';
+import { checkMilitaryBillPressure } from '../src/engine/crisisEngine';
+import type { CrisisState } from '../src/models/crisis';
 import { ALL_TEMPLATES, buildRepealBill } from '../src/data/billTemplates';
 import type { Bill } from '../src/models/bill';
 
@@ -24,6 +26,14 @@ describe('enactLaws', () => {
     const repeal = buildRepealBill(laws[0]);
     expect(repeal.passEffect).toBe('plebs-10|stability-3');
     expect(enactLaws(laws, [repeal], 2)).toEqual([]);
+  });
+});
+
+describe('a passed military bill', () => {
+  test('is recognised by the war pressure check whatever id it was issued with', () => {
+    const war = { war: { tier: 3 } } as unknown as CrisisState;
+    expect(checkMilitaryBillPressure(war, [issued('lex-militaria', 'auto-7')].map(lawIdOf))).toBe(0);
+    expect(checkMilitaryBillPressure(war, [issued('lex-frumentaria', 'auto-8')].map(lawIdOf))).toBe(8);
   });
 });
 

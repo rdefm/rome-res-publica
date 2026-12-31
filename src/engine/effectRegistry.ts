@@ -246,12 +246,10 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   corruption: delta((ctx, amount) =>
     updateActor(ctx, c => ({ ...c, corruptionScore: clamp((c.corruptionScore ?? 0) + amount, 0, 100) }))
   ),
-  imperium: delta((ctx, amount) =>
-    updateActor(ctx, c => {
-      const imperium = (c as Character & { imperium?: number }).imperium ?? 0;
-      return { ...c, imperium: Math.max(0, imperium + amount) };
-    })
-  ),
+  // The family's, not the acting man's: what musters and city events read.
+  imperium: delta(({ state, patch }, amount) => {
+    patch.imperium = Math.max(0, (patch.imperium ?? state.imperium) + amount);
+  }),
   rhetoric: skillGrant('rhetoric'),
   martial: skillGrant('martial'),
   martialBonus: skillGrant('martial'),

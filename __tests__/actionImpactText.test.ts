@@ -3,6 +3,8 @@ import { OFFICES } from '../src/data/offices';
 import { ALL_TEMPLATES, STARTING_BILLS } from '../src/data/billTemplates';
 import { EFFECT_TOKENS } from '../src/engine/effectRegistry';
 import type { Bill } from '../src/models/bill';
+import { applyEffectString } from '../src/engine/resourceEngine';
+import type { GameState } from '../src/state/gameStore';
 import type { OfficeAction } from '../src/models/office';
 
 function findAction(officeId: string, actionId: string): OfficeAction {
@@ -94,6 +96,13 @@ describe('describeEffects', () => {
     for (const [name, spec] of Object.entries(EFFECT_TOKENS)) {
       if (spec.form === 'delta') expect(describeEffects(`${name}+2`)).toHaveLength(1);
     }
+  });
+});
+
+describe('the imperium token', () => {
+  test("adds to the family's Imperium, which musters read", () => {
+    const state = { imperium: 4, family: [] } as unknown as GameState;
+    expect(applyEffectString('imperium+5', state, { rng: () => 0 }).imperium).toBe(9);
   });
 });
 

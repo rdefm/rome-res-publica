@@ -428,7 +428,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'imperium',
     term: 'Imperium',
-    definition: 'Military authority earned by governing provinces at higher Security settings, modified by the governor\'s Martial skill. Tracks your family\'s cumulative military presence and affects Senate perception.',
+    definition: 'Military authority earned by governing provinces at higher Security settings, modified by the governor\'s Martial skill, and granted by some treaties, laws and offices. Tracks your family\'s cumulative military presence and affects Senate perception.',
     relatedTab: 'Orbis',
   },
   {

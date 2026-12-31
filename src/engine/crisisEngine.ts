@@ -371,7 +371,7 @@ export function getCrisisStatusEffects(crisisState: CrisisState): CrisisStatusEf
  * funding bill passed and the current War tier.
  * Called from turnSequencer after bill resolution (Chunk 2C).
  *
- * @param billsPassedThisSeason  IDs of bills that passed this season
+ * @param billsPassedThisSeason  law ids (lawEngine.lawIdOf) of this season's passed bills
  */
 export function checkMilitaryBillPressure(
   crisisState: CrisisState,
@@ -387,7 +387,9 @@ export function checkMilitaryBillPressure(
     id.includes('militaria') ||  // lex-militaria, lex-militaria-auto-*
     id.includes('war')       ||
     id.includes('bello')     ||  // senatus-consultum-de-bello
-    id.includes('bellum')    ||  // bellum-punicum, start-2
+    id.includes('bellum')    ||  // bellum-punicum
+    id === 'start-2'         ||  // the opening Bellum Punicum
+    id.includes('gabinia')   ||  // lex-gabinia, the command of the seas
     id.includes('levy')      ||
     id.includes('legions')   ||
     id.includes('defense')   ||

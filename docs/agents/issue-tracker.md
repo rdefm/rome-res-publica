@@ -4,7 +4,7 @@ Issues and specs (you may know a spec as a PRD) for this repo live as markdown f
 
 Same convention as the veins repo. The older `specs/go-live/` specs stay where they are.
 
-v2 work happens on the `v2` branch.
+v2 work happens on `main`.
 
 ## Conventions
 

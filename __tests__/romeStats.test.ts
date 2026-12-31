@@ -373,6 +373,12 @@ describe('checkMilitaryBillPressure', () => {
     expect(checkMilitaryBillPressure(crisis, ['levy-supplemental-1'])).toBe(0);
   });
 
+  test('counts Lex Gabinia and the opening Bellum Punicum', () => {
+    const crisis = makeCrisisState({ war: 65 });
+    expect(checkMilitaryBillPressure(crisis, ['lex-gabinia'])).toBe(0);
+    expect(checkMilitaryBillPressure(crisis, ['start-2'])).toBe(0);
+  });
+
   test('non-military bills do not count', () => {
     const crisis = makeCrisisState({ war: 65 }); // tier 3
     expect(checkMilitaryBillPressure(crisis, ['lex-frumentaria', 'lex-agraria'])).toBe(8);

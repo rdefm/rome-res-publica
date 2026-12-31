@@ -20,7 +20,7 @@ import {
   checkMilitaryBillPressure,
 } from './crisisEngine';
 import { getTierFromLevel } from '../models/crisis';
-import { enactLaws } from './lawEngine';
+import { enactLaws, lawIdOf } from './lawEngine';
 import { tickNpcCareers, resolveElection, describeDefeat, dignitasAfterDefeat } from './electionEngine';
 import { clearEffort, takeCount, effortOf, withEffort } from './campaignMovesEngine';
 import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef, officeHolderFor } from './eventEngine';
@@ -571,7 +571,7 @@ export function processSeason(state: GameState): {
     };
   }
 
-  const militaryPressure = checkMilitaryBillPressure(updatedCrisis, passedBills.map(b => b.id));
+  const militaryPressure = checkMilitaryBillPressure(updatedCrisis, passedBills.map(lawIdOf));
   if (militaryPressure !== 0) {
     updatedCrisis = { ...updatedCrisis, war: applyTrackDelta(updatedCrisis.war, militaryPressure) };
   }

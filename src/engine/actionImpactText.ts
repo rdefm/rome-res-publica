@@ -151,8 +151,7 @@ function lifetimeLine(bill: Bill, hasOngoing: boolean): string | null {
 /** "If it passes" and "If it fails": the effect strings, plus what the engine
  *  does on seeing the bill passed. */
 export function describeBill(bill: Bill, state: BillImpactState = {}): BillImpact {
-  // The `imperium` token writes to a field nothing reads, so no bill promises it.
-  const pass = describeEffects(bill.passEffect, state).filter(line => !line.endsWith(' Imperium'));
+  const pass = describeEffects(bill.passEffect, state);
   const fail = describeEffects(bill.failEffect, state);
 
   const eachSeason = describeLawEachSeason({ billId: lawIdOf(bill), ongoingEffect: bill.ongoingEffect }, state);
