@@ -6,6 +6,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { describeOrbis } from '../src/engine/orbisSummaryEngine';
+import { describeRoma } from '../src/engine/romaSummaryEngine';
 import { generateAgenda } from '../src/engine/agendaEngine';
 import { useGameStore, type GameState } from '../src/state/gameStore';
 
@@ -47,6 +48,41 @@ describe('describeOrbis', () => {
     expect(view.armies.legions.map(r => r.sheet)).toEqual([{ kind: 'region', id: 'latium', armyId: 'a1' }]);
     expect(view.armies.legions[0].hot).toBe(true);
     expect(view.hot.armies).toBe(true);
+  });
+
+  test('an open officer post needs the player, in Orbis and in Roma', () => {
+    const s = quietState();
+    const man = s.family.find(c => c.isPlayer)!;
+    const state = {
+      ...s,
+      family: [{ ...man, age: 30, warService: [{ year: s.year }] }],
+      commands: [{
+        id: 'c1', holderId: 'x', holderOwner: 'player', posts: [], petitions: [], refused: [],
+        warChest: 0, expiresSeason: 9,
+      }],
+    } as unknown as GameState;
+
+    const view = describeOrbis(state);
+    expect(view.armies.officers.summary).toMatch(/open to your house/);
+    expect(view.armies.officers.hot).toBe(true);
+    expect(describeRoma(state).senate.war.hot).toBe(true);
+    expect(describeOrbis({ ...state, commands: [] }).armies.officers.hot).toBe(false);
+  });
+
+  test('an army with no commander needs the player', () => {
+    const row = (overrides: object) =>
+      describeOrbis(quietState({ armies: [army(overrides)] })).armies.legions[0];
+    expect(row({}).hot).toBe(true);
+    expect(row({ commanderId: 'x' }).hot).toBe(false);
+  });
+
+  test('a campaign with officer decisions waiting needs the player', () => {
+    const s = quietState();
+    const id = otherCity(s);
+    const row = (resolved: boolean) => describeOrbis(withCity(s, id, { officerVolunteer: { resolved } }))
+      .armies.campaigns.find(r => r.sheet.kind === 'city' && r.sheet.id === id)!;
+    expect(row(false).hot).toBe(true);
+    expect(row(true).hot).toBe(false);
   });
 
   test('a city with a campaign, revolt or cohorts opens on its military tab', () => {

@@ -9,7 +9,7 @@ import type { Obligation } from '../models/relationship';
 import type { GameState } from '../state/gameStore';
 import type { RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
-import { OFFICER_POSTS } from '../data/officerPosts';
+import { OFFICER_POSTS, OFFICER_POST_KINDS } from '../data/officerPosts';
 import { addObligation, openObligation, settleObligation } from './relationshipEngine';
 import { findLeader, isAtWar, recordService } from './commandEngine';
 
@@ -56,6 +56,15 @@ export function postBarrier(
   if (postsFilled(command, kind) >= OFFICER_POSTS[kind].seats) return 'Every place is filled';
   if (kind === 'legate') return isSenator(state, character) ? null : 'Only a senator may be legate';
   return hasServed(character) ? null : 'He has not served with the legions';
+}
+
+/** The posts the house can ask for or fill now, each counted once however many
+ *  of its men could take it. */
+export function openPostCount(state: PostState): number {
+  return state.commands
+    .flatMap(command => OFFICER_POST_KINDS.filter(kind => state.family.some(
+      man => !command.refused.includes(man.id) && postBarrier(state, command, man, kind) === null)))
+    .length;
 }
 
 /** The chance a consul grants the post, 0–1. */

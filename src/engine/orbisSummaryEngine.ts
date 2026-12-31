@@ -9,14 +9,13 @@ import type { Army } from '../models/army';
 import type { CityState } from '../models/city';
 import { getAssetDefinition } from '../data/cityAssets';
 import { getCityDefinition } from '../data/cityDefinitions';
-import { OFFICER_POST_KINDS } from '../data/officerPosts';
 import { REGIONS } from '../data/theatreMap';
 import { generateAgenda } from './agendaEngine';
 import { armyStrength } from './armyEngine';
 import { isAtWar } from './commandEngine';
 import { sameSheet, type SummaryRowItem } from './domusSummaryEngine';
 import { quoteMuster } from './musterEngine';
-import { postBarrier } from './officerEngine';
+import { openPostCount } from './officerEngine';
 import { familyHolds } from './officeTerms';
 
 export type OrbisRow = SummaryRowItem<OrbisSheetRef>;
@@ -72,6 +71,7 @@ function armySummary(army: Army): string {
   const destination = army.ordersThisSeason?.path.at(-1);
   if (destination && destination !== army.location) parts.push(`ordered to ${regionName(destination)}`);
   if (army.unpaidSeasons > 0) parts.push('unpaid');
+  if (!army.commanderId) parts.push('no commander');
   return parts.join(' · ');
 }
 
@@ -95,17 +95,13 @@ function officersRow(state: GameState): OrbisRow {
   const petitions = state.commands
     .filter(c => c.holderOwner === 'player')
     .reduce((sum, c) => sum + c.petitions.length, 0);
-  // A post is counted once, however many of the house could take it.
-  const open = state.commands
-    .flatMap(command => OFFICER_POST_KINDS.filter(kind => state.family.some(
-      man => !command.refused.includes(man.id) && postBarrier(state, command, man, kind) === null)))
-    .length;
+  const open = openPostCount(state);
   const summary = petitions ? `${plural(petitions, 'petition')} to answer`
     : open ? `${plural(open, 'post')} open to your house`
     : state.commands.length ? 'No post open to your house'
     : isAtWar(state) ? 'The consuls take their commands at season’s end'
     : 'Rome is at peace';
-  return { sheet: { kind: 'officers' }, title: 'Officer posts', summary, hot: petitions > 0 };
+  return { sheet: { kind: 'officers' }, title: 'Officer posts', summary, hot: petitions > 0 || open > 0 };
 }
 
 function warRow(state: GameState): OrbisRow | null {
@@ -127,11 +123,16 @@ function campaignRows(state: GameState): OrbisRow[] {
       cohorts > 0 && `${plural(cohorts, 'cohort')} of yours`,
     ].filter(Boolean);
     if (parts.length === 0) return [];
+    // What the military tab offers: decisions to make, or a place for an officer.
+    const campaign = city.activeCampaign;
+    const deciding = !!city.officerVolunteer && !city.officerVolunteer.resolved;
+    const canVolunteer = !!campaign && !campaign.resolved && campaign.commanderCharacterId !== null
+      && !city.officerVolunteer && state.family.some(c => c.age >= 18 && c.officeId !== 'tribune');
     return [{
       sheet: { kind: 'city' as const, id: city.id, tab: 'military' as const },
       title: cityName(city.id),
       summary: parts.join(' · '),
-      hot: city.revoltActive,
+      hot: city.revoltActive || deciding || canVolunteer,
     }];
   });
 }
@@ -168,7 +169,7 @@ export function describeOrbis(state: GameState): OrbisView {
       sheet: { kind: 'region' as const, id: army.location, armyId: army.id },
       title: army.name,
       summary: armySummary(army),
-      hot: army.unpaidSeasons > 0,
+      hot: army.unpaidSeasons > 0 || !army.commanderId,
     }));
   const regions = musterRegions(state);
   const muster: OrbisRow = {

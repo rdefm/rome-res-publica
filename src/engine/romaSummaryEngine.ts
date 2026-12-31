@@ -16,6 +16,7 @@ import { effortOf, runningRaces, seasonsToCount } from './campaignMovesEngine';
 import { middayAttendance, type Attendance } from './dayEngine';
 import { sameSheet, type SummaryRowItem } from './domusSummaryEngine';
 import { checkMunificenceRequirements } from './munificenceEngine';
+import { openPostCount } from './officerEngine';
 import { seasonsLeft } from './officeTerms';
 import { getBlockStandings } from './standingEngine';
 
@@ -67,6 +68,8 @@ function warSummary(state: GameState): string {
   if (wars.some(w => w.treaty?.stage === 'ai_offer')) parts.push('terms offered');
   const petitions = state.commands.reduce((sum, c) => sum + c.petitions.length, 0);
   if (petitions > 0) parts.push(plural(petitions, 'petition'));
+  const open = openPostCount(state);
+  if (open > 0) parts.push(`${plural(open, 'post')} open`);
   return parts.join(' · ');
 }
 
@@ -132,7 +135,7 @@ export function describeRoma(state: GameState): RomaView {
   const trials = row({ kind: 'trials' }, 'Trials', trialsSummary(state),
     asks.some(i => i.target?.trialId) || state.trials.some(t => t.status === 'in_session'));
   const war = row({ kind: 'war' }, 'War and peace', warSummary(state),
-    (state.wars ?? []).some(w => w.treaty?.stage === 'ai_offer'));
+    (state.wars ?? []).some(w => w.treaty?.stage === 'ai_offer') || openPostCount(state) > 0);
   const works = row({ kind: 'works' }, 'Games and public works', worksSummary(state));
 
   const adults = state.family.filter(c => c.age >= 18);
