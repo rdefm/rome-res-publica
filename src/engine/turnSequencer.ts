@@ -108,9 +108,7 @@ import {
   applyCarthageReinforcement,
 } from './campaignAi';
 import { resolveCampaignSeason } from './campaignResolver';
-import {
-  resolveSeasonPlan, payAccounts, dealSummonses, strainForecast, paterAtHome, freePater, LETTER_BLOCKS,
-} from './dayEngine';
+import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome, freePater, LETTER_BLOCKS } from './dayEngine';
 import { closeCaseSeason } from './caseEngine';
 import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
@@ -840,8 +838,6 @@ export function processSeason(state: GameState): {
 
   // 7. Resource income
   const { fides: finalFides, denarii: finalDenarii, plebsDelta } = calcHouseholdIncome(s);
-  // Added to by the city tick (9c).
-  let provincialAsses = 0;
 
   s = {
     ...s,
@@ -1099,7 +1095,6 @@ export function processSeason(state: GameState): {
     // ── 9c-ii: City tick ─────────────────────────────────────────────────────
     const { updatedCities, totalGoldDelta, totalImperiumDelta, totalTreasuryDelta, newWars, events: cityEvents, newCityEvent } =
       tickAllCities(s.cities, s, stream('city'));
-    provincialAsses = totalGoldDelta;
 
     s = {
       ...s,
@@ -1888,10 +1883,6 @@ export function processSeason(state: GameState): {
     }
   }
 
-  // 12b. The accounts gone over at step 0 pay out, now the season's income is in.
-  const accounted = payAccounts(spent.accounts, spent.results, finalDenarii + provincialAsses);
-  s = { ...s, denarii: s.denarii + accounted.asses };
-
   // 13. Tick ambitions
   const { updatedAmbitions, completed, expired } = tickAmbitions(s.ambitions, s);
   s = { ...s, ambitions: updatedAmbitions };
@@ -2328,5 +2319,5 @@ export function processSeason(state: GameState): {
   // What will take a block of the coming season, known before it is planned.
   s = { ...s, summonses: dealSummonses(s, stream('summons')) };
 
-  return { nextState: s, events, blockResults: accounted.results, censors: census.reports };
+  return { nextState: s, events, blockResults: spent.results, censors: census.reports };
 }

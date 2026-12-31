@@ -7,14 +7,13 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
 import {
-  accountsBonus, accountsShare, expectedSeasonAsses, listBlockOptions, payAccounts,
-  reconcilePlan,
+  accountsBonus, accountsShare, expectedSeasonAsses, listBlockOptions, reconcilePlan,
+  resolveSeasonPlan,
 } from '../src/engine/dayEngine';
 import { MONEY } from '../src/data/terms';
 import { ASSET_DEFINITIONS } from '../src/data/assetDefinitions';
 import { calcHouseholdIncome } from '../src/engine/resourceEngine';
 import { estimateProvincialGold } from '../src/engine/cityEngine';
-import type { BlockId } from '../src/models/day';
 import type { CityState } from '../src/models/city';
 import { BALANCE } from '../src/data/balance';
 import { getChildSkillCap } from '../src/engine/inheritanceEngine';
@@ -241,28 +240,26 @@ describe('going over the accounts', () => {
     expect(accountsBonus(-80, 0.25)).toBe(0);
   });
 
-  test('the plan shows the share and what it is likely to bring', () => {
+  test('the plan shows the bonus and the share', () => {
     skills(4, 3);
-    const about = accountsBonus(expectedSeasonAsses(store()), 0.205);
-    expect(gains()).toBe(`${MONEY.title} +20.5% of the season's income (about +${about})`);
+    const bonus = accountsBonus(expectedSeasonAsses(store()), 0.205);
+    expect(gains()).toBe(`${MONEY.title} +${bonus} (20.5% of the season's income)`);
   });
 
-  test('the season pays the bonus and the summary says how much', () => {
-    const season = (plan: boolean) => {
-      store().startGame('standard');
-      useGameStore.setState({ rngSeed: 1, ownedAssets: [{ definitionId: ASSET.id, currentTier: 1, turnAcquired: 0 }] });
-      if (plan) store().setBlockChoice('afternoon', { option: 'accounts' });
-      store().endSeason();
-      return store().lastSeasonLedger!;
-    };
-    const idle = season(false);
-    const worked = season(true);
-    const gained = worked.resourceDeltas.denarii - idle.resourceDeltas.denarii;
-    expect(gained).toBeGreaterThan(0);
-    expect(worked.blocks[0].outcome).toContain(`${MONEY.title} +${gained} (`);
+  test('the season pays what the plan showed, before anything else is charged', () => {
+    useGameStore.setState({ ownedAssets: [{ definitionId: ASSET.id, currentTier: 1, turnAcquired: 0 }] });
+    store().setBlockChoice('afternoon', { option: 'accounts' });
+    const shown = gains();
+    const bonus = accountsBonus(expectedSeasonAsses(store()), accountsShare(store().family.find(c => c.isPlayer)!));
+    expect(bonus).toBeGreaterThan(0);
+    const spent = resolveSeasonPlan(store(), () => 0);
+    expect(spent.state.denarii - store().denarii).toBe(bonus);
+    expect(spent.results[0].outcome).toBe(shown);
+    store().endSeason();
+    expect(store().lastSeasonLedger!.blocks[0].outcome).toBe(shown);
   });
 
-  test('each letter home pays, out of household and provincial income together', () => {
+  test('the estimate takes in the provinces as well as the household', () => {
     const paterId = store().family.find(c => c.isPlayer)!.id;
     useGameStore.setState({
       family: store().family.map(c => (c.id === paterId ? { ...c, skills: { ...c.skills, rhetoric: 10, intrigus: 10 } } : c)),
@@ -280,13 +277,5 @@ describe('going over the accounts', () => {
     const provinces = estimateProvincialGold([governed], store().family);
     expect(provinces).toBeGreaterThan(0);
     expect(expectedSeasonAsses({ ...store(), cities: [governed] })).toBe(household + provinces);
-
-    const claims = [{ line: 0, share: 0.4 }, { line: 2, share: 0.4 }];
-    const lines = ['midday', 'evening', 'evening'].map(block => ({ block: block as BlockId, title: '', outcome: 'x' }));
-    const { results, asses } = payAccounts(claims, lines, 100);
-    expect(asses).toBe(80);
-    expect(results.map(r => r.outcome)).toEqual([
-      `${MONEY.title} +40 (40% of the season's income)`, 'x', `${MONEY.title} +40 (40% of the season's income)`,
-    ]);
   });
 });

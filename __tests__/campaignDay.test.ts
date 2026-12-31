@@ -7,7 +7,8 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore, type CampaignBattleBridgeContext } from '../src/state/gameStore';
 import type { BattleOutcome, BattleState } from '../src/models/battle';
 import { saveProvider } from '../src/state/saveLoad';
-import { findOption, listBlockOptions, strainForecast } from '../src/engine/dayEngine';
+import { findOption, listBlockOptions, resolveSeasonPlan, strainForecast } from '../src/engine/dayEngine';
+import { ASSET_DEFINITIONS } from '../src/data/assetDefinitions';
 import { resolveEngagement } from '../src/engine/campaignResolver';
 import { combine, divide } from '../src/engine/armyEngine';
 import { generateAgenda } from '../src/engine/agendaEngine';
@@ -284,5 +285,26 @@ describe('a favour by letter', () => {
     store().endSeason();
     const line = store().lastSeasonLedger!.blocks!.find(r => r.block === 'evening')!;
     expect(line.outcome).toMatch(/refused|lent you/);
+  });
+});
+
+describe('instructing the steward', () => {
+  test('each letter home pays its own bonus', () => {
+    takeTheField();
+    const spent = (midday: boolean, evening: boolean) => {
+      useGameStore.setState({
+        seasonPlan: {
+          morning: null, afternoon: null,
+          midday: midday ? { option: 'letter-accounts' } : null,
+          evening: evening ? { option: 'letter-accounts' } : null,
+        },
+      });
+      return resolveSeasonPlan(store(), () => 0).state.denarii - store().denarii;
+    };
+    useGameStore.setState({
+      ownedAssets: [{ definitionId: ASSET_DEFINITIONS.find(a => (a.tiers[0].passiveBonus.gold ?? 0) > 0)!.id, currentTier: 1, turnAcquired: 0 }],
+    });
+    expect(spent(true, false)).toBeGreaterThan(0);
+    expect(spent(true, true)).toBe(2 * spent(true, false));
   });
 });

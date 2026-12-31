@@ -139,7 +139,8 @@ export function accountsBonus(income: number, share: number): number {
   return Math.max(0, Math.round(income * share));
 }
 
-/** About what this season will bring in, household and provinces together. */
+/** What this season looks like bringing in, household and provinces together,
+ *  as things stand before it is played. */
 export function expectedSeasonAsses(state: GameState): number {
   return calcHouseholdIncome(state).denarii + estimateProvincialGold(state.cities, state.family);
 }
@@ -150,34 +151,11 @@ function accountsOption(
   state: GameState, pater: Character, id: 'accounts' | 'letter-accounts', time: string,
 ): DayOption {
   const share = accountsShare(pater);
-  const about = accountsBonus(expectedSeasonAsses(state), share);
+  const bonus = accountsBonus(expectedSeasonAsses(state), share);
   return option(
     { option: id }, DAY_OPTION_TITLES[id],
-    `${MONEY.title} +${percent(share)} of the season's income (about +${about})`, time,
+    `${MONEY.title} +${bonus} (${percent(share)} of the season's income)`, time,
   );
-}
-
-/** A block spent on the accounts, waiting on the season's income. */
-export interface AccountsClaim {
-  /** The line of the summary waiting to say what was paid. */
-  line: number;
-  share: number;
-}
-
-/** Pay each claim its share of the season's income, and say so in its line of
- *  the summary. */
-export function payAccounts(
-  claims: AccountsClaim[], results: BlockResult[], income: number,
-): { results: BlockResult[]; asses: number } {
-  let asses = 0;
-  const paid = results.map((result, line) => {
-    const claim = claims.find(c => c.line === line);
-    if (!claim) return result;
-    const bonus = accountsBonus(income, claim.share);
-    asses += bonus;
-    return { ...result, outcome: `${MONEY.title} +${bonus} (${percent(claim.share)} of the season's income)` };
-  });
-  return { results: paid, asses };
 }
 
 function restOption(state: GameState, title: string, gains: string): DayOption {
@@ -374,12 +352,10 @@ export function strainForecast(state: GameState): StrainChange | null {
 }
 
 /** Carry out the season's plan. `carriedOut` is what the pater actually did of
- *  it: less whatever could not be done, or a summons took the place of.
- *  `accounts` are paid later, by `payAccounts`, once the income is known. */
+ *  it: less whatever could not be done, or a summons took the place of. */
 export function resolveSeasonPlan(
   state: GameState, rng: RngFn,
-): { state: GameState; results: BlockResult[]; carriedOut: SeasonPlan; accounts: AccountsClaim[] } {
-  const accounts: AccountsClaim[] = [];
+): { state: GameState; results: BlockResult[]; carriedOut: SeasonPlan } {
   let s = standDownPreparations(state);
   const results: BlockResult[] = [];
   const carriedOut: SeasonPlan = { ...EMPTY_SEASON_PLAN };
@@ -424,9 +400,14 @@ export function resolveSeasonPlan(
         break;
       case 'accounts':
       case 'letter-accounts':
-        // This block's line is the next to be added.
-        accounts.push({ line: results.length, share: accountsShare(pater) });
-        outcome = '';
+      {
+        // Paid now, so the season's costs can draw on it, and on the income the
+        // plan was shown, so he gets the figure he chose.
+        const share = accountsShare(pater);
+        const bonus = accountsBonus(expectedSeasonAsses(state), share);
+        s = { ...s, denarii: s.denarii + bonus };
+        outcome = `${MONEY.title} +${bonus} (${percent(share)} of the season's income)`;
+      }
         break;
       case 'teach-son':
       case 'letter-son': {
@@ -488,5 +469,5 @@ export function resolveSeasonPlan(
     s = { ...s, family: s.family.map(c => (c.isPlayer ? { ...c, strain: strain.after } : c)) };
   }
 
-  return { state: s, results, carriedOut, accounts };
+  return { state: s, results, carriedOut };
 }
