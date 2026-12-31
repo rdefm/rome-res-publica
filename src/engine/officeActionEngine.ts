@@ -194,10 +194,6 @@ export function evaluateGates(
     return { allowed: false, blockedReason: 'Already used this term' };
   }
 
-  if (action.oncePerSeason && character.seasonActionsUsed?.includes(action.id)) {
-    return { allowed: false, blockedReason: 'Already used this season' };
-  }
-
   for (const gate of action.gate ?? []) {
     const { pass, reason } = evaluateGateItem(gate, character, state);
     if (!pass) return { allowed: false, blockedReason: reason };
@@ -512,12 +508,6 @@ export function resolveOfficeAction(
   if (action.oncePerTerm) {
     patch.family = (patch.family ?? state.family).map(c =>
       c.id !== characterId ? c : { ...c, termActionsUsed: [...(c.termActionsUsed ?? []), action.id] },
-    );
-  }
-
-  if (action.oncePerSeason) {
-    patch.family = (patch.family ?? state.family).map(c =>
-      c.id !== characterId ? c : { ...c, seasonActionsUsed: [...(c.seasonActionsUsed ?? []), action.id] },
     );
   }
 

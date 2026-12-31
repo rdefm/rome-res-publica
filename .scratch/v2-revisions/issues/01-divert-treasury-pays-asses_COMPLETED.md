@@ -11,6 +11,6 @@
 **Status:** ready-for-agent
 
 - [ ] Grants +25 Asses and +4 corruption to the acting man, and no Fides
-- [ ] Can be used once per season
+- [ ] Has no use limit
 - [ ] The action text states both effects before it is taken
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors

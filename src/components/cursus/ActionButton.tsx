@@ -38,9 +38,8 @@ export default function ActionButton({
   const isLocked = !gateResult.allowed;
   const isDisabled = isLocked || !canAfford;
   const isExtreme = action.isExtreme === true;
-  // Resolver actions carry effect strings or a use limit; legacy ones only an effect function
-  const usesResolver = action.successEffect !== undefined || action.failureEffect !== undefined
-    || !!action.oncePerTerm || !!action.oncePerSeason;
+  // Resolver actions carry effect strings or oncePerTerm; legacy ones only an effect function
+  const usesResolver = action.successEffect !== undefined || action.failureEffect !== undefined || !!action.oncePerTerm;
 
   function handlePress() {
     if (isDisabled) return;

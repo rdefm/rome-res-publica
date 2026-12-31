@@ -1,10 +1,4 @@
-jest.mock('@react-native-async-storage/async-storage', () =>
-  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
-
 import { evaluateGates, evaluateTribuneScaling, resolveOfficeAction } from '../src/engine/officeActionEngine';
-import { processSeason } from '../src/engine/turnSequencer';
-import { useGameStore } from '../src/state/gameStore';
 import type { OfficeAction } from '../src/models/office';
 
 // ─── Shared fixtures ──────────────────────────────────────────────────────────
@@ -452,21 +446,5 @@ describe('resolveOfficeAction — divert-treasury', () => {
     expect(patch.denarii).toBe(225);
     expect(patch.family![0].corruptionScore).toBe(4);
     expect(patch.fides).toBeUndefined();
-  });
-
-  test('cannot be used twice in one season', () => {
-    const state = makeState();
-    const after = { ...state, ...divert(state) };
-    expect(divert(after)).toMatchObject({ blocked: true, blockedReason: 'Already used this season' });
-  });
-
-  test('opens again when the season ends', () => {
-    useGameStore.getState().startGame('standard', 'senator');
-    const s = useGameStore.getState();
-    const { nextState } = processSeason({
-      ...s,
-      family: s.family.map(c => ({ ...c, seasonActionsUsed: ['divert-treasury'] })),
-    });
-    expect(nextState.family.every(c => !c.seasonActionsUsed?.length)).toBe(true);
   });
 });

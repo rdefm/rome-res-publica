@@ -159,7 +159,6 @@ export const SaveSchema = z.object({
     officeId: z.string().nullable().optional(),
     officeSeasons: z.number().optional(),
     termActionsUsed: z.array(z.string()).optional(),
-    seasonActionsUsed: z.array(z.string()).optional(),
   })).min(1),
   bills: z.array(z.any()),
   clans: z.array(z.any()),

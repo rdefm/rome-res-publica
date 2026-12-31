@@ -7,7 +7,7 @@ All their data is sample data.
 
 ## 1. Quaestor: Divert Treasury Access
 
-- Grants +25 Asses and +4 corruption to the acting man, in place of +4 Fides. Once per season.
+- Grants +25 Asses and +4 corruption to the acting man, in place of +4 Fides. No use limit.
 - Files: `src/data/offices.ts`, `src/engine/officeActionEngine.ts`, `__tests__/actionImpactText.test.ts`
 
 ## 2. Three tabs: Domus, Roma, Orbis

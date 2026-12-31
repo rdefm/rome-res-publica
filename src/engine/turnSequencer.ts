@@ -356,8 +356,7 @@ export function processSeason(state: GameState): {
 
   // 3. Tick office terms, each man's own
   const terms = tickOfficeTerms(s.family);
-  // Once-per-season office actions open again.
-  s = { ...s, family: terms.family.map(c => (c.seasonActionsUsed?.length ? { ...c, seasonActionsUsed: [] } : c)) };
+  s = { ...s, family: terms.family };
   for (const man of terms.ended) {
     const officeName = OFFICES.find((o) => o.id === man.officeId)?.name ?? '';
     events.push(man.isPlayer
