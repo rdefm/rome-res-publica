@@ -2,7 +2,7 @@
 // moves them, and why a locked one is locked. Rules live in engine/cardRunner.
 
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { viewCard, runContext } from '../../engine/cardRunner';
 import { outcomeOf } from '../../engine/packageStep';
@@ -15,20 +15,24 @@ import { caseStateOf } from '../../engine/caseState';
 import type { CardView, ChoiceView, MeterView } from '../../engine/cardRunner';
 import type { EventPackage } from '../../models/eventPackage';
 import type { EventInstance } from '../../models/event';
-import { EVENT_IMAGES } from '../../data/eventImages';
 import { DAY_BLOCKS } from '../../data/dayBlocks';
 import { GLOSSARY_TERMS } from '../../data/glossaryTerms';
 import { fillEventText } from '../../utils/eventText';
-import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+import { COLORS, FONTS, SPACING, EVENT_TEXT } from '../../utils/theme';
 import InfoTap from './InfoTap';
+import EventScreen from './EventScreen';
+import EventChoice from './EventChoice';
 
 interface PackageCardProps {
   pkg: EventPackage;
   instance: EventInstance;
   onChoiceMade: (choiceId: string, previewClientName?: string) => void;
+  onDismiss?: () => void;
+  /** Drawn as a panel inside a case file, not as a full screen. */
+  inline?: boolean;
 }
 
-export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCardProps) {
+export default function PackageCard({ pkg, instance, onChoiceMade, onDismiss, inline }: PackageCardProps) {
   // A condition can read almost any field, so subscribe to the view itself:
   // this re-renders only when something on the card changes.
   const viewJson = useGameStore(s => JSON.stringify(
@@ -39,6 +43,8 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
     const man = officeEventMan(pkg, instance, s.family);
     return man && !man.isPlayer ? man.name : undefined;
   });
+  /** The choice tapped, not yet confirmed. */
+  const [tappedId, setTappedId] = useState<string>();
   /** The choice taken, while its result text is read. */
   const [taken, setTaken] = useState<{ choiceId: string; text: string } | null>(null);
 
@@ -60,7 +66,12 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
   const gensPlural = useGameStore(s => s.gensPlural);
 
   const view: CardView | null = JSON.parse(viewJson);
-  if (!view) return null;
+  if (!view) {
+    // A card that no longer exists must not leave a full screen with no way out.
+    return onDismiss
+      ? <EventScreen title="" image="" action={{ label: 'Dismiss', onPress: onDismiss }}>{null}</EventScreen>
+      : null;
+  }
 
   const text = (s: string) => fillEventText(s, {
     clientName: instance.clientName ?? previewClientName,
@@ -77,17 +88,28 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
   const title = (isFirstCard && instance.title) || view.card.title;
   const body = (isFirstCard && instance.bodyText) || view.card.body;
 
-  const choose = (choiceId: string) => {
-    const result = outcomeOf(pkg, instance, choiceId, useGameStore.getState())?.text;
-    if (result) setTaken({ choiceId, text: result });
-    else onChoiceMade(choiceId, previewClientName);
+  const selected = view.choices.find(c => c.id === tappedId && !c.locked);
+  const commit = () => {
+    if (!selected) return;
+    setTappedId(undefined);
+    const result = outcomeOf(pkg, instance, selected.id, useGameStore.getState())?.text;
+    if (result) setTaken({ choiceId: selected.id, text: result });
+    else onChoiceMade(selected.id, previewClientName);
   };
+  const action = taken
+    ? { label: 'Continue', onPress: () => { setTaken(null); onChoiceMade(taken.choiceId, previewClientName); } }
+    : { label: selected ? text(selected.label) : 'Choose an answer', onPress: commit, disabled: !selected };
 
   return (
-    <View style={styles.card}>
-      {block && isFirstCard && <Text style={styles.block}>{block.label}</Text>}
-      {EVENT_IMAGES[view.card.image] && <Image source={EVENT_IMAGES[view.card.image]} style={styles.art} />}
-      <Text style={styles.title}>{text(title)}</Text>
+    <EventScreen
+      inline={inline}
+      scrollResetKey={taken ? 'result' : 'card'}
+      kicker={block && isFirstCard ? block.label : undefined}
+      title={text(title)}
+      image={view.card.image}
+      action={action}
+      onDismiss={onDismiss}
+    >
       {officeMan && (
         <Text style={styles.officeMan}>This falls to {officeMan}'s office. His skill decides any test.</Text>
       )}
@@ -113,24 +135,20 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
         </InfoTap>
       )}
       {taken ? (
-        <View style={styles.choices}>
-          <Text style={styles.resultText}>{text(taken.text)}</Text>
-          <TouchableOpacity
-            style={styles.choice}
-            onPress={() => { setTaken(null); onChoiceMade(taken.choiceId, previewClientName); }}
-            activeOpacity={0.75}
-          >
-            <Text style={styles.choiceLabel}>Continue</Text>
-          </TouchableOpacity>
-        </View>
+        <Text style={styles.resultText}>{text(taken.text)}</Text>
       ) : (
         <View style={styles.choices}>
           {view.choices.map(choice => (
-            <Choice key={choice.id} choice={choice} onPress={() => choose(choice.id)} />
+            <Choice
+              key={choice.id}
+              choice={choice}
+              selected={selected?.id === choice.id}
+              onPress={() => setTappedId(choice.id)}
+            />
           ))}
         </View>
       )}
-    </View>
+    </EventScreen>
   );
 }
 
@@ -138,59 +156,25 @@ function MeterText({ meter }: { meter: MeterView }) {
   return <Text style={styles.meterText}>{meter.label} {meter.band} ({meter.value} of {meter.max})</Text>;
 }
 
-function Choice({ choice, onPress }: { choice: ChoiceView; onPress: () => void }) {
+function Choice({ choice, selected, onPress }: { choice: ChoiceView; selected: boolean; onPress: () => void }) {
   const factors = choice.factors
     .map(f => `${f.label} (${f.bonus >= 0 ? '+' : '−'}${Math.abs(f.bonus)})`);
   const notes = [choice.costText, choice.threshold, ...factors, choice.detail].filter(Boolean).join(' · ');
   const chance = choice.threshold ? (choice.odds ? 'Will succeed' : 'Will fail') : `${choice.odds}%`;
 
   return (
-    <TouchableOpacity
-      style={[styles.choice, !!choice.locked && styles.choiceLocked]}
+    <EventChoice
+      label={choice.label}
+      chance={choice.odds !== undefined ? chance : undefined}
+      notes={notes}
+      locked={choice.locked}
+      selected={selected}
       onPress={onPress}
-      disabled={!!choice.locked}
-      activeOpacity={0.75}
-    >
-      <View style={styles.choiceRow}>
-        <Text style={styles.choiceLabel}>{choice.label}</Text>
-        {choice.odds !== undefined && <Text style={styles.odds}>{chance}</Text>}
-      </View>
-      {!!notes && <Text style={styles.choiceNotes}>{notes}</Text>}
-      {!!choice.locked && <Text style={styles.lockReason}>{choice.locked}</Text>}
-    </TouchableOpacity>
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: COLORS.panelSurface,
-    borderWidth: 1,
-    borderColor: COLORS.gold,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    marginHorizontal: SPACING.md,
-    marginBottom: SPACING.md,
-    gap: SPACING.sm,
-  },
-  block: {
-    color: COLORS.gold,
-    fontFamily: FONTS.display,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  art: {
-    width: '100%',
-    height: 160,
-    resizeMode: 'cover',
-    borderWidth: 3,
-    borderColor: COLORS.goldBorder,
-  },
-  title: {
-    color: COLORS.gold,
-    fontFamily: FONTS.display,
-    fontSize: 18,
-    fontWeight: '700',
-  },
   officeMan: {
     color: COLORS.dust,
     fontFamily: FONTS.ui,
@@ -199,15 +183,13 @@ const styles = StyleSheet.create({
   resultText: {
     color: COLORS.marble,
     fontFamily: FONTS.body,
-    fontSize: 14,
-    lineHeight: 21,
+    ...EVENT_TEXT,
     fontStyle: 'italic',
   },
   body: {
     color: COLORS.marble,
     fontFamily: FONTS.body,
-    fontSize: 14,
-    lineHeight: 21,
+    ...EVENT_TEXT,
   },
   oddsKey: {
     color: COLORS.dust,
@@ -236,49 +218,5 @@ const styles = StyleSheet.create({
   },
   choices: {
     gap: SPACING.sm,
-  },
-  choice: {
-    backgroundColor: COLORS.parchment,
-    borderWidth: 2,
-    borderColor: COLORS.parchmentBorder,
-    padding: SPACING.sm,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  choiceLocked: {
-    opacity: 0.55,
-  },
-  choiceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  choiceLabel: {
-    flex: 1,
-    color: COLORS.parchmentText,
-    fontFamily: FONTS.display,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  odds: {
-    color: COLORS.parchmentText,
-    fontFamily: FONTS.ui,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  choiceNotes: {
-    color: COLORS.parchmentDark,
-    fontFamily: FONTS.ui,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: SPACING.xs,
-  },
-  lockReason: {
-    color: COLORS.parchmentText,
-    fontFamily: FONTS.ui,
-    fontSize: 12,
-    fontStyle: 'italic',
-    marginTop: SPACING.xs,
   },
 });

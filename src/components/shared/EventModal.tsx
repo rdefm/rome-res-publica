@@ -1,19 +1,8 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  Dimensions,
-  TouchableOpacity,
-} from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { getEventPackage } from '../../engine/eventEngine';
 import PackageCard from './PackageCard';
-import { COLORS, FONTS, SPACING } from '../../utils/theme';
-import ScrollModal, { PARCHMENT } from './ScrollModal';
-
-const { width, height } = Dimensions.get('window');
+import { EventModalShell } from './EventScreen';
 
 export default function EventModal() {
   const activeEvent = useGameStore(s => s.activeEvent);
@@ -26,74 +15,15 @@ export default function EventModal() {
   if (!pkg) return null;
 
   return (
-    <ScrollModal
-      visible={!!activeEvent}
-      onClose={dismissEvent}
-      title="AN EVENT UNFOLDS"
-      animationType="fade"
-    >
+    <EventModalShell>
       <PackageCard
-        // A new card starts fresh, with no result text or client name carried over.
+        // A new card starts fresh, with no selection, result text or client name carried over.
         key={`${activeEvent.defId}:${activeEvent.cardId}:${activeEvent.firedAtTurn}`}
         pkg={pkg}
         instance={activeEvent}
         onChoiceMade={resolveEvent}
+        onDismiss={dismissEvent}
       />
-      <TouchableOpacity style={styles.skipBtn} onPress={dismissEvent}>
-        <Text style={styles.skipTxt}>Dismiss</Text>
-      </TouchableOpacity>
-    </ScrollModal>
+    </EventModalShell>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width,
-    height,
-    zIndex: 1000,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width,
-    height,
-    backgroundColor: 'rgba(10,8,6,0.92)',
-  },
-  scroll: {
-    width: '100%',
-    maxHeight: height * 0.85,
-  },
-  scrollContent: {
-    paddingTop: SPACING.xl,
-    paddingBottom: SPACING.xl,
-    alignItems: 'center',
-  },
-  heading: {
-    color: COLORS.goldDim,
-    fontFamily: FONTS.ui,
-    fontSize: 10,
-    letterSpacing: 4,
-    textTransform: 'uppercase',
-    marginBottom: SPACING.md,
-  },
-  skipBtn: {
-    marginTop: SPACING.sm,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 4,
-  },
-  skipTxt: {
-    color: PARCHMENT.muted,
-    fontFamily: FONTS.ui,
-    fontSize: 12,
-    letterSpacing: 1,
-  },
-});

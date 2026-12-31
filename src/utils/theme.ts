@@ -171,6 +171,11 @@ export const RADIUS = {
   lg: 12,
 };
 
+/** The full-screen event card. */
+export const EVENT_ART_HEIGHT = 300;
+export const eventChoiceSelected = COLORS.portraitPlaceholder;
+export const EVENT_TEXT = { fontSize: 17, lineHeight: 26 };
+
 export const RESOURCE_BAR_HEIGHT = 60;
 export const TAB_BAR_HEIGHT = 60;
 export const END_SEASON_BAR_HEIGHT = 92;   // 949x263 image at 85% screen width ~330px

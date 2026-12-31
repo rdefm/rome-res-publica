@@ -21,3 +21,9 @@
 ## Notes from ticket 04
 
 - A choice that backs a side on a question (`raiseMamertineQuestion`) does so without "Attend the Senate". Its effect text should say which side it backs.
+
+## Notes from ticket 12
+
+- Cards share `EventScreen` (layout and confirm button) and `EventChoice` (one choice). `CityEventModal` uses both.
+- City choices show only `skill ≥ number`, not "Will succeed" or "Will fail". `viewCard` is called there without the governor or ambassador as roller, so its odds are for the wrong man; fix that before showing them.
+- Dismiss stays on the result screen, under Continue. Pressing it discards the choice: nothing is applied (behaviour from before ticket 12).

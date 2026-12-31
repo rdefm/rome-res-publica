@@ -79,6 +79,7 @@ function CaseFile({ open, onClose }: { open: OpenCase; onClose: () => void }) {
       ))}
 
       <PackageCard
+        inline
         pkg={pkg}
         instance={caseInstance(pkg, open)}
         onChoiceMade={choiceId => chooseInCase(open.defId, choiceId)}
