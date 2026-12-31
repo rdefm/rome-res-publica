@@ -267,17 +267,19 @@ export function processSeason(state: GameState): {
     const result = resolveElection(s, stream(`vote:${s.campaigning}`));
     if (result.won) {
       const office = OFFICES.find((o) => o.id === s.campaigning);
+      // Read before the update below clears the campaign.
+      const wonOffice = s.campaigning!;
       s = {
         ...s,
-        heldOffices: s.heldOffices.includes(s.campaigning!)
+        heldOffices: s.heldOffices.includes(wonOffice)
           ? s.heldOffices
-          : [...s.heldOffices, s.campaigning!],
-        family: grantOffice(s.family, s.campaigningCharacterId, s.campaigning!, office?.termSeasons ?? 4),
+          : [...s.heldOffices, wonOffice],
+        family: grantOffice(s.family, s.campaigningCharacterId, wonOffice, office?.termSeasons ?? 4),
         campaigning: null,
         campaignVotes: {},
         electionRivals: [],
       };
-      if (s.campaigning === 'consul') {
+      if (wonOffice === 'consul') {
         const { updated: legacyAfterConsul, newMilestonesReached: cMilestones } =
           incrementLegacy(s.legacyObjectives, 'consular_line', 1);
         s = { ...s, legacyObjectives: legacyAfterConsul };

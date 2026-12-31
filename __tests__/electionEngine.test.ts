@@ -11,6 +11,7 @@ import { BALANCE } from '../src/data/balance';
 import { countElection, winningLine } from '../src/engine/voteEngine';
 import { makeSeededRng } from '../src/utils/seededRng';
 import { familyHolds } from '../src/engine/officeTerms';
+import { EMPTY_EFFORT } from '../src/engine/campaignMovesEngine';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn().mockResolvedValue(null),
@@ -149,5 +150,46 @@ describe('losing', () => {
     expect(store().campaigning).toBeNull();
     expect(familyHolds(store().family)).toBe(false);
     expect(store().lifetimeDignitas).toBeLessThan(50);
+  });
+});
+
+describe('the Consular Line', () => {
+  // A grown man with overwhelming sway in every block: he cannot lose.
+  const win = (officeId: 'consul' | 'quaestor', consulships = 0) => {
+    useGameStore.getState().startGame('standard');
+    useGameStore.setState({
+      family: store().family.map(c => (c.isPlayer ? { ...c, age: 50 } : c)),
+      legacyObjectives: store().legacyObjectives.map(o => (o.definitionId === 'consular_line'
+        ? { ...o, currentValue: consulships, milestonesReached: consulships > 0 ? [1] : [] }
+        : o)),
+      rngSeed: 1,
+      seasonIndex: 2,
+    });
+    store().declareCampaign(officeId);
+    const blocks = Object.keys(buildElection(store(), candidacy(officeId)).leans);
+    const blockSway = Object.fromEntries(blocks.map(id => [id, 1e6]));
+    useGameStore.setState({ campaignEfforts: { magistracy: { ...EMPTY_EFFORT, blockSway } } });
+    store().endSeason();
+    expect(familyHolds(store().family)).toBe(true);
+    return store();
+  };
+  const line = () => store().legacyObjectives.find(o => o.definitionId === 'consular_line')!;
+
+  test('winning the consulship counts', () => {
+    win('consul');
+    expect(line().currentValue).toBe(1);
+    expect(line().milestonesReached).toEqual([1]);
+  });
+
+  test('a third consulship raises Fides income', () => {
+    const first = win('consul').fides;
+    const third = win('consul', 2).fides;
+    expect(line().milestonesReached).toEqual([1, 3]);
+    expect(third).toBeGreaterThan(first);
+  });
+
+  test('a lesser office does not count', () => {
+    win('quaestor');
+    expect(line().currentValue).toBe(0);
   });
 });
