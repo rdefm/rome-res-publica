@@ -1,0 +1,51 @@
+{
+  "id": "evt-rome-treasury-property-levy",
+  "trigger": "season",
+  "conditions": [{ "type": "rome", "key": "treasury", "op": "lt", "value": 10 }],
+  "weight": 7,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Property Levy",
+      "body": "The treasury is empty enough that the Senate is debating a levy on the property of its wealthiest families — yours prominently included. Nobody disputes the need. Several people, quietly, are already working out how to be somewhere else when the assessors come.",
+      "image": "senate-property-levy",
+      "choices": [
+        {
+          "id": "pay-patriotically",
+          "label": "Pay the full assessment without complaint (−40 Asses)",
+          "success": {
+            "text": "You pay first and visibly, before the assessors have finished their list. It costs exactly what it costs, and the Curia notices who did not need to be asked twice.",
+            "effects": "denarii-40|fides+8"
+          }
+        },
+        {
+          "id": "lobby-reduction",
+          "label": "Lobby for a reduced assessment (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "A case built on hardship and precedent trims the figure considerably. Nobody calls it what it is — favoritism dressed as prudence — but everyone recognizes the shape of it.",
+            "effects": "denarii-15|fides+2"
+          },
+          "failure": {
+            "text": "The case does not land. You pay the full sum anyway, and the lobbying itself reads as the complaint everyone else was too proud to voice out loud.",
+            "effects": "denarii-40|fides-3"
+          }
+        },
+        {
+          "id": "evade-quietly",
+          "label": "Move assets quietly before the assessors call (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "The assessors find rather less than they expected and rather less than exists. Nobody can prove otherwise, which is not quite the same thing as nobody suspecting it.",
+            "effects": "corruption+5"
+          },
+          "failure": {
+            "text": "The assessors are not as easily managed as hoped, and find everything, plus a very clear sense of why it was briefly somewhere else.",
+            "effects": "denarii-40|fides-6"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "evt-cri-constitution-veto-standoff",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "constitution", "op": "gte", "value": 40 }],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Tribune's Standoff",
+      "body": "Gnaeus Marcius has vetoed the consuls' business for the fourth session running, and the courts have simply stopped scheduling anything that might be blocked — which is nearly everything. The consuls call it obstruction. Marcius calls it the office working exactly as designed. Both of them are, in the narrow sense, right, which is the whole problem.",
+      "image": "tribune-veto-standoff",
+      "choices": [
+        {
+          "id": "side-tribune",
+          "label": "Back the Tribune's veto publicly",
+          "success": {
+            "text": "You call it what Marcius calls it: the office working. The consuls do not forget who said so.",
+            "effects": "popularesRel+6|optimatesRel-6"
+          }
+        },
+        {
+          "id": "side-consuls",
+          "label": "Back the consuls against the obstruction",
+          "success": {
+            "text": "You call it obstruction, plainly, and the consuls are grateful for one voice saying so without hedging. The tribal assembly hears about it by evening.",
+            "effects": "optimatesRel+6|popularesRel-6"
+          }
+        },
+        {
+          "id": "broker-compromise",
+          "label": "Broker a narrow compromise between them (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "It takes two private meetings and a concession from each man that neither wanted to make in public, but the courts sit again by the week's end.",
+            "effects": "fides+6|crisis-constitution-5"
+          },
+          "failure": {
+            "text": "Neither man will move first, and your attempt to make them looks, from the outside, like meddling that accomplished nothing.",
+            "effects": "fides-4|crisis-constitution+3"
+          }
+        }
+      ]
+    }
+  ]
+}

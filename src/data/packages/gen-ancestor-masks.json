@@ -1,0 +1,36 @@
+{
+  "id": "evt-gen-ancestor-masks",
+  "trigger": "season",
+  "conditions": [
+    { "type": "season", "index": 3 },
+    { "type": "resource", "key": "lifetimeDignitas", "op": "gte", "value": 350 }
+  ],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Ancestor Masks",
+      "body": "Midwinter, and the wax imagines come down from their cupboards as they do every year, worn by household actors for the funeral procession's rehearsal of the dead. This year the display draws a longer look than usual from the neighbours — a household with this many masks worth taking down is no longer merely old. It is becoming something people mean a particular thing by mentioning.",
+      "image": "wax-ancestor-masks",
+      "choices": [
+        {
+          "id": "conduct-fully",
+          "label": "Conduct the full rite, masks and procession alike",
+          "success": {
+            "text": "The household does right by its dead in full view of the street. It costs an afternoon and buys the kind of quiet respect that no single season's politics can.",
+            "effects": "lifetimeDignitas+5"
+          }
+        },
+        {
+          "id": "private-observance",
+          "label": "Keep the observance private this year",
+          "success": {
+            "text": "The masks come down and go back up again without an audience. The ancestors, presumably, do not mind either way. The neighbours notice the absence of a show more than they would have noticed the show itself.",
+            "effects": "fides+2"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "evt-rep-new-man-embarrassment",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "rep-new-man-declined", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Pomponius, Risen Anyway",
+      "body": "Quintus Pomponius, the new man whose ambition you declined to back, has won his office regardless — under a rival clan's sponsorship, as it happens, and he is not shy in the Forum about mentioning which house believed in him first. It costs you nothing material. It costs you, in the small currency of who guessed right, rather more than you would like.",
+      "image": "novus-homo",
+      "choices": [
+        {
+          "id": "laugh-it-off",
+          "label": "Laugh it off graciously in public",
+          "success": {
+            "text": "You congratulate him warmly enough that nobody can call you a poor loser, even though you were never quite in the race. It is not much of a wound, but it is one.",
+            "effects": "fides-2|setFlag:rep-new-man-declined:false"
+          }
+        },
+        {
+          "id": "undercut-him",
+          "label": "Quietly needle his new patrons about his loyalty (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "A few carefully placed doubts about how portable Pomponius's gratitude really is reach the clan that sponsored him. It costs him nothing today. It will cost him something eventually.",
+            "effects": "fides+3|setFlag:rep-new-man-declined:false"
+          },
+          "failure": {
+            "text": "The doubts are traced back to a man who declined to sponsor Pomponius himself, which makes the whole effort look exactly like the sour grapes it was.",
+            "effects": "fides-4|setFlag:rep-new-man-declined:false"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "evt-shp-grain-reckoning",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "grain-fleet-reckoning", "equals": true }],
+  "weight": 4,
+  "seasons": [0],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Reckoning",
+      "body": "Spring has arrived, and with it the question of whether last autumn's arrangement for the grain supply holds up to daylight. Whatever was done to steady the market — a syndicate's discreet ships, a quieter alternative, or nothing at all — is now a matter the Forum has started asking pointed questions about, and the answers are no longer entirely yours to control.",
+      "image": "spring-forum-questions",
+      "choices": [
+        {
+          "id": "stand-behind-it",
+          "label": "Stand behind the arrangement publicly, whatever it was",
+          "success": {
+            "text": "You own the decision without flinching, and a Forum that respects nerve more than it respects consistency largely lets the matter rest.",
+            "effects": "lifetimeDignitas+5|setFlag:grain-fleet-reckoning:false"
+          }
+        },
+        {
+          "id": "distance-quietly",
+          "label": "Quietly distance yourself from how it was actually handled (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "The details, such as they were, quietly stop being associated with your name by the time anyone thinks to ask twice.",
+            "effects": "fides+3|setFlag:grain-fleet-reckoning:false"
+          },
+          "failure": {
+            "text": "The distancing itself becomes the story — a household that steadied the grain market and then tried to pretend it hadn't, which the Forum finds considerably more interesting than the original arrangement.",
+            "effects": "fides-5|setFlag:grain-fleet-reckoning:false"
+          }
+        }
+      ]
+    }
+  ]
+}

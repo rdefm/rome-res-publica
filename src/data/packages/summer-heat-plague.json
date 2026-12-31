@@ -1,0 +1,34 @@
+{
+  "id": "evt-summer-heat-plague",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "seasons": [1],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Fever in the Subura",
+      "body": "The physicians are calling it the summer fever — which is what physicians call something when they do not know what it is. It has been in the Subura for three weeks and has now appeared in the Esquiline. The market stalls near the Tiber have closed. Your steward estimates that a third of your urban clients live in the affected streets.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "fund-relief",
+          "label": "Send food and medicine into the Subura — your name should be visible in a crisis",
+          "success": {
+            "text": "Carts of grain and vinegar move through the affected streets under your steward's direction. You do not go yourself — no senator does — but your family's name is spoken in the Subura with something other than indifference for the rest of the summer.",
+            "effects": "denarii-30|plebs+8|fides+4"
+          }
+        },
+        {
+          "id": "close-gates",
+          "label": "Seal the domus and wait — Rome has survived fevers before",
+          "success": {
+            "text": "The household remains healthy. The streets beyond the gate do not. Stability, in a city that remembers everything, costs more than it saves.",
+            "effects": "fides-3"
+          }
+        }
+      ]
+    }
+  ]
+}

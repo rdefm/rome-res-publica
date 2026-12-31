@@ -1,0 +1,34 @@
+{
+  "id": "evt-yr-winter-fireside",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 3,
+  "seasons": [3],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "An Evening With No Business In It",
+      "body": "For once there is nothing on the household ledger that needs your attention tonight — no petitioner at the gate, no letter demanding an answer before morning. The brazier is lit, the family is gathered without having been summoned, and it occurs to you, not for the first time this winter, how rarely an evening like this one is allowed to simply happen.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "stay-present",
+          "label": "Stay, and let the evening be exactly what it is",
+          "success": {
+            "text": "Nothing of consequence happens, in the sense that ledgers understand consequence. Everything of consequence happens, in every other sense that matters to the people in the room.",
+            "effects": "fides+4"
+          }
+        },
+        {
+          "id": "work-anyway",
+          "label": "Retreat to the study — the accounts will not balance themselves",
+          "success": {
+            "text": "The accounts do, in fact, balance somewhat better for the attention. The room you left does not seem to notice you were gone, which is its own kind of answer.",
+            "effects": "lifetimeDignitas+1|fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

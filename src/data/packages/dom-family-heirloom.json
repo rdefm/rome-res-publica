@@ -1,0 +1,33 @@
+{
+  "id": "evt-dom-family-heirloom",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 3,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Signet in the Strongbox",
+      "body": "Clearing out a storeroom, your steward finds a signet ring that belonged to your grandfather — and a note, in your late uncle's hand, claiming it was promised to his branch of the family and never returned. Your uncle's son, still living, does not know the note exists yet. You are, for the moment, the only person who has to decide whether he ever will.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "return-heirloom",
+          "label": "Send the ring to your cousin along with the note",
+          "success": {
+            "text": "Your cousin's reply is three lines long and unmistakably moved, in the understated way men of this family manage to be moved. The ring was never worth much. The gesture, evidently, was worth more.",
+            "effects": "fides+4|lifetimeDignitas-1"
+          }
+        },
+        {
+          "id": "keep-heirloom",
+          "label": "Keep it — a grandfather's ring belongs with his name, and you carry it now",
+          "success": {
+            "text": "The note goes back in the strongbox, unanswered. The ring goes on your hand. Whether this was the right decision is a question with no one left alive to settle it.",
+            "effects": "lifetimeDignitas+3"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "evt-gen-measured-against-old",
+  "trigger": "season",
+  "conditions": [{ "type": "resource", "key": "lifetimeDignitas", "op": "gte", "value": 300 }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "What This House Used to Be",
+      "body": "A petitioner, mid-request, catches himself and says it anyway: \"In your grandfather's day, a thing like this would already be settled.\" He does not mean it unkindly. He means it exactly as unkindly as it sounds, and now it is sitting in the room between you, unretractable.",
+      "image": "petitioner-atrium",
+      "choices": [
+        {
+          "id": "accept-humbly",
+          "label": "Accept the comparison without argument",
+          "success": {
+            "text": "You let the remark stand. There is a kind of strength in not needing to win every comparison to the dead, and the petitioner, disarmed, gets down to his actual business.",
+            "effects": "fides+2"
+          }
+        },
+        {
+          "id": "reframe-it",
+          "label": "Answer the comparison directly (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "You make the case, without quite sounding defensive about it, for what this generation has built that the last one never had the chance to. It lands.",
+            "effects": "lifetimeDignitas+4"
+          },
+          "failure": {
+            "text": "The defense sounds exactly as defensive as it is, and the petitioner leaves more convinced of his opening remark than he was before you answered it.",
+            "effects": "fides-4"
+          }
+        },
+        {
+          "id": "dismiss-him",
+          "label": "Dismiss the comparison and move the meeting along",
+          "success": {
+            "text": "You decline to engage with it at all. The petitioner takes the hint. The remark, unanswered, has a way of being remembered anyway.",
+            "effects": "fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

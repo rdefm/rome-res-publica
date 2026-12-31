@@ -1,0 +1,46 @@
+{
+  "id": "evt-off-aedile-market-weights",
+  "trigger": "season",
+  "conditions": [{ "type": "office", "held": "aedile" }],
+  "weight": 8,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Market-Weights Case",
+      "body": "A grain merchant named Gaius Naevius has been caught with weights shaved a fraction light — not enough to notice once, more than enough to matter across a season's sales. The market wants to know what an aedile actually does about it, and half the stallholders are watching to see if the answer is \"something\" or \"nothing.\"",
+      "image": "market-scales",
+      "choices": [
+        {
+          "id": "prosecute-openly",
+          "label": "Prosecute him publicly in the market itself (Rhetoric check, difficulty 5)",
+          "check": { "skill": "rhetoric", "atLeast": 5 },
+          "success": {
+            "text": "The public accounting is thorough and, more importantly, visible. Every stallholder in earshot goes home having watched the office actually work.",
+            "effects": "plebs+5|fides+3"
+          },
+          "failure": {
+            "text": "Naevius has a lawyer sharper than the occasion called for, and the case unravels in front of the very crowd you meant to reassure.",
+            "effects": "fides-3"
+          }
+        },
+        {
+          "id": "fine-quietly",
+          "label": "Fine him quietly and correct the weights without a scene",
+          "success": {
+            "text": "The fine is paid, the weights corrected, and no one outside the guild hears a word of it. Discreet, adequate, and entirely forgettable — which is not always the wrong outcome.",
+            "effects": "denarii+15|fides+1"
+          }
+        },
+        {
+          "id": "look-away",
+          "label": "Accept his private apology and let the matter drop (+20 Asses)",
+          "success": {
+            "text": "Naevius is grateful in a manner that arrives, discreetly, at your door by evening. The weights stay exactly as shaved as they were.",
+            "effects": "denarii+20|corruption+6"
+          }
+        }
+      ]
+    }
+  ]
+}

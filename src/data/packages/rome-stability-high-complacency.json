@@ -1,0 +1,32 @@
+{
+  "id": "evt-rome-stability-high-complacency",
+  "trigger": "season",
+  "conditions": [{ "type": "rome", "key": "stability", "op": "gte", "value": 85 }],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Quiet Morning to Spend",
+      "body": "Rome is, for once, at ease with itself — no crisis loud enough to command attention, no faction sharp enough to need managing. Aulus Otacilius, an old acquaintance with a favor he has never called in, mentions over wine that a quiet word from you, today, while nobody is watching closely, could settle a small matter permanently in his favor.",
+      "image": "quiet-forum-morning",
+      "choices": [
+        {
+          "id": "spend-quietly",
+          "label": "Spend the quiet morning settling his matter (−10 Asses)",
+          "success": {
+            "text": "It costs almost nothing and is noticed by almost no one, which is exactly the point of doing a favor on a day like this one. Otacilius will remember it long after the day is forgotten.",
+            "effects": "denarii-10|lifetimeDignitas+4"
+          }
+        },
+        {
+          "id": "let-it-pass",
+          "label": "Let the quiet morning pass unused",
+          "success": {
+            "text": "You decline, pleasantly. Otacilius does not press it. Some mornings are worth simply having, without spending them on anyone."
+          }
+        }
+      ]
+    }
+  ]
+}

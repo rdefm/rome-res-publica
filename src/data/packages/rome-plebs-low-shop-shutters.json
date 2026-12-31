@@ -1,0 +1,46 @@
+{
+  "id": "evt-rome-plebs-low-shop-shutters",
+  "trigger": "season",
+  "conditions": [{ "type": "rome", "key": "plebs", "op": "lt", "value": 20 }],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Broken Shutters on the Vicus",
+      "body": "Someone went down the Vicus overnight with a crowbar and no particular target — a baker's shutter here, a cobbler's stall there, nothing stolen, just broken. The shopkeepers are less angry at the vandal, oddly, than at the Senate that let the city get to a mood where this is what a bad night looks like.",
+      "image": "broken-shop-shutters",
+      "choices": [
+        {
+          "id": "pay-repairs",
+          "label": "Pay for the repairs out of your own purse (−20 Asses)",
+          "success": {
+            "text": "The shutters are mended within two days, and the shopkeepers know exactly whose coin did it. It buys goodwill on a street that badly needed some.",
+            "effects": "denarii-20|plebs+4"
+          }
+        },
+        {
+          "id": "blame-agitators",
+          "label": "Publicly blame outside agitators, not genuine grievance (Rhetoric check, difficulty 5)",
+          "check": { "skill": "rhetoric", "atLeast": 5 },
+          "success": {
+            "text": "The explanation is convenient enough, and delivered smoothly enough, that most of the Curia is happy to accept it without asking who the agitators actually were.",
+            "effects": "fides+4"
+          },
+          "failure": {
+            "text": "Nobody on the Vicus believes a word of it, and several of them say so, loudly, within your hearing. The explanation convinces exactly the people who did not need convincing.",
+            "effects": "fides-4|plebs-3"
+          }
+        },
+        {
+          "id": "do-nothing",
+          "label": "Do nothing — shutters are not the Senate's business",
+          "success": {
+            "text": "The shutters stay broken through the week. So, in a smaller way, does the street's patience with everyone above it.",
+            "effects": "plebs-4|crisis-unrest+2"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "evt-yr-summer-street-performers",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 3,
+  "seasons": [1],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Players at the Crossroads",
+      "body": "A small troupe of itinerant performers — acrobats, a flute girl, a man who juggles knives with more confidence than skill — has set up at the crossroads near your domus, drawing a crowd of household slaves and neighbourhood children before anyone official has decided whether to chase them off. Your steward asks, not for the first time this summer, what you'd like done about it.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "sponsor-troupe",
+          "label": "Pay them to perform properly at your gate for the evening",
+          "success": {
+            "text": "The knife juggler does not cut himself, which the crowd seems disappointed by. Everyone else goes home fed on a free show and the general impression that your household is a generous one.",
+            "effects": "denarii-10|plebs+4|fides+2"
+          }
+        },
+        {
+          "id": "move-along",
+          "label": "Have them moved along — a crossroads crowd is a crowd for pickpockets too",
+          "success": {
+            "text": "The troupe packs up without complaint; they have done this before, in better and worse streets than this one. The crossroads is quiet again by evening."
+          }
+        }
+      ]
+    }
+  ]
+}

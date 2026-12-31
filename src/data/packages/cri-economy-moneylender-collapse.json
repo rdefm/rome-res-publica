@@ -1,0 +1,46 @@
+{
+  "id": "evt-cri-economy-moneylender-collapse",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "economy", "op": "gte", "value": 40 }],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Banker's Ruin",
+      "body": "Gaius Fufidius's banking house has failed overnight, and one of your own clients had two years' savings sitting in it. He arrives at your domus not to ask for coin outright — patrons are not obliged, and he knows it — but to ask, plainly, whether his patron intends to let him lose everything without a word said on his behalf.",
+      "image": "banker-ruined",
+      "choices": [
+        {
+          "id": "cover-losses",
+          "label": "Cover his losses yourself (−35 Asses)",
+          "success": {
+            "text": "He does not have the words for it and does not try very hard to find them. Word of the gesture reaches other clients faster than you expected it to.",
+            "effects": "denarii-35|fides+5"
+          }
+        },
+        {
+          "id": "help-recover",
+          "label": "Use your standing to press Fufidius's creditors on his behalf (Intrigus check, difficulty 5)",
+          "check": { "skill": "intrigus", "atLeast": 5 },
+          "success": {
+            "text": "Enough pressure in enough quiet rooms recovers a portion of what was lost — not all of it, but enough that your client stops looking like a ruined man.",
+            "effects": "fides+4|crisis-economy-3"
+          },
+          "failure": {
+            "text": "Fufidius's creditors have larger names than yours leaning on them already. Your effort adds nothing to the pile except the appearance of trying.",
+            "effects": "fides-3"
+          }
+        },
+        {
+          "id": "offer-nothing",
+          "label": "Offer sympathy and nothing else — his losses are not your debt",
+          "success": {
+            "text": "You are, strictly, correct. He thanks you for your time in a voice that says he will remember exactly how much that time was worth.",
+            "effects": "fides-4"
+          }
+        }
+      ]
+    }
+  ]
+}

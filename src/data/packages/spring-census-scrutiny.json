@@ -1,0 +1,38 @@
+{
+  "id": "evt-spring-census-scrutiny",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "census-fraud-suspected", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Statius Remembers the Ledger",
+      "body": "Statius the clerk has been promoted — Fabius Buteo thought well of the diligence that caught your family's figures last year — and his first act in the new post is to reopen the file. He is not hostile about it, which somehow makes the letter requesting your presence at the tabularium harder to read as anything but trouble.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "cooperate",
+          "label": "Attend in person and cooperate fully — setFlag clears with the visit",
+          "success": {
+            "text": "A long morning of ledgers and careful questions ends with Statius satisfied and the matter formally closed. It costs more than the original fine would have. It is, this time, honestly paid.",
+            "effects": "denarii-20|fides+4|setFlag:census-fraud-suspected:false"
+          }
+        },
+        {
+          "id": "stonewall",
+          "label": "Send a lawyer in your place and answer nothing directly",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "Your lawyer is better at this than you gave him credit for. The file closes on a technicality, and Statius's promotion does not extend to a grudge he can act on.",
+            "effects": "fides+2|setFlag:census-fraud-suspected:false"
+          },
+          "failure": {
+            "text": "The lawyer's technicalities do not survive contact with a clerk who has read every line twice. The matter closes anyway — files must close — but not in your favour, and not quietly.",
+            "effects": "fides-10|lifetimeDignitas-5|setFlag:census-fraud-suspected:false"
+          }
+        }
+      ]
+    }
+  ]
+}

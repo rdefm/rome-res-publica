@@ -1,0 +1,46 @@
+{
+  "id": "evt-shp-grain-syndicate",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "grain-fleet-pressure", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Syndicate's Offer",
+      "body": "Gnaeus Atinius, who controls more merchant hulls out of Ostia than any three other men combined, proposes privately to guarantee next year's grain supply through his ships alone — for a considerable price, and for your household's political cover should anyone ask too closely where, exactly, a wartime syndicate is sourcing grain that Carthaginian waters ought to make impossible to move at all.",
+      "image": "merchant-syndicate-offer",
+      "choices": [
+        {
+          "id": "accept-syndicate",
+          "label": "Accept Atinius's arrangement",
+          "success": {
+            "text": "The grain arrives, reliably, all through the following year, and the market never learns how narrowly it avoided a second bad autumn. Atinius is a careful man about where his hulls have been. He is not the only one who will remember the arrangement.",
+            "effects": "crisis-economy-5|createLatentSecret:provincial_plunder:2|setFlag:grain-fleet-pressure:false|setFlag:grain-fleet-reckoning:true"
+          }
+        },
+        {
+          "id": "seek-honest-alternative",
+          "label": "Refuse Atinius and seek an honest alternative supply (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "A quieter search turns up smaller, cleaner suppliers willing to fill the gap without Atinius's particular terms attached. It costs more in coin and effort than his offer would have, and costs nothing else.",
+            "effects": "denarii-20|crisis-economy-3|setFlag:grain-fleet-pressure:false|setFlag:grain-fleet-reckoning:true"
+          },
+          "failure": {
+            "text": "The honest alternative does not materialize in time, and the market feels the gap Atinius's ships would have filled. He notes, politely, that his offer still stands.",
+            "effects": "crisis-economy+3|setFlag:grain-fleet-pressure:false|setFlag:grain-fleet-reckoning:true"
+          }
+        },
+        {
+          "id": "decline-everything",
+          "label": "Decline the arrangement and leave the matter to the treasury",
+          "success": {
+            "text": "You take no part in solving it. The treasury manages, as it usually does, at a cost the treasury and not your household absorbs.",
+            "effects": "crisis-economy+2|setFlag:grain-fleet-pressure:false"
+          }
+        }
+      ]
+    }
+  ]
+}

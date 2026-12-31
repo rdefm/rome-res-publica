@@ -1,0 +1,34 @@
+{
+  "id": "evt-spring-lustration",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "seasons": [0],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Lustration Rite",
+      "body": "A haruspex named Spurinna arrives before the morning meal, uninvited and unhurried. He has examined the entrails, he explains, and found three signs of pollution that require immediate purification of the household — for a modest consideration. Your steward waits at the door with the household accounts open.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "commission",
+          "label": "Commission the rite and pay the fee",
+          "success": {
+            "text": "Spurinna burns herbs in every room and speaks words over the threshold. You feel no different, but the household staff seem steadier for it.",
+            "effects": "denarii-20|fides+4|lifetimeDignitas+3"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Send him away — the gods require deeds, not rites",
+          "success": {
+            "text": "Spurinna departs without argument, which somehow makes it worse. Three days later you begin to wonder if the spring rains are connected.",
+            "effects": "fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

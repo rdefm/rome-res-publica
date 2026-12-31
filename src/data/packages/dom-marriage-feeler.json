@@ -1,0 +1,32 @@
+{
+  "id": "evt-dom-marriage-feeler",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Quiet Inquiry",
+      "body": "A minor family from the Aventine — respectable, solvent, entirely below the notice of the great clans — has sent a mutual acquaintance to feel out whether a marriage between their son and a daughter of your household might be welcome. It is not an insulting offer. It is also, plainly, not an ambitious one.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "entertain-offer",
+          "label": "Entertain the idea — not every alliance needs to be a strategic masterstroke",
+          "success": {
+            "text": "Word gets back that the family is pleased, and cautiously so — pleasure and caution being, for a family that size, close to the same feeling. Nothing is decided. The door stays open.",
+            "effects": "fides+3|plebs+2"
+          }
+        },
+        {
+          "id": "decline-quietly",
+          "label": "Decline through the same quiet channel it arrived by",
+          "success": {
+            "text": "The acquaintance carries the answer back with the same discretion he carried the question. No one outside three households will ever know the offer was made at all."
+          }
+        }
+      ]
+    }
+  ]
+}

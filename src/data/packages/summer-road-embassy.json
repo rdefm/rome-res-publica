@@ -1,0 +1,34 @@
+{
+  "id": "evt-summer-road-embassy",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "seasons": [1],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Delegation from the East",
+      "body": "A party of Sicilian representatives — sent by the Greek cities on the eastern coast to make formal representations to the Senate — has arrived in Rome two weeks early and without the proper introduction letters. They are staying at an insula near the Aventine, waiting politely but visibly for someone in the Senate to take notice. Your secretary mentions it at breakfast as though it is not urgent, which is how he mentions everything that is.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "receive",
+          "label": "Receive them at the domus — hospitality is its own form of influence",
+          "success": {
+            "text": "Three hours of careful listening and expensive wine. The delegation departs with letters of introduction — written by you — for the relevant Senate committees. You have made friends with people who will remember the meal when the treaty negotiations begin.",
+            "effects": "denarii-25|fides+6"
+          }
+        },
+        {
+          "id": "pass",
+          "label": "File the matter away — the Senate has a process for this",
+          "success": {
+            "text": "The delegation finds its way through the proper channels without you. Someone else receives the credit for their reception. The cost of doing nothing is rarely obvious in the moment.",
+            "effects": "fides-3"
+          }
+        }
+      ]
+    }
+  ]
+}

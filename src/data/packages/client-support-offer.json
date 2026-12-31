@@ -1,0 +1,23 @@
+{
+  "id": "evt-client-support-offer",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 7,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Voice for the People",
+      "body": "A plebeian advocate named {clientName} has been singing the praises of the {gensPlural} in the Forum. He seeks formal patronage in return.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "Grant him patronage",
+          "success": { "effects": "addClient:publicSupport" }
+        },
+        { "id": "refuse", "label": "Decline — you need no mouthpiece", "success": {} }
+      ]
+    }
+  ]
+}

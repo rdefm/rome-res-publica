@@ -1,0 +1,927 @@
+{
+ "evt-client-muscle-offer": {
+  "conditions": [],
+  "weight": 7,
+  "choices": {
+   "accept": "||addClient:muscle||",
+   "refuse": "||||"
+  }
+ },
+ "evt-client-support-offer": {
+  "conditions": [],
+  "weight": 7,
+  "choices": {
+   "accept": "||addClient:publicSupport||",
+   "refuse": "||||"
+  }
+ },
+ "evt-client-votes-offer": {
+  "conditions": [],
+  "weight": 6,
+  "choices": {
+   "accept": "||addClient:votingSway||",
+   "refuse": "||||"
+  }
+ },
+ "evt-spring-lustration": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   0
+  ],
+  "choices": {
+   "commission": "||denarii-20|fides+4|lifetimeDignitas+3||",
+   "refuse": "||fides-2||"
+  }
+ },
+ "evt-spring-planting": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   0
+  ],
+  "choices": {
+   "lend": "||||evt-autumn-repayment",
+   "decline": "||fides-3||"
+  }
+ },
+ "evt-spring-census-rumor": {
+  "conditions": [],
+  "weight": 4,
+  "seasons": [
+   0
+  ],
+  "choices": {
+   "declare-honestly": "||fides+3|lifetimeDignitas+2||",
+   "understate": "|intrigus 5|denarii+20|fides+1|denarii-15|fides-6|setFlag:census-fraud-suspected:true|"
+  }
+ },
+ "evt-spring-census-scrutiny": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "census-fraud-suspected",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "cooperate": "||denarii-20|fides+4|setFlag:census-fraud-suspected:false||",
+   "stonewall": "|rhetoric 6|fides+2|setFlag:census-fraud-suspected:false|fides-10|lifetimeDignitas-5|setFlag:census-fraud-suspected:false|"
+  }
+ },
+ "evt-yr-parilia": {
+  "conditions": [],
+  "weight": 4,
+  "seasons": [
+   0
+  ],
+  "choices": {
+   "sponsor": "||denarii-15|fides+6|plebs+3||",
+   "abstain": "||denarii-3|fides-2||"
+  }
+ },
+ "evt-yr-tiber-flood": {
+  "conditions": [],
+  "weight": 4,
+  "seasons": [
+   0
+  ],
+  "choices": {
+   "send-help": "||denarii-20|fides+5||",
+   "send-word": "||fides-4||"
+  }
+ },
+ "evt-summer-campaign-fever": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   1
+  ],
+  "choices": {
+   "back-him": "||denarii-25|fides+4||",
+   "counsel": "||fides+2||"
+  }
+ },
+ "evt-summer-heat-plague": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   1
+  ],
+  "choices": {
+   "fund-relief": "||denarii-30|plebs+8|fides+4||",
+   "close-gates": "||fides-3||"
+  }
+ },
+ "evt-summer-road-embassy": {
+  "conditions": [],
+  "weight": 4,
+  "seasons": [
+   1
+  ],
+  "choices": {
+   "receive": "||denarii-25|fides+6||",
+   "pass": "||fides-3||"
+  }
+ },
+ "evt-yr-summer-opportunity": {
+  "conditions": [],
+  "weight": 4,
+  "seasons": [
+   1
+  ],
+  "choices": {
+   "move-in": "|rhetoric 5|fides+6|optimatesRel-2|fides-3|",
+   "let-it-lie": "||||"
+  }
+ },
+ "evt-yr-consualia": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   1
+  ],
+  "choices": {
+   "attend": "||fides+4|optimatesRel+3||",
+   "decline-attend": "||fides-2||"
+  }
+ },
+ "evt-yr-summer-street-performers": {
+  "conditions": [],
+  "weight": 3,
+  "seasons": [
+   1
+  ],
+  "choices": {
+   "sponsor-troupe": "||denarii-10|plebs+4|fides+2||",
+   "move-along": "||||"
+  }
+ },
+ "evt-autumn-harvest": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   2
+  ],
+  "choices": {
+   "buy-distribute": "||denarii-30|plebs+6||",
+   "sell": "||denarii+25|plebs-3||"
+  }
+ },
+ "evt-autumn-vintage": {
+  "conditions": [
+   {
+    "type": "asset",
+    "definitionId": "vineyard"
+   }
+  ],
+  "weight": 5,
+  "seasons": [
+   2
+  ],
+  "choices": {
+   "sell-vintage": "||gold+35||",
+   "gift-vintage": "||fides+8|lifetimeDignitas+4||"
+  }
+ },
+ "evt-yr-ludi-romani": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   2
+  ],
+  "choices": {
+   "confront-publicly": "|rhetoric 6|lifetimeDignitas+6|optimatesRel-3|lifetimeDignitas-6|fides-4|",
+   "let-it-pass": "||fides+2||"
+  }
+ },
+ "evt-yr-autumn-magistrate-audit": {
+  "conditions": [],
+  "weight": 4,
+  "seasons": [
+   2
+  ],
+  "choices": {
+   "produce-receipts": "||fides+3|lifetimeDignitas+2||",
+   "send-steward": "||denarii-8||"
+  }
+ },
+ "evt-winter-saturnalia": {
+  "conditions": [],
+  "weight": 6,
+  "seasons": [
+   3
+  ],
+  "choices": {
+   "host-generously": "||denarii-40|fides+8|plebs+6||",
+   "economise": "||fides-3||"
+  }
+ },
+ "evt-winter-election-eve": {
+  "conditions": [
+   {
+    "type": "campaigning"
+   }
+  ],
+  "weight": 5,
+  "seasons": [
+   3
+  ],
+  "choices": {
+   "court-bloc": "||fides-5|plebs+5||",
+   "leave-it": "||||"
+  }
+ },
+ "evt-yr-winter-fireside": {
+  "conditions": [],
+  "weight": 3,
+  "seasons": [
+   3
+  ],
+  "choices": {
+   "stay-present": "||fides+4||",
+   "work-anyway": "||lifetimeDignitas+1|fides-2||"
+  }
+ },
+ "evt-dom-tutor": {
+  "conditions": [],
+  "weight": 4,
+  "choices": {
+   "engage-tutor": "||denarii-20|rhetoric+1||",
+   "decline-tutor": "||||"
+  }
+ },
+ "evt-dom-freedman-petition": {
+  "conditions": [],
+  "weight": 4,
+  "choices": {
+   "grant-name": "||fides+3|denarii+15||",
+   "refuse-name": "||fides-3||"
+  }
+ },
+ "evt-dom-illness-scare": {
+  "conditions": [],
+  "weight": 4,
+  "choices": {
+   "spare-no-cost": "||denarii-25|fides+3||",
+   "trust-household-physician": "||||"
+  }
+ },
+ "evt-dom-sibling-friction": {
+  "conditions": [],
+  "weight": 5,
+  "choices": {
+   "mediate-now": "||fides+2|setFlag:sibling-rivalry-open:true||",
+   "let-it-cool": "||setFlag:sibling-rivalry-open:true||"
+  }
+ },
+ "evt-dom-sibling-reconciliation": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "sibling-rivalry-open",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "favour-heir": "||lifetimeDignitas+2|fides-2|setFlag:sibling-rivalry-open:false||",
+   "divide-fairly": "||fides+4|setFlag:sibling-rivalry-open:false||"
+  }
+ },
+ "evt-dom-marriage-feeler": {
+  "conditions": [],
+  "weight": 4,
+  "choices": {
+   "entertain-offer": "||fides+3|plebs+2||",
+   "decline-quietly": "||||"
+  }
+ },
+ "evt-dom-old-friend": {
+  "conditions": [],
+  "weight": 4,
+  "choices": {
+   "help-generously": "||denarii-25|fides+5|lifetimeDignitas+2||",
+   "help-modestly": "||denarii-8|fides+1||"
+  }
+ },
+ "evt-dom-steward-request": {
+  "conditions": [],
+  "weight": 4,
+  "choices": {
+   "grant-request": "||denarii-15|fides+3||",
+   "decline-request": "||fides-3||"
+  }
+ },
+ "evt-dom-neighbor-dispute": {
+  "conditions": [],
+  "weight": 3,
+  "choices": {
+   "argue-case": "|rhetoric 5|lifetimeDignitas+3|fides-4|",
+   "concede-gracefully": "||denarii-12|fides+2||"
+  }
+ },
+ "evt-dom-family-heirloom": {
+  "conditions": [],
+  "weight": 3,
+  "choices": {
+   "return-heirloom": "||fides+4|lifetimeDignitas-1||",
+   "keep-heirloom": "||lifetimeDignitas+3||"
+  }
+ },
+ "evt-winter-frozen-tiber": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   3
+  ],
+  "choices": {
+   "send-fuel": "||denarii-20|fides+5||",
+   "reserve": "||fides-2||"
+  }
+ },
+ "evt-cri-unrest-bread-queue": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "unrest",
+    "op": "gte",
+    "value": 40
+   }
+  ],
+  "weight": 7,
+  "choices": {
+   "send-guard": "|martial 5|crisis-unrest-4|fides+3|crisis-unrest+4|fides-4|",
+   "denarii-dole": "||denarii-25|plebs+5|crisis-unrest-3||",
+   "stay-away": "||crisis-unrest+5|fides-2||"
+  }
+ },
+ "evt-cri-unrest-demagogue": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "unrest",
+    "op": "gte",
+    "value": 40
+   }
+  ],
+  "weight": 6,
+  "choices": {
+   "answer-him": "|rhetoric 6|fides+8|fides-8|crisis-unrest+3|",
+   "dignified-silence": "||fides-2|crisis-unrest-1||",
+   "quiet-smear": "|intrigus 6|fides+3|crisis-unrest-2|fides-5|crisis-unrest+4|"
+  }
+ },
+ "evt-cri-economy-moneylender-collapse": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "economy",
+    "op": "gte",
+    "value": 40
+   }
+  ],
+  "weight": 6,
+  "choices": {
+   "cover-losses": "||denarii-35|fides+5||",
+   "help-recover": "|intrigus 5|fides+4|crisis-economy-3|fides-3|",
+   "offer-nothing": "||fides-4||"
+  }
+ },
+ "evt-cri-economy-contractors-abandon": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "economy",
+    "op": "gte",
+    "value": 40
+   }
+  ],
+  "weight": 6,
+  "choices": {
+   "fund-personally": "||denarii-30|stability+4||",
+   "petition-treasury": "|rhetoric 6|stability+3|fides+3|fides-3|",
+   "let-it-stand": "||stability-4||"
+  }
+ },
+ "evt-cri-constitution-veto-standoff": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "constitution",
+    "op": "gte",
+    "value": 40
+   }
+  ],
+  "weight": 6,
+  "choices": {
+   "side-tribune": "||popularesRel+6|optimatesRel-6||",
+   "side-consuls": "||optimatesRel+6|popularesRel-6||",
+   "broker-compromise": "|rhetoric 6|fides+6|crisis-constitution-5|fides-4|crisis-constitution+3|"
+  }
+ },
+ "evt-cri-constitution-extralegal-command": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "constitution",
+    "op": "gte",
+    "value": 50
+   }
+  ],
+  "weight": 5,
+  "choices": {
+   "denounce-publicly": "|rhetoric 7|fides+8|crisis-constitution-4|fides-6|",
+   "say-nothing": "||crisis-constitution+4||",
+   "quiet-inquiry": "|intrigus 6|fides+3|crisis-constitution-3|fides-3|crisis-constitution+2|"
+  }
+ },
+ "evt-cri-war-widows-petition": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "war",
+    "op": "gte",
+    "value": 40
+   }
+  ],
+  "weight": 6,
+  "choices": {
+   "personal-stipend": "||denarii-30|fides+6|plebs+4||",
+   "refer-treasury": "||fides-2|plebs-2||",
+   "turn-away": "||fides-6|plebs-4||"
+  }
+ },
+ "evt-cri-war-refugee-families": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "war",
+    "op": "gte",
+    "value": 40
+   }
+  ],
+  "weight": 5,
+  "choices": {
+   "take-as-clients": "||denarii-15|addClient:publicSupport:Refugee of Agrigentum:Klytia||",
+   "alms-and-send-on": "||denarii-10|fides+1||",
+   "refuse-entry": "||fides-4|crisis-unrest+2||"
+  }
+ },
+ "evt-cri-war-profiteer-partnership": {
+  "conditions": [
+   {
+    "type": "crisisTrack",
+    "track": "war",
+    "op": "gte",
+    "value": 40
+   }
+  ],
+  "weight": 5,
+  "choices": {
+   "accept-partnership": "||denarii+40|createLatentSecret:embezzlement:2||",
+   "refuse-partnership": "||lifetimeDignitas+4||"
+  }
+ },
+ "evt-rome-plebs-low-shop-shutters": {
+  "conditions": [
+   {
+    "type": "rome",
+    "key": "plebs",
+    "op": "lt",
+    "value": 20
+   }
+  ],
+  "weight": 6,
+  "choices": {
+   "pay-repairs": "||denarii-20|plebs+4||",
+   "blame-agitators": "|rhetoric 5|fides+4|fides-4|plebs-3|",
+   "do-nothing": "||plebs-4|crisis-unrest+2||"
+  }
+ },
+ "evt-rome-treasury-property-levy": {
+  "conditions": [
+   {
+    "type": "rome",
+    "key": "treasury",
+    "op": "lt",
+    "value": 10
+   }
+  ],
+  "weight": 7,
+  "choices": {
+   "pay-patriotically": "||denarii-40|fides+8||",
+   "lobby-reduction": "|rhetoric 6|denarii-15|fides+2|denarii-40|fides-3|",
+   "evade-quietly": "|intrigus 6|corruption+5|denarii-40|fides-6|"
+  }
+ },
+ "evt-rome-stability-high-complacency": {
+  "conditions": [
+   {
+    "type": "rome",
+    "key": "stability",
+    "op": "gte",
+    "value": 85
+   }
+  ],
+  "weight": 5,
+  "choices": {
+   "spend-quietly": "||denarii-10|lifetimeDignitas+4||",
+   "let-it-pass": "||||"
+  }
+ },
+ "evt-off-quaestor-account-whisper": {
+  "conditions": [
+   {
+    "type": "office",
+    "held": "quaestor"
+   }
+  ],
+  "weight": 8,
+  "choices": {
+   "investigate-quietly": "|intrigus 5|lifetimeDignitas+5|fides+2|fides-3|",
+   "report-upward": "||lifetimeDignitas+3||",
+   "file-it-away": "||||"
+  }
+ },
+ "evt-off-aedile-market-weights": {
+  "conditions": [
+   {
+    "type": "office",
+    "held": "aedile"
+   }
+  ],
+  "weight": 8,
+  "choices": {
+   "prosecute-openly": "|rhetoric 5|plebs+5|fides+3|fides-3|",
+   "fine-quietly": "||denarii+15|fides+1||",
+   "look-away": "||denarii+20|corruption+6||"
+  }
+ },
+ "evt-off-praetor-impossible-docket": {
+  "conditions": [
+   {
+    "type": "office",
+    "held": "praetor"
+   }
+  ],
+  "weight": 8,
+  "choices": {
+   "work-through-it": "|martial 4|lifetimeDignitas+5|fides+3|fides-2|",
+   "delegate-to-clerk": "||fides-2||",
+   "postpone-hard-cases": "||plebs-3||"
+  }
+ },
+ "evt-off-tribune-doorstep-supplicants": {
+  "conditions": [
+   {
+    "type": "office",
+    "held": "tribune"
+   }
+  ],
+  "weight": 8,
+  "choices": {
+   "hear-them-all": "||denarii-10|fides+6|plebs+5||",
+   "delegate-to-freedman": "||plebs+2||",
+   "turn-them-away": "||plebs-5||"
+  }
+ },
+ "evt-off-consul-levy-noshows": {
+  "conditions": [
+   {
+    "type": "office",
+    "held": "consul"
+   }
+  ],
+  "weight": 8,
+  "choices": {
+   "enforce-harshly": "|martial 6|stability+4|plebs-3|stability-3|crisis-unrest+3|",
+   "sell-exemptions": "||denarii+30|corruption+6||",
+   "let-it-slide": "||crisis-war+3|fides-2||"
+  }
+ },
+ "evt-rep-salutatio-parasites": {
+  "conditions": [
+   {
+    "type": "resource",
+    "key": "lifetimeDignitas",
+    "op": "gte",
+    "value": 180
+   }
+  ],
+  "weight": 6,
+  "choices": {
+   "indulge-generously": "||denarii-15|fides+4|plebs+2||",
+   "limit-attention": "||fides-2||",
+   "find-genuine": "|intrigus 5|addClient:votingSway:A Farmer's Word:Sextus Roscius|fides-2|"
+  }
+ },
+ "evt-rep-low-fides-social-creditor": {
+  "conditions": [
+   {
+    "type": "resource",
+    "key": "fides",
+    "op": "lt",
+    "value": 15
+   }
+  ],
+  "weight": 6,
+  "choices": {
+   "honor-fully": "||denarii-20|fides+5||",
+   "negotiate-partial": "|rhetoric 6|denarii-10|fides+2|fides-4|",
+   "refuse-debt": "||fides-6||"
+  }
+ },
+ "evt-rep-new-man-sponsorship": {
+  "conditions": [],
+  "weight": 5,
+  "choices": {
+   "sponsor-him": "||fides-5|setFlag:rep-new-man-sponsored:true||",
+   "decline-him": "||setFlag:rep-new-man-declined:true||"
+  }
+ },
+ "evt-rep-new-man-vindicated": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "rep-new-man-sponsored",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "accept-public-credit": "||fides+6|lifetimeDignitas+4|setFlag:rep-new-man-sponsored:false||",
+   "ask-quiet-favor": "|intrigus 5|denarii+25|setFlag:rep-new-man-sponsored:false|fides-3|setFlag:rep-new-man-sponsored:false|"
+  }
+ },
+ "evt-rep-new-man-embarrassment": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "rep-new-man-declined",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "laugh-it-off": "||fides-2|setFlag:rep-new-man-declined:false||",
+   "undercut-him": "|intrigus 6|fides+3|setFlag:rep-new-man-declined:false|fides-4|setFlag:rep-new-man-declined:false|"
+  }
+ },
+ "evt-aft-vindication-afterglow": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "trial-resolved-defense-won",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "accept-warmly": "||fides+4|setFlag:trial-resolved-defense-won:false||",
+   "press-the-threat": "|intrigus 5|fides+2|lifetimeDignitas+2|setFlag:trial-resolved-defense-won:false|fides-3|setFlag:trial-resolved-defense-won:false|"
+  }
+ },
+ "evt-aft-prosecution-cold-shoulder": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "trial-resolved-prosecution-won",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "reassure-restraint": "||optimatesRel+3|setFlag:trial-resolved-prosecution-won:false||",
+   "let-them-wonder": "||popularesRel+3|fides-2|setFlag:trial-resolved-prosecution-won:false||",
+   "make-the-case": "|rhetoric 6|fides+5|setFlag:trial-resolved-prosecution-won:false|fides-4|setFlag:trial-resolved-prosecution-won:false|"
+  }
+ },
+ "evt-aft-defense-lost-season": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "trial-resolved-defense-lost",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "carry-with-dignity": "||fides+2|denarii-10|setFlag:trial-resolved-defense-lost:false||",
+   "retreat-for-a-season": "||fides-3|setFlag:trial-resolved-defense-lost:false||",
+   "confront-the-narrative": "|rhetoric 6|fides+5|setFlag:trial-resolved-defense-lost:false|fides-6|setFlag:trial-resolved-defense-lost:false|"
+  }
+ },
+ "evt-aft-burn-collateral": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "secret-burned-recently",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "take-him-on": "||denarii-15|addClient:publicSupport:Casualty of the Scandal:Stichus|setFlag:secret-burned-recently:false||",
+   "alms-and-part-ways": "||denarii-10|setFlag:secret-burned-recently:false||",
+   "turn-him-away": "||fides-3|setFlag:secret-burned-recently:false||"
+  }
+ },
+ "evt-aft-burn-gossip": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "secret-burned-recently",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "ignore-it": "||fides-2|setFlag:secret-burned-recently:false||",
+   "redirect-attention": "|intrigus 6|fides+3|setFlag:secret-burned-recently:false|fides-5|setFlag:secret-burned-recently:false|",
+   "address-it-plainly": "|rhetoric 6|fides+4|setFlag:secret-burned-recently:false|fides-3|setFlag:secret-burned-recently:false|"
+  }
+ },
+ "evt-gen-measured-against-old": {
+  "conditions": [
+   {
+    "type": "resource",
+    "key": "lifetimeDignitas",
+    "op": "gte",
+    "value": 300
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "accept-humbly": "||fides+2||",
+   "reframe-it": "|rhetoric 6|lifetimeDignitas+4|fides-4|",
+   "dismiss-him": "||fides-2||"
+  }
+ },
+ "evt-gen-materfamilias-counsel": {
+  "conditions": [],
+  "weight": 5,
+  "choices": {
+   "heed-her-counsel": "||fides+2|setFlag:materfamilias-advised:true||",
+   "disregard-politely": "||setFlag:materfamilias-advised:true||"
+  }
+ },
+ "evt-gen-materfamilias-echo": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "materfamilias-advised",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "lean-into-foresight": "||fides+3|lifetimeDignitas+3|setFlag:materfamilias-advised:false||",
+   "improvise-instead": "|rhetoric 6|lifetimeDignitas+5|setFlag:materfamilias-advised:false|fides-5|setFlag:materfamilias-advised:false|"
+  }
+ },
+ "evt-gen-ancestor-masks": {
+  "conditions": [
+   {
+    "type": "season",
+    "index": 3
+   },
+   {
+    "type": "resource",
+    "key": "lifetimeDignitas",
+    "op": "gte",
+    "value": 350
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "conduct-fully": "||lifetimeDignitas+5||",
+   "private-observance": "||fides+2||"
+  }
+ },
+ "evt-end-veterans-every-corner": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "endless-mode-active",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "grant-pension": "||denarii-15|fides+3|plebs+2||",
+   "public-charity": "||||",
+   "hire-as-client": "||denarii-10|addClient:muscle:The Old Campaigner:Vibius||"
+  }
+ },
+ "evt-end-senate-without-enemy": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "endless-mode-active",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "rally-agenda": "|rhetoric 6|crisis-constitution-4|fides+3|crisis-constitution+3|fides-2|",
+   "let-them-squabble": "||crisis-constitution+2||"
+  }
+ },
+ "evt-end-hothead-new-adventures": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "endless-mode-active",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "encourage-him": "||popularesRel+4||",
+   "counsel-caution": "|rhetoric 5|fides+4|optimatesRel+2|fides-2|"
+  }
+ },
+ "evt-shp-sibyl-omen": {
+  "conditions": [],
+  "weight": 5,
+  "choices": {
+   "report-properly": "||setFlag:sibyl-reported:true||",
+   "suppress-quietly": "|intrigus 6|denarii-15|fides+2|setFlag:sibyl-reported:true|misfortuneFides-3|",
+   "dismiss-haruspex": "||misfortuneFides-2||"
+  }
+ },
+ "evt-shp-sibyl-senate": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "sibyl-reported",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "address-senate": "|rhetoric 7|fides+5|lifetimeDignitas+3|setFlag:sibyl-reported:false|misfortuneFides-4|setFlag:sibyl-reported:false|setFlag:sibyl-escalated:true|",
+   "let-priests-handle": "||misfortuneFides-2|setFlag:sibyl-reported:false||"
+  }
+ },
+ "evt-shp-sibyl-resolution": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "sibyl-escalated",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "embrace-association": "||lifetimeDignitas+8|setFlag:sibyl-escalated:false||",
+   "bury-the-memory": "|intrigus 6|fides+3|setFlag:sibyl-escalated:false|misfortuneFides-4|setFlag:sibyl-escalated:false|"
+  }
+ },
+ "evt-shp-grain-shortage": {
+  "conditions": [],
+  "weight": 5,
+  "seasons": [
+   2
+  ],
+  "choices": {
+   "buy-personally": "||denarii-25|plebs+4|setFlag:grain-fleet-pressure:true||",
+   "petition-import": "|rhetoric 6|crisis-economy-3|setFlag:grain-fleet-pressure:true|crisis-economy+3|setFlag:grain-fleet-pressure:true|",
+   "let-market-correct": "||plebs-4|crisis-economy+2||"
+  }
+ },
+ "evt-shp-grain-syndicate": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "grain-fleet-pressure",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "choices": {
+   "accept-syndicate": "||crisis-economy-5|createLatentSecret:provincial_plunder:2|setFlag:grain-fleet-pressure:false|setFlag:grain-fleet-reckoning:true||",
+   "seek-honest-alternative": "|intrigus 6|denarii-20|crisis-economy-3|setFlag:grain-fleet-pressure:false|setFlag:grain-fleet-reckoning:true|crisis-economy+3|setFlag:grain-fleet-pressure:false|setFlag:grain-fleet-reckoning:true|",
+   "decline-everything": "||crisis-economy+2|setFlag:grain-fleet-pressure:false||"
+  }
+ },
+ "evt-shp-grain-reckoning": {
+  "conditions": [
+   {
+    "type": "flag",
+    "key": "grain-fleet-reckoning",
+    "equals": true
+   }
+  ],
+  "weight": 4,
+  "seasons": [
+   0
+  ],
+  "choices": {
+   "stand-behind-it": "||lifetimeDignitas+5|setFlag:grain-fleet-reckoning:false||",
+   "distance-quietly": "|intrigus 6|fides+3|setFlag:grain-fleet-reckoning:false|fides-5|setFlag:grain-fleet-reckoning:false|"
+  }
+ }
+}

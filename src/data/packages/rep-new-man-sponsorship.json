@@ -1,0 +1,33 @@
+{
+  "id": "evt-rep-new-man-sponsorship",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A New Man at Your Door",
+      "body": "Quintus Pomponius has no ancestors worth naming and no shortage of ambition to make up for it. He has come to ask, plainly and without the usual pretense of a social call, whether you would put your name behind his first campaign for office. He is capable. He is also a stranger to every clan that matters, and he knows exactly what he is asking you to risk.",
+      "image": "novus-homo",
+      "choices": [
+        {
+          "id": "sponsor-him",
+          "label": "Sponsor his campaign (−5 Fides)",
+          "success": {
+            "text": "You lend him your name in the Forum, publicly enough that everyone knows exactly whose faith is on the line if he disappoints you. Pomponius seems to understand the weight of that better than most.",
+            "effects": "fides-5|setFlag:rep-new-man-sponsored:true"
+          }
+        },
+        {
+          "id": "decline-him",
+          "label": "Decline politely — a stranger's ambition is not your risk to take",
+          "success": {
+            "text": "You wish him well and mean it, in the distant way one means it for a man whose fortunes no longer concern you. He thanks you and looks for support elsewhere.",
+            "effects": "setFlag:rep-new-man-declined:true"
+          }
+        }
+      ]
+    }
+  ]
+}

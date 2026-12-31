@@ -1,0 +1,34 @@
+{
+  "id": "evt-yr-consualia",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "seasons": [1],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "An Invitation to the Consualia",
+      "body": "A box at the Circus for the Consualia races has been offered to you by a clan eager to be seen offering it — the kind of gift that is really a question about where your loyalties sit before the summer's business concludes. Accepting costs nothing but an afternoon. It also answers the question.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "attend",
+          "label": "Accept the box and be seen there",
+          "success": {
+            "text": "The races are fast, the wine is good, and you are photographed by a hundred pairs of eyes that will report exactly whose box you sat in. It is a small thing. Small things accumulate.",
+            "effects": "fides+4|optimatesRel+3"
+          }
+        },
+        {
+          "id": "decline-attend",
+          "label": "Decline politely — accepting favours before you understand their price is unwise",
+          "success": {
+            "text": "You send regrets and a gift of equal but unaligned value. The clan takes the point without taking offence — or says it does not, which in the Forum amounts to the same thing.",
+            "effects": "fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

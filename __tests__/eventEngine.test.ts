@@ -1,9 +1,11 @@
 import { rollClientBonus, computeTotalClientBonuses } from '../src/engine/clientEngine';
-import { resolveEventChoice, pickRandomEvent, evalCondition, isEventEligible, getEventDef, getEventPackage } from '../src/engine/eventEngine';
+import { resolveEventChoice, pickRandomEvent, evalCondition, isEventEligible, getEventPackage } from '../src/engine/eventEngine';
 import { applyEffectString } from '../src/engine/resourceEngine';
-import { EVENT_DEFS } from '../src/data/events';
+import { EVENT_PACKAGES } from '../src/data/packages';
 import type { ClientType, Client } from '../src/models/client';
-import type { EventChoice, EventCondition, EventDef } from '../src/models/event';
+import type { EventChoice, EventCondition } from '../src/models/event';
+import type { Schedulable } from '../src/engine/eventEngine';
+import type { PackageChoice } from '../src/models/eventPackage';
 import { getTierFromLevel } from '../src/models/crisis';
 import type { CrisisState, CrisisTrack } from '../src/models/crisis';
 
@@ -56,18 +58,16 @@ function makeState(overrides: Record<string, any> = {}) {
   };
 }
 
-function makeEventDef(id: string, weight: number, seasons?: number[]): EventDef {
-  return {
-    id,
-    title: id,
-    bodyText: 'Test body.',
-    imageKey: 'portrait-paterfamilias',
-    conditions: [],
-    weight,
-    seasons,
-    choices: [{ id: 'ok', label: 'OK', successEffect: '', failureEffect: '' }],
-  };
+function makeEventDef(id: string, weight: number, seasons?: number[]): Schedulable {
+  return { id, conditions: [], weight, seasons };
 }
+
+const SEASON_PACKAGES = EVENT_PACKAGES.filter(p => p.trigger === 'season');
+
+/** The choices on an event's first card. */
+const choicesOf = (id: string) => getEventPackage(id)!.cards[0].choices;
+const effectsOf = (c: PackageChoice) => c.success.effects ?? '';
+const failureOf = (c: PackageChoice) => c.failure?.effects ?? '';
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
@@ -241,7 +241,7 @@ describe('pickRandomEvent — weight:0 exclusion', () => {
     const selected = new Set<string>();
 
     for (let i = 0; i < 1000; i++) {
-      const picked = pickRandomEvent([...EVENT_DEFS, ...packaged], state as any, Math.random);
+      const picked = pickRandomEvent([...SEASON_PACKAGES, ...packaged], state as any, Math.random);
       if (picked) selected.add(picked.id);
     }
 
@@ -254,7 +254,7 @@ describe('pickRandomEvent — weight:0 exclusion', () => {
     const state = makeState({ crisisLevel: 30 });
     let pickedCount = 0;
     for (let i = 0; i < 100; i++) {
-      const picked = pickRandomEvent(EVENT_DEFS, state as any, Math.random);
+      const picked = pickRandomEvent(SEASON_PACKAGES, state as any, Math.random);
       if (picked) pickedCount++;
     }
     expect(pickedCount).toBeGreaterThan(80);
@@ -378,7 +378,7 @@ describe('evalCondition — multiCrisis', () => {
 
 describe('pickRandomEvent — seasonal weighting', () => {
   test('in-season event is ~6× more likely than its off-season counterpart', () => {
-    const pool: EventDef[] = [
+    const pool: Schedulable[] = [
       makeEventDef('spring-evt', 5, [0]),
       makeEventDef('summer-evt', 5, [1]),
     ];
@@ -400,7 +400,7 @@ describe('pickRandomEvent — seasonal weighting', () => {
   });
 
   test('untagged event weight is unchanged by season — neutral multiplier applies', () => {
-    const pool: EventDef[] = [
+    const pool: Schedulable[] = [
       makeEventDef('neutral-evt', 5),
       makeEventDef('autumn-evt',  5, [2]),
     ];
@@ -462,17 +462,6 @@ describe('evalCondition — P1-E new types', () => {
   });
 });
 
-describe('getEventDef', () => {
-  test('finds an event by id across every pool it searches', () => {
-    expect(getEventDef('evt-client-muscle-offer')).toBeDefined();
-    expect(getEventDef('evt-client-muscle-offer')?.id).toBe('evt-client-muscle-offer');
-  });
-
-  test('returns undefined for an unknown id', () => {
-    expect(getEventDef('evt-nonexistent-xyz-abc')).toBeUndefined();
-  });
-});
-
 // ─── Phase 5, Chunk P5-C — Event Batch II: The Republic Reacts ──────────────
 // Covers the eventEngine.ts 'office' condition fix (previously dead — read a
 // nonexistent player.heldOffice field instead of the officeId a family member holds) and
@@ -522,31 +511,19 @@ describe('P5-C Batch II — schema and eligibility', () => {
     'evt-rep-new-man-embarrassment',
   ];
 
-  test('every P5-C id exists exactly once in EVENT_DEFS with weight > 0', () => {
+  test('every P5-C id is in the season draw exactly once, with weight > 0', () => {
     for (const id of P5C_IDS) {
-      const matches = EVENT_DEFS.filter(d => d.id === id);
+      const matches = SEASON_PACKAGES.filter(d => d.id === id);
       expect(matches).toHaveLength(1);
       expect(matches[0].weight).toBeGreaterThan(0);
     }
   });
 
-  test('every choice has successEffect/failureEffect strings and no invented skills', () => {
+  test('every choice says what came of it', () => {
     for (const id of P5C_IDS) {
-      const def = EVENT_DEFS.find(d => d.id === id)!;
-      for (const choice of def.choices) {
-        expect(typeof choice.successEffect).toBe('string');
-        expect(typeof choice.failureEffect).toBe('string');
-        if (choice.skillCheck) {
-          expect(['rhetoric', 'martial', 'intrigus']).toContain(choice.skillCheck.skill);
-        }
-        // Terminal choices (no nextEventId) must carry successText.
-        if (!choice.nextEventId && !choice.nextEventIdOnSuccess) {
-          expect(choice.successText).toBeTruthy();
-        }
-        // Terminal failure paths (a skill check with no nextEventIdOnFailure) must carry failureText.
-        if (choice.skillCheck && !choice.nextEventIdOnFailure) {
-          expect(choice.failureText).toBeTruthy();
-        }
+      for (const choice of choicesOf(id)) {
+        expect(choice.success.text).toBeTruthy();
+        if (choice.check) expect(choice.failure?.text).toBeTruthy();
       }
     }
   });
@@ -564,7 +541,7 @@ describe('P5-C Batch II — schema and eligibility', () => {
       'evt-cri-war-profiteer-partnership': 'war',
     };
     for (const [id, track] of Object.entries(trackByEvent)) {
-      const def = EVENT_DEFS.find(d => d.id === id)!;
+      const def = getEventPackage(id)!;
       const lowState = makeState({
         crisis: {
           war: makeTrack('war', 10), unrest: makeTrack('unrest', 10),
@@ -587,14 +564,14 @@ describe('P5-C Batch II — schema and eligibility', () => {
 
   test('rome-stat-gated events fire only at the extreme they name', () => {
     const midState = makeState({ rome: { stability: 70, plebs: 60, treasury: 50 } });
-    expect(isEventEligible(EVENT_DEFS.find(d => d.id === 'evt-rome-plebs-low-shop-shutters')!, midState as any)).toBe(false);
-    expect(isEventEligible(EVENT_DEFS.find(d => d.id === 'evt-rome-treasury-property-levy')!, midState as any)).toBe(false);
-    expect(isEventEligible(EVENT_DEFS.find(d => d.id === 'evt-rome-stability-high-complacency')!, midState as any)).toBe(false);
+    expect(isEventEligible(getEventPackage('evt-rome-plebs-low-shop-shutters')!, midState as any)).toBe(false);
+    expect(isEventEligible(getEventPackage('evt-rome-treasury-property-levy')!, midState as any)).toBe(false);
+    expect(isEventEligible(getEventPackage('evt-rome-stability-high-complacency')!, midState as any)).toBe(false);
 
     const extremeState = makeState({ rome: { stability: 90, plebs: 5, treasury: 2 } });
-    expect(isEventEligible(EVENT_DEFS.find(d => d.id === 'evt-rome-plebs-low-shop-shutters')!, extremeState as any)).toBe(true);
-    expect(isEventEligible(EVENT_DEFS.find(d => d.id === 'evt-rome-treasury-property-levy')!, extremeState as any)).toBe(true);
-    expect(isEventEligible(EVENT_DEFS.find(d => d.id === 'evt-rome-stability-high-complacency')!, extremeState as any)).toBe(true);
+    expect(isEventEligible(getEventPackage('evt-rome-plebs-low-shop-shutters')!, extremeState as any)).toBe(true);
+    expect(isEventEligible(getEventPackage('evt-rome-treasury-property-levy')!, extremeState as any)).toBe(true);
+    expect(isEventEligible(getEventPackage('evt-rome-stability-high-complacency')!, extremeState as any)).toBe(true);
   });
 
   test('office-gated events fire only while a man of the house holds that exact office', () => {
@@ -606,7 +583,7 @@ describe('P5-C Batch II — schema and eligibility', () => {
       'evt-off-consul-levy-noshows': 'consul',
     };
     for (const [id, office] of Object.entries(officeByEvent)) {
-      const def = EVENT_DEFS.find(d => d.id === id)!;
+      const def = getEventPackage(id)!;
       expect(isEventEligible(def, holding(null) as any)).toBe(false);
       expect(isEventEligible(def, holding('vigintivirate') as any)).toBe(false);
       expect(isEventEligible(def, holding(office) as any)).toBe(true);
@@ -614,18 +591,18 @@ describe('P5-C Batch II — schema and eligibility', () => {
   });
 
   test('standing-reactive events gate on lifetimeDignitas/fides as named', () => {
-    const salutatio = EVENT_DEFS.find(d => d.id === 'evt-rep-salutatio-parasites')!;
+    const salutatio = getEventPackage('evt-rep-salutatio-parasites')!;
     expect(isEventEligible(salutatio, makeState({ lifetimeDignitas: 50 }) as any)).toBe(false);
     expect(isEventEligible(salutatio, makeState({ lifetimeDignitas: 200 }) as any)).toBe(true);
 
-    const creditor = EVENT_DEFS.find(d => d.id === 'evt-rep-low-fides-social-creditor')!;
+    const creditor = getEventPackage('evt-rep-low-fides-social-creditor')!;
     expect(isEventEligible(creditor, makeState({ fides: 30 }) as any)).toBe(false);
     expect(isEventEligible(creditor, makeState({ fides: 5 }) as any)).toBe(true);
   });
 
   test('new-man Pattern D: sponsorship flag gates the vindicated follow-up, decline flag gates the embarrassment follow-up', () => {
-    const vindicated = EVENT_DEFS.find(d => d.id === 'evt-rep-new-man-vindicated')!;
-    const embarrassment = EVENT_DEFS.find(d => d.id === 'evt-rep-new-man-embarrassment')!;
+    const vindicated = getEventPackage('evt-rep-new-man-vindicated')!;
+    const embarrassment = getEventPackage('evt-rep-new-man-embarrassment')!;
 
     expect(isEventEligible(vindicated, makeState({ flags: {} }) as any)).toBe(false);
     expect(isEventEligible(vindicated, makeState({ flags: { 'rep-new-man-sponsored': true } }) as any)).toBe(true);
@@ -636,11 +613,11 @@ describe('P5-C Batch II — schema and eligibility', () => {
     expect(isEventEligible(vindicated, makeState({ flags: { 'rep-new-man-declined': true } }) as any)).toBe(false);
 
     // Both follow-ups clear the flag they consume in every terminal choice.
-    for (const choice of vindicated.choices) {
-      expect(choice.successEffect).toContain('setFlag:rep-new-man-sponsored:false');
+    for (const choice of vindicated.cards[0].choices) {
+      expect(effectsOf(choice)).toContain('setFlag:rep-new-man-sponsored:false');
     }
-    for (const choice of embarrassment.choices) {
-      expect(choice.successEffect).toContain('setFlag:rep-new-man-declined:false');
+    for (const choice of embarrassment.cards[0].choices) {
+      expect(effectsOf(choice)).toContain('setFlag:rep-new-man-declined:false');
     }
   });
 
@@ -652,15 +629,14 @@ describe('P5-C Batch II — schema and eligibility', () => {
   // above (which only exercise evalCondition, never the effect-string
   // parser) — asserted directly here so it can't silently regress.
   test('setFlag effect strings actually set the intended boolean flag via applyEffectString', () => {
-    const sponsorChoice = EVENT_DEFS.find(d => d.id === 'evt-rep-new-man-sponsorship')!
-      .choices.find(c => c.id === 'sponsor-him')!;
-    const patch = applyEffectString(sponsorChoice.successEffect, makeState({ flags: {} }) as any, { rng: Math.random });
+    const sponsorChoice = choicesOf('evt-rep-new-man-sponsorship').find(c => c.id === 'sponsor-him')!;
+    const patch = applyEffectString(effectsOf(sponsorChoice), makeState({ flags: {} }) as any, { rng: Math.random });
     expect(patch.flags).toEqual({ 'rep-new-man-sponsored': true });
 
-    const vindicated = EVENT_DEFS.find(d => d.id === 'evt-rep-new-man-vindicated')!;
-    const clearChoice = vindicated.choices.find(c => c.id === 'accept-public-credit')!;
+    const vindicated = getEventPackage('evt-rep-new-man-vindicated')!;
+    const clearChoice = vindicated.cards[0].choices.find(c => c.id === 'accept-public-credit')!;
     const clearPatch = applyEffectString(
-      clearChoice.successEffect,
+      effectsOf(clearChoice),
       makeState({ flags: { 'rep-new-man-sponsored': true } }) as any, { rng: Math.random },
     );
     expect(clearPatch.flags?.['rep-new-man-sponsored']).toBe(false);
@@ -696,29 +672,19 @@ describe('P5-D Batch III — schema and eligibility', () => {
     'evt-shp-grain-reckoning',
   ];
 
-  test('every P5-D id exists exactly once in EVENT_DEFS with weight > 0', () => {
+  test('every P5-D id is in the season draw exactly once, with weight > 0', () => {
     for (const id of P5D_IDS) {
-      const matches = EVENT_DEFS.filter(d => d.id === id);
+      const matches = SEASON_PACKAGES.filter(d => d.id === id);
       expect(matches).toHaveLength(1);
       expect(matches[0].weight).toBeGreaterThan(0);
     }
   });
 
-  test('every choice has successEffect/failureEffect strings and no invented skills', () => {
+  test('every choice says what came of it', () => {
     for (const id of P5D_IDS) {
-      const def = EVENT_DEFS.find(d => d.id === id)!;
-      for (const choice of def.choices) {
-        expect(typeof choice.successEffect).toBe('string');
-        expect(typeof choice.failureEffect).toBe('string');
-        if (choice.skillCheck) {
-          expect(['rhetoric', 'martial', 'intrigus']).toContain(choice.skillCheck.skill);
-        }
-        if (!choice.nextEventId && !choice.nextEventIdOnSuccess) {
-          expect(choice.successText).toBeTruthy();
-        }
-        if (choice.skillCheck && !choice.nextEventIdOnFailure) {
-          expect(choice.failureText).toBeTruthy();
-        }
+      for (const choice of choicesOf(id)) {
+        expect(choice.success.text).toBeTruthy();
+        if (choice.check) expect(choice.failure?.text).toBeTruthy();
       }
     }
   });
@@ -730,34 +696,34 @@ describe('P5-D Batch III — schema and eligibility', () => {
       ['evt-aft-defense-lost-season', 'trial-resolved-defense-lost'],
     ];
     for (const [id, flag] of cases) {
-      const def = EVENT_DEFS.find(d => d.id === id)!;
+      const def = getEventPackage(id)!;
       expect(isEventEligible(def, makeState({ flags: {} }) as any)).toBe(false);
       expect(isEventEligible(def, makeState({ flags: { [flag]: true } }) as any)).toBe(true);
       // every terminal choice clears the flag it consumed
-      for (const choice of def.choices) {
-        expect(choice.successEffect).toContain(`setFlag:${flag}:false`);
-        if (choice.skillCheck) expect(choice.failureEffect).toContain(`setFlag:${flag}:false`);
+      for (const choice of def.cards[0].choices) {
+        expect(effectsOf(choice)).toContain(`setFlag:${flag}:false`);
+        if (choice.check) expect(failureOf(choice)).toContain(`setFlag:${flag}:false`);
       }
     }
   });
 
   test('both burn-gated aftermath events share secret-burned-recently and both clear it', () => {
     for (const id of ['evt-aft-burn-collateral', 'evt-aft-burn-gossip']) {
-      const def = EVENT_DEFS.find(d => d.id === id)!;
+      const def = getEventPackage(id)!;
       expect(isEventEligible(def, makeState({ flags: {} }) as any)).toBe(false);
       expect(isEventEligible(def, makeState({ flags: { 'secret-burned-recently': true } }) as any)).toBe(true);
-      for (const choice of def.choices) {
-        expect(choice.successEffect).toContain('setFlag:secret-burned-recently:false');
+      for (const choice of def.cards[0].choices) {
+        expect(effectsOf(choice)).toContain('setFlag:secret-burned-recently:false');
       }
     }
   });
 
   test('generational events gate on lifetimeDignitas thresholds / season, per the Option-A reinterpretation', () => {
-    const measured = EVENT_DEFS.find(d => d.id === 'evt-gen-measured-against-old')!;
+    const measured = getEventPackage('evt-gen-measured-against-old')!;
     expect(isEventEligible(measured, makeState({ lifetimeDignitas: 100 }) as any)).toBe(false);
     expect(isEventEligible(measured, makeState({ lifetimeDignitas: 300 }) as any)).toBe(true);
 
-    const masks = EVENT_DEFS.find(d => d.id === 'evt-gen-ancestor-masks')!;
+    const masks = getEventPackage('evt-gen-ancestor-masks')!;
     expect(isEventEligible(masks, makeState({ seasonIndex: 3, lifetimeDignitas: 350 }) as any)).toBe(true);
     expect(isEventEligible(masks, makeState({ seasonIndex: 0, lifetimeDignitas: 350 }) as any)).toBe(false);
     expect(isEventEligible(masks, makeState({ seasonIndex: 3, lifetimeDignitas: 100 }) as any)).toBe(false);
@@ -765,83 +731,83 @@ describe('P5-D Batch III — schema and eligibility', () => {
     // The materfamilias arc is deliberately unconditioned (Option A) — no
     // spouse-existence check exists in this schema (matches the precedent
     // already shipped in P5-B's evt-dom-sibling-friction).
-    const counsel = EVENT_DEFS.find(d => d.id === 'evt-gen-materfamilias-counsel')!;
+    const counsel = getEventPackage('evt-gen-materfamilias-counsel')!;
     expect(isEventEligible(counsel, makeState() as any)).toBe(true);
   });
 
   test('materfamilias-counsel sets one flag on either branch; the echo follow-up gates on it and clears it', () => {
-    const opening = EVENT_DEFS.find(d => d.id === 'evt-gen-materfamilias-counsel')!;
-    for (const choice of opening.choices) {
-      expect(choice.successEffect).toContain('setFlag:materfamilias-advised:true');
+    const opening = getEventPackage('evt-gen-materfamilias-counsel')!;
+    for (const choice of opening.cards[0].choices) {
+      expect(effectsOf(choice)).toContain('setFlag:materfamilias-advised:true');
     }
-    const echo = EVENT_DEFS.find(d => d.id === 'evt-gen-materfamilias-echo')!;
+    const echo = getEventPackage('evt-gen-materfamilias-echo')!;
     expect(isEventEligible(echo, makeState({ flags: {} }) as any)).toBe(false);
     expect(isEventEligible(echo, makeState({ flags: { 'materfamilias-advised': true } }) as any)).toBe(true);
-    for (const choice of echo.choices) {
-      expect(choice.successEffect).toContain('setFlag:materfamilias-advised:false');
-      if (choice.skillCheck) expect(choice.failureEffect).toContain('setFlag:materfamilias-advised:false');
+    for (const choice of echo.cards[0].choices) {
+      expect(effectsOf(choice)).toContain('setFlag:materfamilias-advised:false');
+      if (choice.check) expect(failureOf(choice)).toContain('setFlag:materfamilias-advised:false');
     }
   });
 
   test('Endless-mode ambience events gate on endless-mode-active', () => {
     for (const id of ['evt-end-veterans-every-corner', 'evt-end-senate-without-enemy', 'evt-end-hothead-new-adventures']) {
-      const def = EVENT_DEFS.find(d => d.id === id)!;
+      const def = getEventPackage(id)!;
       expect(isEventEligible(def, makeState({ flags: {} }) as any)).toBe(false);
       expect(isEventEligible(def, makeState({ flags: { 'endless-mode-active': true } }) as any)).toBe(true);
     }
   });
 
   test('The Sibyl\'s Price showpiece chains scene-to-scene via flags, each scene a real pool entry', () => {
-    const omen = EVENT_DEFS.find(d => d.id === 'evt-shp-sibyl-omen')!;
-    const senate = EVENT_DEFS.find(d => d.id === 'evt-shp-sibyl-senate')!;
-    const resolution = EVENT_DEFS.find(d => d.id === 'evt-shp-sibyl-resolution')!;
+    const omen = getEventPackage('evt-shp-sibyl-omen')!;
+    const senate = getEventPackage('evt-shp-sibyl-senate')!;
+    const resolution = getEventPackage('evt-shp-sibyl-resolution')!;
 
     // Scene 1 is unconditioned (opening scene) and has a guaranteed exit
     // (dismiss-haruspex) that sets no chain flag at all.
     expect(isEventEligible(omen, makeState() as any)).toBe(true);
-    const dismiss = omen.choices.find(c => c.id === 'dismiss-haruspex')!;
-    expect(dismiss.successEffect).not.toContain('setFlag:sibyl-reported');
+    const dismiss = omen.cards[0].choices.find(c => c.id === 'dismiss-haruspex')!;
+    expect(effectsOf(dismiss)).not.toContain('setFlag:sibyl-reported');
 
     // Scene 2 gates on sibyl-reported; both its choices eventually clear it
     // (one directly, one via the failure branch escalating to scene 3).
     expect(isEventEligible(senate, makeState({ flags: {} }) as any)).toBe(false);
     expect(isEventEligible(senate, makeState({ flags: { 'sibyl-reported': true } }) as any)).toBe(true);
-    const addressChoice = senate.choices.find(c => c.id === 'address-senate')!;
-    expect(addressChoice.successEffect).toContain('setFlag:sibyl-reported:false');
-    expect(addressChoice.failureEffect).toContain('setFlag:sibyl-reported:false');
-    expect(addressChoice.failureEffect).toContain('setFlag:sibyl-escalated:true');
+    const addressChoice = senate.cards[0].choices.find(c => c.id === 'address-senate')!;
+    expect(effectsOf(addressChoice)).toContain('setFlag:sibyl-reported:false');
+    expect(failureOf(addressChoice)).toContain('setFlag:sibyl-reported:false');
+    expect(failureOf(addressChoice)).toContain('setFlag:sibyl-escalated:true');
 
     // Scene 3 gates on sibyl-escalated (only reachable via scene 2's failure branch).
     expect(isEventEligible(resolution, makeState({ flags: {} }) as any)).toBe(false);
     expect(isEventEligible(resolution, makeState({ flags: { 'sibyl-escalated': true } }) as any)).toBe(true);
-    for (const choice of resolution.choices) {
-      expect(choice.successEffect).toContain('setFlag:sibyl-escalated:false');
+    for (const choice of resolution.cards[0].choices) {
+      expect(effectsOf(choice)).toContain('setFlag:sibyl-escalated:false');
     }
   });
 
   test('The Grain Fleet showpiece chains autumn shortage -> syndicate offer -> spring reckoning', () => {
-    const shortage = EVENT_DEFS.find(d => d.id === 'evt-shp-grain-shortage')!;
-    const syndicate = EVENT_DEFS.find(d => d.id === 'evt-shp-grain-syndicate')!;
-    const reckoning = EVENT_DEFS.find(d => d.id === 'evt-shp-grain-reckoning')!;
+    const shortage = getEventPackage('evt-shp-grain-shortage')!;
+    const syndicate = getEventPackage('evt-shp-grain-syndicate')!;
+    const reckoning = getEventPackage('evt-shp-grain-reckoning')!;
 
     expect(isEventEligible(shortage, makeState() as any)).toBe(true);
     expect(shortage.seasons).toEqual([2]); // autumn, soft-weighted
 
     expect(isEventEligible(syndicate, makeState({ flags: {} }) as any)).toBe(false);
     expect(isEventEligible(syndicate, makeState({ flags: { 'grain-fleet-pressure': true } }) as any)).toBe(true);
-    for (const choice of syndicate.choices) {
-      expect(choice.successEffect).toContain('setFlag:grain-fleet-pressure:false');
+    for (const choice of syndicate.cards[0].choices) {
+      expect(effectsOf(choice)).toContain('setFlag:grain-fleet-pressure:false');
     }
     // The syndicate deal is a real risk/reward choice per the guide's §6.2
     // createLatentSecret allowance — accepting it plants a real Secret.
-    const acceptDeal = syndicate.choices.find(c => c.id === 'accept-syndicate')!;
-    expect(acceptDeal.successEffect).toContain('createLatentSecret:provincial_plunder:2');
+    const acceptDeal = syndicate.cards[0].choices.find(c => c.id === 'accept-syndicate')!;
+    expect(effectsOf(acceptDeal)).toContain('createLatentSecret:provincial_plunder:2');
 
     expect(isEventEligible(reckoning, makeState({ flags: {} }) as any)).toBe(false);
     expect(isEventEligible(reckoning, makeState({ flags: { 'grain-fleet-reckoning': true } }) as any)).toBe(true);
     expect(reckoning.seasons).toEqual([0]); // spring, soft-weighted
-    for (const choice of reckoning.choices) {
-      expect(choice.successEffect).toContain('setFlag:grain-fleet-reckoning:false');
+    for (const choice of reckoning.cards[0].choices) {
+      expect(effectsOf(choice)).toContain('setFlag:grain-fleet-reckoning:false');
     }
   });
 });

@@ -1,0 +1,33 @@
+{
+  "id": "evt-winter-election-eve",
+  "trigger": "season",
+  "conditions": [{ "type": "campaigning" }],
+  "weight": 5,
+  "seasons": [3],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "One More Vote",
+      "body": "The elections are four days away and the tribal count remains uncertain. Your campaign manager — a freedman named Philemon who has run three candidacies for two different families — arrives at dusk with news: a bloc of eighteen votes in the Pollia tribe is still uncommitted, and their ward boss is the kind of man who can be reached before morning if the approach is right.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "court-bloc",
+          "label": "Send Philemon with a gift and a message — eighteen votes is eighteen votes",
+          "success": {
+            "text": "Philemon returns before dawn looking satisfied, which is the only expression that matters. The Pollia tribe's ward boss will not be speaking against you. Whether his men follow him to the voting stalls is, as always, the question.",
+            "effects": "fides-5|plebs+5"
+          }
+        },
+        {
+          "id": "leave-it",
+          "label": "Leave it — the count will be what it will be",
+          "success": {
+            "text": "Philemon accepts the decision with the expression of a man who disagrees but will not say so. Four days later, you will learn whether the Pollia tribe mattered."
+          }
+        }
+      ]
+    }
+  ]
+}

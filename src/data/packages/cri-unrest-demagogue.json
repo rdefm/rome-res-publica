@@ -1,0 +1,51 @@
+{
+  "id": "evt-cri-unrest-demagogue",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "unrest", "op": "gte", "value": 40 }],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Named From the Rostra",
+      "body": "Vibius Ollius has a voice built for the Rostra and a grievance built around your family's name. \"Ask them,\" he tells the crowd, pointing without quite pointing at you, \"why grain costs what it costs while their granaries are full.\" It is not entirely fair. It is not entirely unfair either, and the crowd has stopped to listen.",
+      "image": "demagogue-rostra",
+      "choices": [
+        {
+          "id": "answer-him",
+          "label": "Answer him from the Rostra yourself (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "You take the question seriously and the crowd seriously, and by the end they are nodding more than they are jeering. Ollius has to find a new target for next week.",
+            "effects": "fides+8"
+          },
+          "failure": {
+            "text": "You misjudge the room. Ollius lets you finish and then takes the silence apart piece by piece; the crowd leaves more certain of him than it was when it arrived.",
+            "effects": "fides-8|crisis-unrest+3"
+          }
+        },
+        {
+          "id": "dignified-silence",
+          "label": "Say nothing — let the accusation exhaust itself",
+          "success": {
+            "text": "You decline to be baited into a fight on his ground. It costs you a little standing with those who wanted a fight, and buys a little quiet with everyone else.",
+            "effects": "fides-2|crisis-unrest-1"
+          }
+        },
+        {
+          "id": "quiet-smear",
+          "label": "Have your agents quietly discredit him instead (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "A rumor about Ollius's own grain dealings makes its way through the same crowd he speaks to. He is still shouting. Fewer people are still listening.",
+            "effects": "fides+3|crisis-unrest-2"
+          },
+          "failure": {
+            "text": "The rumor is traced back to your door within the week. Ollius has a new speech now, and it is about you again — this time with evidence.",
+            "effects": "fides-5|crisis-unrest+4"
+          }
+        }
+      ]
+    }
+  ]
+}

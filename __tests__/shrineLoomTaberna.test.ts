@@ -8,7 +8,6 @@ import { applyEffectString, calcResourceIncome } from '../src/engine/resourceEng
 import { processSeason } from '../src/engine/turnSequencer';
 import { BALANCE } from '../src/data/balance';
 import { HOUSE_FURNISHINGS } from '../src/data/houseFurnishings';
-import { EVENT_DEFS } from '../src/data/events';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import { deriveRng } from '../src/utils/seededRng';
 
@@ -51,8 +50,8 @@ describe('the household shrine', () => {
   });
 
   test('softens modest funeral rites and every Fides loss of the household omen', () => {
-    const sibyl = EVENT_DEFS.filter(e => e.id.startsWith('evt-shp-sibyl')).flatMap(e => e.choices)
-      .map(c => `${c.successEffect}|${c.failureEffect}`);
+    const sibyl = EVENT_PACKAGES.filter(e => e.id.startsWith('evt-shp-sibyl')).flatMap(e => e.cards[0].choices)
+      .map(c => `${c.success.effects ?? ''}|${c.failure?.effects ?? ''}`);
     const funeral = EVENT_PACKAGES.find(p => p.id === 'evt-succession-funeral')!.cards[0].choices
       .map(c => c.success.effects ?? '');
     const effects = [...sibyl, ...funeral].flatMap(e => e.split('|'));

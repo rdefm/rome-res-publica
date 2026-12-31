@@ -1,0 +1,38 @@
+{
+  "id": "evt-rep-new-man-vindicated",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "rep-new-man-sponsored", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Pomponius Remembers",
+      "body": "Quintus Pomponius, the new man you backed when no established name would, has won his office and made rather a point in his victory speech of naming the patron who believed in him first. He asks now, over a private dinner, how you would like the debt repaid — publicly, or in a manner only the two of you will ever know about.",
+      "image": "novus-homo",
+      "choices": [
+        {
+          "id": "accept-public-credit",
+          "label": "Accept the credit publicly and graciously",
+          "success": {
+            "text": "You let him say what he wants to say, in front of whom he wants to say it. A patron who is seen picking winners is worth more, in the long run, than one favor quietly banked.",
+            "effects": "fides+6|lifetimeDignitas+4|setFlag:rep-new-man-sponsored:false"
+          }
+        },
+        {
+          "id": "ask-quiet-favor",
+          "label": "Ask instead for a quiet favor when the time comes (Intrigus check, difficulty 5)",
+          "check": { "skill": "intrigus", "atLeast": 5 },
+          "success": {
+            "text": "Pomponius understands the request immediately and agrees without needing it spelled out further. Some debts are worth more unspoken than announced.",
+            "effects": "denarii+25|setFlag:rep-new-man-sponsored:false"
+          },
+          "failure": {
+            "text": "He hesitates in a way that tells you the debt was never as deep as his speech made it sound, and the conversation ends more awkwardly than either of you intended.",
+            "effects": "fides-3|setFlag:rep-new-man-sponsored:false"
+          }
+        }
+      ]
+    }
+  ]
+}

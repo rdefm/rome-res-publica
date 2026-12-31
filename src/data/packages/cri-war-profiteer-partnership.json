@@ -1,0 +1,33 @@
+{
+  "id": "evt-cri-war-profiteer-partnership",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "war", "op": "gte", "value": 40 }],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Contractor's Offer",
+      "body": "Titus Volumnius has made a considerable fortune supplying the legions with everything from grain to leather, and he would like your name attached to his next contract — quietly, as a silent partner, in exchange for a share large enough to notice. He is careful never to say the word \"profiteering.\" He does not need to; you both know the word regardless.",
+      "image": "war-profiteer",
+      "choices": [
+        {
+          "id": "accept-partnership",
+          "label": "Accept the silent partnership",
+          "success": {
+            "text": "The coin arrives quarterly, discreetly, and without a paper trail that names you. Volumnius is a careful man. Careful men remember everything they were careful about.",
+            "effects": "denarii+40|createLatentSecret:embezzlement:2"
+          }
+        },
+        {
+          "id": "refuse-partnership",
+          "label": "Decline — the legions' supply is not a fortune to be made",
+          "success": {
+            "text": "Volumnius shrugs, unoffended, and finds another name for his contract by the week's end. You have lost nothing you will miss, and kept something you would have.",
+            "effects": "lifetimeDignitas+4"
+          }
+        }
+      ]
+    }
+  ]
+}

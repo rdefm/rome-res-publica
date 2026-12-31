@@ -1,0 +1,34 @@
+{
+  "id": "evt-yr-autumn-magistrate-audit",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "seasons": [2],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Quaestor's Question",
+      "body": "A junior quaestor conducting the year's routine accounting has flagged a discrepancy — small, almost certainly innocent — in a disbursement your household made to a public contractor last spring. He is not accusing you of anything, he says twice, before asking whether you might have the original receipts.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "produce-receipts",
+          "label": "Produce the receipts and walk him through the accounts personally",
+          "success": {
+            "text": "The discrepancy turns out to be the quaestor's own arithmetic, not yours. He thanks you for your patience with a formality that suggests he expects to need it again from someone else soon.",
+            "effects": "fides+3|lifetimeDignitas+2"
+          }
+        },
+        {
+          "id": "send-steward",
+          "label": "Have your steward handle it — a paterfamilias has better uses for an afternoon",
+          "success": {
+            "text": "The matter resolves without your involvement, at the modest cost of a clerk's fee and an afternoon of your steward's time. Whether the quaestor drew any conclusion from your absence, he keeps to himself.",
+            "effects": "denarii-8"
+          }
+        }
+      ]
+    }
+  ]
+}

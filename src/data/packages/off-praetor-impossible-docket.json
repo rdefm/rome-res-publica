@@ -1,0 +1,46 @@
+{
+  "id": "evt-off-praetor-impossible-docket",
+  "trigger": "season",
+  "conditions": [{ "type": "office", "held": "praetor" }],
+  "weight": 8,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Docket That Cannot Be Cleared",
+      "body": "Sextus Aufidius and Gaius Vibius have brought the same boundary dispute before your tribunal for the third time, and eleven other cases are waiting behind them with equally little patience. The court cannot possibly hear all of it properly before the day is out, and every litigant in the hall believes their case is the one that deserves the time.",
+      "image": "praetor-tribunal",
+      "choices": [
+        {
+          "id": "work-through-it",
+          "label": "Sit late and hear every case properly (Martial check, difficulty 4 — sheer endurance)",
+          "check": { "skill": "martial", "atLeast": 4 },
+          "success": {
+            "text": "The tribunal sits until the lamps are lit, and every case leaves with a genuine ruling rather than a rushed one. Word of a praetor who does not shortcut justice travels further than the docket did.",
+            "effects": "lifetimeDignitas+5|fides+3"
+          },
+          "failure": {
+            "text": "You last until the ninth case before the rulings start coming faster and thinner than the litigants deserve. Nobody says anything. Everybody notices.",
+            "effects": "fides-2"
+          }
+        },
+        {
+          "id": "delegate-to-clerk",
+          "label": "Delegate the lesser cases to your clerk's recommendations",
+          "success": {
+            "text": "The docket clears by evening. Several rulings are perfectly adequate. None of them are rulings anyone will remember you for, which was rather the point of delegating them.",
+            "effects": "fides-2"
+          }
+        },
+        {
+          "id": "postpone-hard-cases",
+          "label": "Postpone the difficult cases to another session",
+          "success": {
+            "text": "Aufidius and Vibius are told, for the third time, to come back. Neither of them believes, any longer, that a fourth session will be different.",
+            "effects": "plebs-3"
+          }
+        }
+      ]
+    }
+  ]
+}

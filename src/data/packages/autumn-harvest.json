@@ -1,0 +1,34 @@
+{
+  "id": "evt-autumn-harvest",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "seasons": [2],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Price of Grain",
+      "body": "The harvest reports from the south arrive in batches, each one contradicting the last. What is clear is that prices in the city are moving — and your factor is pressing you for a decision on the family's modest grain holdings before the market settles. Buy cheap and sell to the people, or take the profit while there is one to take.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "buy-distribute",
+          "label": "Buy grain and sell it cheaply to your clients and neighbours",
+          "success": {
+            "text": "The purchase costs thirty asses and the grain sells at a loss — but the line outside the family warehouse is a visible thing, visible to the people who vote in tribal assemblies and to the senators who live on adjacent streets.",
+            "effects": "denarii-30|plebs+6"
+          }
+        },
+        {
+          "id": "sell",
+          "label": "Sell the holdings now at whatever the market gives",
+          "success": {
+            "text": "The factor is satisfied. The asses arrive before the prices settle. The clients who were expecting a discount from their patron will find other arrangements this year.",
+            "effects": "denarii+25|plebs-3"
+          }
+        }
+      ]
+    }
+  ]
+}

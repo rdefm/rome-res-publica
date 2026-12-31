@@ -1,0 +1,46 @@
+{
+  "id": "evt-aft-defense-lost-season",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "trial-resolved-defense-lost", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Harder Season",
+      "body": "Since the verdict, doors that used to open for your household have been slower to open, and one longstanding client has found, with visible discomfort, a reason to conduct his business through an intermediary rather than in person. Nobody says the word \"convicted\" to your face. Everyone is, in their way, saying it anyway.",
+      "image": "closed-doors-forum",
+      "choices": [
+        {
+          "id": "carry-with-dignity",
+          "label": "Carry it publicly with quiet dignity, and let the season pass",
+          "success": {
+            "text": "Some business is genuinely lost. What remains is a household that did not flinch, which Rome, in its slow way, tends to notice and eventually forgive.",
+            "effects": "fides+2|denarii-10|setFlag:trial-resolved-defense-lost:false"
+          }
+        },
+        {
+          "id": "retreat-for-a-season",
+          "label": "Withdraw from public business until it passes",
+          "success": {
+            "text": "You give the Forum nothing new to discuss. The silence costs you standing you might have defended, but it costs you nothing you cannot recover.",
+            "effects": "fides-3|setFlag:trial-resolved-defense-lost:false"
+          }
+        },
+        {
+          "id": "confront-the-narrative",
+          "label": "Confront the narrative directly, in public (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "You meet the verdict head-on rather than let it be discussed only behind your back, and the sheer nerve of it wins over more of the Forum than the argument's content does.",
+            "effects": "fides+5|setFlag:trial-resolved-defense-lost:false"
+          },
+          "failure": {
+            "text": "Meeting it head-on only gives the story a second telling, and this one is not kinder to you than the first.",
+            "effects": "fides-6|setFlag:trial-resolved-defense-lost:false"
+          }
+        }
+      ]
+    }
+  ]
+}

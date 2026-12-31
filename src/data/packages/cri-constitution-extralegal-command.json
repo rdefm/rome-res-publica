@@ -1,0 +1,51 @@
+{
+  "id": "evt-cri-constitution-extralegal-command",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "constitution", "op": "gte", "value": 50 }],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Command Beyond the Grant",
+      "body": "Word from the south is that the proconsul Lucius Postumius has kept his army under arms three months past the Senate's grant, citing necessity that the Senate itself never voted on. Nobody is yet calling it what it would be called if a man with fewer legions did it. Everybody in the Curia is thinking the word anyway.",
+      "image": "proconsul-dispatch",
+      "choices": [
+        {
+          "id": "denounce-publicly",
+          "label": "Denounce the overreach publicly (Rhetoric check, difficulty 7)",
+          "check": { "skill": "rhetoric", "atLeast": 7 },
+          "success": {
+            "text": "The speech lands. Postumius, whatever he intended, cannot ignore a Senate that has finally said the word aloud, and his dispatches turn noticeably more deferential within the month.",
+            "effects": "fides+8|crisis-constitution-4"
+          },
+          "failure": {
+            "text": "Half the chamber agrees with you and says nothing, which is worse than disagreement. Postumius hears about the speech and does not appear to have changed a single habit.",
+            "effects": "fides-6"
+          }
+        },
+        {
+          "id": "say-nothing",
+          "label": "Say nothing — a proconsul with an army is not an argument worth losing",
+          "success": {
+            "text": "You keep your own counsel. The precedent stands unchallenged, which is precisely what makes it a precedent.",
+            "effects": "crisis-constitution+4"
+          }
+        },
+        {
+          "id": "quiet-inquiry",
+          "label": "Open a quiet inquiry into his conduct instead (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "Nothing is said publicly, but Postumius's own officers start receiving careful, unattributable questions about his authority. The command is relinquished within the season.",
+            "effects": "fides+3|crisis-constitution-3"
+          },
+          "failure": {
+            "text": "The inquiry goes nowhere and Postumius's people find out it was asked. He now knows exactly who was asking, which is not a thing you wanted him to know.",
+            "effects": "fides-3|crisis-constitution+2"
+          }
+        }
+      ]
+    }
+  ]
+}

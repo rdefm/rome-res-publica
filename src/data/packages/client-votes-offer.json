@@ -1,0 +1,23 @@
+{
+  "id": "evt-client-votes-offer",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Ward Boss",
+      "body": "{clientName}, a minor ward organiser, controls a modest bloc of tribal votes. He is willing to deliver them — for the right patron.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "Take him on as a client",
+          "success": { "effects": "addClient:votingSway" }
+        },
+        { "id": "refuse", "label": "Decline", "success": {} }
+      ]
+    }
+  ]
+}

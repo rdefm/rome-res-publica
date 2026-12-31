@@ -1,0 +1,41 @@
+{
+  "id": "evt-off-tribune-doorstep-supplicants",
+  "trigger": "season",
+  "conditions": [{ "type": "office", "held": "tribune" }],
+  "weight": 8,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Supplicants at Dawn",
+      "body": "A freedwoman named Statia is first in the line outside your door before the sun is properly up, and behind her stand perhaps thirty more — evicted tenants, a man with a debt dispute, a mother whose son was conscripted against the exemption she thought he held. A Tribune's door is supposed to be open. It has never been open to this many people at once before.",
+      "image": "tribune-doorstep",
+      "choices": [
+        {
+          "id": "hear-them-all",
+          "label": "Hear every petitioner yourself, however long it takes (−10 Asses, small gifts as you go)",
+          "success": {
+            "text": "It takes the whole morning and most of your patience, but Statia and the rest leave having been properly heard by the office that exists to hear them. That reputation does not fade quickly.",
+            "effects": "denarii-10|fides+6|plebs+5"
+          }
+        },
+        {
+          "id": "delegate-to-freedman",
+          "label": "Have a trusted freedman hear the simpler petitions in your place",
+          "success": {
+            "text": "Most of the line is handled competently, if without the weight of the office standing behind it in person. Statia's case, at least, still reaches you directly.",
+            "effects": "plebs+2"
+          }
+        },
+        {
+          "id": "turn-them-away",
+          "label": "Have the line turned away — today is not a hearing day",
+          "success": {
+            "text": "The line disperses, unheard, muttering about a Tribune's door that was open in name only. Statia does not come back a second time.",
+            "effects": "plebs-5"
+          }
+        }
+      ]
+    }
+  ]
+}

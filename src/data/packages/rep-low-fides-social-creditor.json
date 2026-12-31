@@ -1,0 +1,46 @@
+{
+  "id": "evt-rep-low-fides-social-creditor",
+  "trigger": "season",
+  "conditions": [{ "type": "resource", "key": "fides", "op": "lt", "value": 15 }],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Debt of an Older Kind",
+      "body": "Lucius Opimius calls on you at a moment when your own name carries less weight in the Forum than it has in years, which he has clearly noticed and clearly chosen deliberately. Years ago you asked a favor of him. He has come to collect it now, precisely when you can least afford to be seen refusing anyone anything.",
+      "image": "creditor-at-the-door",
+      "choices": [
+        {
+          "id": "honor-fully",
+          "label": "Honor the debt in full, whatever it costs (−20 Asses)",
+          "success": {
+            "text": "You pay what is owed without haggling over the terms. Opimius leaves satisfied, and satisfied men talk about the patrons who paid their debts even when it cost them to do it.",
+            "effects": "denarii-20|fides+5"
+          }
+        },
+        {
+          "id": "negotiate-partial",
+          "label": "Negotiate the terms down to something more manageable (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "A civil conversation trims the debt to something you can pay without noticing it. Opimius is not delighted, but he is not owed anything further either.",
+            "effects": "denarii-10|fides+2"
+          },
+          "failure": {
+            "text": "Opimius will not be talked down, and the negotiation itself — at a moment when you can least afford to look like you are haggling — costs more standing than the debt would have.",
+            "effects": "fides-4"
+          }
+        },
+        {
+          "id": "refuse-debt",
+          "label": "Decline — the debt was informal, and informal debts can lapse",
+          "success": {
+            "text": "You are, strictly, within your rights. Opimius says nothing further and remembers everything, which at a moment like this is considerably worse than if he had argued.",
+            "effects": "fides-6"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "evt-aft-burn-collateral",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "secret-burned-recently", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Collateral",
+      "body": "A freedman named Stichus, who owed everything to the leader your burned Secret just ruined, stands at your gate with nowhere else obvious to go. He was never part of what his patron did. He is, nonetheless, entirely a casualty of it, and he has come to ask — without quite managing to phrase it as a question — whether the house that broke his patron owes him anything at all.",
+      "image": "freedman-at-gate",
+      "choices": [
+        {
+          "id": "take-him-on",
+          "label": "Take Stichus on as a client (−15 Asses)",
+          "success": {
+            "text": "Stichus accepts patronage from the house that ruined his old one with a complicated, quiet gratitude. He is a useful man. He is also a living reminder of what the burning cost.",
+            "effects": "denarii-15|addClient:publicSupport:Casualty of the Scandal:Stichus|setFlag:secret-burned-recently:false"
+          }
+        },
+        {
+          "id": "alms-and-part-ways",
+          "label": "Give him alms and send him on his way (−10 Asses)",
+          "success": {
+            "text": "He takes the coin, thanks you with more sincerity than the sum deserves, and goes to find his own footing somewhere you will not have to watch.",
+            "effects": "denarii-10|setFlag:secret-burned-recently:false"
+          }
+        },
+        {
+          "id": "turn-him-away",
+          "label": "Turn him away — his patron's ruin is not your household's debt",
+          "success": {
+            "text": "You are, strictly, correct. He leaves without argument, which is somehow worse than if he had made one.",
+            "effects": "fides-3|setFlag:secret-burned-recently:false"
+          }
+        }
+      ]
+    }
+  ]
+}

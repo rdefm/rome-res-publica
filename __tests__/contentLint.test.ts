@@ -14,6 +14,7 @@ import { lintEffectString, lintPackage } from '../src/engine/packageLint';
 import type { LintRefs } from '../src/engine/packageLint';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import { EVENT_IMAGES } from '../src/data/eventImages';
+import { PENDING_IMAGES } from '../src/data/pendingEventImages';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { EVENT_DEF_IDS, gameEffectRefs } from '../src/engine/lintRefs';
 import { INITIAL_STATE } from '../src/state/gameStore';
@@ -95,7 +96,7 @@ describe('content lint — event references', () => {
 });
 
 describe('content lint — event packages', () => {
-  const refs: LintRefs = { effects: KNOWN_REFS, images: new Set(Object.keys(EVENT_IMAGES)) };
+  const refs: LintRefs = { effects: KNOWN_REFS, images: new Set([...Object.keys(EVENT_IMAGES), ...PENDING_IMAGES]) };
 
   test('every shipped package is clean', () => {
     expect(EVENT_PACKAGES.flatMap(pkg => lintPackage(pkg, refs))).toEqual([]);

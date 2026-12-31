@@ -1,0 +1,46 @@
+{
+  "id": "evt-off-consul-levy-noshows",
+  "trigger": "season",
+  "conditions": [{ "type": "office", "held": "consul" }],
+  "weight": 8,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Levy's Empty Rolls",
+      "body": "The centurion Marcus Popillius reports the muster rolls are running a third short — men listed for the levy who simply did not appear, exemptions claimed on grounds that will not survive a close look, and a growing sense among the legions already in the field that the ones who stayed home are laughing at them.",
+      "image": "levy-muster-field",
+      "choices": [
+        {
+          "id": "enforce-harshly",
+          "label": "Enforce the levy without exception (Martial check, difficulty 6)",
+          "check": { "skill": "martial", "atLeast": 6 },
+          "success": {
+            "text": "The rolls fill within the week once it is clear the exemptions will not hold. It is not a popular consulship this season, but it is a functioning one.",
+            "effects": "stability+4|plebs-3"
+          },
+          "failure": {
+            "text": "The enforcement is uneven and looks, from outside, like favoritism dressed up as discipline. The rolls barely improve and the resentment noticeably does not.",
+            "effects": "stability-3|crisis-unrest+3"
+          }
+        },
+        {
+          "id": "sell-exemptions",
+          "label": "Grant exemptions for a discreet consideration (+30 Asses)",
+          "success": {
+            "text": "The right households find the right sum, and the rolls stay short in a manner nobody in the Curia looks at too closely. Popillius reports the shortfall and asks no further questions.",
+            "effects": "denarii+30|corruption+6"
+          }
+        },
+        {
+          "id": "let-it-slide",
+          "label": "Let this year's shortfall pass uncontested",
+          "success": {
+            "text": "The legions make do with fewer replacements than they were owed. Popillius's report goes into the record without comment, which is its own kind of verdict.",
+            "effects": "crisis-war+3|fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

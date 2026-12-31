@@ -1,0 +1,40 @@
+{
+  "id": "evt-end-veterans-every-corner",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "endless-mode-active", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Every Corner, a Veteran",
+      "body": "The war Rome fought for a generation is over, and its men are everywhere now that they are no longer at the front — some thriving in trades they learned under the standards, most simply getting by. One begs by name at your gate this morning, an old campaigner named Vibius who swears he served under an officer your household once knew.",
+      "image": "veteran-at-gate",
+      "choices": [
+        {
+          "id": "grant-pension",
+          "label": "Grant him a small pension from your own purse (−15 Asses)",
+          "success": {
+            "text": "Vibius takes the coin with the particular dignity of a man who fought long enough to have earned not needing to be grateful for it, and is anyway.",
+            "effects": "denarii-15|fides+3|plebs+2"
+          }
+        },
+        {
+          "id": "public-charity",
+          "label": "Direct him toward the public veterans' dole",
+          "success": {
+            "text": "He thanks you and moves on toward the dole, one of a great many men Rome fought a war with and has not quite finished deciding what it owes."
+          }
+        },
+        {
+          "id": "hire-as-client",
+          "label": "Take him on as a client — a man like that has uses (−10 Asses)",
+          "success": {
+            "text": "Vibius accepts without hesitation. Whatever peace has done to the rest of Rome, it has not made him any less useful in a tight corner.",
+            "effects": "denarii-10|addClient:muscle:The Old Campaigner:Vibius"
+          }
+        }
+      ]
+    }
+  ]
+}

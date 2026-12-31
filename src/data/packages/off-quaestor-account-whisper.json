@@ -1,0 +1,45 @@
+{
+  "id": "evt-off-quaestor-account-whisper",
+  "trigger": "season",
+  "conditions": [{ "type": "office", "held": "quaestor" }],
+  "weight": 8,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Ledger That Doesn't Balance",
+      "body": "A column in the public accounts will not reconcile, and the discrepancy is small enough to be an honest error and large enough to be worth asking about. Your fellow quaestor Titus Considius oversaw that column last. He has not offered an explanation, and you have not yet asked him for one.",
+      "image": "ledger-quaestor",
+      "choices": [
+        {
+          "id": "investigate-quietly",
+          "label": "Trace the discrepancy yourself before saying anything (Intrigus check, difficulty 5)",
+          "check": { "skill": "intrigus", "atLeast": 5 },
+          "success": {
+            "text": "The trail leads exactly where the silence suggested it would. You correct the ledger quietly and let Considius know, privately, that it was noticed — which is its own kind of mercy.",
+            "effects": "lifetimeDignitas+5|fides+2"
+          },
+          "failure": {
+            "text": "The trail goes cold in a stack of receipts that all look equally plausible and equally useless. Considius, if he did anything, has covered it well enough that you cannot prove otherwise.",
+            "effects": "fides-3"
+          }
+        },
+        {
+          "id": "report-upward",
+          "label": "Report the discrepancy to the presiding consul immediately",
+          "success": {
+            "text": "The matter is handed upward, properly, and out of your hands. It is the correct procedure, and correct procedures rarely make anyone grateful to the man who followed them.",
+            "effects": "lifetimeDignitas+3"
+          }
+        },
+        {
+          "id": "file-it-away",
+          "label": "Note the discrepancy in your own records and say nothing yet",
+          "success": {
+            "text": "You keep the observation to yourself, for now. Whatever it means, it will still mean it next season, and you would rather have more than a suspicious column before you act on it."
+          }
+        }
+      ]
+    }
+  ]
+}

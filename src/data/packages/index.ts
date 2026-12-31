@@ -57,7 +57,6 @@ import electionContested from './election-contested.json';
 import sacrosanctityDeclared from './sacrosanctity-declared.json';
 import conspiracyAgainstDictator from './conspiracy-against-dictator.json';
 import assassinationAttempt from './assassination-attempt.json';
-import autumnRepayment from './autumn-repayment.json';
 import borrowedNameFollowup from './borrowed-name-followup.json';
 import legionDesertersReported from './legion-deserters-reported.json';
 import legionDesertersCovered from './legion-deserters-covered.json';
@@ -76,16 +75,106 @@ import soldiersUnrest from './soldiers-unrest.json';
 import rivalEnvoyArrives from './rival-envoy-arrives.json';
 import localFestival from './local-festival.json';
 
+import clientMuscleOffer from './client-muscle-offer.json';
+import clientSupportOffer from './client-support-offer.json';
+import clientVotesOffer from './client-votes-offer.json';
+import springLustration from './spring-lustration.json';
+import springPlanting from './spring-planting.json';
+import springCensusRumor from './spring-census-rumor.json';
+import springCensusScrutiny from './spring-census-scrutiny.json';
+import yrParilia from './yr-parilia.json';
+import yrTiberFlood from './yr-tiber-flood.json';
+import summerCampaignFever from './summer-campaign-fever.json';
+import summerHeatPlague from './summer-heat-plague.json';
+import summerRoadEmbassy from './summer-road-embassy.json';
+import yrSummerOpportunity from './yr-summer-opportunity.json';
+import yrConsualia from './yr-consualia.json';
+import yrSummerStreetPerformers from './yr-summer-street-performers.json';
+import autumnHarvest from './autumn-harvest.json';
+import autumnVintage from './autumn-vintage.json';
+import yrLudiRomani from './yr-ludi-romani.json';
+import yrAutumnMagistrateAudit from './yr-autumn-magistrate-audit.json';
+import winterSaturnalia from './winter-saturnalia.json';
+import winterElectionEve from './winter-election-eve.json';
+import yrWinterFireside from './yr-winter-fireside.json';
+import domTutor from './dom-tutor.json';
+import domFreedmanPetition from './dom-freedman-petition.json';
+import domIllnessScare from './dom-illness-scare.json';
+import domSiblingFriction from './dom-sibling-friction.json';
+import domSiblingReconciliation from './dom-sibling-reconciliation.json';
+import domMarriageFeeler from './dom-marriage-feeler.json';
+import domOldFriend from './dom-old-friend.json';
+import domStewardRequest from './dom-steward-request.json';
+import domNeighborDispute from './dom-neighbor-dispute.json';
+import domFamilyHeirloom from './dom-family-heirloom.json';
+import winterFrozenTiber from './winter-frozen-tiber.json';
+import criUnrestBreadQueue from './cri-unrest-bread-queue.json';
+import criUnrestDemagogue from './cri-unrest-demagogue.json';
+import criEconomyMoneylenderCollapse from './cri-economy-moneylender-collapse.json';
+import criEconomyContractorsAbandon from './cri-economy-contractors-abandon.json';
+import criConstitutionVetoStandoff from './cri-constitution-veto-standoff.json';
+import criConstitutionExtralegalCommand from './cri-constitution-extralegal-command.json';
+import criWarWidowsPetition from './cri-war-widows-petition.json';
+import criWarRefugeeFamilies from './cri-war-refugee-families.json';
+import criWarProfiteerPartnership from './cri-war-profiteer-partnership.json';
+import romePlebsLowShopShutters from './rome-plebs-low-shop-shutters.json';
+import romeTreasuryPropertyLevy from './rome-treasury-property-levy.json';
+import romeStabilityHighComplacency from './rome-stability-high-complacency.json';
+import offQuaestorAccountWhisper from './off-quaestor-account-whisper.json';
+import offAedileMarketWeights from './off-aedile-market-weights.json';
+import offPraetorImpossibleDocket from './off-praetor-impossible-docket.json';
+import offTribuneDoorstepSupplicants from './off-tribune-doorstep-supplicants.json';
+import offConsulLevyNoshows from './off-consul-levy-noshows.json';
+import repSalutatioParasites from './rep-salutatio-parasites.json';
+import repLowFidesSocialCreditor from './rep-low-fides-social-creditor.json';
+import repNewManSponsorship from './rep-new-man-sponsorship.json';
+import repNewManVindicated from './rep-new-man-vindicated.json';
+import repNewManEmbarrassment from './rep-new-man-embarrassment.json';
+import aftVindicationAfterglow from './aft-vindication-afterglow.json';
+import aftProsecutionColdShoulder from './aft-prosecution-cold-shoulder.json';
+import aftDefenseLostSeason from './aft-defense-lost-season.json';
+import aftBurnCollateral from './aft-burn-collateral.json';
+import aftBurnGossip from './aft-burn-gossip.json';
+import genMeasuredAgainstOld from './gen-measured-against-old.json';
+import genMaterfamiliasCounsel from './gen-materfamilias-counsel.json';
+import genMaterfamiliasEcho from './gen-materfamilias-echo.json';
+import genAncestorMasks from './gen-ancestor-masks.json';
+import endVeteransEveryCorner from './end-veterans-every-corner.json';
+import endSenateWithoutEnemy from './end-senate-without-enemy.json';
+import endHotheadNewAdventures from './end-hothead-new-adventures.json';
+import shpSibylOmen from './shp-sibyl-omen.json';
+import shpSibylSenate from './shp-sibyl-senate.json';
+import shpSibylResolution from './shp-sibyl-resolution.json';
+import shpGrainShortage from './shp-grain-shortage.json';
+import shpGrainSyndicate from './shp-grain-syndicate.json';
+import shpGrainReckoning from './shp-grain-reckoning.json';
+
 // JSON imports widen string unions, so the cast goes through unknown;
 // __tests__/contentLint.test.ts validates every file against the schema.
 export const EVENT_PACKAGES = [
+  // The season draw's older events, in the order they were drawn in.
+  clientMuscleOffer, clientSupportOffer, clientVotesOffer, springLustration, springPlanting,
+  springCensusRumor, springCensusScrutiny, yrParilia, yrTiberFlood, summerCampaignFever,
+  summerHeatPlague, summerRoadEmbassy, yrSummerOpportunity, yrConsualia, yrSummerStreetPerformers,
+  autumnHarvest, autumnVintage, yrLudiRomani, yrAutumnMagistrateAudit, winterSaturnalia,
+  winterElectionEve, yrWinterFireside, domTutor, domFreedmanPetition, domIllnessScare,
+  domSiblingFriction, domSiblingReconciliation, domMarriageFeeler, domOldFriend, domStewardRequest,
+  domNeighborDispute, domFamilyHeirloom, winterFrozenTiber, criUnrestBreadQueue, criUnrestDemagogue,
+  criEconomyMoneylenderCollapse, criEconomyContractorsAbandon, criConstitutionVetoStandoff, criConstitutionExtralegalCommand, criWarWidowsPetition,
+  criWarRefugeeFamilies, criWarProfiteerPartnership, romePlebsLowShopShutters, romeTreasuryPropertyLevy, romeStabilityHighComplacency,
+  offQuaestorAccountWhisper, offAedileMarketWeights, offPraetorImpossibleDocket, offTribuneDoorstepSupplicants, offConsulLevyNoshows,
+  repSalutatioParasites, repLowFidesSocialCreditor, repNewManSponsorship, repNewManVindicated, repNewManEmbarrassment,
+  aftVindicationAfterglow, aftProsecutionColdShoulder, aftDefenseLostSeason, aftBurnCollateral, aftBurnGossip,
+  genMeasuredAgainstOld, genMaterfamiliasCounsel, genMaterfamiliasEcho, genAncestorMasks, endVeteransEveryCorner,
+  endSenateWithoutEnemy, endHotheadNewAdventures, shpSibylOmen, shpSibylSenate, shpSibylResolution,
+  shpGrainShortage, shpGrainSyndicate, shpGrainReckoning,
   messanaAppeal, warNavalGamble, warGrainConvoyRaid, warLegateOverreach, warWearinessMurmur, warCarthaginianFeeler, warTreatyRatified, warDictatedTerms, warOutcomeVictory, warOutcomeExhaustion, warOutcomeHumbled, mamertineCarried, mamertineRejected, cadetVisit, cadetSuccession, compromiseVotes, compromiseFunds, compromiseProvince,
   tenantsSeedCorn, borrowedSilver, petitionerPotter, veteransBoundary, manumission, veteransDebt, clanLeaderShort, secretDemandLeverage, secretDemandExtortion,
   successionInheritance, successionDeath, familyDeathNatural, strainIllness, successionNoHeir, successionFuneral, successionHeir, successionRegencyEnds, claudiusPrice,
   grainRiot, creditorsDemand, npcConsulOpposes, tribuneVetoRetaliation, patronTierUp, leaderDeath,
   munificenceGrandAct, woundedNotice, battleDeathNotice, ransomDemandNotice, capturedElephantNotice, warThresholdNotice,
   dictatorNamed, commandLapsed, commandLapsedDeath, electionContested, sacrosanctityDeclared, conspiracyAgainstDictator,
-  assassinationAttempt, autumnRepayment, borrowedNameFollowup, legionDesertersReported, legionDesertersCovered, rivalsAgentTurned,
+  assassinationAttempt, borrowedNameFollowup, legionDesertersReported, legionDesertersCovered, rivalsAgentTurned,
   rivalsAgentFailed, rivalsAgentIgnored, gracchanMoment, senateCannotAct, republicTrembles,
   // City events, in the order they are drawn in.
   corruptQuartermaster, infrastructurePetition, banditRaids, wealthyLocalFeast, grainSurplus, soldiersUnrest, rivalEnvoyArrives, localFestival,

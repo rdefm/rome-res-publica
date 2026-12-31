@@ -6,6 +6,7 @@ import * as memory from './fs';
 import { listEvents } from '../files';
 import type { EventFile, Folders } from '../files';
 import { addImage, readImages } from '../images';
+import { PENDING_IMAGES } from '../../../src/data/pendingEventImages';
 import { Buffer } from './buffer';
 
 const LIVE = 'src/data/packages';
@@ -27,7 +28,7 @@ const urls = new Map<string, { url: string; modified: number }>();
 
 const images = { list: `/${LIST}`, folder: `/${PICTURES}` };
 const folders = (): Folders => ({
-  live: `/${LIVE}`, drafts: `/${DRAFTS}`, images: Object.keys(readImages(images)),
+  live: `/${LIVE}`, drafts: `/${DRAFTS}`, images: [...new Set([...Object.keys(readImages(images)), ...PENDING_IMAGES])],
 });
 
 async function folderAt(parts: string[], create = false): Promise<Folder> {

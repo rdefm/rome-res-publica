@@ -72,4 +72,5 @@ export const CODE_EVENTS: Record<string, CodeEvent> = {
 export const FORMER_EVENTS: Record<string, { defId: string; cardId: string }> = {
   'evt-claud-02': { defId: 'evt-claud-01', cardId: 'charge' },
   'evt-gracchan-aftermath': { defId: 'evt-gracchan-moment', cardId: 'aftermath' },
+  'evt-autumn-repayment': { defId: 'evt-spring-planting', cardId: 'repayment' },
 };

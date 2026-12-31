@@ -1,0 +1,33 @@
+{
+  "id": "evt-dom-sibling-reconciliation",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "sibling-rivalry-open", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "What the Brothers Never Finished",
+      "body": "The argument between your heir and his younger brother never properly ended — it just stopped, the way arguments do when everyone gets tired before anyone is satisfied. Something has brought it back to the surface this week, and this time one of them has come to you directly, asking you to actually decide something instead of letting it cool again.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "favour-heir",
+          "label": "Affirm your heir's standing plainly — the household needs a clear order",
+          "success": {
+            "text": "Your heir accepts the affirmation with the relief of a man who was more worried than he showed. His brother accepts it too, outwardly, and files the moment away for later.",
+            "effects": "lifetimeDignitas+2|fides-2|setFlag:sibling-rivalry-open:false"
+          }
+        },
+        {
+          "id": "divide-fairly",
+          "label": "Insist on a settlement that treats both sons' claims as legitimate",
+          "success": {
+            "text": "Neither son gets everything he wanted, which — as you point out, and as they both eventually concede — is usually the sign of a fair settlement rather than a bad one.",
+            "effects": "fides+4|setFlag:sibling-rivalry-open:false"
+          }
+        }
+      ]
+    }
+  ]
+}

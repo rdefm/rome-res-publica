@@ -1,0 +1,38 @@
+{
+  "id": "evt-shp-sibyl-resolution",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "sibyl-escalated", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "What the Books Are Said to Mean",
+      "body": "The priesthood's reading of the omen — garbled a little by a season of rumor, but a reading all the same — has settled into something like established fact in the Forum's memory: your household is now, permanently, the family the sign occurred under. Whether that is remembered as a mark of favor or of warning is still, this once, genuinely undecided.",
+      "image": "sibylline-books-reading",
+      "choices": [
+        {
+          "id": "embrace-association",
+          "label": "Embrace the association publicly — a household the gods take notice of",
+          "success": {
+            "text": "You claim the reading as a mark of favor before anyone can settle on the other interpretation. Rome, largely, decides to believe you — marked households make for a better story than unremarkable ones.",
+            "effects": "lifetimeDignitas+8|setFlag:sibyl-escalated:false"
+          }
+        },
+        {
+          "id": "bury-the-memory",
+          "label": "Work quietly to let the whole affair be forgotten (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "A season of careful indifference does what argument could not — the story simply stops being interesting, and the Forum moves on to its next omen.",
+            "effects": "fides+3|setFlag:sibyl-escalated:false"
+          },
+          "failure": {
+            "text": "The effort to bury it becomes, itself, a small story — a household that seemed unusually eager to stop people talking about its own omen.",
+            "effects": "misfortuneFides-4|setFlag:sibyl-escalated:false"
+          }
+        }
+      ]
+    }
+  ]
+}

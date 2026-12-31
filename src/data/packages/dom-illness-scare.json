@@ -1,0 +1,32 @@
+{
+  "id": "evt-dom-illness-scare",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Fever in the House",
+      "body": "One of the household children has taken a fever — nothing the physician thinks serious, but serious enough that he will not commit to a promise, and the space between \"nothing serious\" and a promise is where a household spends a very long night. Your steward asks, delicately, whether to send for the more expensive physician who trained in Alexandria.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "spare-no-cost",
+          "label": "Send for the Alexandrian physician — spare no cost",
+          "success": {
+            "text": "The fever breaks by morning, as fevers mostly do, and the household is left with a large bill and the entirely unprovable conviction that the bill is the reason. Both feel true enough to live with.",
+            "effects": "denarii-25|fides+3"
+          }
+        },
+        {
+          "id": "trust-household-physician",
+          "label": "Trust the household physician — he has not failed the family yet",
+          "success": {
+            "text": "The fever breaks by morning. The household physician accepts the quiet vote of confidence without comment, which is his way of accepting most things."
+          }
+        }
+      ]
+    }
+  ]
+}

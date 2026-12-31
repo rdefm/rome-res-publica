@@ -1,0 +1,39 @@
+{
+  "id": "evt-yr-ludi-romani",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "seasons": [2],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Seat Not Offered",
+      "body": "The Ludi Romani seating has been arranged, as it is every year, by rank and favour rather than by any written rule — and this year the seats immediately behind the presiding praetor, where your family has sat for three games running, have gone instead to a cousin of Appius Claudius. The slight is deniable. Everyone watching knows exactly what it is anyway.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "confront-publicly",
+          "label": "Raise the matter with the seating officials, in front of everyone (Rhetoric check)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "You make your case in the tone of a man restating a fact, not pleading a grievance. The officials find, with visible relief, that a clerical error is easily corrected. Everyone watching understood the negotiation for what it was.",
+            "effects": "lifetimeDignitas+6|optimatesRel-3"
+          },
+          "failure": {
+            "text": "The complaint lands as a complaint, not a correction, and the crowd nearby hears a man protesting his seat at the games. The seating does not change. The impression does, and not for the better.",
+            "effects": "lifetimeDignitas-6|fides-4"
+          }
+        },
+        {
+          "id": "let-it-pass",
+          "label": "Take the lesser seat without comment — the games are not worth the fight",
+          "success": {
+            "text": "You sit two rows back and applaud as loudly as anyone. Dignity, deployed correctly, looks exactly like indifference. Whether anyone believes it is a separate question.",
+            "effects": "fides+2"
+          }
+        }
+      ]
+    }
+  ]
+}

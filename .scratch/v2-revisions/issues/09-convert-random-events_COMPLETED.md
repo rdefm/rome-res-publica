@@ -10,11 +10,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Every remaining event in the file opens in the tool
-- [ ] Conditions, weights, seasons, client requirements, chains and skill checks behave as before
-- [ ] A test confirms the converted set matches the old set in ids and effects
-- [ ] Old definitions removed for converted events
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Every remaining event in the file opens in the tool
+- [x] Conditions, weights, seasons, client requirements, chains and skill checks behave as before
+- [x] A test confirms the converted set matches the old set in ids and effects
+- [x] Old definitions removed for converted events
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 ## Notes from ticket 08
 

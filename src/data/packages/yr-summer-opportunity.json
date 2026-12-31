@@ -1,0 +1,38 @@
+{
+  "id": "evt-yr-summer-opportunity",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "seasons": [1],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Empty House on the Hill",
+      "body": "Half the Senate has decamped to villas outside the city for the worst of the heat, your rival Marcus Decius among them — a full month before he usually leaves, your secretary notes, and without the household staff he normally keeps behind to mind his interests. Whatever business he has been neglecting in Rome is, for the moment, neglected by anyone else too.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "move-in",
+          "label": "Use the quiet to court his neglected clients yourself (Rhetoric check)",
+          "check": { "skill": "rhetoric", "atLeast": 5 },
+          "success": {
+            "text": "A handful of Decius's clients discover, over the course of a very warm month, that they have a second patron who actually answers letters. Decius will notice eventually. Eventually is not now.",
+            "effects": "fides+6|optimatesRel-2"
+          },
+          "failure": {
+            "text": "Your approach is noticed sooner than expected, and clumsily enough that it reads as exactly what it is. Decius's people close ranks before you can make the case that mattered.",
+            "effects": "fides-3"
+          }
+        },
+        {
+          "id": "let-it-lie",
+          "label": "Leave it — Rome in summer rewards patience more than opportunism",
+          "success": {
+            "text": "The city empties and fills again, as it always does. Whatever advantage the quiet offered, it offered to someone else this year."
+          }
+        }
+      ]
+    }
+  ]
+}

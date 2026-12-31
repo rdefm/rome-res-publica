@@ -1,0 +1,38 @@
+{
+  "id": "evt-gen-materfamilias-echo",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "materfamilias-advised", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "What She Foresaw",
+      "body": "Months ago, your wife offered her reading of the direction this household was taking — heeded or set aside at the time, it hardly matters now, because the moment she was quietly warning about has arrived exactly as she described it. She does not say \"I told you so.\" She does not have to.",
+      "image": "domus-evening-meal",
+      "choices": [
+        {
+          "id": "lean-into-foresight",
+          "label": "Act on her foresight now, openly",
+          "success": {
+            "text": "You move on her reading of the situation rather than your own instinct, and it holds. Whatever else is true of this household, it is not one that ignores good counsel twice.",
+            "effects": "fides+3|lifetimeDignitas+3|setFlag:materfamilias-advised:false"
+          }
+        },
+        {
+          "id": "improvise-instead",
+          "label": "Trust your own read of the moment instead (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "Your own instinct, this time, reads the moment better than hers did — a rare enough outcome that even she seems, briefly, impressed.",
+            "effects": "lifetimeDignitas+5|setFlag:materfamilias-advised:false"
+          },
+          "failure": {
+            "text": "Your own instinct fails where her foresight would have held, and the two of you both know exactly whose reading should have carried the room.",
+            "effects": "fides-5|setFlag:materfamilias-advised:false"
+          }
+        }
+      ]
+    }
+  ]
+}

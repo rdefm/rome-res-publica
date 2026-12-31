@@ -134,6 +134,8 @@ describe('the house', () => {
 
   test('a run without the debate hears the envoys as before', () => {
     store().startGame('standard');
+    // Some seeds open the war with Carthage this season, and no envoys come.
+    useGameStore.setState({ rngSeed: 1 });
     store().endSeason();
     expect(appeal()!.caseState).toBeUndefined();
   });

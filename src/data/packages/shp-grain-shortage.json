@@ -1,0 +1,47 @@
+{
+  "id": "evt-shp-grain-shortage",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "seasons": [2],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Autumn Shortfall",
+      "body": "The grain fleet out of Sicily is late again this autumn, and a report crossing your desk makes clear it will not simply be late — a portion of the promised shipment is not coming at all this year. The market in the city already knows something is wrong. It has not yet worked out how wrong, which gives you a season, and only a season, to decide what to do about it.",
+      "image": "grain-fleet-report",
+      "choices": [
+        {
+          "id": "buy-personally",
+          "label": "Buy grain personally to ease the market (−25 Asses)",
+          "success": {
+            "text": "Your own purse absorbs what the fleet did not deliver. The market steadies for now, and word of whose grain steadied it travels through the city almost as fast as the shortage did.",
+            "effects": "denarii-25|plebs+4|setFlag:grain-fleet-pressure:true"
+          }
+        },
+        {
+          "id": "petition-import",
+          "label": "Petition the Senate for an emergency import authorization (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "The Senate authorizes emergency purchases from outside the usual channels, which buys the market real relief — and buys you the attention of everyone who wonders how you knew to ask for it so quickly.",
+            "effects": "crisis-economy-3|setFlag:grain-fleet-pressure:true"
+          },
+          "failure": {
+            "text": "The petition stalls in procedure while the market keeps tightening, and the emergency you warned about arrives before the Senate finishes debating whether it is real.",
+            "effects": "crisis-economy+3|setFlag:grain-fleet-pressure:true"
+          }
+        },
+        {
+          "id": "let-market-correct",
+          "label": "Let the market correct itself — one bad autumn is not a crisis",
+          "success": {
+            "text": "You spend nothing and intervene nowhere. The market corrects itself, eventually, in the way markets do — by making the people with the least cushion absorb the difference.",
+            "effects": "plebs-4|crisis-economy+2"
+          }
+        }
+      ]
+    }
+  ]
+}

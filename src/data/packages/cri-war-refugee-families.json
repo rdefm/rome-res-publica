@@ -1,0 +1,41 @@
+{
+  "id": "evt-cri-war-refugee-families",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "war", "op": "gte", "value": 40 }],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Refugees From Agrigentum",
+      "body": "A Sicilian woman named Klytia arrives at your gate with three children and nothing else worth naming — her husband dead, her house burned in the sack of Agrigentum, her Greek accented enough that half the household stares before anyone thinks to translate. She has heard, somewhere on the road north, that a Roman patron's door is the only kind worth knocking on.",
+      "image": "refugee-family",
+      "choices": [
+        {
+          "id": "take-as-clients",
+          "label": "Take the family in as clients (−15 Asses)",
+          "success": {
+            "text": "Klytia accepts patronage the way a drowning woman accepts a rope — gratefully, and without pretending she had another option. Her gratitude, for what it is worth, is not performed.",
+            "effects": "denarii-15|addClient:publicSupport:Refugee of Agrigentum:Klytia"
+          }
+        },
+        {
+          "id": "alms-and-send-on",
+          "label": "Give what alms you can and point her toward the grain dole (−10 Asses)",
+          "success": {
+            "text": "She takes the coin with a small, correct bow and moves on toward the city's public charity, one more displaced family among the hundreds the war has made.",
+            "effects": "denarii-10|fides+1"
+          }
+        },
+        {
+          "id": "refuse-entry",
+          "label": "Have the doorkeeper turn her away — your household is not a refuge",
+          "success": {
+            "text": "Tiro closes the gate gently enough. She does not argue. She simply moves to the next house, and the next, one of a great many doors closing on a great many mornings like this one.",
+            "effects": "fides-4|crisis-unrest+2"
+          }
+        }
+      ]
+    }
+  ]
+}

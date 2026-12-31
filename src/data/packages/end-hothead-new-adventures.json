@@ -1,0 +1,38 @@
+{
+  "id": "evt-end-hothead-new-adventures",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "endless-mode-active", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Word of Further Glory",
+      "body": "A junior senator named Marcus Fonteius, too young to have fought the war Rome just won, rises in the Curia to argue that a Republic which has beaten Carthage once should not simply rest there — there is more glory, he says, wherever Rome cares to look for it. Several older heads in the chamber exchange the specific look of men who remember exactly how the last such argument started.",
+      "image": "young-senator-curia",
+      "choices": [
+        {
+          "id": "encourage-him",
+          "label": "Lend the young man your support",
+          "success": {
+            "text": "Fonteius takes your backing gladly, and Rome's appetite for its next glory finds one more voice willing to feed it. What it eventually costs is a question for another year.",
+            "effects": "popularesRel+4"
+          }
+        },
+        {
+          "id": "counsel-caution",
+          "label": "Counsel caution — one war's peace is worth guarding (Rhetoric check, difficulty 5)",
+          "check": { "skill": "rhetoric", "atLeast": 5 },
+          "success": {
+            "text": "The chamber, tired enough of war to want the argument for peace made well, listens more closely than Fonteius expected. He is not silenced. He is, for now, outnumbered.",
+            "effects": "fides+4|optimatesRel+2"
+          },
+          "failure": {
+            "text": "The caution reads as timidity to a chamber that just won a twenty-year war, and Fonteius's appetite for glory looks, by contrast, rather more like confidence.",
+            "effects": "fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

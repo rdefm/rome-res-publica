@@ -1,0 +1,38 @@
+{
+  "id": "evt-shp-sibyl-senate",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "sibyl-reported", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Question Reaches the Curia",
+      "body": "The household omen you reported — or failed to fully contain — has travelled the distance from gossip to genuine business: a senator has formally asked whether the Sibylline Books have anything to say about the times, and whether the sign, having occurred under your roof, reflects on your household specifically. The chamber is more interested than you would like.",
+      "image": "curia-sibylline-debate",
+      "choices": [
+        {
+          "id": "address-senate",
+          "label": "Address the Senate yourself, before the question runs ahead of you (Rhetoric check, difficulty 7)",
+          "check": { "skill": "rhetoric", "atLeast": 7 },
+          "success": {
+            "text": "You frame the omen as exactly what it was — a household matter, properly reported, nothing more — and the chamber, largely, accepts the framing. The question closes almost as quickly as it opened.",
+            "effects": "fides+5|lifetimeDignitas+3|setFlag:sibyl-reported:false"
+          },
+          "failure": {
+            "text": "The framing does not hold, and the chamber's interest sharpens rather than settles. The question is no longer whether the omen matters. It is what it means, and the priesthood is now formally being asked to say.",
+            "effects": "misfortuneFides-4|setFlag:sibyl-reported:false|setFlag:sibyl-escalated:true"
+          }
+        },
+        {
+          "id": "let-priests-handle",
+          "label": "Let the priesthood answer the Senate's question without your involvement",
+          "success": {
+            "text": "You stay out of it entirely and let the duumviri speak for themselves. It is the safer choice and the less memorable one, which in the Curia often amounts to the same thing.",
+            "effects": "misfortuneFides-2|setFlag:sibyl-reported:false"
+          }
+        }
+      ]
+    }
+  ]
+}

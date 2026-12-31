@@ -1,0 +1,33 @@
+{
+  "id": "evt-dom-freedman-petition",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Freedman's Request",
+      "body": "Eros, freed from your household three years ago and prosperous enough since to have opinions about his own future, asks a favour: permission to trade under the family name in the grain markets near the Forum Boarium, where a {gensPlural} association would open doors that a freedman's own name still does not. He has been loyal. He is also, transparently, asking for something valuable.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "grant-name",
+          "label": "Grant the request — a loyal freedman reflects well on the house that made him",
+          "success": {
+            "text": "Eros trades well and pays his respects — and a share of his margin — without being asked twice. The arrangement suits everyone, which is rarer than it should be.",
+            "effects": "fides+3|denarii+15"
+          }
+        },
+        {
+          "id": "refuse-name",
+          "label": "Refuse — the family name is not a trading license to be lent out",
+          "success": {
+            "text": "Eros accepts the answer without argument, as a freedman generally must, and trades under his own name a little more slowly than he might have otherwise. He does not forget being asked, nor being refused.",
+            "effects": "fides-3"
+          }
+        }
+      ]
+    }
+  ]
+}

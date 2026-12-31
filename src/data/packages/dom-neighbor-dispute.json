@@ -1,0 +1,38 @@
+{
+  "id": "evt-dom-neighbor-dispute",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 3,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Wall Between the Gardens",
+      "body": "Your neighbour on the eastern boundary — a minor equestrian named Voconius with more temper than land — insists his garden wall has been encroached on by three feet of your household's construction, and has said so loudly enough that half the street has an opinion about it before you have even seen the wall in question.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "argue-case",
+          "label": "Argue the boundary was always yours and hold your ground (Rhetoric check)",
+          "check": { "skill": "rhetoric", "atLeast": 5 },
+          "success": {
+            "text": "A surveyor's old marker, produced at exactly the right moment, settles the matter in your favour. Voconius grumbles his way back over his own boundary and does not raise the subject again.",
+            "effects": "lifetimeDignitas+3"
+          },
+          "failure": {
+            "text": "The old marker turns out to support his claim rather than yours, which he points out to everyone on the street who will listen. The wall moves. So, a little, does your standing on this block.",
+            "effects": "fides-4"
+          }
+        },
+        {
+          "id": "concede-gracefully",
+          "label": "Concede the three feet and rebuild the wall at your own cost",
+          "success": {
+            "text": "Voconius, robbed of a fight, seems almost disappointed. The new wall is, by universal agreement, considerably better built than the old one.",
+            "effects": "denarii-12|fides+2"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "evt-aft-vindication-afterglow",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "trial-resolved-defense-won", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Afterglow of Vindication",
+      "body": "The atrium has been full of well-wishers since the verdict, more of them than you expected and warmer than most of them mean it. One man, Lucius Petillius, holds your hand rather longer than courtesy requires and says how glad he is this is \"all behind you now\" — in a tone that files the debt away rather than closes it.",
+      "image": "atrium-well-wishers",
+      "choices": [
+        {
+          "id": "accept-warmly",
+          "label": "Accept the well-wishing at face value",
+          "success": {
+            "text": "You let the atrium have its relief without complicating it. Petillius's particular warmth is a problem for another day — today is for being, simply, acquitted.",
+            "effects": "fides+4|setFlag:trial-resolved-defense-won:false"
+          }
+        },
+        {
+          "id": "press-the-threat",
+          "label": "Answer Petillius's warmth pointedly, in private (Intrigus check, difficulty 5)",
+          "check": { "skill": "intrigus", "atLeast": 5 },
+          "success": {
+            "text": "A quiet word makes clear you understood exactly what he meant and are not available to be owned by it. Petillius's smile does not change. His grip does, slightly.",
+            "effects": "fides+2|lifetimeDignitas+2|setFlag:trial-resolved-defense-won:false"
+          },
+          "failure": {
+            "text": "The private word lands as an accusation rather than a boundary, and Petillius leaves wounded rather than warned — which, from a man like that, is worse.",
+            "effects": "fides-3|setFlag:trial-resolved-defense-won:false"
+          }
+        }
+      ]
+    }
+  ]
+}

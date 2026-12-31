@@ -1,0 +1,33 @@
+{
+  "id": "evt-gen-materfamilias-counsel",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Her Counsel",
+      "body": "Your wife has watched this household's fortunes turn for longer than you have been the one steering them, and tonight, over a meal neither of you has finished, she says plainly what she thinks of the direction the family has taken this year. It is not quite approval. It is not quite a warning either — but it is not nothing, and she clearly expects an answer.",
+      "image": "domus-evening-meal",
+      "choices": [
+        {
+          "id": "heed-her-counsel",
+          "label": "Take her assessment to heart",
+          "success": {
+            "text": "You do not promise to change course. You do let her see that you heard her, which — she makes clear without saying so — was most of what she wanted.",
+            "effects": "fides+2|setFlag:materfamilias-advised:true"
+          }
+        },
+        {
+          "id": "disregard-politely",
+          "label": "Thank her for her thoughts and continue as planned",
+          "success": {
+            "text": "She does not press it further tonight. She also does not look like a woman who has forgotten what she said, or who intends to.",
+            "effects": "setFlag:materfamilias-advised:true"
+          }
+        }
+      ]
+    }
+  ]
+}

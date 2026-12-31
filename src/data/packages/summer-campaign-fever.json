@@ -1,0 +1,34 @@
+{
+  "id": "evt-summer-campaign-fever",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "seasons": [1],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Glory in Sicily",
+      "body": "The younger men of the household have been restless since the war in Sicily became a topic at dinner. Gaius — your steward's nephew, a young man you have watched grow into something almost promising — has come to you directly to ask for help securing a placement with the legions. He wants to go, he says, before the war is over and all the glory is already distributed.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "back-him",
+          "label": "Back him — fund the equipment and write the necessary letters",
+          "success": {
+            "text": "You write two letters and arrange the equipment costs. Gaius leaves with the supply column the following week, straight-backed and barely old enough to shave. Whether he returns the same is another matter.",
+            "effects": "denarii-25|fides+4"
+          }
+        },
+        {
+          "id": "counsel",
+          "label": "Counsel him to wait — the war will still need soldiers next season",
+          "success": {
+            "text": "He listens with the expression of someone who has already decided. But he stays. For now.",
+            "effects": "fides+2"
+          }
+        }
+      ]
+    }
+  ]
+}

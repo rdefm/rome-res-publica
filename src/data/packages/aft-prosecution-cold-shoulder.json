@@ -1,0 +1,46 @@
+{
+  "id": "evt-aft-prosecution-cold-shoulder",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "trial-resolved-prosecution-won", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Test, Politely Delivered",
+      "body": "Manius Popillius, an elder of a clan you never touched in the courtroom, calls to congratulate you on the conviction — and stays rather longer than a congratulation requires, asking careful questions about whether the Basilica has become, for your house, a preferred instrument of politics rather than a last resort.",
+      "image": "clan-elder-visit",
+      "choices": [
+        {
+          "id": "reassure-restraint",
+          "label": "Assure him it was warranted, not a habit",
+          "success": {
+            "text": "Popillius seems satisfied enough, or at least satisfied enough to stop asking. Restraint, stated plainly, buys more quiet than any courtroom victory does on its own.",
+            "effects": "optimatesRel+3|setFlag:trial-resolved-prosecution-won:false"
+          }
+        },
+        {
+          "id": "let-them-wonder",
+          "label": "Decline to reassure him — let the question sit",
+          "success": {
+            "text": "You give him nothing to carry away but the question itself. It is a colder answer than he wanted, and a more useful one than the one he asked for.",
+            "effects": "popularesRel+3|fides-2|setFlag:trial-resolved-prosecution-won:false"
+          }
+        },
+        {
+          "id": "make-the-case",
+          "label": "Make the case for what justice actually required (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "The argument is thorough enough that Popillius leaves persuaded rather than merely quieted — a rarer, better outcome than either reassurance or silence.",
+            "effects": "fides+5|setFlag:trial-resolved-prosecution-won:false"
+          },
+          "failure": {
+            "text": "The case overreaches, and Popillius leaves with exactly the impression you were trying to talk him out of.",
+            "effects": "fides-4|setFlag:trial-resolved-prosecution-won:false"
+          }
+        }
+      ]
+    }
+  ]
+}

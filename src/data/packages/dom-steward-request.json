@@ -1,0 +1,33 @@
+{
+  "id": "evt-dom-steward-request",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Nicanor Asks for Himself",
+      "body": "Nicanor, who has managed your household accounts for eleven years without once asking foranything beyond his wage, asks for something now: a small sum toward his daughter's dowry, and the discretion of not having it discussed at the dinner table. He has clearly rehearsed the request and is visibly relieved to have it finally said aloud.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "grant-request",
+          "label": "Grant it, and thank him for eleven years of never having asked before",
+          "success": {
+            "text": "Nicanor's composure slips for exactly one moment before he recovers it. Whatever loyalty your household already had from him, it has more of it now, and loyalty of that kind rarely shows up on a ledger.",
+            "effects": "denarii-15|fides+3"
+          }
+        },
+        {
+          "id": "decline-request",
+          "label": "Explain, kindly, that the household's finances cannot extend to it this season",
+          "success": {
+            "text": "Nicanor accepts the answer with the same composure he has managed every other figure in the household accounts. He does not raise the subject again. He also, you notice, does not quite look at you the same way.",
+            "effects": "fides-3"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "evt-cri-unrest-bread-queue",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "unrest", "op": "gte", "value": 40 }],
+  "weight": 7,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Queue Turns",
+      "body": "The bread queue outside your insula on the Vicus has been forming since before dawn, and today it did not stay a queue. A stone — or a loaf thrown hard enough to be one — caught a woman across the temple before your doorkeeper Tiro got the bar across the gate. The street beyond is still full, and it is not getting quieter.",
+      "image": "bread-queue-vicus",
+      "choices": [
+        {
+          "id": "send-guard",
+          "label": "Send the household guard to clear the street",
+          "check": { "skill": "martial", "atLeast": 5 },
+          "success": {
+            "text": "Tiro's men form a line, not a wedge, and the street breaks up in good order rather than panic. Word gets around that your gate is not an easy one to test.",
+            "effects": "crisis-unrest-4|fides+3"
+          },
+          "failure": {
+            "text": "The line breaks the wrong way. Someone in the crowd calls it what it looks like — a rich man's men against a hungry street — and the phrase outlives the afternoon.",
+            "effects": "crisis-unrest+4|fides-4"
+          }
+        },
+        {
+          "id": "denarii-dole",
+          "label": "Open your stores to the queue (−25 Asses)",
+          "success": {
+            "text": "Your steward carries out what grain can be spared. It is gone within the hour, and so, mostly, is the crowd — fed people are harder to keep angry than hungry ones.",
+            "effects": "denarii-25|plebs+5|crisis-unrest-3"
+          }
+        },
+        {
+          "id": "stay-away",
+          "label": "Keep the gate barred and wait it out",
+          "success": {
+            "text": "The queue disperses on its own, eventually. It disperses having watched your gate stay shut the whole time, which is its own kind of message.",
+            "effects": "crisis-unrest+5|fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

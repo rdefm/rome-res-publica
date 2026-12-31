@@ -1090,7 +1090,8 @@ function draw() {
 
   // The image buttons get their pictures here, after the buttons exist.
   document.querySelectorAll<HTMLButtonElement>('.images button').forEach(b => {
-    b.append(el('img', { src: imageUrl(b.title), alt: '' }), b.title);
+    const url = imageUrl(b.title);
+    b.append(...(url ? [el('img', { src: url, alt: '' })] : []), b.title);
   });
   document.querySelectorAll('.panel, #flow, nav').forEach((n, i) => {
     if (scrolled[i]) [n.scrollLeft, n.scrollTop] = scrolled[i];

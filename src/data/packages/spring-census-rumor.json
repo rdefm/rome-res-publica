@@ -1,0 +1,39 @@
+{
+  "id": "evt-spring-census-rumor",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "seasons": [0],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Censor's Eye",
+      "body": "Your steward brings word that Fabius Buteo — the Censor — has been seen in the tabularium with three scribes and a lamp, reviewing the rolls of the equestrian order. The clerk assigned to your family's entry is a young man named Statius, new to the office and visibly unsure how closely anyone above him is actually checking his work.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "declare-honestly",
+          "label": "Declare the family's holdings in full, as the law requires",
+          "success": {
+            "text": "Statius records the figures without comment and moves to the next name on his list. There is nothing remarkable about a man who simply tells the truth — which is, in its own quiet way, the point.",
+            "effects": "fides+3|lifetimeDignitas+2"
+          }
+        },
+        {
+          "id": "understate",
+          "label": "Have your steward quietly understate the family's property to Statius (Intrigus check)",
+          "check": { "skill": "intrigus", "atLeast": 5 },
+          "success": {
+            "text": "Statius accepts the revised figures at face value and moves on. Fabius Buteo, three desks away, never looks up. Whatever assessment the family avoided this year, it avoided cleanly.",
+            "effects": "denarii+20|fides+1"
+          },
+          "failure": {
+            "text": "Statius hesitates over the numbers a moment too long, then excuses himself to \"confirm a detail.\" He does not say with whom. The fine, when it comes, is smaller than the damage to a name that is supposed to be above this sort of thing.",
+            "effects": "denarii-15|fides-6|setFlag:census-fraud-suspected:true"
+          }
+        }
+      ]
+    }
+  ]
+}

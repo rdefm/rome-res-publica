@@ -1,0 +1,34 @@
+{
+  "id": "evt-yr-tiber-flood",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "seasons": [0],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The River Comes Up",
+      "body": "Three days of spring rain have put the Tiber over its banks below the Aventine, and the water has reached the storerooms of a client family who keep a small workshop there — the Nonii, weavers, whose patron you have been for nine years without ever once being asked for anything larger than a word of introduction. Now they are asking, and the water is still rising.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "send-help",
+          "label": "Send household men and asses to move their stock to higher ground",
+          "success": {
+            "text": "Your men wade the workshop out room by room while the Nonii direct traffic on what is left of their own floor. The looms survive. So, more quietly, does the family's sense of who their patron actually is.",
+            "effects": "denarii-20|fides+5"
+          }
+        },
+        {
+          "id": "send-word",
+          "label": "Send your regrets and a small gift — the river is not your household's problem to solve",
+          "success": {
+            "text": "The Nonii manage on their own, as clients often must. The gift is accepted with the correct words and the incorrect warmth. Some debts are owed even when nothing was technically promised.",
+            "effects": "fides-4"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,15 +1,34 @@
 {
-  "id": "evt-autumn-repayment",
-  "trigger": "queued",
+  "id": "evt-spring-planting",
+  "trigger": "season",
   "conditions": [],
-  "weight": 0,
-  "seasons": [
-    2
-  ],
+  "weight": 5,
+  "seasons": [0],
   "start": "start",
   "cards": [
     {
       "id": "start",
+      "title": "The Seed Loan",
+      "body": "Three of your rural clients arrive together — Titus Capito, Decimus Maro, and a freedman whose name you never quite caught — with their hats in their hands and a story about poor reserves after last winter. They are asking, circuitously, for a loan of thirty asses to cover their seed purchase for the planting season. They will repay in autumn, they say, with interest, on their honour as your clients.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "lend",
+          "label": "Lend the money — clients who prosper are clients who remain loyal",
+          "success": { "next": "repayment" }
+        },
+        {
+          "id": "decline",
+          "label": "Decline — a patron is not a bank",
+          "success": {
+            "text": "They leave without protest, but the silence on the road behind them says something. Loyalty is built in small moments and undone in smaller ones.",
+            "effects": "fides-3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "repayment",
       "title": "Capito Returns",
       "body": "Titus Capito arrives in the third week of autumn with a cart. You had half-forgotten the loan, which is either a sign of wealth or of distraction — you are not sure which. The harvest has been uneven. He sets a purse on your table with the expression of a man who is not certain what it contains.",
       "image": "portrait-paterfamilias",
@@ -25,10 +44,7 @@
         {
           "id": "press",
           "label": "Ask him directly for the agreed sum",
-          "check": {
-            "skill": "rhetoric",
-            "atLeast": 4
-          },
+          "check": { "skill": "rhetoric", "atLeast": 4 },
           "success": {
             "text": "A firm conversation yields the proper figure. Capito had set some aside for contingencies. He will not do that again.",
             "effects": "denarii+45|fides+8"

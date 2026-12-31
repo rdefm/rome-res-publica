@@ -1,0 +1,33 @@
+{
+  "id": "evt-dom-sibling-friction",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Words Between Brothers",
+      "body": "Your heir and his younger brother have been circling the same argument for weeks — about money, or standing, or which of them their father actually favours, though none of them will say it in those words — and tonight it finally breaks into the open, loudly enough that the household staff have found urgent business in other rooms.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "mediate-now",
+          "label": "Sit them both down and settle it tonight, whatever it costs the evening",
+          "success": {
+            "text": "It is a long, uncomfortable hour, and nothing is fully resolved — but both of them leave the room having said the real thing instead of the practised one, which is its own kind of progress.",
+            "effects": "fides+2|setFlag:sibling-rivalry-open:true"
+          }
+        },
+        {
+          "id": "let-it-cool",
+          "label": "Let it cool on its own — brothers have survived worse arguments than this",
+          "success": {
+            "text": "The house goes quiet again by midnight, the way houses do. Nothing is settled. It rarely is, the first time.",
+            "effects": "setFlag:sibling-rivalry-open:true"
+          }
+        }
+      ]
+    }
+  ]
+}

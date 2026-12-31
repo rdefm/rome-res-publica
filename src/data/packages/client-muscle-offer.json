@@ -1,0 +1,23 @@
+{
+  "id": "evt-client-muscle-offer",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 7,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Man With Useful Skills",
+      "body": "A scarred freedman named {clientName} approaches your steward. He offers his services — and those of his associates — to the {gensPlural}. No questions asked.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "Welcome him into the household",
+          "success": { "effects": "addClient:muscle" }
+        },
+        { "id": "refuse", "label": "Send him away", "success": {} }
+      ]
+    }
+  ]
+}

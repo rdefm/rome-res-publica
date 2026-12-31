@@ -1,0 +1,51 @@
+{
+  "id": "evt-aft-burn-gossip",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "secret-burned-recently", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Forum's Appetite",
+      "body": "The scandal your burned Secret set off has been good sport in the Forum for a full season now, and idle appetite, having finished one course, has begun looking for a second. Someone has started wondering aloud what kind of household produces a secret ruinous enough to end a man — and whether that household might be hiding one of its own.",
+      "image": "forum-idle-tongues",
+      "choices": [
+        {
+          "id": "ignore-it",
+          "label": "Ignore the talk and let it exhaust itself",
+          "success": {
+            "text": "You decline to feed it. It does not vanish, but it does, slowly, stop being the freshest thing in the Forum to discuss.",
+            "effects": "fides-2|setFlag:secret-burned-recently:false"
+          }
+        },
+        {
+          "id": "redirect-attention",
+          "label": "Redirect the Forum's appetite elsewhere (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "A more interesting rumor, seeded carefully elsewhere, does the work for you. The Forum is fickle by trade; it goes where it is led without ever noticing the leading.",
+            "effects": "fides+3|setFlag:secret-burned-recently:false"
+          },
+          "failure": {
+            "text": "The redirection is traced back to your door within days, and now the Forum has two stories about your household instead of one.",
+            "effects": "fides-5|setFlag:secret-burned-recently:false"
+          }
+        },
+        {
+          "id": "address-it-plainly",
+          "label": "Address the speculation plainly, in public (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "You meet the speculation directly and dare the Forum to find something real behind it. Nobody does, which is its own kind of quiet victory.",
+            "effects": "fides+4|setFlag:secret-burned-recently:false"
+          },
+          "failure": {
+            "text": "Addressing it directly only confirms, to a Forum that wanted confirming, that there was something worth asking about.",
+            "effects": "fides-3|setFlag:secret-burned-recently:false"
+          }
+        }
+      ]
+    }
+  ]
+}

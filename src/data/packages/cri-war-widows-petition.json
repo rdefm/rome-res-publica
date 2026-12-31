@@ -1,0 +1,41 @@
+{
+  "id": "evt-cri-war-widows-petition",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "war", "op": "gte", "value": 40 }],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The War-Widows' Petition",
+      "body": "The widow Sulpicia stands at your gate with eleven other women behind her, all of them dressed in the same undyed mourning, all of them married to men who did not come back from the same campaign. She does not ask for pity. She asks, in a voice that has clearly rehearsed staying level, what the Republic intends to do about eleven households with no one left to feed them.",
+      "image": "widow-at-the-door",
+      "choices": [
+        {
+          "id": "personal-stipend",
+          "label": "Grant them a stipend from your own household (−30 Asses)",
+          "success": {
+            "text": "Sulpicia counts the sum without comment, which from her is its own form of thanks. Word of it travels through every household that lost a man to the same campaign.",
+            "effects": "denarii-30|fides+6|plebs+4"
+          }
+        },
+        {
+          "id": "refer-treasury",
+          "label": "Direct them to petition the treasury formally",
+          "success": {
+            "text": "It is the correct procedure. Sulpicia's face makes clear what she thinks of correct procedure when it is offered instead of bread.",
+            "effects": "fides-2|plebs-2"
+          }
+        },
+        {
+          "id": "turn-away",
+          "label": "Explain that this is not a matter for a private household to solve",
+          "success": {
+            "text": "You are not wrong about the responsibility. You are, Sulpicia's look makes clear, entirely wrong about the moment to say so.",
+            "effects": "fides-6|plebs-4"
+          }
+        }
+      ]
+    }
+  ]
+}

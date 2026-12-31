@@ -1,0 +1,46 @@
+{
+  "id": "evt-rep-salutatio-parasites",
+  "trigger": "season",
+  "conditions": [{ "type": "resource", "key": "lifetimeDignitas", "op": "gte", "value": 180 }],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Morning Salutatio",
+      "body": "The atrium is fuller than usual this morning — half the city's minor poets and idle nephews seem to have decided your favor is worth cultivating this season. Gaius Matius, a poet of modest talent and immodest flattery, is already three compliments deep before you have finished your morning wine.",
+      "image": "morning-salutatio",
+      "choices": [
+        {
+          "id": "indulge-generously",
+          "label": "Indulge the whole crowd generously (−15 Asses)",
+          "success": {
+            "text": "Matius leaves with a small gift and a large opinion of his own eloquence. The rest leave satisfied enough to keep coming back, which was rather the transaction all along.",
+            "effects": "denarii-15|fides+4|plebs+2"
+          }
+        },
+        {
+          "id": "limit-attention",
+          "label": "Greet them briskly and move on to real business",
+          "success": {
+            "text": "The salutatio is shorter and colder than the atrium expected. A few flatterers take the hint and try a more generous patron's door next season.",
+            "effects": "fides-2"
+          }
+        },
+        {
+          "id": "find-genuine",
+          "label": "Look past the flattery for one petitioner worth actually hearing (Intrigus check, difficulty 5)",
+          "check": { "skill": "intrigus", "atLeast": 5 },
+          "success": {
+            "text": "Behind the poets and nephews stands a farmer, Sextus Roscius, who has been waiting quietly with an actual grievance and no idea how to phrase it fashionably. You hear him out properly.",
+            "effects": "addClient:votingSway:A Farmer's Word:Sextus Roscius"
+          },
+          "failure": {
+            "text": "You come away having spent an hour distinguishing flatterers from each other and found nothing behind any of them worth the time.",
+            "effects": "fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

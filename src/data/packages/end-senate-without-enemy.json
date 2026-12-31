@@ -1,0 +1,38 @@
+{
+  "id": "evt-end-senate-without-enemy",
+  "trigger": "season",
+  "conditions": [{ "type": "flag", "key": "endless-mode-active", "equals": true }],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "What Now?",
+      "body": "With Carthage no longer a common enemy to unite behind, the Senate has rediscovered how much it enjoys fighting itself. Sessions that once closed ranks against the war now splinter over precedent, procedure, and old grudges nobody had time for while the fleet was at sea.",
+      "image": "curia-factions",
+      "choices": [
+        {
+          "id": "rally-agenda",
+          "label": "Rally the chamber toward a constructive agenda (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "The chamber finds, briefly, something better to do with itself than refight old arguments. It will not last forever. It lasts today.",
+            "effects": "crisis-constitution-4|fides+3"
+          },
+          "failure": {
+            "text": "The chamber is not in a mood to be rallied toward anything, and the attempt reads as one more faction trying to seize the agenda rather than settle it.",
+            "effects": "crisis-constitution+3|fides-2"
+          }
+        },
+        {
+          "id": "let-them-squabble",
+          "label": "Let the factions squabble themselves out",
+          "success": {
+            "text": "You spend your own capital elsewhere and let the Senate exhaust itself on its own time. It usually does, eventually.",
+            "effects": "crisis-constitution+2"
+          }
+        }
+      ]
+    }
+  ]
+}

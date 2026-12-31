@@ -1,0 +1,46 @@
+{
+  "id": "evt-cri-economy-contractors-abandon",
+  "trigger": "season",
+  "conditions": [{ "type": "crisisTrack", "track": "economy", "op": "gte", "value": 40 }],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Unfinished Portico",
+      "body": "Marcus Herennius has pulled his men off the new portico by the grain market, half-built and now roofless before the autumn rains. He is not being difficult, he says — he simply cannot pay labourers with a public contract that the treasury has stopped honoring on schedule. The half-finished columns are becoming a joke in the Forum, and not a kind one.",
+      "image": "unfinished-portico",
+      "choices": [
+        {
+          "id": "fund-personally",
+          "label": "Advance the labourers' pay from your own purse (−30 Asses)",
+          "success": {
+            "text": "The work resumes within the week. Nobody in the Forum forgets whose coin finished what the treasury started and abandoned.",
+            "effects": "denarii-30|stability+4"
+          }
+        },
+        {
+          "id": "petition-treasury",
+          "label": "Petition formally for the treasury to honor the contract (Rhetoric check, difficulty 6)",
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "The petition shames the right people into finding the coin after all. It is not a fast process, but it is, this once, a working one.",
+            "effects": "stability+3|fides+3"
+          },
+          "failure": {
+            "text": "The treasury has larger holes to plug than one portico. Your petition joins a stack of others making exactly the same case.",
+            "effects": "fides-3"
+          }
+        },
+        {
+          "id": "let-it-stand",
+          "label": "Let it stand unfinished — the treasury's failure is not yours to fix",
+          "success": {
+            "text": "The columns stay as they are, a small monument to a Republic that started something it could not finish. People walk past it and draw their own conclusions.",
+            "effects": "stability-4"
+          }
+        }
+      ]
+    }
+  ]
+}

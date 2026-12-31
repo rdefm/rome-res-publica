@@ -1,0 +1,32 @@
+{
+  "id": "evt-dom-tutor",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Tutor for the Household",
+      "body": "A Greek tutor named Philocrates presents himself at the door with letters of recommendation from a household two streets over and a proposal: for a modest fee, he will take the youngest of the family in hand for an hour each morning. He speaks well. He also, your steward notes quietly, speaks well of himself rather a lot.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "engage-tutor",
+          "label": "Engage him for the season",
+          "success": {
+            "text": "Philocrates turns out to be exactly as good as his letters claimed, once the self-regard is discounted for. The youngest of the household can now argue a point properly — an accomplishment the rest of the family finds considerably less charming than you do.",
+            "effects": "denarii-20|rhetoric+1"
+          }
+        },
+        {
+          "id": "decline-tutor",
+          "label": "Decline — the household's own teaching has served well enough",
+          "success": {
+            "text": "Philocrates takes the refusal gracefully and tries his letters two doors down instead. The household continues as it was, for better or worse."
+          }
+        }
+      ]
+    }
+  ]
+}

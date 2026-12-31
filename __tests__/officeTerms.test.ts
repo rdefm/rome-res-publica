@@ -10,8 +10,8 @@ import { generateAgenda } from '../src/engine/agendaEngine';
 import { isAedileActive } from '../src/engine/munificenceEngine';
 import { checkCondition } from '../src/engine/ambitionEngine';
 import { evaluateGates, resolveOfficeAction } from '../src/engine/officeActionEngine';
-import { officeHolderFor, officeEventMan, resolveEventChoice } from '../src/engine/eventEngine';
-import { EVENT_DEFS } from '../src/data/events';
+import { officeHolderFor, officeEventMan, getEventPackage } from '../src/engine/eventEngine';
+import { resolveChoice } from '../src/engine/cardRunner';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { shouldTriggerTrial } from '../src/engine/trialEngine';
 
@@ -144,8 +144,8 @@ describe("the house uses an office's powers whichever man holds it", () => {
 });
 
 describe("an office event goes to the man who holds the office", () => {
-  const def = EVENT_DEFS.find(d => d.id === 'evt-off-quaestor-account-whisper')!;
-  const choice = def.choices.find(c => c.id === 'investigate-quietly')!;
+  const def = getEventPackage('evt-off-quaestor-account-whisper')!;
+  const choice = def.cards[0].choices.find(c => c.id === 'investigate-quietly')!;
   const sonQuaestor = () => {
     const s = fresh();
     const family = grantOffice(s.family, kinsman(s).id, 'quaestor', 4)
@@ -157,8 +157,10 @@ describe("an office event goes to the man who holds the office", () => {
     const s = sonQuaestor();
     const man = officeHolderFor(def, s.family)!;
     expect(man.id).toBe(kinsman(s).id);
-    expect(resolveEventChoice(choice, s, man.id).succeeded).toBe(true);
-    expect(resolveEventChoice(choice, s).succeeded).toBe(false);
+    const rolls = (rollerId?: string) =>
+      resolveChoice(def, 'start', choice.id, s, () => 0, undefined, {}, { rollerId })!.succeeded;
+    expect(rolls(man.id)).toBe(true);
+    expect(rolls()).toBe(false);
   });
 
   test('it stays his after the term ends', () => {

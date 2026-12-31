@@ -1,0 +1,46 @@
+{
+  "id": "evt-shp-sibyl-omen",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "An Omen in the Household",
+      "body": "The household's sacred chickens would not eat this morning — refused the grain outright, three times offered — and the haruspex you called in to read it, a nervous man named Aulus Caedicius, insists this is not the kind of omen a family simply shrugs off. The Sibylline Books, he says, were consulted for lesser signs than this. Someone should tell the priesthood before the household looks like it is hiding something from the gods.",
+      "image": "sacred-chickens-omen",
+      "choices": [
+        {
+          "id": "report-properly",
+          "label": "Report the omen to the priesthood, as custom requires",
+          "success": {
+            "text": "Caedicius carries word to the duumviri sacris faciundis himself, relieved to have it out of his own hands. What the priesthood makes of it is now, for better or worse, out of yours too.",
+            "effects": "setFlag:sibyl-reported:true"
+          }
+        },
+        {
+          "id": "suppress-quietly",
+          "label": "Pay Caedicius to keep this contained (Intrigus check, difficulty 6)",
+          "check": { "skill": "intrigus", "atLeast": 6 },
+          "success": {
+            "text": "A generous fee and a plausible cover story — a sick bird, nothing more — keeps the matter inside your own walls entirely. Caedicius leaves satisfied on both counts.",
+            "effects": "denarii-15|fides+2"
+          },
+          "failure": {
+            "text": "Caedicius takes the coin and talks anyway, whether from a guilty conscience or a loose tongue. The omen reaches the priesthood regardless, now with the added flavor of a household that tried to bury it.",
+            "effects": "setFlag:sibyl-reported:true|misfortuneFides-3"
+          }
+        },
+        {
+          "id": "dismiss-haruspex",
+          "label": "Dismiss Caedicius as a fraud chasing a fee",
+          "success": {
+            "text": "You send him away unpaid and unconvinced. Whether the chickens meant anything at all is now a question you have decided, unilaterally, not to ask again.",
+            "effects": "misfortuneFides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

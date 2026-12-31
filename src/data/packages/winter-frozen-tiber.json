@@ -1,0 +1,34 @@
+{
+  "id": "evt-winter-frozen-tiber",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "seasons": [3],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The River Does Not Move",
+      "body": "The Tiber has not frozen completely, but the ice has slowed the grain barges enough that prices in the city have climbed fifteen percent since the first frost. The men who sleep in the porticos near the river have moved to the insulae, where landlords are charging double for brazier rights. Your steward reports that three of your urban clients have written to ask whether the patron's domus has any surplus firewood.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "send-fuel",
+          "label": "Send fuel to your clients' households — a patron's duty does not pause for weather",
+          "success": {
+            "text": "Two carts of oak and one of charcoal, distributed through the steward's network. The letters of thanks arrive over the next week. They cost nothing to write and something to mean, and most of them mean it.",
+            "effects": "denarii-20|fides+5"
+          }
+        },
+        {
+          "id": "reserve",
+          "label": "Reserve the stores — winter is long and the supply uncertain",
+          "success": {
+            "text": "A defensible position. The clients will manage. The calculation is probably correct. It does not feel correct, which may be the point.",
+            "effects": "fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

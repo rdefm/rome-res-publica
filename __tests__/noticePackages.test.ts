@@ -7,15 +7,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { getEventDef, getEventPackage } from '../src/engine/eventEngine';
 import { processSeason } from '../src/engine/turnSequencer';
-import { EVENT_DEFS } from '../src/data/events';
+import { EVENT_PACKAGES } from '../src/data/packages';
 
 const store = () => useGameStore.getState();
 
 beforeEach(() => { store().startGame('standard'); });
-
-test('no weight-zero event is left in the old format', () => {
-  expect(EVENT_DEFS.filter(d => d.weight === 0).map(d => d.id)).toEqual([]);
-});
 
 test('a crisis card still arrives when its tracks are high', () => {
   const { crisis } = store();
@@ -42,9 +38,16 @@ test('a save holding the old aftermath event opens on its card', () => {
 });
 
 test('the harvest loan still leads to its repayment card', () => {
-  expect(getEventDef('evt-autumn-repayment')).toBeUndefined();
-  expect(getEventPackage('evt-autumn-repayment')).toBeDefined();
   useGameStore.setState({ activeEvent: { defId: 'evt-spring-planting', firedAtTurn: 1, targetCharacterId: 'pc-1' } });
   store().resolveEvent('lend');
-  expect(store().activeEvent).toMatchObject({ defId: 'evt-autumn-repayment' });
+  expect(store().activeEvent).toMatchObject({ defId: 'evt-spring-planting', cardId: 'repayment' });
+});
+
+test('a save holding the old repayment event opens on its card', () => {
+  const old = { defId: 'evt-autumn-repayment', firedAtTurn: 1, targetCharacterId: 'pc-1' };
+  store().loadGame({ ...store(), activeEvent: old, pendingEvents: [old] });
+  const now = { ...old, defId: 'evt-spring-planting', cardId: 'repayment' };
+  expect(store().activeEvent).toEqual(now);
+  expect(store().pendingEvents).toEqual([now]);
+  expect(EVENT_PACKAGES.find(p => p.id === 'evt-autumn-repayment')).toBeUndefined();
 });

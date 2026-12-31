@@ -1,0 +1,33 @@
+{
+  "id": "evt-dom-old-friend",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "An Old Friend, Diminished",
+      "body": "Publius Herennius — a friend of your father's generation, once a man of real means — arrives unannounced and visibly embarrassed to be arriving at all. His fortunes have thinned over the years in ways he clearly does not want narrated, and the request, when it finally comes, is smaller than his old bearing suggested it would be.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "help-generously",
+          "label": "Help him generously and preserve what dignity the visit has left him",
+          "success": {
+            "text": "You settle the matter quickly and change the subject to old stories before he can thank you too much. He leaves lighter in more than one sense, and grateful in the way men are when they are not made to feel the weight of the favour.",
+            "effects": "denarii-25|fides+5|lifetimeDignitas+2"
+          }
+        },
+        {
+          "id": "help-modestly",
+          "label": "Offer what modest help feels appropriate to an old, faded connection",
+          "success": {
+            "text": "He accepts what is offered with the careful gratitude of a man who expected less. It is enough. It is also, both of you understand without saying so, not really about the asses.",
+            "effects": "denarii-8|fides+1"
+          }
+        }
+      ]
+    }
+  ]
+}

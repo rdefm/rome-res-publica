@@ -86,7 +86,7 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
   return (
     <View style={styles.card}>
       {block && isFirstCard && <Text style={styles.block}>{block.label}</Text>}
-      <Image source={EVENT_IMAGES[view.card.image]} style={styles.art} />
+      {EVENT_IMAGES[view.card.image] && <Image source={EVENT_IMAGES[view.card.image]} style={styles.art} />}
       <Text style={styles.title}>{text(title)}</Text>
       {officeMan && (
         <Text style={styles.officeMan}>This falls to {officeMan}'s office. His skill decides any test.</Text>

@@ -1,0 +1,34 @@
+{
+  "id": "evt-autumn-vintage",
+  "trigger": "season",
+  "conditions": [{ "type": "asset", "definitionId": "vineyard" }],
+  "weight": 5,
+  "seasons": [2],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "An Exceptional Vintage",
+      "body": "Your steward at the vineyard estate sends word by courier: the vintage this season is exceptional — better than anything in the past eight years. He has already had three separate inquiries from buyers, one of them from a household whose name your steward mentioned twice, to make sure you noticed. The question is whether to sell the yield at a premium or to make a different kind of use of it.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "sell-vintage",
+          "label": "Sell the vintage at the season's best price",
+          "success": {
+            "text": "The couriers come and go for a week. When the accounting is done, the vineyard has returned more in one season than it usually does in two. A good year deserves to end well.",
+            "effects": "gold+35"
+          }
+        },
+        {
+          "id": "gift-vintage",
+          "label": "Dedicate the finest amphorae to key political relationships",
+          "success": {
+            "text": "Twelve amphorae go to twelve different households, each with a note in your handwriting. A senator who receives wine from your vineyard in October has a reason to remember your name in December, when the elections are decided.",
+            "effects": "fides+8|lifetimeDignitas+4"
+          }
+        }
+      ]
+    }
+  ]
+}
