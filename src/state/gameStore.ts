@@ -42,7 +42,7 @@ import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campa
 import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
 import { applyVetoRegard } from '../engine/vetoEngine';
 import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
-import { assemblyOf, failedThisYear, playerIsTribune, sideFixed, sideOf, vetoQuestion } from '../engine/assemblyEngine';
+import { assemblyOf, billOfContest, failedThisYear, playerIsTribune, sideFixed, sideOf, vetoQuestion } from '../engine/assemblyEngine';
 import { STARTING_FAMILY } from '../data/startingFamily';
 import { STARTING_CLANS } from '../data/startingClans';
 import type { Obligation } from '../models/relationship';
@@ -172,7 +172,7 @@ import type { WarState } from '../models/war';
 import type { AncestorRecord, EpilogueOutcome } from '../models/epilogue';
 import { applyTreatyEffects, buildTreatyBill, getDesperationTier, phaseForYear, type TreatySide } from '../engine/warEngine';
 import { generateCadet, isGrowingUp, getChildSkillCap } from '../engine/inheritanceEngine';
-import { caseWorkOn, findOption, summonsFor, reconcilePlan } from '../engine/dayEngine';
+import { caseWorkOn, findOption, middayHeld, senateClosed, summonsFor, reconcilePlan } from '../engine/dayEngine';
 import { planBonus } from '../engine/campEngine';
 import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import type { BlockChoice, BlockId, PlanNotices, SeasonPlan, Summons } from '../models/day';
@@ -399,6 +399,9 @@ export interface GameState {
   house: OwnedHouse;
   /** The pater's move in the Senate's debate, once made. */
   senateMove: SenateMove | null;
+  /** The house has acted on a bill this season, so its midday stays spent in
+   *  the Senate. */
+  senateActed: boolean;
   /** The paterfamilias's place on the Senate roll. */
   senate: SenateSeat;
   /** The family's curule dead, oldest first — the ancestor masks in the alae. */
@@ -1378,6 +1381,7 @@ export const INITIAL_STATE: GameState = {
   // def itself rather than hardcoded, so it can't drift out of sync.
   honouredDead: [],
   senateMove: null,
+  senateActed: false,
   senate: outsideSeat(),
   house: {
     locationId: 'subura',
@@ -1692,14 +1696,19 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   /** A move made for a race before its count, logged with what came of it. */
   const runCampaignMove = (
+    race: ContestId,
     move: (s: GameState) => { state: GameState; outcome: string; success?: boolean } | null,
   ) => {
     const s = get();
+    // A move on a question is business of the Senate; one in an election is not.
+    const onBill = !!billOfContest(s.bills, race);
+    if (onBill && senateClosed(s)) return;
     const result = move(s);
     if (!result) return;
     const tone = result.success === undefined ? 'neutral' : result.success ? 'good' : 'bad';
     set({
       ...result.state,
+      ...(onBill ? { senateActed: true } : {}),
       // A move spent on a question holds the house to the side it was made for.
       bills: result.state.bills.map(b => (sideFixed(result.state, b.id) && !b.playerSide
         ? { ...b, playerSide: sideOf(b) ?? undefined }
@@ -1914,6 +1923,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       denariiSpentThisSeason: 0,
       seasonStatsHistory,
       trainedThisSeason:      [],
+      senateActed:            false,
       seasonPlan:             prefill.plan,
       lastSeasonPlan:         carried.plan,
       planNotices:            { ...carried.cleared, ...prefill.cleared },
@@ -2076,6 +2086,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // A summoned block is not the pater's to spend, nor is one already spent on
     // a case; the habit beneath it stays.
     if (summonsFor(s, block)?.forced || caseWorkOn(s, block)) return;
+    // He cannot unspend a midday he has already used in the Senate.
+    if (middayHeld(s, block) && choice?.option !== 'attend-senate') return;
     const { [block]: _seen, ...planNotices } = s.planNotices;
     set({ seasonPlan: { ...s.seasonPlan, [block]: choice }, planNotices });
   },
@@ -2100,6 +2112,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!called?.def.refusal) return;
     // He cannot be absent from a session he has already taken his turn in.
     if (declined && s.senateMove && called.defId === MAMERTINE_SUMMONS_ID) return;
+    if (declined && s.senateActed && called.def.senateSitting) return;
     // The time he stayed away for has gone on a case.
     if (!declined && caseWorkOn(s, block)) return;
     set({ summonses: s.summonses.map(x => (x.block === block ? { ...x, declined } : x)) });
@@ -2203,7 +2216,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   voteBill: (billId, vote) => {
     const s = get();
     const bill = s.bills.find((b) => b.id === billId);
-    if (!bill) return;
+    if (!bill || senateClosed(s)) return;
     const voteFidesCost = bill.voteGravitasCost ?? BALANCE.senate.voteFidesCostDefault;
     if (s.fides < voteFidesCost) return;
     const delta = vote === 'vote_for'
@@ -2221,6 +2234,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       bills: s.bills.map((b) =>
         b.id === billId ? { ...b, support: b.support + delta, playerVote: vote } : b
       ),
+      senateActed: true,
       _expandedBill: null,
       _expandedType: null,
       log: [...s.log, mkLog(label, `Voted ${vote === 'vote_for' ? 'for' : 'against'} ${bill.name}.`, 'neutral')],
@@ -2232,7 +2246,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   speechBill: (billId, direction) => {
     const s = get();
     const bill = s.bills.find((b) => b.id === billId);
-    if (!bill) return;
+    if (!bill || senateClosed(s)) return;
     const speechFidesCost = bill.speechGravitasCost ?? BALANCE.senate.speechFidesCostDefault;
     if (s.fides < speechFidesCost) return;
     const player = s.family.find((c) => c.isPlayer);
@@ -2252,6 +2266,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       bills: s.bills.map((b) =>
         b.id === billId ? { ...b, support: b.support + delta } : b
       ),
+      senateActed: true,
       _expandedBill: null,
       _expandedType: null,
       log: [
@@ -2272,7 +2287,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   filibusterBill: (billId) => {
     const s = get();
     const bill = s.bills.find((b) => b.id === billId);
-    if (!bill) return;
+    if (!bill || senateClosed(s)) return;
     if (s.fides < BALANCE.senate.filibusterFidesCost) return;
     const label = turnLabel(s);
     set({
@@ -2287,6 +2302,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
           ? { ...b, heldSeasons: (b.heldSeasons ?? 0) + 1 }
           : { ...b, turnsLeft: b.turnsLeft + 1, playerVote: 'filibuster' };
       }),
+      senateActed: true,
       _expandedBill: null,
       _expandedType: null,
       log: [...s.log, mkLog(label, `Filibuster delays ${bill.name} by one season.`, 'neutral')],
@@ -3973,6 +3989,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     activeEvent:   savedState.activeEvent ?? null,
     cases:         savedState.cases ?? [],
     caseWork:      savedState.caseWork ?? [],
+    senateActed:   savedState.senateActed ?? false,
     });
   },
 
@@ -5361,17 +5378,20 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   // ── Canvassing ─────────────────────────────────────────────────────────────
 
   speakForCampaign: (race, target) =>
-    runCampaignMove(s => speak(s, race, target, lazyActionRng(`campaign:speak:${race}:${target}`))),
-  callCampaignFavour: (race, leaderId) => runCampaignMove(s => callFavour(s, race, leaderId)),
+    runCampaignMove(race, s => speak(s, race, target, lazyActionRng(`campaign:speak:${race}:${target}`))),
+  callCampaignFavour: (race, leaderId) => runCampaignMove(race, s => callFavour(s, race, leaderId)),
   bribeBlock: (race, blockId) =>
-    runCampaignMove(s => bribe(s, race, blockId, lazyActionRng(`campaign:bribe:${race}:${blockId}`))),
-  nameOmen: (race) => runCampaignMove(s => nameOmen(s, race)),
+    runCampaignMove(race, s => bribe(s, race, blockId, lazyActionRng(`campaign:bribe:${race}:${blockId}`))),
+  nameOmen: (race) => runCampaignMove(race, s => nameOmen(s, race)),
 
   setQuestionSide: (billId, side) => {
     const s = get();
     const bill = s.bills.find(b => b.id === billId);
-    if (!bill || !assemblyOf(bill) || sideFixed(s, billId)) return;
-    set({ bills: s.bills.map(b => (b.id === billId ? { ...b, playerSide: side } : b)) });
+    if (!bill || !assemblyOf(bill) || sideFixed(s, billId) || senateClosed(s)) return;
+    set({
+      bills: s.bills.map(b => (b.id === billId ? { ...b, playerSide: side } : b)),
+      senateActed: true,
+    });
   },
 
   vetoBill: (billId) => {

@@ -41,7 +41,7 @@ beforeEach(() => {
 
 describe('canvassing a block', () => {
   test('is offered at midday, for the blocks of each race', () => {
-    expect(listBlockOptions(store(), 'midday').map(o => o.choice.targetId))
+    expect(listBlockOptions(store(), 'midday').filter(o => o.choice.option === 'canvass').map(o => o.choice.targetId))
       .toEqual(['magistracy:city', 'magistracy:country']);
     store().declareTribuneCandidate(son().id);
     expect(canvassTargets(store())).toHaveLength(4);
@@ -49,7 +49,7 @@ describe('canvassing a block', () => {
 
   test('is not offered with no candidate', () => {
     useGameStore.setState({ campaigning: null });
-    expect(listBlockOptions(store(), 'midday')).toEqual([]);
+    expect(listBlockOptions(store(), 'midday').map(o => o.choice.option)).toEqual(['attend-senate']);
   });
 
   test('raises the pull in that block only', () => {

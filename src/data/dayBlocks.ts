@@ -4,6 +4,7 @@ import type { BlockId, DayOptionId, SeasonPlan } from '../models/day';
  *  voter block being canvassed. */
 export const DAY_OPTION_TITLES: Record<DayOptionId, string> = {
   'receive-clients': 'Receive your clients',
+  'attend-senate':   'Attend the Senate',
   'canvass':         'Canvass {block}',
   'accounts':        'Go over the accounts',
   'teach-son':       'Teach {son}',
@@ -34,6 +35,20 @@ export const AWAY_BLOCK_TEXT: Record<BlockId, { label: string; emptyText: string
   afternoon: { label: 'AFTERNOON',        emptyText: 'The afternoon is unspoken for.' },
   evening:   { label: 'EVENING · LETTERS', emptyText: 'No letter goes to Rome.' },
 };
+
+/** Why the Senate's bills are closed to the house this season. */
+export const SENATE_CLOSED = {
+  away: 'The paterfamilias is away from Rome.',
+  caseWork: 'Your midday is spent on a case this season.',
+  stayingAway: 'You are staying away from the sitting.',
+  notChosen: `Choose "${DAY_OPTION_TITLES['attend-senate']}" for your midday to act on bills.`,
+};
+
+/** Under the closed reason, on a question before an assembly. */
+export const SENATE_CLOSED_QUESTION = 'Backing a side and working on the count need the Senate too.';
+
+/** On the midday card once the house has acted. */
+export const SENATE_MIDDAY_HELD = 'You have acted in the Senate, so this midday is spent.';
 
 /** A block spent following a lead of a law case. */
 export const CASE_WORK_TITLE = 'Work on the case';

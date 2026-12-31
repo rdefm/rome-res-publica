@@ -8,7 +8,7 @@ import type { EventCondition } from './event';
 export type BlockId = 'morning' | 'midday' | 'afternoon' | 'evening';
 
 export type DayOptionId =
-  | 'receive-clients' | 'canvass' | 'accounts' | 'teach-son' | 'rest' | 'dinner-tie' | 'dinner-favour'
+  | 'receive-clients' | 'attend-senate' | 'canvass' | 'accounts' | 'teach-son' | 'rest' | 'dinner-tie' | 'dinner-favour'
   // Away from Rome: camp routine, and the in-Rome choices done by letter.
   | 'inspect-troops' | 'plan-strategy' | 'send-scouts' | 'drill' | 'supplies'
   | 'letter-clients' | 'letter-accounts' | 'letter-son' | 'letter-favour';
@@ -50,6 +50,8 @@ export interface SummonsDef {
   conditions: EventCondition[];
   /** Comes only to a pater who sits in the Senate. */
   senatorsOnly?: boolean;
+  /** A sitting of the Senate: answering it is attending the Senate. */
+  senateSitting?: boolean;
   /** Chance of coming in any one season, 0–1. */
   chance: number;
   /** What staying away costs. Absent means it cannot be refused. */

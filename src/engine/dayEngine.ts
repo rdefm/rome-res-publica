@@ -13,6 +13,7 @@ import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { moveReport } from './senateDebateEngine';
 import {
   AWAY_REST_TITLE, CASE_WORK_TITLE, DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN,
+  SENATE_CLOSED,
 } from '../data/dayBlocks';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
@@ -118,6 +119,32 @@ function clientOptions(state: GameState, id: 'receive-clients' | 'letter-clients
   )];
 }
 
+/** He has said he will stay away from a sitting of the Senate. */
+function shunsSitting(state: GameState): boolean {
+  const called = summonsFor(state, 'midday');
+  return !!called && !called.forced && !!called.def.senateSitting;
+}
+
+function senateOptions(state: GameState): DayOption[] {
+  if (shunsSitting(state)) return [];
+  return [option(
+    { option: 'attend-senate' }, DAY_OPTION_TITLES['attend-senate'],
+    'Vote, speak, filibuster and back a side on any bill', 'Your midday',
+  )];
+}
+
+/** Why the house cannot act on bills this season; null when it can. A sitting
+ *  the pater is summoned to counts as attending. */
+export function senateClosed(state: GameState): string | null {
+  if (!paterAtHome(state)) return SENATE_CLOSED.away;
+  const called = summonsFor(state, 'midday');
+  if (called?.forced && called.def.senateSitting) return null;
+  if (caseWorkOn(state, 'midday')) return SENATE_CLOSED.caseWork;
+  // Last season's habit may still name the Senate beneath the refusal.
+  if (shunsSitting(state)) return SENATE_CLOSED.stayingAway;
+  return state.seasonPlan?.midday?.option === 'attend-senate' ? null : SENATE_CLOSED.notChosen;
+}
+
 /** One block of one race a day, worked in the Forum. */
 function canvassOptions(state: GameState): DayOption[] {
   return canvassTargets(state).map(({ race, block, gain }) => option(
@@ -170,7 +197,7 @@ function restOption(state: GameState, title: string, gains: string): DayOption {
 
 function homeOptions(state: GameState, pater: Character, block: BlockId): DayOption[] {
   if (block === 'morning') return clientOptions(state, 'receive-clients', 'Your morning');
-  if (block === 'midday') return canvassOptions(state);
+  if (block === 'midday') return [...senateOptions(state), ...canvassOptions(state)];
   if (block !== 'afternoon') return [];
   return [
     accountsOption(state, pater, 'accounts', 'Your afternoon'),
@@ -314,11 +341,16 @@ export function summonsFor(
   return def && reaches(def, state) && paterAtHome(state) ? { ...summons, def, forced: !summons.declined } : null;
 }
 
+/** A midday the house has acted in the Senate with cannot be spent again. */
+export function middayHeld(state: GameState, block: BlockId): boolean {
+  return block === 'midday' && state.senateActed;
+}
+
 /** The blocks a case lead could still take this season: not taken by a summons
  *  and not already spent. None while the pater is away. */
 export function freeCaseBlocks(state: GameState, blocks: BlockId[]): BlockId[] {
   if (!paterAtHome(state)) return [];
-  return blocks.filter(b => !summonsFor(state, b)?.forced && !caseWorkOn(state, b));
+  return blocks.filter(b => !summonsFor(state, b)?.forced && !caseWorkOn(state, b) && !middayHeld(state, b));
 }
 
 export function caseWorkOn(state: GameState, block: BlockId) {
@@ -428,6 +460,9 @@ export function resolveSeasonPlan(
         }
         break;
       }
+      case 'attend-senate':
+        outcome = s.senateActed ? 'You took your part in the business of the Senate.' : 'You sat with the fathers.';
+        break;
       case 'canvass':
         ({ state: s, outcome } = canvass(s, choice.targetId!));
         break;

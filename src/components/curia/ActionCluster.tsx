@@ -22,6 +22,8 @@ import * as Haptics from 'expo-haptics';
 import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/theme';
 import { curiaAssets } from '../../utils/curiaAssets';
 import { useGameStore } from '../../state/gameStore';
+import { senateClosed } from '../../engine/dayEngine';
+import InfoTap from '../shared/InfoTap';
 import Tabella from './Tabella';
 import type { Bill } from '../../models/bill';
 
@@ -42,10 +44,11 @@ export default function ActionCluster({ bill }: ActionClusterProps) {
   const voteBill = useGameStore(s => s.voteBill);
   const speechBill = useGameStore(s => s.speechBill);
   const filibusterBill = useGameStore(s => s.filibusterBill);
+  const closed = useGameStore(senateClosed);
 
-  const isExpandedVote = expandedBill === bill.id && expandedType === 'vote';
-  const isExpandedSpeech = expandedBill === bill.id && expandedType === 'speech';
-  const isExpandedFilibuster = expandedBill === bill.id && expandedType === 'filibuster';
+  const isExpandedVote = !closed && expandedBill === bill.id && expandedType === 'vote';
+  const isExpandedSpeech = !closed && expandedBill === bill.id && expandedType === 'speech';
+  const isExpandedFilibuster = !closed && expandedBill === bill.id && expandedType === 'filibuster';
 
   const voteFidesCost = bill.voteGravitasCost ?? 4;
   const speechFidesCost = bill.speechGravitasCost ?? 6;
@@ -75,24 +78,27 @@ export default function ActionCluster({ bill }: ActionClusterProps) {
     <View>
       <View style={styles.coins}>
         <TouchableOpacity
-          style={[styles.coin, isExpandedVote && styles.coinActive]}
+          style={[styles.coin, isExpandedVote && styles.coinActive, !!closed && styles.coinClosed]}
           onPress={() => onCoinPress('vote')}
+          disabled={!!closed}
         >
           {curiaAssets.coinFace('vote') && <Image source={curiaAssets.coinFace('vote')} style={styles.coinFace} />}
           <Text style={styles.coinLabel}>VOTE</Text>
           <Text style={styles.coinCost}>−{voteFidesCost} 🤝</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.coin, isExpandedSpeech && styles.coinActive]}
+          style={[styles.coin, isExpandedSpeech && styles.coinActive, !!closed && styles.coinClosed]}
           onPress={() => onCoinPress('speech')}
+          disabled={!!closed}
         >
           {curiaAssets.coinFace('speech') && <Image source={curiaAssets.coinFace('speech')} style={styles.coinFace} />}
           <Text style={styles.coinLabel}>SPEECH</Text>
           <Text style={styles.coinCost}>−{speechFidesCost} 🤝</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.coin, isExpandedFilibuster && styles.coinActive]}
+          style={[styles.coin, isExpandedFilibuster && styles.coinActive, !!closed && styles.coinClosed]}
           onPress={() => onCoinPress('filibuster')}
+          disabled={!!closed}
         >
           {curiaAssets.coinFace('filibuster') && <Image source={curiaAssets.coinFace('filibuster')} style={styles.coinFace} />}
           <Text style={styles.coinLabel}>FILIBUSTER</Text>
@@ -113,6 +119,12 @@ export default function ActionCluster({ bill }: ActionClusterProps) {
           </Animated.Text>
         )}
       </View>
+
+      {closed && (
+        <InfoTap termId="attend-senate">
+          <Text style={styles.closed}>{closed}</Text>
+        </InfoTap>
+      )}
 
       {isExpandedVote && (
         <View style={styles.expanded}>
@@ -183,6 +195,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.gold,
     backgroundColor: COLORS.goldDim + '22',
   },
+  coinClosed: { opacity: 0.4 },
+  closed: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11, marginTop: SPACING.xs },
   coinFace: {
     width: 18,
     height: 18,

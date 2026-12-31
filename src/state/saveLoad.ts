@@ -291,6 +291,8 @@ export const SaveSchema = z.object({
   seasonStatsHistory: z.array(z.any()).default([]),
   // P2-C — rate-limits trainCharacter to once/season.
   trainedThisSeason: z.array(z.string()).default([]),
+  // Set once the house acts on a bill; holds its midday to the Senate.
+  senateActed: z.boolean().default(false),
   // The pater's day.
   seasonPlan: SeasonPlanSchema.default(EMPTY_SEASON_PLAN),
   lastSeasonPlan: SeasonPlanSchema.default(EMPTY_SEASON_PLAN),

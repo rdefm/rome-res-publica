@@ -6,7 +6,7 @@ import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'rea
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import {
-  LETTER_BLOCKS, caseWorkOn, findOption, listBlockOptions, paterAtHome, paterAway, reconcilePlan, refusalText, sameChoice,
+  LETTER_BLOCKS, caseWorkOn, findOption, listBlockOptions, middayHeld, paterAtHome, paterAway, reconcilePlan, refusalText, sameChoice,
   strainForecast, strainText, summonsFor,
 } from '../../engine/dayEngine';
 import { guestList } from '../../engine/dinnerEngine';
@@ -15,7 +15,7 @@ import DebateSheet from './DebateSheet';
 import { MAMERTINE_SUMMONS_ID } from '../../data/senateDebate';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
-import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, DAY_BLOCKS } from '../../data/dayBlocks';
+import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, SENATE_MIDDAY_HELD, DAY_BLOCKS } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from './ScrollModal';
@@ -54,7 +54,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   // The options derive from much of the state, so subscribe to what would be
   // drawn and read the rest when that changes.
   useGameStore(s => JSON.stringify([
-    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.senateMove, s.caseWork, s.seasonIndex, s.year,
+    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.senateMove, s.senateActed, s.caseWork, s.seasonIndex, s.year,
     DAY_BLOCKS.map(b => listBlockOptions(s, b.id)), strainForecast(s),
     LETTER_BLOCKS.map(id => s.seasonPlan[id] && findOption(s, id, s.seasonPlan[id]!)),
   ]));
@@ -135,7 +135,9 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
           const canInvite = (away ? LETTER_BLOCKS.includes(block.id) : block.id === 'evening')
             && guestList(state).length > 0;
           const evening = block.id === 'evening' && atHome;
-          const canChoose = evening ? canInvite : options.length > 0;
+          // A midday already used in the Senate cannot be spent again.
+          const held = middayHeld(state, block.id) && choice?.option === 'attend-senate';
+          const canChoose = !held && (evening ? canInvite : options.length > 0);
           const tag = !chosen
             ? 'not set'
             : sameChoice(chosen.choice, state.lastSeasonPlan[block.id]) ? 'as last season' : 'changed';
@@ -248,6 +250,8 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                   <Text style={styles.detail}>{emptyStrain}</Text>
                 </TouchableOpacity>
               )}
+
+              {held && <Text style={styles.detail}>{SENATE_MIDDAY_HELD}</Text>}
 
               {canChoose && (
                 <TouchableOpacity

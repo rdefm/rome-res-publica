@@ -1803,7 +1803,7 @@ export const BALANCE = {
     max: 100,
     /** Change for each block carried out. */
     perChoice: {
-      'receive-clients': 6, canvass: 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 0, 'dinner-favour': 0,
+      'receive-clients': 6, 'attend-senate': 6, canvass: 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 0, 'dinner-favour': 0,
       'inspect-troops': 6, 'plan-strategy': 7, 'send-scouts': 6, drill: 8, supplies: 8,
       'letter-clients': 4, 'letter-accounts': 5, 'letter-son': 4, 'letter-favour': 0,
     },

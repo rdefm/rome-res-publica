@@ -88,6 +88,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedTab: 'Domus',
   },
   {
+    id: 'attend-senate',
+    term: 'Attend the Senate',
+    definition: 'A midday spent with the fathers. In that season the house may vote, speak, filibuster and back a side on every bill, at the usual Fides cost; answering a summons to a sitting counts. Once it has acted, the midday stays spent. Proposing a bill and the Tribune\'s veto need no time, and without attending, bills are decided without you.',
+    relatedTab: 'Roma',
+    relatedSection: 'senate',
+  },
+  {
     id: 'dinner',
     term: 'Dinner',
     definition: `The evening's guests. Dine with up to three men to build a tie, or ask one of them a favour: he may refuse, and if he agrees you owe him one.`,
