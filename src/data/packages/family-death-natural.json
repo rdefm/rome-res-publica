@@ -1,0 +1,22 @@
+{
+  "id": "evt-family-death-natural",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Death in the House",
+      "body": "A family member has died.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

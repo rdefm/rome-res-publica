@@ -1,0 +1,22 @@
+{
+  "id": "evt-mamertine-carried",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Centuries Say War",
+      "body": "The centuries have voted to send aid to Messana. Legions embark for the strait, and there is no talking a way back out of it.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

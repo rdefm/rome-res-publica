@@ -1,0 +1,22 @@
+{
+  "id": "evt-war-outcome-humbled",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Rome Humbled",
+      "body": "The war is over. Rome did not win it.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

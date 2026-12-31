@@ -1,0 +1,24 @@
+{
+  "id": "evt-succession-death",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Death in the House",
+      "body": "The paterfamilias has died.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {
+            "effects": "nextEvent:evt-succession-funeral"
+          }
+        }
+      ]
+    }
+  ]
+}

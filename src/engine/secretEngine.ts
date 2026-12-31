@@ -369,7 +369,7 @@ export function npcGatherTick(state: GameState, rng: () => number): NpcGatherTic
 // A general mechanism (not a one-off): any event choice can offer a real
 // reward (votes, denarii) at the risk of a compromising fact that MAY later
 // be discovered and used against the player, via resourceEngine's
-// `createLatentSecret:<type>:<potency>` effect token — see compromisingEvents.ts.
+// `createLatentSecret:<type>:<potency>` effect token — see the compromise-*.json packages.
 // Unlike npcGatherTick's ambient, no-agency generation, the player always
 // knows exactly what they risked and why.
 
@@ -860,7 +860,7 @@ export interface ResolveClaudiusDefianceResult {
 }
 
 /**
- * evt-claud-02's mechanical payload — the same shape as resolveSecretDemand's
+ * The Claudius charge card's mechanical payload — the same shape as resolveSecretDemand's
  * criminal-defy branch above (expose the Secret, file a peculatus trial
  * through the unified TrialState pipeline), but deliberately NOT that
  * function: this trial's initialNpcStrength is the soft-tuned

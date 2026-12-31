@@ -652,6 +652,20 @@ function bothOdds(pkg: EventPackage, id: string): Partial<Record<FamilyId, Famil
   }
 }
 
+/** Says what of this card the game's code decides or fills. */
+function codeNote(pkg: EventPackage, card: PackageCard) {
+  const code = CODE_EVENTS[pkg.id];
+  if (!code) return false;
+  const choices = card.id === pkg.start ? code.choices : code.later?.[card.id];
+  const fills = card.id === pkg.start ? Object.keys(code.fills).map(k => `{${k}}`) : [];
+  const text = [
+    choices && `What the choices "${choices.join('", "')}" do is decided by the game's code, `
+      + 'so they cannot be removed or added to. The text is yours to change.',
+    fills.length && `The game fills ${fills.join(', ')}.`,
+  ].filter(Boolean).join(' ');
+  return !!text && el('p', { className: 'odds' }, text);
+}
+
 function cardEditor(pkg: EventPackage, card: PackageCard) {
   const odds = bothOdds(pkg, card.id);
   return [
@@ -664,11 +678,7 @@ function cardEditor(pkg: EventPackage, card: PackageCard) {
     field('Title', input('card.title', card.title, v => change(() => { card.title = v; }))),
     field('Text', area('card.body', card.body, v => change(() => { card.body = v; }))),
     variantsEditor(card),
-    card.id === pkg.start && CODE_EVENTS[pkg.id] && el('p', { className: 'odds' }, [
-      `What the choices "${CODE_EVENTS[pkg.id].choices.join('" and "')}" do is decided by the game's code, `,
-      'so they cannot be removed or added to. The text is yours to change. ',
-      `The game fills ${Object.keys(CODE_EVENTS[pkg.id].fills).map(k => `{${k}}`).join(', ')}.`,
-    ].join('')),
+    codeNote(pkg, card),
     checkbox('A hub: the player comes back to this card', !!card.hub, on => put(card, 'hub', on || undefined)),
     field('Image', el('div', { className: 'images' }, images.map(key =>
       button('', () => change(() => { card.image = key; }), { className: card.image === key ? 'on' : '', title: key })))),

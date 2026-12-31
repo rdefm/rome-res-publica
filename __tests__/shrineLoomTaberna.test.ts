@@ -9,7 +9,7 @@ import { processSeason } from '../src/engine/turnSequencer';
 import { BALANCE } from '../src/data/balance';
 import { HOUSE_FURNISHINGS } from '../src/data/houseFurnishings';
 import { EVENT_DEFS } from '../src/data/events';
-import { SUCCESSION_EVENT_DEFS } from '../src/data/successionEvents';
+import { EVENT_PACKAGES } from '../src/data/packages';
 import { deriveRng } from '../src/utils/seededRng';
 
 const store = () => useGameStore.getState();
@@ -51,10 +51,11 @@ describe('the household shrine', () => {
   });
 
   test('softens modest funeral rites and every Fides loss of the household omen', () => {
-    const choices = [...EVENT_DEFS, ...SUCCESSION_EVENT_DEFS]
-      .filter(e => e.id.startsWith('evt-shp-sibyl') || e.id === 'evt-succession-funeral')
-      .flatMap(e => e.choices);
-    const effects = choices.flatMap(c => `${c.successEffect}|${c.failureEffect}`.split('|'));
+    const sibyl = EVENT_DEFS.filter(e => e.id.startsWith('evt-shp-sibyl')).flatMap(e => e.choices)
+      .map(c => `${c.successEffect}|${c.failureEffect}`);
+    const funeral = EVENT_PACKAGES.find(p => p.id === 'evt-succession-funeral')!.cards[0].choices
+      .map(c => c.success.effects ?? '');
+    const effects = [...sibyl, ...funeral].flatMap(e => e.split('|'));
     expect(effects.filter(e => e.startsWith('fides-'))).toEqual([]);
     expect(effects.filter(e => e.startsWith('misfortuneFides-')).length).toBeGreaterThan(0);
   });

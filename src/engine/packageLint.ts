@@ -279,22 +279,28 @@ function lintCaseFile(pkg: EventPackage): string[] {
 }
 
 /** Code answers these choices by id and decides what they do, so each must stay,
- *  none can be added, and only their wording can change. */
+ *  none can be added beside them, and only their wording can change. */
 function lintCodeEvent(pkg: EventPackage, code: CodeEvent): string[] {
-  const card = pkg.cards.find(c => c.id === pkg.start);
-  if (!card) return [];
-  const where = `${pkg.id} › ${card.id}`;
-  const found = card.choices.map(c => c.id);
+  const answered = Object.entries({ ...(code.choices ? { [pkg.start]: code.choices } : {}), ...code.later });
   // Anything that could hide, lock, price or add to what the code does.
   const changes = (c: PackageChoice) => !!(c.shownIf?.length || c.requires?.length || c.cost || c.check || c.lead
-    || Object.keys(c.success).some(key => key !== 'text'));
+    || c.success.next !== code.links?.[c.id]
+    || Object.keys(c.success).some(key => key !== 'text' && key !== 'next'));
   return [
-    ...code.choices.filter(id => !found.includes(id))
-      .map(id => `${where}: the game's code answers the choice '${id}', so it must stay`),
-    ...found.filter(id => !code.choices.includes(id))
-      .map(id => `${where}: the game's code does not know the choice '${id}'`),
-    ...card.choices.filter(c => code.choices.includes(c.id) && changes(c))
-      .map(c => `${where} › ${c.id}: the game's code decides what this does, so only its wording can change`),
+    ...answered.flatMap(([cardId, choices]) => {
+      const card = pkg.cards.find(c => c.id === cardId);
+      if (!card) return [`${pkg.id}: the game's code answers the card '${cardId}', so it must stay`];
+      const where = `${pkg.id} › ${card.id}`;
+      const found = card.choices.map(c => c.id);
+      return [
+        ...choices.filter(id => !found.includes(id))
+          .map(id => `${where}: the game's code answers the choice '${id}', so it must stay`),
+        ...found.filter(id => !choices.includes(id))
+          .map(id => `${where}: the game's code does not know the choice '${id}'`),
+        ...card.choices.filter(c => choices.includes(c.id) && changes(c))
+          .map(c => `${where} › ${c.id}: the game's code decides what this does, so only its wording can change`),
+      ];
+    }),
     ...Object.entries(code.state ?? {}).filter(([name, options]) => {
       const variable = pkg.state?.find(v => v.name === name);
       return variable?.type !== 'choice' || options.some(o => !variable.options.includes(o));

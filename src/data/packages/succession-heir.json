@@ -1,0 +1,34 @@
+{
+  "id": "evt-succession-heir",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The New Master of the House",
+      "body": "By right of age, the eldest eligible child stands ready to take up the household's name and its debts alike. The family could instead put forward another — at the cost of the trust such a break in custom always costs.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "confirm-eldest",
+          "label": "Confirm the eldest",
+          "success": {
+            "text": "The household has a new master. Life in the Domus goes on.",
+            "effects": "succeedPaterfamilias:default"
+          }
+        },
+        {
+          "id": "name-other-heir",
+          "label": "Name a different heir instead",
+          "success": {
+            "text": "It is not the custom the Forum expected — but the household has a new master, and the choice was the family's to make.",
+            "effects": "succeedPaterfamilias:alt"
+          },
+          "privateNotes": "Takes the default heir when there is no other eligible one, so it is always shown."
+        }
+      ]
+    }
+  ]
+}

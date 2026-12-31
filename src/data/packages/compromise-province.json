@@ -1,0 +1,37 @@
+{
+  "id": "evt-compromise-province",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "governing"
+    }
+  ],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Governor's Cut",
+      "body": "Your procurator lays out the province's accounts and, without quite saying so, makes clear that the tribute already collected could yield more than what reaches Rome's treasury — if the difference simply never appears in the ledger at all.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "extract",
+          "label": "Take a cut beyond the tribute",
+          "success": {
+            "text": "The extra tribute is quietly diverted before the manifest is sealed. The province is a little poorer, your household a little richer, and the procurator a little more indebted to your silence than you are to his.",
+            "effects": "denarii+45|createLatentSecret:provincial_plunder:2"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Send the full tribute to Rome",
+          "success": {
+            "text": "You forward every as owed. The procurator seems almost disappointed — but the province's tax farmers will remember an honest governor, if nothing else.",
+            "effects": "lifetimeDignitas+4"
+          }
+        }
+      ]
+    }
+  ]
+}

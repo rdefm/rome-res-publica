@@ -1,0 +1,22 @@
+{
+  "id": "evt-succession-inheritance",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "What Passes to the Heir",
+      "body": "The heir takes up what was left.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

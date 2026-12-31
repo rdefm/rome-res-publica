@@ -12,11 +12,6 @@ import {
 } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { EVENT_DEFS } from '../../data/events';
-import { WAR_EVENT_DEFS } from '../../data/warEvents';
-import { SUCCESSION_EVENT_DEFS } from '../../data/successionEvents';
-import { CADET_EVENT_DEFS } from '../../data/cadetEvents';
-import { CLAUDIUS_ARC_EVENT_DEFS } from '../../data/claudiusArc';
-import { COMPROMISING_EVENT_DEFS } from '../../data/compromisingEvents';
 import { BALANCE } from '../../data/balance';
 import { DIFFICULTY_DEFINITIONS } from '../../data/startDefinitions';
 import { computeAllStagePace, type ActionEconomyStage, type StagePaceSummary } from '../../engine/actionEconomyEngine';
@@ -223,11 +218,8 @@ function CharacterSection() {
 function EventsSection() {
   const [search, setSearch] = useState('');
 
-  // Phase 5, P5-A — extended to full pool coverage (was missing
-  // CLAUDIUS_ARC_EVENT_DEFS/COMPROMISING_EVENT_DEFS),
-  // matching eventEngine.getEventDef's combined lookup exactly.
   const listed: Array<{ id: string; title: string; weight: number }> = [
-    ...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS,
+    ...EVENT_DEFS,
     ...EVENT_PACKAGES.map(p => ({ id: p.id, title: p.cards[0].title, weight: p.weight })),
   ];
   const filtered = listed.filter(e =>

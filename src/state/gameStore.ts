@@ -112,6 +112,7 @@ import { TRIAL_CHARGE_DEFS } from '../data/trialCharges';
 import { CLIENT_NAMES } from '../data/clientNames';
 import { SECRET_CLASS_BY_TYPE } from '../data/secretDefinitions';
 import { CLAUDIUS_ARC_SECRET_ID, buildClaudiusStartingSecret } from '../data/claudiusArc';
+import { FORMER_EVENTS } from '../data/codeEvents';
 import {
   resolveAmbassadorAction as engineResolveAmbassadorAction,
   type AmbassadorActionId,
@@ -271,7 +272,7 @@ export interface GameState {
   // ── Phase 3, Chunk P3-C — Succession & Regency ──────────────────────────
   /** Set when the paterfamilias dies (natural or battle) — see
    *  inheritanceEngine.detectPaterfamiliasDeath. Drives the scripted
-   *  successionEvents.ts sequence; cleared by succeedPaterfamilias. */
+   *  succession-*.json sequence; cleared by succeedPaterfamilias. */
   pendingSuccession: PendingSuccession | null;
   /** Set by succeedPaterfamilias when the confirmed heir is a minor. */
   regency: Regency | null;
@@ -364,7 +365,7 @@ export interface GameState {
   secrets: Secret[];
   // ── Player-choice blackmail — compromising facts nobody holds yet ─────────
   // Planted by resourceEngine's `createLatentSecret:` token (see
-  // data/compromisingEvents.ts); promoted into an ordinary Secret by
+  // the compromise-*.json packages); promoted into an ordinary Secret by
   // secretEngine.latentSecretDiscoveryTick (turnSequencer step 9b). See
   // models/secret.ts's LatentSecret doc comment.
   latentSecrets: LatentSecret[];
@@ -1679,6 +1680,10 @@ function applyPackageStep(
   if (removeClient) get().removeClient(removeClient);
 }
 
+/** A saved event as the game now knows it. */
+const toCurrentEvent = (e: EventInstance): EventInstance =>
+  FORMER_EVENTS[e.defId] ? { ...e, ...FORMER_EVENTS[e.defId] } : e;
+
 export const useGameStore = create<GameState & GameActions>()((set, get) => {
   /** Seeded RNG for a chance outcome of a player action: reloading a save gives
    *  the same result, a repeat of the same action rolls afresh, and doing
@@ -1723,11 +1728,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     }
 
     // ── Phase 4, Chunk P4-G — the Claudius arc ──────────────────────────────
-    // evt-claud-01's 'defy' choice branches via nextEventId (handled
-    // entirely by the generic branching logic above, before this function
-    // ever reaches this point — see resolveEventChoice's early return) —
-    // pendingSecretDemand deliberately stays set across that transition so
-    // evt-claud-02's own resolution (below) can still read it.
+    // 'defy' only turns the package to its 'charge' card — pendingSecretDemand
+    // deliberately stays set so that card's answer (below) can still read it.
     if (defId === 'evt-claud-01') {
       const curr = get();
       const label = turnLabel(curr);
@@ -1747,7 +1749,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       }
     }
 
-    if (defId === 'evt-claud-02' && choiceId === 'so-be-it') {
+    if (defId === 'evt-claud-01' && choiceId === 'so-be-it') {
       const curr = get();
       const { patch, logMsg } = resolveClaudiusDefiance(curr);
       set({
@@ -3577,26 +3579,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       return;
     }
 
-    const { EVENT_DEFS }          = require('../data/events');
-    const { WAR_EVENT_DEFS }      = require('../data/warEvents');
-    const { SUCCESSION_EVENT_DEFS } = require('../data/successionEvents');
-    const { CADET_EVENT_DEFS }    = require('../data/cadetEvents');
-    const { CLAUDIUS_ARC_EVENT_DEFS } = require('../data/claudiusArc');
-    const { COMPROMISING_EVENT_DEFS } = require('../data/compromisingEvents');
     const { applyEffectString }   = require('../engine/resourceEngine');
-    const { resolveEventChoice, officeEventMan } = require('../engine/eventEngine');
+    const { resolveEventChoice, officeEventMan, getEventDef } = require('../engine/eventEngine');
 
-    // P1-G: search every pool, not just the main one. P3-B added
-    // WAR_EVENT_DEFS, P3-C added SUCCESSION_EVENT_DEFS, P3-D added
-    // CADET_EVENT_DEFS, P4-B added SECRET_EVENT_DEFS, P4-G added
-    // CLAUDIUS_ARC_EVENT_DEFS. Phase 5, P5-A bugfix: COMPROMISING_EVENT_DEFS
-    // was missing here despite being in the random-draw pool (turnSequencer.ts
-    // step 12) — any of its 3 events firing meant every choice silently
-    // no-opped (def lookup failed, activeEvent cleared with zero effect
-    // applied). eventEngine.getEventDef already had the correct pool list;
-    // this just matches it.
-    const allDefs = [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS];
-    const def = allDefs.find((d: any) => d.id === s.activeEvent!.defId);
+    const def = getEventDef(s.activeEvent.defId);
     if (!def) {
       set({ activeEvent: null });
       return;
@@ -3998,7 +3984,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     curiaBillTargetRequest: null,
     sectionRequest: null,
     // The open event survives a reload, so it shows the same card again.
-    activeEvent:   savedState.activeEvent ?? null,
+    activeEvent:   savedState.activeEvent ? toCurrentEvent(savedState.activeEvent) : null,
+    pendingEvents: (savedState.pendingEvents ?? []).map(toCurrentEvent),
     cases:         savedState.cases ?? [],
     caseWork:      savedState.caseWork ?? [],
     senateActed:   savedState.senateActed ?? false,

@@ -8,7 +8,7 @@ import {
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { processSeason } from '../src/engine/turnSequencer';
 import * as seededRng from '../src/utils/seededRng';
-import { WAR_EVENT_DEFS } from '../src/data/warEvents';
+import { EVENT_PACKAGES } from '../src/data/packages';
 import { BALANCE } from '../src/data/balance';
 import { ENEMY_GENERAL_LIST } from '../src/data/enemyGenerals';
 import { TREATY_TERMS } from '../src/data/treatyTerms';
@@ -896,25 +896,20 @@ describe('processSeason — Mamertine ignition (P3-B / MP-E)', () => {
   });
 });
 
-describe('WAR_EVENT_DEFS — content sanity', () => {
-  test('all ids are unique', () => {
-    const ids = WAR_EVENT_DEFS.map(d => d.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
+describe('war packages — content sanity', () => {
+  const warPackages = EVENT_PACKAGES.filter(p => /^evt-(messana|mamertine|war)-/.test(p.id));
 
   test('ignition and terminal notices are weight 0 (never enter the random pool)', () => {
     const zeroWeightIds = ['evt-messana-appeal', 'evt-war-outcome-victory', 'evt-war-outcome-exhaustion', 'evt-war-outcome-humbled'];
     for (const id of zeroWeightIds) {
-      expect(WAR_EVENT_DEFS.find(d => d.id === id)?.weight).toBe(0);
+      expect(warPackages.find(p => p.id === id)).toMatchObject({ trigger: 'queued', weight: 0 });
     }
   });
 
-  test('every periodic event has a non-zero weight and at least one choice', () => {
-    const periodic = WAR_EVENT_DEFS.filter(d => d.weight > 0);
+  test('every periodic event is dealt by the season draw', () => {
+    const periodic = warPackages.filter(p => p.weight > 0);
     expect(periodic.length).toBeGreaterThanOrEqual(4);
-    for (const def of periodic) {
-      expect(def.choices.length).toBeGreaterThan(0);
-    }
+    expect(periodic.every(p => p.trigger === 'season')).toBe(true);
   });
 });
 

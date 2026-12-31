@@ -18,6 +18,7 @@ import {
   isGrowingUp, getChildSkillCap, computeChildSkillTargets, applyChildPassiveGrowth,
 } from '../src/engine/inheritanceEngine';
 import { resolveDeathNotice } from '../src/data/cadetEvents';
+import { EVENT_PACKAGES } from '../src/data/packages';
 import { useGameStore } from '../src/state/gameStore';
 import { addObligation, isFading } from '../src/engine/relationshipEngine';
 import { clientStanding, tendClients } from '../src/engine/clientEngine';
@@ -397,19 +398,18 @@ describe('applyChildPassiveGrowth', () => {
   });
 });
 
-describe('CADET_EVENT_DEFS — content sanity', () => {
-  test('evt-cadet-visit has non-zero weight (enters the random pool); evt-cadet-succession is weight 0 (force-injected only)', () => {
-    const { CADET_EVENT_DEFS } = require('../src/data/cadetEvents');
-    const visit = CADET_EVENT_DEFS.find((d: any) => d.id === 'evt-cadet-visit');
-    const succession = CADET_EVENT_DEFS.find((d: any) => d.id === 'evt-cadet-succession');
-    expect(visit.weight).toBeGreaterThan(0);
-    expect(succession.weight).toBe(0);
+describe('cadet packages — content sanity', () => {
+  const cadetPackage = (id: string) => EVENT_PACKAGES.find(p => p.id === id)!;
+
+  test('evt-cadet-visit enters the season draw; evt-cadet-succession is only queued', () => {
+    expect(cadetPackage('evt-cadet-visit').trigger).toBe('season');
+    expect(cadetPackage('evt-cadet-visit').weight).toBeGreaterThan(0);
+    expect(cadetPackage('evt-cadet-succession')).toMatchObject({ trigger: 'queued', weight: 0 });
   });
 
   test('evt-cadet-visit is gated on the maxVisits-exhausted flag, not always eligible', () => {
-    const { CADET_EVENT_DEFS } = require('../src/data/cadetEvents');
-    const visit = CADET_EVENT_DEFS.find((d: any) => d.id === 'evt-cadet-visit');
-    expect(visit.conditions).toEqual([{ type: 'flag', key: 'cadet-visits-exhausted', equals: false }]);
+    expect(cadetPackage('evt-cadet-visit').conditions)
+      .toEqual([{ type: 'flag', key: 'cadet-visits-exhausted', equals: false }]);
   });
 });
 

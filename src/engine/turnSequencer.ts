@@ -23,7 +23,7 @@ import { getTierFromLevel } from '../models/crisis';
 import { enactLaws, lawIdOf } from './lawEngine';
 import { tickNpcCareers, resolveElection, describeDefeat, dignitasAfterDefeat } from './electionEngine';
 import { clearEffort, takeCount, effortOf, withEffort } from './campaignMovesEngine';
-import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef, officeHolderFor } from './eventEngine';
+import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventPackage, officeHolderFor } from './eventEngine';
 import type { Schedulable } from './eventEngine';
 import { fillCast, dueFollowUps, castIntact } from './castEngine';
 import { EVENT_PACKAGES } from '../data/packages';
@@ -84,10 +84,7 @@ import {
 } from './secretEngine';
 import { CLAUDIUS_ARC_SECRET_ID, CLAUDIUS_LEADER_ID, CLAUDIUS_CLAN_ID } from '../data/claudiusArc';
 import { EVENT_DEFS } from '../data/events';
-import { WAR_EVENT_DEFS, MESSANA_APPEAL_BODY_VIBIUS, MAMERTINE_APPEAL_BODY_AFTER_DEBATE } from '../data/warEvents';
 import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
-import { CADET_EVENT_DEFS } from '../data/cadetEvents';
-import { COMPROMISING_EVENT_DEFS } from '../data/compromisingEvents';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { assemblyOf, contestOf, failedThisYear, recordSenateDecision, senateAdvice, settleQuestion, vetoQuestion } from './assemblyEngine';
 import { buildMamertineQuestion } from './effectRegistry';
@@ -1616,14 +1613,11 @@ export function processSeason(state: GameState): {
         // guaranteed-present named bill).
         const targetBill = s.bills.find(b => b.type === 'optimates') ?? s.bills[0];
         if (leader && targetBill) {
-          const bodyText =
-            `${leader.name} finds you after the session, unhurried. He has never needed to raise his voice. ` +
-            `"A small matter, between houses that understand each other. Your voice, on the floor, when ` +
-            `‘${targetBill.name}’ is called. Nothing you would not have considered anyway." ` +
-            `He does not name what he holds. He does not need to.`;
           s = {
             ...s,
-            pendingEvents: [...s.pendingEvents, injectNoticeEvent('evt-claud-01', s.turnNumber, s.family.find(c => c.isPlayer)?.id ?? 'pc-1', { bodyText })],
+            pendingEvents: [...s.pendingEvents, injectNoticeEvent('evt-claud-01', s.turnNumber, s.family.find(c => c.isPlayer)?.id ?? 'pc-1', {
+              values: { leader: leader.name, bill: targetBill.name },
+            })],
             pendingSecretDemand: {
               secretId: claudiusSecret.id,
               leaderId: leader.id,
@@ -1819,13 +1813,13 @@ export function processSeason(state: GameState): {
       !failedThisYear(s, MAMERTINE_QUESTION_NAME)
     ) {
       // Guaranteed once eligible, not weighted into the random pool.
-      forced = getEventDef('evt-messana-appeal');
+      forced = getEventPackage('evt-messana-appeal');
       s = { ...s, bills: [...s.bills, buildMamertineQuestion(s)] };
     }
 
     const seasonPackages = EVENT_PACKAGES.filter(p => p.trigger === 'season');
     const chosen = scheduleSeasonEvents<Schedulable>(
-      [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...CADET_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS, ...seasonPackages],
+      [...EVENT_DEFS, ...seasonPackages],
       { ...s, seasonPlan: spent.carriedOut },
       stream('events'),
       { forced, due: dueFollowUps(s).due.length },
@@ -1842,12 +1836,11 @@ export function processSeason(state: GameState): {
 
       const player = s.family.find((c) => c.isPlayer);
       // evt-messana-appeal's envoy is named as Vibius when the player already
-      // holds him (mamertine_captain) as a client. Falls back to the def's own generic bodyText
-      // otherwise, same override mechanism EventCard already reads for
-      // every other dynamically-worded event.
-      const messanaAppealBody = chosenDef.id !== 'evt-messana-appeal' ? undefined
-        : s.clients.some(c => c.provincialClientDefId === 'mamertine_captain') ? MESSANA_APPEAL_BODY_VIBIUS
-        : s.summonses?.some(x => x.defId === MAMERTINE_SUMMONS_ID) ? MAMERTINE_APPEAL_BODY_AFTER_DEBATE
+      // holds him (mamertine_captain) as a client, and the wording changes after
+      // a Senate debate; the package has a body for each.
+      const envoy = chosenDef.id !== 'evt-messana-appeal' ? undefined
+        : s.clients.some(c => c.provincialClientDefId === 'mamertine_captain') ? 'vibius'
+        : s.summonses?.some(x => x.defId === MAMERTINE_SUMMONS_ID) ? 'afterDebate'
         : undefined;
       const instance: EventInstance = {
         defId: chosenDef.id,
@@ -1855,7 +1848,7 @@ export function processSeason(state: GameState): {
         targetCharacterId: officeHolderFor(chosenDef, s.family)?.id ?? player?.id ?? 'pc-1',
         clientName: involvedClient?.name,
         clientType: involvedClient?.type,
-        bodyText: messanaAppealBody,
+        ...(envoy ? { caseState: { envoy } } : {}),
         // Eligibility already established that the roles can be filled.
         cast: chosenDef.cast ? fillCast(chosenDef.cast, s, stream('events'))! : undefined,
       };

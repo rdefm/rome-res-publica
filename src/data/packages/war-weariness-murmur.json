@@ -1,0 +1,38 @@
+{
+  "id": "evt-war-weariness-murmur",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "flag",
+      "key": "war-weariness-high",
+      "equals": true
+    }
+  ],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Murmur in the Forum",
+      "body": "The war has run long enough that the Forum has stopped asking when Rome will win it and started asking when it will end. No one says it should end badly — only that it has gone on, and on, and the men it has taken are not coming back.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "reassure",
+          "label": "Speak to the Senate's resolve",
+          "success": {
+            "text": "You remind the chamber what has already been spent, and what walking away from it would waste. It steadies a few nerves.",
+            "effects": "fides+2"
+          }
+        },
+        {
+          "id": "let-it-pass",
+          "label": "Say nothing — let the mood pass on its own",
+          "success": {
+            "text": "You let it be. The murmur does not grow louder today, but it does not go away either."
+          }
+        }
+      ]
+    }
+  ]
+}

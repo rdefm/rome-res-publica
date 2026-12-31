@@ -1,0 +1,37 @@
+{
+  "id": "evt-compromise-votes",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "campaigning"
+    }
+  ],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Purse for the Tribes",
+      "body": "Your canvassers report three tribes still uncommitted with the vote only weeks away. A local ward-boss can guarantee one of them for a price paid quietly, in coin, before the assembly meets. He has done this before. He will do it again for someone else, if you hesitate.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "bribe",
+          "label": "Pay the ward-boss and buy the tribe",
+          "success": {
+            "text": "The coin changes hands in a back room, and the tribe's vote is yours before a word is spoken in the Forum. Ballots do not remember who paid for them — but men do.",
+            "effects": "bribeVotes:1|createLatentSecret:electoral_fraud:2"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Campaign on your record alone",
+          "success": {
+            "text": "You decline. Whatever you win, you will have won honestly — and that, at least, no one can take from you.",
+            "effects": "fides+3"
+          }
+        }
+      ]
+    }
+  ]
+}

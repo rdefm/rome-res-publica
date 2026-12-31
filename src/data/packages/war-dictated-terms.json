@@ -1,0 +1,22 @@
+{
+  "id": "evt-war-dictated-terms",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Terms Dictated",
+      "body": "The enemy has dictated terms. The war is over.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

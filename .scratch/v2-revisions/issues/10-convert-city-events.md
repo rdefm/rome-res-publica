@@ -14,3 +14,12 @@
 - [ ] Relationship, infrastructure, corruption and cost effects are unchanged
 - [ ] Saves with a pending city event still load
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 06
+
+The package format does not yet express city events. Extend it (and the lint and tool) for:
+
+- governor or ambassador triggers
+- `minRelationship`, `minLocalSupport` and `region` conditions
+- an `imperium` cost (`cost` allows only denarii, Fides and favour)
+- the city effect syntax (`rel:+8,corruption:-5`, see `CITY_EVENT_TOKEN` in `cityEngine.ts`)

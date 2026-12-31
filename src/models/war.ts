@@ -169,7 +169,7 @@ export interface WarState {
    *  concerns this war (NPC-vs-NPC inline, and a deferred player engagement
    *  resolved later) via warStanding.applyBattleMomentum, and by two
    *  narrative sources that used to write warScore directly: the Mamertine-
-   *  ignition event's opening delta, and warEvents.ts's periodic
+   *  ignition event's opening delta, and the war-*.json packages' periodic
    *  warScoreDelta: token (both now one-time momentum injections instead of
    *  a permanent set — see resourceEngine.ts's effect-token comments). */
   momentum: number;

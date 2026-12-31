@@ -1,0 +1,35 @@
+{
+  "id": "evt-succession-funeral",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Funeral",
+      "body": "The household must decide how to bury its dead. A lavish laudatio funeral, with the eulogy delivered before the assembled Forum, is remembered for a generation — and costs accordingly. Modest rites draw no such attention, and spend nothing the family cannot spare.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "lavish-funeral",
+          "label": "A lavish laudatio funeral",
+          "success": {
+            "text": "The household spends what it must. Rome remembers the pyre.",
+            "effects": "denarii-40|lifetimeDignitas+15|optimatesRel+5|popularesRel+5|nextEvent:evt-succession-heir"
+          },
+          "privateNotes": "Numbers mirror BALANCE.succession.funeral.lavish, kept in step by hand."
+        },
+        {
+          "id": "modest-funeral",
+          "label": "Modest rites",
+          "success": {
+            "text": "A quiet burning. Practical. The Forum notices the economy, and thinks less of it.",
+            "effects": "misfortuneFides-3|nextEvent:evt-succession-heir"
+          },
+          "privateNotes": "Numbers mirror BALANCE.succession.funeral.modest."
+        }
+      ]
+    }
+  ]
+}

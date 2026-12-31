@@ -281,22 +281,11 @@ export function getEventPackage(id: string): EventPackage | undefined {
   return (EVENT_PACKAGES as EventPackage[]).find(p => p.id === id);
 }
 
-// ─── P1-G: Unified event definition lookup ───────────────────────────────────
-// Searches every event pool so EventModal and resolveEvent can find any
-// injected/scripted event by id, not just ones eligible for random pick.
+// ─── P1-G: Event definition lookup ───────────────────────────────────────────
+// The events still written as EventDefs; the rest are packages (above).
 
 export function getEventDef(defId: string): EventDef | undefined {
   // Lazy-require to avoid circular dependency and keep HMR working in Expo.
   const { EVENT_DEFS } = require('../data/events');
-  const { WAR_EVENT_DEFS } = require('../data/warEvents');
-  const { SUCCESSION_EVENT_DEFS } = require('../data/successionEvents');
-  const { CADET_EVENT_DEFS } = require('../data/cadetEvents');
-  const { CLAUDIUS_ARC_EVENT_DEFS } = require('../data/claudiusArc');
-  const { COMPROMISING_EVENT_DEFS } = require('../data/compromisingEvents');
-  return (EVENT_DEFS as EventDef[]).find(d => d.id === defId)
-      ?? (WAR_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
-      ?? (SUCCESSION_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
-      ?? (CADET_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
-      ?? (CLAUDIUS_ARC_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
-      ?? (COMPROMISING_EVENT_DEFS as EventDef[]).find(d => d.id === defId);
+  return (EVENT_DEFS as EventDef[]).find(d => d.id === defId);
 }

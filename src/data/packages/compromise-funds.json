@@ -1,0 +1,33 @@
+{
+  "id": "evt-compromise-funds",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 6,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Clerk's Offer",
+      "body": "A quaestor's clerk approaches you privately after the season's accounts are closed. A discrepancy in the public ledgers, he explains, could easily be made to favor you rather than the treasury — a modest sum, and no one the wiser, so long as it never happens twice.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "skim",
+          "label": "Take the money",
+          "success": {
+            "text": "The sum appears in your strongbox by evening, and the ledgers close as though nothing happened at all. The clerk pockets his own share and says nothing more — for now.",
+            "effects": "denarii+40|createLatentSecret:embezzlement:2"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Report the discrepancy in full",
+          "success": {
+            "text": "You have the ledger corrected and the clerk quietly reassigned. It costs you nothing but the temptation, which is its own kind of wealth.",
+            "effects": "lifetimeDignitas+3"
+          }
+        }
+      ]
+    }
+  ]
+}

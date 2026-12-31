@@ -337,7 +337,7 @@ export function withMask(
  *  a second, divergent succession system. Removes the deceased from
  *  `family`; when they were the paterfamilias, does NOT reassign `isPlayer`
  *  — that's gameStore.succeedPaterfamilias's job, driven by the player's
- *  choice in the scripted sequence (successionEvents.ts) this function's
+ *  choice in the scripted sequence (the succession-*.json packages) this function's
  *  non-null `pendingSuccession` result triggers. `heldOffices` is the
  *  caller's current `GameState.heldOffices` (the deceased's own cursus
  *  history — see gameStore.succeedPaterfamilias's doc comment for why this

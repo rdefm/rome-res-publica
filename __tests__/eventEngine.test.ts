@@ -1,5 +1,5 @@
 import { rollClientBonus, computeTotalClientBonuses } from '../src/engine/clientEngine';
-import { resolveEventChoice, pickRandomEvent, evalCondition, isEventEligible, getEventDef } from '../src/engine/eventEngine';
+import { resolveEventChoice, pickRandomEvent, evalCondition, isEventEligible, getEventDef, getEventPackage } from '../src/engine/eventEngine';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { EVENT_DEFS } from '../src/data/events';
 import type { ClientType, Client } from '../src/models/client';
@@ -472,15 +472,6 @@ describe('getEventDef', () => {
   });
 });
 
-// ─── evt-messana-appeal — Mediterranean-provinces plan, chunk MP-G ──────────
-// Lives in data/warEvents.ts's WAR_EVENT_DEFS (getEventDef searches that pool
-// too), not data/events.ts — and conditions: [] there, since eligibility is
-// gated by turnSequencer.ts's force-injection guard (no carthage war yet AND
-// !flags.messanaResolved) rather than the event's own conditions array. That
-// guard already has full coverage in warEngine.test.ts's "Mamertine ignition"
-// describe block, so it isn't re-tested here — this block only covers the
-// choices' own content.
-
 // ─── Phase 5, Chunk P5-C — Event Batch II: The Republic Reacts ──────────────
 // Covers the eventEngine.ts 'office' condition fix (previously dead — read a
 // nonexistent player.heldOffice field instead of the officeId a family member holds) and
@@ -855,18 +846,12 @@ describe('P5-D Batch III — schema and eligibility', () => {
 });
 
 describe('evt-messana-appeal — Sicily/Mediterranean province flip trigger', () => {
-  const def = getEventDef('evt-messana-appeal')!;
-
-  test('exists with the two expected choices', () => {
-    expect(def).toBeDefined();
-    expect(def.choices.map(c => c.id).sort()).toEqual(['answer-the-call', 'refuse']);
-  });
+  const choices = getEventPackage('evt-messana-appeal')!.cards[0].choices;
 
   test('each choice takes the question to the centuries on the side chosen, and starts no war itself', () => {
-    for (const [id, side] of [['answer-the-call', 'yes'], ['refuse', 'no']]) {
-      const choice = def.choices.find(c => c.id === id)!;
-      const { effectStr } = resolveEventChoice(choice, makeState({ flags: {} }) as any);
-      expect(effectStr).toBe(`raiseMamertineQuestion:${side}`);
-    }
+    expect(choices.map(c => [c.id, c.success.effects])).toEqual([
+      ['answer-the-call', 'raiseMamertineQuestion:yes'],
+      ['refuse', 'raiseMamertineQuestion:no'],
+    ]);
   });
 });

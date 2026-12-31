@@ -48,7 +48,7 @@
 // chunk's "no engine/store logic changed" scope.
 //
 // EVENT-DRIVEN MOMENTUM (out of scope): periodic war-flavoured random events
-// (`data/warEvents.ts`) nudge momentum in real play via the generic event
+// (`data/packages/war-*.json`) nudge momentum in real play via the generic event
 // pool (weights, seasons, choices) — an entirely separate system this
 // harness doesn't reach into. The harness tests the MAP-DRIVEN war-standing
 // dynamics (territory, army balance, battles, weariness), not the event

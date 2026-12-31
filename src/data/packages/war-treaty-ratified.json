@@ -1,0 +1,22 @@
+{
+  "id": "evt-war-treaty-ratified",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Peace With Honour",
+      "body": "The Senate has ratified peace. The war is over.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

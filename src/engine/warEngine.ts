@@ -835,7 +835,7 @@ export function processWarSeason(state: GameState, rng: () => number): WarSeason
   // Phase 3, Chunk P3-B — flag mirrors of the primary active major war, for
   // evalCondition's existing `flag` EventCondition type (periodic war events
   // gate on these rather than a new EventCondition variant — see
-  // warEvents.ts). "Primary" = first active major war found; this codebase
+  // the war-*.json packages). "Primary" = first active major war found; this codebase
   // only ever creates one at a time (see models/war.ts's header comment).
   {
     const majorWar = wars.find(w => w.active && w.scale === 'major');

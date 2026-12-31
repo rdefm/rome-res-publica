@@ -1,0 +1,22 @@
+{
+  "id": "evt-strain-illness",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Fever in the House",
+      "body": "You have driven yourself too hard, and now you lie sick. Until it passes, your judgement in any doubtful matter will be the worse for it.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

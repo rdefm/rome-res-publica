@@ -5,8 +5,8 @@
 // Counting rule (per the phase 5 plan's P5-A instruction): "the 80–120
 // target counts the random-draw pool only." The random-draw pool is exactly
 // what turnSequencer.ts step 12 spreads into eventEngine.pickRandomEvent:
-// [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...CADET_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS].
-// Within those four arrays, only weight > 0 entries are ever actually
+// [...EVENT_DEFS, ...season packages]. Packages are not counted here.
+// Within EVENT_DEFS, only weight > 0 entries are ever actually
 // eligible to be picked (eventEngine.isEventEligible short-circuits weight
 // 0 to false) — weight-0 entries in those same files are follow-up/notice
 // scenes reached only via nextEventId or force-injection, not the random

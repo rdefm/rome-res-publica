@@ -1,0 +1,49 @@
+{
+  "id": "evt-war-legate-overreach",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "flag",
+      "key": "war-active-major",
+      "equals": true
+    }
+  ],
+  "weight": 5,
+  "seasons": [
+    1
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Legate's Gambit",
+      "body": "A legate in Sicily reports a chance to force a Carthaginian column into open ground before it can retreat behind its walls — if the Senate authorizes him to press the advantage rather than hold the line as ordered. It is the kind of gambit that makes reputations, or ends them.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "authorize-gambit",
+          "label": "Authorize the gambit",
+          "check": {
+            "skill": "martial",
+            "atLeast": 6
+          },
+          "success": {
+            "text": "Your read on the field proves sound — the legate presses forward and catches the column in open ground. It is a clean, decisive action, and word of it travels fast.",
+            "effects": "warScoreDelta:carthage:10"
+          },
+          "failure": {
+            "text": "The gambit collapses. The legate is drawn into ground he cannot hold, and the retreat costs more than the caution he was originally ordered to keep would have.",
+            "effects": "crisis-war+8|warScoreDelta:carthage:-4"
+          }
+        },
+        {
+          "id": "forbid-gambit",
+          "label": "Forbid it — hold the line",
+          "success": {
+            "text": "You order the legate to hold as instructed. The chance passes; so does the risk."
+          }
+        }
+      ]
+    }
+  ]
+}

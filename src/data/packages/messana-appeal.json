@@ -1,0 +1,69 @@
+{
+  "id": "evt-messana-appeal",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Mamertine Envoys",
+      "body": "A delegation from Messana stands in the Forum, dust of the Sicilian roads still on their boots. The Mamertines who hold the city are caught between Hiero of Syracuse and a Carthaginian garrison already inside their walls, and they have come to Rome for help none of their neighbours will give. Everyone in the Curia understands what answering them means: a fleet across the strait, and very likely a war with Carthage that no one alive has yet had to fight.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "answer-the-call",
+          "label": "Answer the Mamertine call — send the fleet",
+          "success": {
+            "text": "You give the envoys your word. The consul will take the question to the centuries this season, and your house will stand for the fleet. The vote is still to be counted.",
+            "effects": "raiseMamertineQuestion:yes"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Argue for refusal — Sicily is not worth a war with Carthage",
+          "success": {
+            "text": "You make the case plainly: Rome has no business bleeding for Campanian mercenaries who seized a Greek city by treachery in the first place. The consul will take the question to the centuries this season, and your house will stand against.",
+            "effects": "raiseMamertineQuestion:no"
+          }
+        }
+      ],
+      "variants": [
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "envoy",
+              "op": "eq",
+              "value": "vibius"
+            }
+          ],
+          "body": "Vibius stands before the Senate himself — the Mamertine captain the player has already met, already courted, already named a client of the house. He does not plead like a stranger. \"You know me, Domine. You know what Messana is worth, and what it costs to lose it. My men held that city with nothing but our own arms. We ask Rome for what a client asks of his patron — not charity, but help.\" Everyone in the Curia understands what answering him means: a fleet across the strait, and very likely a war with Carthage that no one alive has yet had to fight."
+        },
+        {
+          "when": [
+            {
+              "type": "state",
+              "name": "envoy",
+              "op": "eq",
+              "value": "afterDebate"
+            }
+          ],
+          "body": "The Senate could not agree whether to aid Messana, and gave no advice. The consuls take it to the people, with the Mamertine envoys beside them in the Forum. Answering them means a fleet across the strait, and very likely a war with Carthage that no one alive has yet had to fight."
+        }
+      ]
+    }
+  ],
+  "state": [
+    {
+      "name": "envoy",
+      "type": "choice",
+      "options": [
+        "stranger",
+        "vibius",
+        "afterDebate"
+      ],
+      "start": "stranger"
+    }
+  ]
+}

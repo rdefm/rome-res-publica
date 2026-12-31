@@ -1,0 +1,42 @@
+{
+  "id": "evt-war-naval-gamble",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "flag",
+      "key": "war-active-major",
+      "equals": true
+    }
+  ],
+  "weight": 6,
+  "seasons": [
+    1
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Fleet From a Wreck",
+      "body": "A beached Carthaginian quinquereme, wrecked on the Bruttian coast, has given Roman shipwrights something they never had: a design to copy. The Senate could fund a crash construction of a hundred hulls and put Rome to sea for the first time in her history — or leave the war to the legions and let Carthage keep the water.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "fund-fleet",
+          "label": "Fund the fleet",
+          "success": {
+            "text": "The treasury groans, but by season's end Rome has a fleet where she had none — and Carthage's captains, who have never had to reckon with a Roman sail, are caught off guard more than once.",
+            "effects": "denarii-25|crisis-economy+3|warScoreDelta:carthage:7"
+          }
+        },
+        {
+          "id": "hold-back",
+          "label": "Leave the sea to Carthage",
+          "success": {
+            "text": "The Senate keeps its silver. The legions fight on as they always have — and Carthaginian galleys move Sicilian grain and reinforcements wherever they please, unchallenged.",
+            "effects": "warScoreDelta:carthage:-2"
+          }
+        }
+      ]
+    }
+  ]
+}

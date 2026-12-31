@@ -1,0 +1,38 @@
+{
+  "id": "evt-war-carthaginian-feeler",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "flag",
+      "key": "war-peace-offered",
+      "equals": true
+    }
+  ],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Quiet Word From Carthage",
+      "body": "An intermediary — a Massaliote grain trader with friends on both sides of the water — passes word that Carthage would listen, quietly, if Rome ever wished to talk terms. Nothing formal. Nothing the Senate could vote on today. Just the knowledge that the door is not shut.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "note-it",
+          "label": "Note it, and say nothing publicly",
+          "success": {
+            "text": "You keep the word to yourself for now — but it is worth knowing that Carthage is tired too, the next time the Senate weighs whether to sue for peace.",
+            "effects": "fides+1"
+          }
+        },
+        {
+          "id": "dismiss-it",
+          "label": "Dismiss it — Rome does not treat from weakness",
+          "success": {
+            "text": "You wave the intermediary off. Whether Carthage tries again is Carthage's business."
+          }
+        }
+      ]
+    }
+  ]
+}

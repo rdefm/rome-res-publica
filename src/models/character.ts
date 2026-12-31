@@ -115,7 +115,7 @@ export interface Character {
 
 /** Set on GameState when the paterfamilias dies (natural age-based death or
  *  battle death — both routed through inheritanceEngine.detectPaterfamiliasDeath
- *  into the same scripted sequence, successionEvents.ts). Consumed by
+ *  into the same scripted sequence, the succession-*.json packages). Consumed by
  *  gameStore.succeedPaterfamilias, which clears it. */
 export interface PendingSuccession {
   deceasedId: string;
@@ -163,7 +163,7 @@ export interface CadetBranch {
    *  an NPC, not a playable Character; no skill-modifier pass runs on him). */
   trait: PersonalityTrait;
   /** One authored-ish line assembled from trait/stats, used by
-   *  cadetEvents.ts's evt-cadet-visit content. */
+   *  the evt-cadet-visit package. */
   characterization: string;
   /** How many times evt-cadet-visit has fired this run — caps at
    *  BALANCE.cadet.maxVisits. */

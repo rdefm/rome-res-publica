@@ -7,7 +7,6 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { BALANCE } from '../src/data/balance';
 import { MAMERTINE_DEBATE, MAMERTINE_SUMMONS_ID } from '../src/data/senateDebate';
-import { MAMERTINE_APPEAL_BODY_AFTER_DEBATE } from '../src/data/warEvents';
 import { speakOdds, debateTally, senateMemory } from '../src/engine/senateDebateEngine';
 import { deriveRng } from '../src/utils/seededRng';
 import { SaveSchema, CURRENT_SAVE_VERSION } from '../src/state/saveLoad';
@@ -130,13 +129,13 @@ describe('the house', () => {
 
   test('the matter then goes to the people', () => {
     store().endSeason();
-    expect(appeal()!.bodyText).toBe(MAMERTINE_APPEAL_BODY_AFTER_DEBATE);
+    expect(appeal()!.caseState).toEqual({ envoy: 'afterDebate' });
   });
 
   test('a run without the debate hears the envoys as before', () => {
     store().startGame('standard');
     store().endSeason();
-    expect(appeal()!.bodyText).toBeUndefined();
+    expect(appeal()!.caseState).toBeUndefined();
   });
 });
 

@@ -921,7 +921,7 @@ export const BALANCE = {
     regencyMinorAge: 18,
     /** Fides income multiplier while a regency is active (resourceEngine.ts). */
     regencyIncomeMult: 0.75,
-    /** Referenced by src/data/successionEvents.ts's effect strings — those
+    /** Referenced by the effect strings in data/packages/succession-funeral.json — those
      *  are literal numbers (this codebase's content-file convention, same
      *  as every bill template), kept in sync with these by hand. */
     funeral: {
@@ -961,7 +961,7 @@ export const BALANCE = {
     startingStanding: 40,
     /** evt-cadet-visit's hard cap — "once or twice", per the plan. */
     maxVisits: 3,
-    /** evt-cadet-visit's random.ts-style weight (see warEvents.ts's periodic
+    /** evt-cadet-visit's random.ts-style weight (see the war-*.json packages' periodic
      *  events for the comparable magnitude) — low, so it's rare relative to
      *  the rest of the event pool. */
     visitWeight: 4,

@@ -1,0 +1,33 @@
+{
+  "id": "evt-cadet-succession",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Line Falters",
+      "body": "No heir of the direct line remains.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue-as-cadet",
+          "label": "Continue as the cadet branch",
+          "success": {
+            "text": "The name endures — carried now by a branch few in the Forum could have named a season ago.",
+            "effects": "continueAsCadet"
+          }
+        },
+        {
+          "id": "let-it-end",
+          "label": "Let the Gens end",
+          "success": {
+            "text": "The household is closed. The family's name will be spoken of, from now on, only in the past tense.",
+            "effects": "setPendingEpilogue:gens_ends"
+          }
+        }
+      ]
+    }
+  ]
+}

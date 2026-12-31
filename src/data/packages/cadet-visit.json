@@ -1,0 +1,39 @@
+{
+  "id": "evt-cadet-visit",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "flag",
+      "key": "cadet-visits-exhausted",
+      "equals": false
+    }
+  ],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Distant Cousin Calls",
+      "body": "A cousin of the lesser branch pays a call at the domus — not close kin, but kin all the same. He asks nothing beyond an afternoon's welcome, and the household obliges, if a little unsure what to make of him.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "welcome-warmly",
+          "label": "Welcome him warmly",
+          "success": {
+            "text": "He leaves pleased with the visit, and a little more sure the family knows his name.",
+            "effects": "cadetStanding+5|cadetVisited"
+          }
+        },
+        {
+          "id": "receive-politely",
+          "label": "Receive him, politely and briefly",
+          "success": {
+            "text": "A short, correct visit. Nothing is gained, nothing is lost.",
+            "effects": "cadetVisited"
+          }
+        }
+      ]
+    }
+  ]
+}

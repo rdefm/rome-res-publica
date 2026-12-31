@@ -1,0 +1,22 @@
+{
+  "id": "evt-war-outcome-exhaustion",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Peace of Exhaustion",
+      "body": "The war is over — not a triumph, but an end.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

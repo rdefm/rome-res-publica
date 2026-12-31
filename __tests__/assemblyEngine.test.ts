@@ -9,7 +9,7 @@ import { adviceOn, assemblyOf, carryOdds } from '../src/engine/assemblyEngine';
 import { describeBill } from '../src/engine/actionImpactText';
 import { favourCallOptions, speechOptions } from '../src/engine/campaignMovesEngine';
 import { processSeason } from '../src/engine/turnSequencer';
-import { getEventDef } from '../src/engine/eventEngine';
+import { getEventPackage } from '../src/engine/eventEngine';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { BALANCE } from '../src/data/balance';
 import type { Bill } from '../src/models/bill';
@@ -305,7 +305,7 @@ describe('the Mamertine question', () => {
       if (asked) expect(store().year).not.toBe(year);
     }
     expect(asked).toBe(true);
-    expect(getEventDef('evt-messana-appeal')).toBeDefined();
+    expect(getEventPackage('evt-messana-appeal')).toBeDefined();
   });
 });
 

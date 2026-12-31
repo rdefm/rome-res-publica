@@ -14,3 +14,7 @@
 - [ ] An existing save with a pending or queued old event loads and resolves
 - [ ] `SITEMAP.md` updated
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 06
+
+- `PackageCard` copies two things from `EventCard`: naming a client before he is taken on, and showing result text before Continue. Deleting `EventCard` ends the duplication; keep both behaviours in `PackageCard`.

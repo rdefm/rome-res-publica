@@ -1,0 +1,22 @@
+{
+  "id": "evt-mamertine-rejected",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Centuries Hold Back",
+      "body": "The centuries have refused the aid. Rome stays out of Sicily, for now. The envoys will be back before long.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

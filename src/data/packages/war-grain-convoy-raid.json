@@ -1,0 +1,42 @@
+{
+  "id": "evt-war-grain-convoy-raid",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "flag",
+      "key": "war-active-major",
+      "equals": true
+    }
+  ],
+  "weight": 6,
+  "seasons": [
+    1
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Raiders on the Grain Road",
+      "body": "Carthaginian raiders have struck a grain convoy bound for Rome from Sicily. The granaries can absorb the loss, but the mob in the Forum is already asking why the Senate lets Rome's bread be stolen at sea while the legions chase glory on land.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "escort-convoys",
+          "label": "Detach ships to escort the convoys",
+          "success": {
+            "text": "Grain reaches Rome under guard from then on. The plebs notice the Senate acted, and the raiders find easier prey elsewhere.",
+            "effects": "plebs+6|warScoreDelta:carthage:4"
+          }
+        },
+        {
+          "id": "stay-the-course",
+          "label": "The legions stay on the war, not the sea lanes",
+          "success": {
+            "text": "The war effort is not diluted for one convoy's sake. The Forum grumbles about bread and Carthaginian sails within sight of the coast.",
+            "effects": "plebs-5|crisis-unrest+3"
+          }
+        }
+      ]
+    }
+  ]
+}
