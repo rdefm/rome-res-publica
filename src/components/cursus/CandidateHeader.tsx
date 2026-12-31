@@ -152,10 +152,7 @@ export default function CandidateHeader({ selected, onSelect }: CandidateHeaderP
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.md,
-  },
+  wrapper: {},
   panel: {
     padding: SPACING.sm,
   },

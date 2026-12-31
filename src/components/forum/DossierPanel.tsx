@@ -341,7 +341,7 @@ const row = StyleSheet.create({
 
 export default function DossierPanel() {
   const secrets = useGameStore(s => s.secrets);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
 
   const heldByYou = secrets.filter(s => s.holder === 'player' && (s.status === 'held' || s.status === 'extorting'));
   const heldAgainstYou = secrets.filter(

@@ -1,4 +1,5 @@
 import type { RoomId } from './house';
+import type { AssemblyId } from './vote';
 
 // ─── Agenda severity ──────────────────────────────────────────────────────────
 
@@ -26,13 +27,21 @@ export type AgendaCategory =
  */
 export type TabName = 'Domus' | 'Roma' | 'Orbis';
 
-/** Sections inside a tab: Domus has house/family/clients; Roma has the rest. */
+/** Sections inside a tab. */
 export type DomusSection = 'house' | 'family' | 'clients';
-export type RomaSection = 'people' | 'senate' | 'offices' | 'voters';
+export type RomaSection = 'senate' | 'offices' | 'people';
 export type TabSection = DomusSection | RomaSection;
 
-/** A sheet a summary row opens. Only Domus has them so far. */
-export type SheetRef =
+/** A sheet a summary row opens, in Domus or in Roma. */
+export type SheetRef = DomusSheetRef | RomaSheetRef;
+
+export type RomaSheetRef =
+  | { kind: 'offices'; id: string }        // a man's offices and campaigns
+  | { kind: 'voters'; id: AssemblyId }
+  | { kind: 'clan'; id: string }
+  | { kind: 'laws' | 'trials' | 'war' | 'works' | 'dossier' };
+
+export type DomusSheetRef =
   | { kind: 'room'; id: RoomId }
   | { kind: 'shop'; slot: number }
   | { kind: 'character'; id: string }

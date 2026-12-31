@@ -5,7 +5,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { describeHouse } from '../../engine/floorplanEngine';
-import type { SheetRef } from '../../models/agenda';
+import type { DomusSheetRef } from '../../models/agenda';
 import RoomSheet, { TabernaSheet } from './RoomSheet';
 import CharacterActionModal, { PlayerAmbitionTracker } from './CharacterActionModal';
 import FamilyTree from './FamilyTree';
@@ -19,8 +19,8 @@ import { PARCHMENT } from '../shared/ScrollModal';
 import { FONTS, SPACING } from '../../utils/theme';
 
 interface Props {
-  sheet: SheetRef;
-  onOpen: (sheet: SheetRef) => void;
+  sheet: DomusSheetRef;
+  onOpen: (sheet: DomusSheetRef) => void;
   onClose: () => void;
 }
 
@@ -44,7 +44,7 @@ function Person({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 /** The family as cards, with the ancestors whose masks hang in the house. */
-function Tree({ onOpen }: { onOpen: (sheet: SheetRef) => void }) {
+function Tree({ onOpen }: { onOpen: (sheet: DomusSheetRef) => void }) {
   const selectedCharacterId = useGameStore(s => s.selectedCharacterId);
   const selectCharacter = useGameStore(s => s.selectCharacter);
   const honouredDead = useGameStore(s => s.honouredDead);

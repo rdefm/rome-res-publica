@@ -133,7 +133,6 @@ describe('saveVersion stamping', () => {
       // Curia Tab Redesign, Chunk C2 — same transient pattern as
       // selectedTrialId/basilicaReturnTab, which this test didn't
       // previously cover either; added here alongside the new field.
-      curiaSubTabRequest: 'leges',
       curiaBillTargetRequest: 'bill-test',
     };
     await saveProvider.save(stateWithUi as any);
@@ -143,7 +142,6 @@ describe('saveVersion stamping', () => {
     expect(parsed.uiNavRequest).toBeUndefined();
     expect(parsed.sectionRequest).toBeUndefined();
     expect(parsed.sheetRequest).toBeUndefined();
-    expect(parsed.curiaSubTabRequest).toBeUndefined();
     expect(parsed.curiaBillTargetRequest).toBeUndefined();
   });
 });

@@ -1,25 +1,26 @@
-import React, { useEffect, useState } from 'react';
+// One man's offices: who is being looked at, his campaigns, every office and its
+// powers, the Tribunate and the political record.
+
+import React, { useState } from 'react';
 import {
-  View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Modal, Pressable, LayoutChangeEvent,
+  View, Text, Image, StyleSheet, TouchableOpacity, Modal, Pressable, LayoutChangeEvent,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useGameStore } from '../state/gameStore';
-import { seasonsLeft } from '../engine/officeTerms';
-import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
-import type { Character } from '../models/character';
-import ParchmentCard, { PARCHMENT_TEXT } from '../components/shared/ParchmentCard';
-import CandidateHeader from '../components/cursus/CandidateHeader';
-import OfficeCard from '../components/cursus/OfficeCard';
-import OfficeActionsModal from '../components/cursus/OfficeActionsModal';
-import ActionButton from '../components/cursus/ActionButton';
-import StatusSeal from '../components/shared/StatusSeal';
-import type { OfficeStatus } from '../engine/officeStatus';
-import FrescoBackground from '../components/shared/FrescoBackground';
-import GildedPanel from '../components/shared/GildedPanel';
-import ElectionPanel from '../components/cursus/ElectionPanel';
-import { COLORS, FONTS, SPACING, RADIUS, CONTENT_PADDING_BOTTOM } from '../utils/theme';
-import { cursusAssets } from '../utils/cursusAssets';
-import InfoTap from '../components/shared/InfoTap';
+import { useGameStore } from '../../state/gameStore';
+import { seasonsLeft } from '../../engine/officeTerms';
+import { OFFICES, TRIBUNE_OFFICE } from '../../data/offices';
+import type { Character } from '../../models/character';
+import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
+import CandidateHeader from './CandidateHeader';
+import OfficeCard from './OfficeCard';
+import OfficeActionsModal from './OfficeActionsModal';
+import ActionButton from './ActionButton';
+import StatusSeal from '../shared/StatusSeal';
+import type { OfficeStatus } from '../../engine/officeStatus';
+import GildedPanel from '../shared/GildedPanel';
+import ElectionPanel from './ElectionPanel';
+import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+import { cursusAssets } from '../../utils/cursusAssets';
+import InfoTap from '../shared/InfoTap';
 
 // ─── Action button + Office card ───────────────────────────────────────────────
 // Chunk C4 of cursus-visual-redesign-plan.md — both extracted to
@@ -345,9 +346,9 @@ const orm = StyleSheet.create({
   },
 });
 
-// ─── CursusScreen ─────────────────────────────────────────────────────────────
+// ─── OfficesPanel ─────────────────────────────────────────────────────────────
 
-export default function CursusScreen() {
+export default function OfficesPanel({ characterId }: { characterId: string }) {
   const cursusLog = useGameStore(s => s.cursusLog);
   const family = useGameStore(s => s.family);
   const familyRank = useGameStore(s => s.familyRank);
@@ -355,141 +356,70 @@ export default function CursusScreen() {
   const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
   const tribuneCandidateId = useGameStore(s => s.tribuneCandidateId);
 
-  const player = family.find(c => c.isPlayer);
-  const [selectedCharId, setSelectedCharId] = useState(player?.id ?? '');
-  const selectedChar = family.find(c => c.id === selectedCharId) ?? player;
-
-  // An agenda reminder names the man it is about.
-  const officesCharacterRequest = useGameStore(s => s.officesCharacterRequest);
-  const requestOfficesCharacter = useGameStore(s => s.requestOfficesCharacter);
-  useEffect(() => {
-    if (officesCharacterRequest) {
-      setSelectedCharId(officesCharacterRequest);
-      requestOfficesCharacter(null);
-    }
-  }, [officesCharacterRequest]);
+  const [selectedCharId, setSelectedCharId] = useState(characterId);
+  const selectedChar = family.find(c => c.id === selectedCharId) ?? family.find(c => c.isPlayer);
   const tribuneSeasonsServed = useGameStore(s => s.tribuneSeasonsServed);
   const officeDef = [...OFFICES, TRIBUNE_OFFICE].find((o) => o.id === selectedChar?.officeId);
   const officeSeasons = selectedChar ? seasonsLeft(selectedChar, tribuneSeasonsServed) : 0;
 
   return (
-    // FrescoBackground is the outermost element (mirrors DomusScreen's own
-    // ImageBackground-then-SafeAreaView pattern) — padding for the resource
-    // bar goes on ITS style prop, not on the SafeAreaView, so the image/scrim
-    // still render edge-to-edge behind the resource bar while the actual
-    // content (header/CandidateHeader/ScrollView) gets pushed down below it.
-    <FrescoBackground style={styles.screen}>
-      <SafeAreaView style={styles.screen} edges={['left', 'right']}>
+    <View>
+      {officeDef && (
         <View style={styles.header}>
-          {officeDef ? (
-            <>
-              <Text style={styles.title}>{officeDef.icon} {officeDef.name.toUpperCase()}</Text>
-              <Text style={styles.flavor}>{officeDef.flavor}</Text>
-              <Text style={styles.subtitle}>{officeSeasons} season{officeSeasons !== 1 ? 's' : ''} remaining</Text>
-            </>
-          ) : (
-            <>
-              <Text style={styles.title}>CURSUS HONORUM</Text>
-              <Text style={styles.subtitle}>The Path of Honour</Text>
-            </>
-          )}
+          <Text style={styles.title}>{officeDef.icon} {officeDef.name.toUpperCase()}</Text>
+          <Text style={styles.flavor}>{officeDef.flavor}</Text>
+          <Text style={styles.subtitle}>{officeSeasons} season{officeSeasons !== 1 ? 's' : ''} remaining</Text>
         </View>
+      )}
 
-        <CandidateHeader selected={selectedCharId} onSelect={setSelectedCharId} />
+      <CandidateHeader selected={selectedCharId} onSelect={setSelectedCharId} />
 
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={{ paddingBottom: CONTENT_PADDING_BOTTOM }}
-        >
-          {selectedChar && campaigning && campaigningCharacterId === selectedChar.id && (
-            <ElectionPanel character={selectedChar} officeId={campaigning} />
-          )}
-          {selectedChar && tribuneCandidateId === selectedChar.id && (
-            <ElectionPanel character={selectedChar} officeId="tribune" />
-          )}
+      <View style={styles.body}>
+        {selectedChar && campaigning && campaigningCharacterId === selectedChar.id && (
+          <ElectionPanel character={selectedChar} officeId={campaigning} />
+        )}
+        {selectedChar && tribuneCandidateId === selectedChar.id && (
+          <ElectionPanel character={selectedChar} officeId="tribune" />
+        )}
 
-          <Text style={styles.sectionLabel}>OFFICES</Text>
-          {selectedChar && OFFICES.map((office) => (
-            <OfficeCard key={office.id} officeId={office.id} character={selectedChar} />
-          ))}
+        <Text style={styles.sectionLabel}>CURSUS HONORUM</Text>
+        {selectedChar && OFFICES.map((office) => (
+          <OfficeCard key={office.id} officeId={office.id} character={selectedChar} />
+        ))}
 
-          {/* Tribune section — parallel path, separate from the ladder.
-              A patrician house is never offered it. */}
-          {familyRank === 'plebeian' && selectedChar && (
-            <>
-              <Text style={[styles.sectionLabel, { marginTop: SPACING.md }]}>TRIBUNE OF THE PLEBS</Text>
-              <TribunePanel character={selectedChar} />
-            </>
-          )}
+        {/* Tribune section — parallel path, separate from the ladder.
+            A patrician house is never offered it. */}
+        {familyRank === 'plebeian' && selectedChar && (
+          <>
+            <Text style={[styles.sectionLabel, { marginTop: SPACING.md }]}>TRIBUNE OF THE PLEBS</Text>
+            <TribunePanel character={selectedChar} />
+          </>
+        )}
 
-          {cursusLog.length > 0 && (
-            <>
-              <Text style={[styles.sectionLabel, { marginTop: SPACING.md }]}>POLITICAL RECORD</Text>
-              {[...cursusLog].reverse().map((entry) => (
-                <View key={entry.id} style={styles.logEntry}>
-                  <Text style={styles.logTurn}>{entry.turn}</Text>
-                  <Text style={styles.logText}>{entry.text}</Text>
-                </View>
-              ))}
-            </>
-          )}
-        </ScrollView>
+        {cursusLog.length > 0 && (
+          <>
+            <Text style={[styles.sectionLabel, { marginTop: SPACING.md }]}>POLITICAL RECORD</Text>
+            {[...cursusLog].reverse().map((entry) => (
+              <View key={entry.id} style={styles.logEntry}>
+                <Text style={styles.logTurn}>{entry.turn}</Text>
+                <Text style={styles.logText}>{entry.text}</Text>
+              </View>
+            ))}
+          </>
+        )}
+      </View>
 
-        <OfficeActionResultModal />
-      </SafeAreaView>
-    </FrescoBackground>
+      <OfficeActionResultModal />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // No backgroundColor here (matches DomusScreen's own unstyled `safeArea`)
-  // — an opaque fill here would paint over FrescoBackground's image/scrim
-  // for this entire box, leaving only the thin strip above it (behind the
-  // resource bar) actually showing the fresco. FrescoBackground already
-  // supplies its own COLORS.bg fallback when no asset is present, so
-  // nothing is lost in that case either.
-  screen: { flex: 1 },
-  // Chunk C5 — floats directly over FrescoBackground, no panel/border behind it
-  // (matches DomusScreen's own "header floats over the fresco" precedent);
-  // the scrim (FrescoBackground's own gradient) carries legibility instead.
-  header: { paddingHorizontal: SPACING.md, paddingTop: SPACING.md, paddingBottom: SPACING.sm },
-  title: {
-    color: COLORS.gold,
-    fontFamily: FONTS.display,
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: 2,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 3,
-  },
-  subtitle: {
-    color: PARCHMENT_TEXT.muted,
-    fontFamily: FONTS.ui,
-    fontSize: 11,
-    letterSpacing: 1,
-    marginTop: 2,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
-  },
-  // Chunk H of cursustabuifixesplan.md — flavor sits directly in the header,
-  // over the fresco with no card behind it (same as title/subtitle above),
-  // but never got their textShadow treatment; PARCHMENT_TEXT.heading is a
-  // dark-brown token meant for use inside a light parchment card, so
-  // without a shadow it's nearly unreadable against the fresco's darker
-  // regions — same root cause as sectionLabel below.
-  flavor: {
-    color: PARCHMENT_TEXT.heading,
-    fontFamily: FONTS.body,
-    fontStyle: 'italic',
-    fontSize: 13,
-    marginTop: 3,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
-  },
-  scroll: { flex: 1, padding: SPACING.md },
+  header: { paddingBottom: SPACING.sm },
+  title: { color: COLORS.gold, fontFamily: FONTS.display, fontSize: 18, fontWeight: '700', letterSpacing: 2 },
+  subtitle: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 11, letterSpacing: 1, marginTop: 2 },
+  flavor: { color: COLORS.marble, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 13, marginTop: 3 },
+  body: { paddingTop: SPACING.md },
   sectionLabel: {
     color: COLORS.goldDim,
     fontFamily: FONTS.ui,
@@ -497,27 +427,8 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     textTransform: 'uppercase',
     marginBottom: SPACING.sm,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
   },
   logEntry: { borderLeftWidth: 2, borderLeftColor: COLORS.border, paddingLeft: SPACING.sm, marginBottom: SPACING.sm },
-  // logEntry has no background — its border-strip rows sit directly on the
-  // fresco (same as flavor/sectionLabel above), audited per Chunk H step 3.
-  logTurn: {
-    color: COLORS.goldDim,
-    fontFamily: FONTS.ui,
-    fontSize: 10,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
-  },
-  logText: {
-    color: PARCHMENT_TEXT.muted,
-    fontFamily: FONTS.body,
-    fontSize: 12,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
-  },
+  logTurn: { color: COLORS.goldDim, fontFamily: FONTS.ui, fontSize: 10 },
+  logText: { color: COLORS.dust, fontFamily: FONTS.body, fontSize: 12 },
 });

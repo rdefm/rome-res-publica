@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,8 @@ import CaseFiles from '../components/shared/CaseFiles';
 import DebugPanel from '../components/shared/DebugPanel';
 import SectionTabs, { useSection, SectionDef } from '../components/shared/SectionTabs';
 import SummaryRow, { SummaryHeading } from '../components/shared/SummaryRow';
-import type { DomusSection, SheetRef } from '../models/agenda';
+import useSheet from '../components/shared/useSheet';
+import type { DomusSection, DomusSheetRef, SheetRef } from '../models/agenda';
 import { COLORS, FONTS, SPACING, CONTENT_PADDING_BOTTOM, RESOURCE_BAR_HEIGHT } from '../utils/theme';
 
 const BG_DOMUS = require('../assets/images/bg-domus.png');
@@ -27,26 +28,8 @@ const SECTIONS: SectionDef<DomusSection>[] = [
   { key: 'clients', label: 'CLIENTS' },
 ];
 
-/** The sheet that is open. A request to go anywhere shuts it, and a request
- *  for a sheet opens that one. */
-function useSheet() {
-  const [sheet, setSheet] = useState<SheetRef | null>(null);
-  const navRequest = useGameStore(s => s.uiNavRequest);
-  const sheetRequest = useGameStore(s => s.sheetRequest);
-  const requestSheet = useGameStore(s => s.requestSheet);
-
-  useEffect(() => {
-    if (navRequest) setSheet(null);
-  }, [navRequest]);
-
-  useEffect(() => {
-    if (!sheetRequest) return;
-    setSheet(sheetRequest);
-    requestSheet(null);
-  }, [sheetRequest]);
-
-  return [sheet, setSheet] as const;
-}
+const DOMUS_SHEETS: SheetRef['kind'][] = ['room', 'shop', 'character', 'client', 'tree', 'directives', 'legacy', 'patron'];
+const isDomusSheet = (sheet: SheetRef): sheet is DomusSheetRef => DOMUS_SHEETS.includes(sheet.kind);
 
 export default function DomusScreen() {
   const gensName = useGameStore(s => s.gensName);
@@ -56,7 +39,7 @@ export default function DomusScreen() {
   const shown = useGameStore(s => JSON.stringify(describeDomus(s)));
   const view = useMemo(() => JSON.parse(shown) as DomusView, [shown]);
   const [section, setSection] = useSection(SECTIONS);
-  const [sheet, setSheet] = useSheet();
+  const [sheet, setSheet] = useSheet(isDomusSheet);
 
   const row = ({ sheet: ref, title, summary, hot }: SummaryItem) => (
     <SummaryRow

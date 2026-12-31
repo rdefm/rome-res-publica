@@ -24,7 +24,6 @@ import type { OfficeActionTargetContext } from '../engine/officeActionEngine';
 // ── Phase 1 (P1-A) ────────────────────────────────────────────────────────────
 import type { StartId, GensId, FamilyRank, DifficultyId } from '../models/gameStart';
 import type { AgendaTarget, SheetRef, TabSection } from '../models/agenda';
-import type { CuriaSubTab } from '../models/curia';
 import type { SeasonLedger } from '../models/ledger';
 import type { SenateMove, SenateMoveChoice, SenateSeat } from '../models/senate';
 import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
@@ -427,33 +426,20 @@ export interface GameState {
    *  selectedCharacterId/uiNavRequest: set by an agenda deep-link
    *  (target.trialId) or TrialBanner's own "open the Basilica" button (via
    *  selectTrialForBasilica directly — Curia Tab Redesign, Chunk C4).
-   *  CuriaScreen watches it to open the Basilica sheet in place, then
+   *  RomaScreen watches it to open the Basilica sheet in place, then
    *  clears it. Excluded from persistence (see saveLoad.ts's transient list).
    *  Chunk C4 also retired the sibling basilicaReturnTab field — trials now
    *  live in Curia, where every deep-link already lands, so there is
    *  nothing left to un-strand (Finding 13). */
   selectedTrialId: string | null;
-  /** Curia Tab Redesign, Chunk C2 — same transient-UI pattern as
-   *  selectedTrialId above: set by App.tsx's uiNavRequest effect (a
-   *  billId/trialId deep-link picks the sub-tab) or CuriaScreen itself;
-   *  CuriaScreen watches it, switches its local sub-tab useState, then
-   *  clears it. Excluded from persistence (see saveLoad.ts's transient list). */
-  curiaSubTabRequest: CuriaSubTab | null;
-  /** Transient deep-link: the man whose offices to show. Set by App.tsx from an
-   *  agenda item; CursusScreen selects him, then clears it. Not persisted. */
-  officesCharacterRequest: string | null;
   /** Transient deep-link: which section of Domus or Roma to open. Read and
    *  cleared by that screen. */
   sectionRequest: TabSection | null;
   /** Transient deep-link: which Domus sheet to open. Same pattern. */
   sheetRequest: SheetRef | null;
-  /** Curia Tab Redesign, Chunk C2 — the "close the gap" half of the billId
-   *  deep-link: carries the specific bill to scroll to and highlight once
-   *  landed on LEGES. Set by App.tsx's uiNavRequest effect alongside
-   *  curiaSubTabRequest. C2's LegesView is a stub with no scrollable bill
-   *  list yet, so it just reads-then-clears this without acting on it;
-   *  Chunk C3's real LegesView is what actually scrolls/highlights.
-   *  Excluded from persistence. */
+  /** Transient deep-link: the bill to scroll to and highlight in Roma's Senate
+   *  section. Set by App.tsx, read and cleared by ActiveBills. Excluded from
+   *  persistence. */
   curiaBillTargetRequest: string | null;
 
   // Faction Reputation (Feature 2)
@@ -882,9 +868,6 @@ export interface GameActions {
   bribeTrialPraetor: (trialId: string) => void;
   intimidateTrialWitness: (trialId: string) => void;
   selectTrialForBasilica: (trialId: string | null) => void;
-  /** Curia Tab Redesign, Chunk C2 — see curiaSubTabRequest's field comment. */
-  requestCuriaSubTab: (tab: CuriaSubTab | null) => void;
-  requestOfficesCharacter: (characterId: string | null) => void;
   requestSection: (section: TabSection | null) => void;
   requestSheet: (sheet: SheetRef | null) => void;
   /** Curia Tab Redesign, Chunk C2 — see curiaBillTargetRequest's field comment. */
@@ -1325,8 +1308,6 @@ export const INITIAL_STATE: GameState = {
   family: STARTING_FAMILY,
   selectedCharacterId: 'pc-1',
   selectedTrialId: null,
-  curiaSubTabRequest: null,
-  officesCharacterRequest: null,
   sectionRequest: null,
   sheetRequest: null,
   curiaBillTargetRequest: null,
@@ -3441,8 +3422,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   },
 
   selectTrialForBasilica: (trialId) => set({ selectedTrialId: trialId }),
-  requestCuriaSubTab: (tab) => set({ curiaSubTabRequest: tab }),
-  requestOfficesCharacter: (characterId) => set({ officesCharacterRequest: characterId }),
   requestSection: (section) => set({ sectionRequest: section }),
   requestSheet: (sheet) => set({ sheetRequest: sheet }),
   requestCuriaBillTarget: (billId) => set({ curiaBillTargetRequest: billId }),
@@ -3907,8 +3886,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     agendaVisible: false,
     uiNavRequest:  null,
     selectedTrialId: null,
-    curiaSubTabRequest: null,
-    officesCharacterRequest: null,
     curiaBillTargetRequest: null,
     sectionRequest: null,
     sheetRequest: null,

@@ -6,7 +6,7 @@
 import type { GameState } from '../state/gameStore';
 import type { Character } from '../models/character';
 import type { Client, ClientType } from '../models/client';
-import type { AgendaItem, DomusSection, SheetRef } from '../models/agenda';
+import type { AgendaItem, DomusSection, DomusSheetRef, SheetRef } from '../models/agenda';
 import { PATRON_TIER_DEFINITIONS } from '../models/patronLadder';
 import { BALANCE } from '../data/balance';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
@@ -22,8 +22,10 @@ import { getClientLimit } from './houseEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
 import { strainWarning } from './strainEngine';
 
-export interface SummaryItem {
-  sheet: SheetRef;
+export type SummaryItem = SummaryRowItem<DomusSheetRef>;
+
+export interface SummaryRowItem<S extends SheetRef = SheetRef> {
+  sheet: S;
   title: string;
   summary: string;
   /** Needs the player. */
@@ -102,7 +104,7 @@ function patronSummary(state: GameState): string {
   ].join(' · ');
 }
 
-function sameSheet(a: SheetRef | undefined, b: SheetRef): boolean {
+export function sameSheet(a: SheetRef | undefined, b: SheetRef): boolean {
   return !!a && a.kind === b.kind && ('id' in b ? 'id' in a && a.id === b.id : true);
 }
 
@@ -124,7 +126,7 @@ export function describeDomus(state: GameState): DomusView {
   const asks: AgendaItem[] = generateAgenda(state).filter(i => i.severity !== 'info');
   const sectionAsks = (section: DomusSection) =>
     asks.some(i => i.target?.tab === 'Domus' && i.target.section === section);
-  const row = (sheet: SheetRef, title: string, summary: string, needs = false): SummaryItem => ({
+  const row = (sheet: DomusSheetRef, title: string, summary: string, needs = false): SummaryItem => ({
     sheet, title, summary,
     hot: needs || asks.some(i => sameSheet(i.target?.sheet, sheet)),
   });

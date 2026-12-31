@@ -5,7 +5,7 @@ import { describeHouse, type FloorplanRoom } from '../../engine/floorplanEngine'
 import { getHouseLocationDefinition } from '../../data/houseLocations';
 import { getHouseBusinessDefinition } from '../../data/houseBusinesses';
 import type { Character } from '../../models/character';
-import type { SheetRef } from '../../models/agenda';
+import type { DomusSheetRef } from '../../models/agenda';
 import InfoTap from '../shared/InfoTap';
 import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import { BIAS_LABELS } from '../../data/terms';
@@ -53,7 +53,7 @@ function tabernaBox(index: number, count: number, door: FloorplanRoom) {
   return box(col, door.row, width, door.rowSpan);
 }
 
-export default function Floorplan({ onOpen }: { onOpen: (sheet: SheetRef) => void }) {
+export default function Floorplan({ onOpen }: { onOpen: (sheet: DomusSheetRef) => void }) {
   // The plan reads most of the state (through the agenda), so subscribe to
   // what would be drawn and rebuild only when that changes.
   const drawn = useGameStore(s => JSON.stringify(describeHouse(s).map(r => [

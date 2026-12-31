@@ -2,14 +2,14 @@
 // vote at a time. Read-only: the sums are engine/standingEngine.ts.
 
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
-import InfoTap from '../components/shared/InfoTap';
-import { useGameStore } from '../state/gameStore';
-import { getBlockStandings, standingLeans } from '../engine/standingEngine';
-import { VOTE_TYPES } from '../data/voteStanding';
-import { VOTE_ASSEMBLIES } from '../data/voteBlocks';
-import type { AssemblyId, VoteBlockId, VoteType } from '../models/vote';
-import { COLORS, FONTS, SPACING, RADIUS, CONTENT_PADDING_BOTTOM } from '../utils/theme';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import InfoTap from '../shared/InfoTap';
+import { useGameStore } from '../../state/gameStore';
+import { getBlockStandings, standingLeans } from '../../engine/standingEngine';
+import { VOTE_TYPES } from '../../data/voteStanding';
+import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
+import type { AssemblyId, VoteBlockId, VoteType } from '../../models/vote';
+import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 const ASSEMBLY_TERMS: Record<AssemblyId, string> = {
   centuries: 'assembly-centuries',
@@ -32,8 +32,8 @@ const BLOCK_TERMS: Record<VoteBlockId, string> = {
 /** Points to show: a small source never reads as nothing. */
 const formatPoints = (points: number) => (points < 1 ? points.toFixed(1) : String(Math.round(points)));
 
-export default function VotersScreen() {
-  const [voteType, setVoteType] = useState<VoteType>(VOTE_TYPES[0].id);
+export default function VotersPanel({ assembly: opened }: { assembly: AssemblyId }) {
+  const [voteType, setVoteType] = useState<VoteType>(VOTE_TYPES.find(t => t.assembly === opened)!.id);
   const clients = useGameStore(s => s.clients);
   const obligations = useGameStore(s => s.obligations);
   const clans = useGameStore(s => s.clans);
@@ -52,7 +52,7 @@ export default function VotersScreen() {
   const votesOn = VOTE_TYPES.filter(t => t.assembly === assembly).map(t => t.name).join(' · ');
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <View style={styles.content}>
       <View style={styles.selector}>
         {VOTE_TYPES.map(t => (
           <TouchableOpacity
@@ -101,13 +101,12 @@ export default function VotersScreen() {
           )}
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { paddingHorizontal: SPACING.md, paddingBottom: CONTENT_PADDING_BOTTOM, gap: SPACING.sm },
+  content: { gap: SPACING.sm },
   selector: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
   chip: {
     borderRadius: RADIUS.md,

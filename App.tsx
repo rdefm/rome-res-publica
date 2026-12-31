@@ -160,8 +160,8 @@ function GameRoot() {
   const clearNavRequest = useGameStore(s => s.clearNavRequest);
   const selectCharacter = useGameStore(s => s.selectCharacter);
   const selectTrialForBasilica = useGameStore(s => s.selectTrialForBasilica);
-  const requestCuriaSubTab = useGameStore(s => s.requestCuriaSubTab);
-  const requestOfficesCharacter = useGameStore(s => s.requestOfficesCharacter);
+  const expandClan = useGameStore(s => s.expandClan);
+  const selectLeader = useGameStore(s => s.selectLeader);
   const requestCuriaBillTarget = useGameStore(s => s.requestCuriaBillTarget);
   const requestSection = useGameStore(s => s.requestSection);
   const requestSheet = useGameStore(s => s.requestSheet);
@@ -178,28 +178,18 @@ function GameRoot() {
     // Apply payload — selectedCharacterId and trialId (Phase 4, P4-D) are the
     // only confirmed store fields so far. provinceId: tab landing only per
     // plan §P1-C v1 scope.
-    // TODO (P1-C+): add selectedLeaderId, expandedClanId, provinceId deep-links
-    //               once the relevant screen store fields are confirmed.
-    if (uiNavRequest.selectedCharacterId) {
-      selectCharacter(uiNavRequest.selectedCharacterId);
-      if (uiNavRequest.section === 'offices') requestOfficesCharacter(uiNavRequest.selectedCharacterId);
-    }
+    if (uiNavRequest.selectedCharacterId) selectCharacter(uiNavRequest.selectedCharacterId);
+    // The clan first: picking it forgets the leader picked before.
+    if (uiNavRequest.expandedClanId) expandClan(uiNavRequest.expandedClanId);
+    if (uiNavRequest.selectedLeaderId) selectLeader(uiNavRequest.selectedLeaderId);
     if (uiNavRequest.trialId) {
-      // Curia Tab Redesign, Chunk C4 — trials live in Roma's Senate section (NEGOTIA),
-      // where this deep-link already lands, so CuriaScreen's own effect on
-      // selectedTrialId opens the Basilica sheet in place; there is nothing
-      // left to un-strand (Finding 13 — basilicaReturnTab retired).
+      // Trials live in Roma's Senate section, where this deep-link already
+      // lands, so RomaScreen's effect on selectedTrialId opens the Basilica.
       selectTrialForBasilica(uiNavRequest.trialId);
     }
 
-    // Curia Tab Redesign, Chunk C2 — a Senate deep-link also picks the right
-    // sub-tab. billId also carries a specific bill to scroll to/highlight,
-    // consumed and cleared by Chunk C3's real LegesView.
-    if (uiNavRequest.section === 'senate') {
-      if (uiNavRequest.billId)  requestCuriaSubTab('leges');
-      if (uiNavRequest.trialId) requestCuriaSubTab('negotia');
-      if (uiNavRequest.billId)  requestCuriaBillTarget(uiNavRequest.billId);
-    }
+    // A bill to scroll to and highlight, consumed by the Senate's bill list.
+    if (uiNavRequest.billId) requestCuriaBillTarget(uiNavRequest.billId);
 
     clearNavRequest();
   }, [uiNavRequest]);

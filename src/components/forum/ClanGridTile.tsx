@@ -24,7 +24,7 @@ import { useGameStore } from '../../state/gameStore';
 import { getClanStanding } from '../../engine/reputationEngine';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import { forumAssets } from '../../utils/forumAssets';
-import { COLORS, FONTS, SPACING } from '../../utils/theme';
+import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/theme';
 
 export const STANDING_COLORS: Record<string, string> = {
   ally:    COLORS.laurel,
@@ -33,9 +33,10 @@ export const STANDING_COLORS: Record<string, string> = {
   rival:   COLORS.denariiColor,
 };
 
-export default function ClanGridTile({ clan, isSelected, onPress }: {
+export default function ClanGridTile({ clan, hot, onPress }: {
   clan: Clan;
-  isSelected: boolean;
+  /** Needs the player. */
+  hot?: boolean;
   onPress: () => void;
 }) {
   const familyReputations = useGameStore(s => s.familyReputations);
@@ -54,7 +55,8 @@ export default function ClanGridTile({ clan, isSelected, onPress }: {
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.75}
-      style={gt.touchable}
+      style={[gt.touchable, hot && gt.hot]}
+      accessibilityLabel={`${clan.name}, ${standing}${hot ? ', needs you' : ''}`}
     >
       <ParchmentCard style={gt.tile} contentStyle={gt.inner}>
         {/* Medallion — deliberately kept dark, like a wax seal or bronze
@@ -83,6 +85,7 @@ const gt = StyleSheet.create({
     flexBasis: '48%',
     flexGrow: 1,
   },
+  hot: { borderWidth: 2, borderColor: COLORS.gold, borderRadius: RADIUS.md },
   tile: {
     margin: 0,
   },

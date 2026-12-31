@@ -7,8 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PARCHMENT } from './ScrollModal';
 import { COLORS, FONTS, SPACING, RADIUS, withAlpha } from '../../utils/theme';
 
-export default function SummarySheet({ title, onClose, children }: {
+export default function SummarySheet({ title, dark, onClose, children }: {
   title: string;
+  /** For panels drawn for a dark ground. */
+  dark?: boolean;
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -16,8 +18,8 @@ export default function SummarySheet({ title, onClose, children }: {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <TouchableOpacity style={styles.scrim} activeOpacity={1} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + SPACING.sm }]}>
-        <Text style={styles.title}>{title}</Text>
+      <View style={[styles.sheet, dark && styles.dark, { paddingBottom: insets.bottom + SPACING.sm }]}>
+        <Text style={[styles.title, dark && styles.darkTitle]}>{title}</Text>
         <ScrollView style={styles.scroll}>{children}</ScrollView>
         <TouchableOpacity style={styles.close} onPress={onClose}>
           <Text style={styles.closeText}>Close</Text>
@@ -42,6 +44,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: RADIUS.lg,
     borderTopRightRadius: RADIUS.lg,
   },
+  dark: { backgroundColor: COLORS.bg },
+  darkTitle: { color: COLORS.gold },
   title: { color: PARCHMENT.heading, fontFamily: FONTS.display, fontSize: 18, marginBottom: SPACING.sm },
   scroll: { flexGrow: 0, flexShrink: 1 },
   close: {

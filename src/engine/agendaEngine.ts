@@ -6,11 +6,12 @@
 import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { assemblyOf } from './assemblyEngine';
 import { clientStanding } from './clientEngine';
-import { freePater, paterAtHome } from './dayEngine';
+import { freePater, paterAtHome, questionClosed, senateClosed } from './dayEngine';
 import type { GameState } from '../state/gameStore';
 import { reduceHouseLoss } from './houseEngine';
 import { computeExtortionDrain } from './secretEngine';
-import type { AgendaItem, AgendaSeverity, SheetRef } from '../models/agenda';
+import type { AgendaItem, AgendaSeverity, AgendaTarget, SheetRef } from '../models/agenda';
+import type { Bill } from '../models/bill';
 import type { CrisisTrackId } from '../models/crisis';
 import { SEVERITY_ORDER } from '../models/agenda';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
@@ -26,7 +27,7 @@ import { REGIONS } from '../data/theatreMap';
 import { MONEY } from '../data/terms';
 import { summonsFor, refusalText, strainForecast } from './dayEngine';
 import { strainWarning, dangerText } from './strainEngine';
-import { DAY_BLOCKS } from '../data/dayBlocks';
+import { ASSEMBLY_CLOSED, DAY_BLOCKS, SENATE_CLOSED, SENATE_CLOSED_QUESTION } from '../data/dayBlocks';
 import { seasonsLeft, isTrialFrozen } from './officeTerms';
 
 // ─── Crisis tier copy ─────────────────────────────────────────────────────────
@@ -81,6 +82,13 @@ function provinceDisplayName(id: string): string {
   return id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
 
+/** Where a leader is found: his clan's sheet, with him picked out. */
+function clanOf(state: GameState, leaderId: string | undefined): Partial<AgendaTarget> {
+  const clan = state.clans.find(c => c.leaders.some(l => l.id === leaderId));
+  if (!clan) return {};
+  return { selectedLeaderId: leaderId, expandedClanId: clan.id, sheet: { kind: 'clan', id: clan.id } };
+}
+
 // ─── Generator 1 — Trial pending ─────────────────────────────────────────────
 
 function genTrials(state: GameState): AgendaItem[] {
@@ -109,9 +117,7 @@ function genTrials(state: GameState): AgendaItem[] {
         severity,
         title: trial.seat === 'defense' ? `Trial of ${defendantName}` : `Prosecuting ${defendantName}`,
         detail: `${frozen ? 'Suspended by the Dictator' : `Resolves in ${plural(seasonsRemaining, 'season')}`}. Your strength ${Math.round(playerStrength)} vs their ${Math.round(trial.npcStrength)}.`,
-        // Curia Tab Redesign, Chunk C4 moves trials back to Curia (NEGOTIA);
-        // this C2 edit only retargets the deep-link tab — CuriaScreen still
-        // shows a Basilica-navigation stub until C4 lands.
+        // trialId opens the Basilica over the Senate section.
         target: { tab: 'Roma' as const, section: 'senate' as const, trialId: trial.id },
         sortWeight: resolvesThisSeason && !frozen ? 0 : 10,
       };
@@ -141,7 +147,7 @@ function genElectionAhead(state: GameState): AgendaItem[] {
       severity,
       title: `${char?.name ?? 'Your candidate'}'s campaign for ${officeName}`,
       detail: `Leaders pledged: ${pledgedIds(state, race).length}. Canvass at midday and dine with leaders before the count.`,
-      target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: char?.id },
+      target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: char?.id, sheet: char && { kind: 'offices' as const, id: char.id } },
       sortWeight,
     };
   });
@@ -205,7 +211,7 @@ function genElectionOpportunity(state: GameState): AgendaItem[] {
     severity: 'opportunity',
     title: `${bestChar.name} could stand for ${bestOffice.name}`,
     detail: `Declare a campaign under Offices in Roma; elections resolve in Winter.`,
-    target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: bestChar.id },
+    target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: bestChar.id, sheet: { kind: 'offices' as const, id: bestChar.id } },
     sortWeight: 20,
   }];
 }
@@ -229,6 +235,16 @@ function genSenateIdle(state: GameState): AgendaItem[] {
   }];
 }
 
+/** How urgent a bill is, and what stands between the house and acting on it.
+ *  A bill the house cannot act on this season asks nothing of the player. */
+function billAsk(state: GameState, bill: Bill, detail: string): { severity: AgendaSeverity; detail: string } {
+  const closed = assemblyOf(bill) ? questionClosed(state, bill) : senateClosed(state);
+  if (!closed) return { severity: 'warning', detail };
+  const openable = closed === SENATE_CLOSED.notChosen || closed === SENATE_CLOSED.stayingAway
+    || closed === ASSEMBLY_CLOSED.notChosen || closed === SENATE_CLOSED_QUESTION;
+  return { severity: openable ? 'warning' : 'info', detail: `${detail} ${closed}` };
+}
+
 // ─── Generator 5 — Bill expiring ─────────────────────────────────────────────
 
 function genBillsExpiring(state: GameState): AgendaItem[] {
@@ -237,9 +253,8 @@ function genBillsExpiring(state: GameState): AgendaItem[] {
     .map(b => ({
       id: `agenda-bill-expiring-${b.id}`,
       category: 'legislation' as const,
-      severity: 'warning' as const,
       title: `${b.name} is failing`,
-      detail: `Expires this season at ${b.support} support.`,
+      ...billAsk(state, b, `Expires this season at ${b.support} support.`),
       target: { tab: 'Roma' as const, section: 'senate' as const, billId: b.id },
       sortWeight: 0,
     }));
@@ -324,7 +339,7 @@ function genOfficeTerm(state: GameState): AgendaItem[] {
         detail: BALANCE.income.officeFidesBonus[officeId]
           ? 'Passive Fides bonus ends with it.'
           : 'The powers of the office end with it.',
-        target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: man.id },
+        target: { tab: 'Roma' as const, section: 'offices' as const, selectedCharacterId: man.id, sheet: { kind: 'offices' as const, id: man.id } },
         sortWeight: 0,
       };
     });
@@ -587,7 +602,7 @@ function genAgingBondedLeader(state: GameState): AgendaItem[] {
           severity: 'warning',
           title: `${leader.name} grows old`,
           detail: `His heir will not inherit your bond. Prepare a second friendship in the ${clan.name}.`,
-          target: { tab: 'Roma' as const, section: 'people' as const, selectedLeaderId: leader.id, expandedClanId: clan.id },
+          target: { tab: 'Roma' as const, section: 'people' as const, selectedLeaderId: leader.id, expandedClanId: clan.id, sheet: { kind: 'clan' as const, id: clan.id } },
           sortWeight: 20,
         });
       }
@@ -623,7 +638,7 @@ function genMunificenceGamesOpportunity(state: GameState): AgendaItem[] {
     severity: 'opportunity',
     title: 'The city wants games',
     detail: 'Bread quiets a street; games quiet a city. The unrest would ease.',
-    target: { tab: 'Roma' as const, section: 'senate' as const },
+    target: { tab: 'Roma' as const, section: 'senate' as const, sheet: { kind: 'works' as const } },
     sortWeight: 20,
   }];
 }
@@ -648,7 +663,7 @@ function genWarPeaceThreshold(state: GameState): AgendaItem[] {
       detail: winning
         ? `The war has turned decisively enough that ${capitalize(war.enemyId)} may accept terms.`
         : `The war has turned badly enough that terms may soon be forced on Rome.`,
-      target: { tab: 'Roma' as const, section: 'senate' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const, sheet: { kind: 'war' as const } },
       sortWeight: 0,
     });
   }
@@ -683,7 +698,7 @@ function genWarStatus(state: GameState): AgendaItem[] {
       severity: warTier >= 2 ? 'warning' : 'info',
       title: `The war with ${capitalize(war.enemyId)}`,
       detail: (WAR_PHASE_COPY[war.phase] ?? WAR_PHASE_COPY.escalation) + leaning,
-      target: { tab: 'Roma' as const, section: 'senate' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const, sheet: { kind: 'war' as const } },
       sortWeight: 40,
     });
   }
@@ -708,7 +723,7 @@ function genSueForPeaceOpportunity(state: GameState): AgendaItem[] {
       severity: 'critical',
       title: `Sue for peace with ${capitalize(war.enemyId)}?`,
       detail: `The war has worn on long enough that a motion to seek terms now — whatever they may be — can pass the Senate.`,
-      target: { tab: 'Roma' as const, section: 'senate' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const, sheet: { kind: 'war' as const } },
       sortWeight: 0,
     });
   }
@@ -755,7 +770,7 @@ function genSecretDemandPending(state: GameState): AgendaItem[] {
     severity: 'critical',
     title: `${leader?.name ?? 'A clan leader'} awaits your answer`,
     detail: 'A demand invoking what they hold on your family is pending — comply or defy it.',
-    target: { tab: 'Roma' as const, section: 'people' as const, selectedLeaderId: leader?.id },
+    target: { tab: 'Roma' as const, section: 'people' as const, ...clanOf(state, leader?.id) },
     sortWeight: 0,
   }];
 }
@@ -787,7 +802,7 @@ function genSecretHeldAgainstFamily(state: GameState): AgendaItem[] {
       detail: frozen
         ? 'Stayed by your hand on his own affairs — neither of you can move first.'
         : 'Pay it off or discredit it in the Dossier before he decides to use it.',
-      target: { tab: 'Roma' as const, section: 'people' as const, selectedLeaderId: leader?.id },
+      target: { tab: 'Roma' as const, section: 'people' as const, selectedLeaderId: leader?.id, sheet: { kind: 'dossier' as const } },
       sortWeight: frozen ? 30 : 10,
     });
   }
@@ -823,7 +838,7 @@ function genExtortionActive(state: GameState): AgendaItem[] {
     severity: 'info',
     title: 'Extortion in progress',
     detail: parts.join('; ') + '.',
-    target: { tab: 'Roma' as const, section: 'people' as const },
+    target: { tab: 'Roma' as const, section: 'people' as const, sheet: { kind: 'dossier' as const } },
     sortWeight: 40,
   }];
 }
@@ -889,15 +904,14 @@ function genCommandPetitions(state: GameState): AgendaItem[] {
       severity: 'warning' as const,
       title: `${waiting} petition${waiting !== 1 ? 's' : ''} for posts in your army`,
       detail: 'Grant one and the petitioner is in your debt; refuse and he resents it.',
-      target: { tab: 'Roma' as const, section: 'senate' as const },
+      target: { tab: 'Roma' as const, section: 'senate' as const, sheet: { kind: 'war' as const } },
       sortWeight: 10,
     }] : []),
     ...(extension ? [{
       id: `agenda-command-extension-${extension.id}`,
       category: 'military' as const,
-      severity: 'warning' as const,
       title: extension.name,
-      detail: 'The Senate decides this season.',
+      ...billAsk(state, extension, 'The Senate decides this season.'),
       target: { tab: 'Roma' as const, section: 'senate' as const, billId: extension.id },
       sortWeight: 10,
     }] : []),
