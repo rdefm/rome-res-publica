@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
   chip: {
     borderRadius: RADIUS.lg,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 3,
+    paddingVertical: SPACING.xs,
   },
   good: { backgroundColor: COLORS.laurel },
   bad: { backgroundColor: COLORS.crimson },

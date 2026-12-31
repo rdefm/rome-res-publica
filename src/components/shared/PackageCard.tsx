@@ -120,8 +120,7 @@ export default function PackageCard({ pkg, instance, onChoiceMade, onDismiss, in
       title={text(title)}
       image={view.card.image}
       action={action}
-      // Dismissing drops the choice, so it is not offered under what it changed.
-      onDismiss={taken ? undefined : onDismiss}
+      onDismiss={onDismiss}
     >
       {officeMan && (
         <Text style={styles.officeMan}>This falls to {officeMan}'s office. His skill decides any test.</Text>

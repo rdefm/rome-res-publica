@@ -71,7 +71,7 @@ export default function CityEventModal() {
         action={result
           ? { label: 'Continue', onPress: () => resolveCityEventChoice(result.choiceId) }
           : { label: selected ? filled(selected.label) : 'Choose an answer', onPress: commit, disabled: !selected }}
-        onDismiss={result ? undefined : dismissCityEvent}
+        onDismiss={dismissCityEvent}
       >
         <Text style={styles.body}>{filled(view.card.body)}</Text>
         {result ? (

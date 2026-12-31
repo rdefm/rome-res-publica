@@ -16,7 +16,7 @@ import type { EffectPatch } from './effectRegistry';
 import type { CityState } from '../models/city';
 import { describeEffectLines, toneOf } from './actionImpactText';
 import type { EffectLine } from './actionImpactText';
-import { codeLines, followUpLines, meterLines } from './cardImpact';
+import { adjournmentLines, codeLines, followUpLines, meterLines } from './cardImpact';
 import { resolveCityEventEffect } from './cityEngine';
 import { tokenizeSegment, splitEffect } from './effectTokens';
 import { getCityDefinition } from '../data/cityDefinitions';
@@ -152,7 +152,10 @@ export function changesOf(
   const outcome = result.succeeded ? choice.success : choice.failure ?? {};
   const lines = [...totalLines(state, patch), ...describeEffectLines(rest.join('|'), state)];
   if (_addClient) lines.push({ text: `New client: ${_addClient.name}`, tone: 'good' });
-  lines.push(...meterLines(pkg, outcome), ...followUpLines(outcome, lines), ...codeLines(pkg.id, choiceId, state));
+  lines.push(
+    ...meterLines(pkg, outcome), ...adjournmentLines(pkg, cardId, outcome),
+    ...followUpLines(outcome, lines), ...codeLines(pkg.id, choiceId, state),
+  );
   return lines;
 }
 

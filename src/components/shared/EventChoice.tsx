@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     overflow: 'hidden',
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 3,
+    paddingVertical: SPACING.xs,
     marginTop: SPACING.xs,
     fontFamily: FONTS.ui,
     fontSize: 12,

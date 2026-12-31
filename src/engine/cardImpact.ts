@@ -10,7 +10,10 @@ import type { EffectLine } from './actionImpactText';
 import { splitEffect, tokenizeSegment } from './effectTokens';
 import { CITY_EVENT_TOKEN, isCityEvent, splitCityEffect } from './cityEventTokens';
 import { computeExtortionDrain, computeLeverageBillSupportDelta } from './secretEngine';
+import { CLAUDIUS_ARC_SECRET_ID } from '../data/claudiusArc';
 import { fillRoles } from './castEngine';
+import { failedThisYear, sideFixed } from './assemblyEngine';
+import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
 import { reduceHouseLoss, reduceMisfortune } from './houseEngine';
 import { getCityDefinition } from '../data/cityDefinitions';
 import { SECRET_CLASS_BY_TYPE } from '../data/secretDefinitions';
@@ -135,6 +138,13 @@ export function meterLines(pkg: EventPackage, outcome: Outcome): EffectLine[] {
 
 const seasons = (n: number) => `${n} season${n === 1 ? '' : 's'}`;
 
+/** Leading back to the file from the hearing puts it off (packageStep). */
+export function adjournmentLines(pkg: EventPackage, cardId: string, outcome: Outcome): EffectLine[] {
+  const file = pkg.caseFile;
+  if (!file || cardId !== file.hearing || outcome.next !== file.card) return [];
+  return [{ text: `The hearing is put off ${seasons(file.adjournment ?? 1)}`, tone: 'neutral' }];
+}
+
 /** What the code does with a choice of data/codeEvents, mirroring
  *  secretEngine.resolveSecretDemand and resolveClaudiusDefiance. */
 export function codeLines(pkgId: string, choiceId: string, state: GameState): EffectLine[] {
@@ -145,13 +155,17 @@ export function codeLines(pkgId: string, choiceId: string, state: GameState): Ef
   const good = (text: string): EffectLine => ({ text, tone: 'good' });
   const neutral = (text: string): EffectLine => ({ text, tone: 'neutral' });
   const onTrial = (state.trials ?? []).some(t => t.status !== 'resolved');
+  const nothingLeft = [neutral('The matter is closed: nothing changes')];
 
   if (claudius && choiceId === 'wait') {
     return [neutral(`You buy ${seasons(BALANCE.secrets.claudius.patienceSeasons)} of silence`), bad('He will not wait for ever')];
   }
   if (claudius && choiceId === 'defy') return [bad('He lays a charge against your house')];
   if (claudius && choiceId === 'so-be-it') {
-    return [bad(onTrial ? 'His charge waits for the courts to be free' : 'You must answer the charge in court')];
+    const held = state.secrets?.find(s => s.id === CLAUDIUS_ARC_SECRET_ID && s.status === 'held');
+    if (held?.subject.kind !== 'family') return nothingLeft;
+    // With the courts busy the engine exposes the secret and files no trial.
+    return [bad(onTrial ? 'The charge is made public, but no trial follows' : 'You must answer the charge in court')];
   }
 
   const demand = state.pendingSecretDemand;
@@ -192,12 +206,19 @@ export function codeLines(pkgId: string, choiceId: string, state: GameState): Ef
     : 'The evidence is loose in Rome and may be used later')];
 }
 
+/** The house's side on Messana can no longer be set (effectRegistry ignores it). */
+function messanaSettled(state: GameState): boolean {
+  const raised = state.bills.find(b => b.id.startsWith(MAMERTINE_QUESTION_ID));
+  return raised ? sideFixed(state, raised.id) : failedThisYear(state, MAMERTINE_QUESTION_NAME);
+}
+
 function outcomeLines(
   pkg: EventPackage, card: PackageCard, choice: PackageChoice, outcome: Outcome, paid: Payment,
   state: GameState, cast?: EventCast,
 ): EffectLine[] {
   const rest = beyondCost(pkg, outcome.effects, paid);
-  const effects = isCityEvent(pkg) ? rest : rest.map(segment => {
+  const live = messanaSettled(state) ? rest.filter(s => !s.startsWith('raiseMamertineQuestion:')) : rest;
+  const effects = isCityEvent(pkg) ? live : live.map(segment => {
     const amount = amountOf(pkg, segment);
     // The shrine softens what an omen or a death takes.
     return amount?.[0] === 'misfortuneFides' && amount[1] < 0
@@ -206,7 +227,10 @@ function outcomeLines(
   const lines = isCityEvent(pkg)
     ? cityLines(effects, state)
     : describeEffectLines(fillEffects(effects.join('|'), cast), state);
-  lines.push(...meterLines(pkg, outcome), ...followUpLines(outcome, lines), ...codeLines(pkg.id, choice.id, state));
+  lines.push(
+    ...meterLines(pkg, outcome), ...adjournmentLines(pkg, card.id, outcome),
+    ...followUpLines(outcome, lines), ...codeLines(pkg.id, choice.id, state),
+  );
   if (lines.length) return lines;
 
   if (outcome.next && outcome.next === pkg.caseFile?.card && card.id !== outcome.next) {
