@@ -4,71 +4,80 @@ import {
 } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import LedgerBlock from './LedgerBlock';
+import VoteCounts from './VoteCounts';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
 
 const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
 
 export default function SeasonOverlay() {
-  const { seasonOverlayVisible, seasonOverlayEvents, seasonIndex, year, dismissSeasonOverlay, lastSeasonLedger } =
-    useGameStore();
+  const seasonOverlayVisible = useGameStore(s => s.seasonOverlayVisible);
+  const seasonOverlayEvents = useGameStore(s => s.seasonOverlayEvents);
+  const seasonIndex = useGameStore(s => s.seasonIndex);
+  const year = useGameStore(s => s.year);
+  const dismissSeasonOverlay = useGameStore(s => s.dismissSeasonOverlay);
+  const lastSeasonLedger = useGameStore(s => s.lastSeasonLedger);
+  const voteCountPending = useGameStore(s => s.voteCountPending);
 
   const opacity = useRef(new Animated.Value(0)).current;
   const [visibleEvents, setVisibleEvents] = useState<string[]>([]);
 
   useEffect(() => {
-    if (seasonOverlayVisible) {
-      setVisibleEvents([]);
-      Animated.timing(opacity, { toValue: 1, duration: 400, useNativeDriver: true }).start(() => {
-        // Stagger events in
-        seasonOverlayEvents.forEach((_, i) => {
-          setTimeout(() => {
-            setVisibleEvents((prev) => [...prev, seasonOverlayEvents[i]]);
-          }, i * 400 + 200);
-        });
-      });
-    } else {
-      Animated.timing(opacity, { toValue: 0, duration: 300, useNativeDriver: true }).start();
-    }
+    Animated.timing(opacity, {
+      toValue: seasonOverlayVisible ? 1 : 0,
+      duration: seasonOverlayVisible ? 400 : 300,
+      useNativeDriver: true,
+    }).start();
   }, [seasonOverlayVisible]);
+
+  // Stagger events in, once any votes have been counted.
+  useEffect(() => {
+    if (!seasonOverlayVisible || voteCountPending) return;
+    setVisibleEvents([]);
+    const timers = seasonOverlayEvents.map((evt, i) =>
+      setTimeout(() => setVisibleEvents((prev) => [...prev, evt]), i * 400 + 600));
+    return () => timers.forEach(clearTimeout);
+  }, [seasonOverlayVisible, voteCountPending]);
 
   if (!seasonOverlayVisible) return null;
 
   return (
     <Animated.View style={[styles.overlay, { opacity }]}>
-      {/* Fixed header — never scrolls. */}
-      <View style={styles.header}>
-        <Text style={styles.season}>{SEASON_NAMES[seasonIndex]}</Text>
-        <Text style={styles.year}>{Math.abs(year)} BC</Text>
-        <View style={styles.divider} />
-      </View>
+      {voteCountPending ? <VoteCounts /> : (<>
+        {/* Fixed header — never scrolls. */}
+        <View style={styles.header}>
+          <Text style={styles.season}>{SEASON_NAMES[seasonIndex]}</Text>
+          <Text style={styles.year}>{Math.abs(year)} BC</Text>
+          <View style={styles.divider} />
+        </View>
 
-      {/* Scrollable middle — a long list of notifications scrolls here
-          instead of pushing the Continue button off-screen (the bug this
-          layout fixes: previously everything, footer included, was one
-          plain centered View with no way to scroll). contentContainerStyle's
-          flexGrow+justifyContent keeps a short list looking centered, same
-          as before, while a long one just scrolls. */}
-      <ScrollView style={styles.scrollArea} contentContainerStyle={styles.scrollContent}>
-        {/* ── P1-D: compact season ledger ──────────────────────────────── */}
-        {lastSeasonLedger && (
-          <>
-            <LedgerBlock ledger={lastSeasonLedger} />
-            <View style={styles.divider} />
-          </>
-        )}
+        {/* Scrollable middle — a long list of notifications scrolls here
+            instead of pushing the Continue button off-screen (the bug this
+            layout fixes: previously everything, footer included, was one
+            plain centered View with no way to scroll). contentContainerStyle's
+            flexGrow+justifyContent keeps a short list looking centered, same
+            as before, while a long one just scrolls. */}
+        <ScrollView style={styles.scrollArea} contentContainerStyle={styles.scrollContent}>
+          {/* ── P1-D: compact season ledger ──────────────────────────────── */}
+          {lastSeasonLedger && (
+            <>
+              <LedgerBlock ledger={lastSeasonLedger} />
+              <View style={styles.divider} />
+            </>
+          )}
 
-        {visibleEvents.map((evt, i) => (
-          <Text key={i} style={styles.event}>{evt}</Text>
-        ))}
-      </ScrollView>
+          {visibleEvents.map((evt, i) => (
+            <Text key={i} style={styles.event}>{evt}</Text>
+          ))}
+        </ScrollView>
 
-      {/* Fixed footer — always reachable, regardless of how long the
-          scrollable content above is. */}
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.continueBtn} onPress={dismissSeasonOverlay}>
-          <Text style={styles.continueTxt}>Continue</Text>
-        </TouchableOpacity>
-      </View>
+        {/* Fixed footer — always reachable, regardless of how long the
+            scrollable content above is. */}
+        <View style={styles.footer}>
+          <TouchableOpacity style={styles.continueBtn} onPress={dismissSeasonOverlay}>
+            <Text style={styles.continueTxt}>Continue</Text>
+          </TouchableOpacity>
+        </View>
+      </>)}
     </Animated.View>
   );
 }

@@ -4,6 +4,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
+import { describeAdvice } from '../../engine/assemblyEngine';
 import { winningLine } from '../../engine/voteEngine';
 import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
 import type { QuestionResult } from '../../models/vote';
@@ -52,7 +53,7 @@ export default function VoteResults() {
         <View key={result.billId} style={styles.card}>
           <Text style={styles.name}>{result.name}: {OUTCOME[result.outcome]}</Text>
           <Text style={styles.advice}>
-            {result.advice === 'divided' ? 'The Senate was divided' : `The Senate advised ${result.advice}`}
+            {result.senate ? 'Decided by the Senate' : describeAdvice(result.advice).replace(/^t/, 'T')}
           </Text>
           {result.vetoedBy && <Text style={styles.meta}>A Tribune acted for {result.vetoedBy}.</Text>}
           <Count result={result} />

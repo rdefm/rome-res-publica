@@ -45,6 +45,28 @@ export function countQuestion(assembly: AssemblyId, leans: QuestionLeans, rng: R
   return { kind: 'question', assembly, steps, carried: yesTotal >= line, stopped: false };
 }
 
+/** One unit declaring in a count played back: its step, and what it said. */
+export interface CountBeat {
+  step: number;
+  yes: boolean;
+}
+
+/**
+ * The recorded count one unit at a time. A step keeps only its totals, so the
+ * order within a block is made up: the side that won is spread evenly and
+ * declares last, which keeps a majority from showing before the final unit.
+ */
+export function countBeats(count: QuestionCount): CountBeat[] {
+  const lead = count.carried !== false;
+  return count.steps.flatMap((s, step) => {
+    const leading = lead ? s.yes : s.no;
+    return Array.from({ length: s.counted }, (_, i) => {
+      const isLead = Math.floor((i + 1) * leading / s.counted) > Math.floor(i * leading / s.counted);
+      return { step, yes: isLead === lead };
+    });
+  });
+}
+
 /** The exact chance the question carries. */
 export function questionOdds(assembly: AssemblyId, leans: QuestionLeans): number {
   // chances[n] = chance that exactly n units so far said yes.

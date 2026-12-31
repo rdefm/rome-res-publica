@@ -6,6 +6,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 import { useGameStore } from '../src/state/gameStore';
 import { adviceOn, assemblyOf, carryOdds } from '../src/engine/assemblyEngine';
+import { describeBill } from '../src/engine/actionImpactText';
 import { favourCallOptions, speechOptions } from '../src/engine/campaignMovesEngine';
 import { processSeason } from '../src/engine/turnSequencer';
 import { getEventDef } from '../src/engine/eventEngine';
@@ -305,5 +306,39 @@ describe('the Mamertine question', () => {
     }
     expect(asked).toBe(true);
     expect(getEventDef('evt-messana-appeal')).toBeDefined();
+  });
+});
+
+describe('what the count screen is given', () => {
+  test('a counted question records what its outcome changes', () => {
+    start([question({ support: SURE })]);
+    store().endSeason();
+    expect(store().voteResults[0].changes).toEqual(describeBill(question()).pass);
+    expect(store().voteCountPending).toBe(true);
+    store().finishVoteCount();
+    expect(store().voteCountPending).toBe(false);
+  });
+
+  test('a rejected question also says it cannot come back this year', () => {
+    start([question({ support: -SURE })]);
+    store().endSeason();
+    expect(store().voteResults[0].changes).toEqual(
+      [...describeBill(question()).fail, 'It may not be raised again this year']);
+  });
+
+  test('a Senate-only bill records its support against the bar, with no head count', () => {
+    start([question({ vote: 'senate', support: -5, turnsLeft: 1 })]);
+    store().endSeason();
+    const [result] = store().voteResults;
+    expect(result).toMatchObject({ assembly: null, outcome: 'rejected', senate: { support: -5 } });
+    expect(result.count).toBeUndefined();
+    expect(result.changes).toEqual(describeBill(question()).fail);
+    expect(store().voteCountPending).toBe(true);
+  });
+
+  test('a season with no vote has nothing to count', () => {
+    start([]);
+    store().endSeason();
+    expect(store().voteCountPending).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { VOTE_ASSEMBLIES } from '../src/data/voteBlocks';
 import {
-  countElection, countQuestion, electionOdds, questionOdds, stopCount, winningLine,
+  countBeats, countElection, countQuestion, electionOdds, questionOdds, stopCount, winningLine,
 } from '../src/engine/voteEngine';
 import type { AssemblyId } from '../src/models/vote';
 import { deriveRng, makeSeededRng } from '../src/utils/seededRng';
@@ -54,6 +54,24 @@ describe('countQuestion', () => {
     const run = () =>
       countQuestion('centuries', everyBlock('centuries', 0.5), deriveRng(99, 3, 'vote:war'));
     expect(run()).toEqual(run());
+  });
+});
+
+describe('countBeats', () => {
+  it.each([1, 0.5, 0])('plays the recorded count, deciding only on the last unit (lean %p)', lean => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const count = countQuestion('centuries', everyBlock('centuries', lean), makeSeededRng(seed));
+      const beats = countBeats(count);
+      count.steps.forEach((step, i) => {
+        const own = beats.filter(b => b.step === i);
+        expect(own.filter(b => b.yes)).toHaveLength(step.yes);
+        expect(own).toHaveLength(step.counted);
+      });
+      expect(beats[beats.length - 1].yes).toBe(count.carried);
+      const before = beats.slice(0, -1);
+      expect(before.filter(b => b.yes).length).toBeLessThan(winningLine('centuries'));
+      expect(before.filter(b => !b.yes).length).toBeLessThan(winningLine('centuries'));
+    }
   });
 });
 

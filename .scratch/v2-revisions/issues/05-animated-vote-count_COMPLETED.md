@@ -10,12 +10,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] Centuries and tribes count block by block and stop when a side has a majority, matching the recorded result
-- [ ] Tap skips to the result
-- [ ] Ends on Carried or Rejected and states what that changes
-- [ ] Senate-only bills keep their current rule (support score); the animation only presents the result, with no invented head count rule
-- [ ] Several votes in one season play one after another
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Centuries and tribes count block by block and stop when a side has a majority, matching the recorded result
+- [x] Tap skips to the result
+- [x] Ends on Carried or Rejected and states what that changes
+- [x] Senate-only bills keep their current rule (support score); the animation only presents the result, with no invented head count rule
+- [x] Several votes in one season play one after another
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 ## Notes from ticket 04
 

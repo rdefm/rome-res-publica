@@ -42,7 +42,7 @@ import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campa
 import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
 import { applyVetoRegard } from '../engine/vetoEngine';
 import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
-import { assemblyOf, billOfContest, failedThisYear, playerIsTribune, sideFixed, sideOf, vetoQuestion } from '../engine/assemblyEngine';
+import { assemblyOf, billOfContest, failedThisYear, playerIsTribune, sideFixed, sideOf, vetoQuestion, wasVoted } from '../engine/assemblyEngine';
 import { STARTING_FAMILY } from '../data/startingFamily';
 import { STARTING_CLANS } from '../data/startingClans';
 import type { Obligation } from '../models/relationship';
@@ -493,6 +493,8 @@ export interface GameState {
 
   // UI
   seasonOverlayVisible: boolean;
+  /** The last season's votes are still being counted on screen. Not persisted. */
+  voteCountPending: boolean;
   seasonOverlayEvents: string[];
 
   // ── Provinciae ──────────────────────────────────────────────────────────
@@ -729,6 +731,7 @@ export interface GameActions {
   // Turn
   endSeason: () => void;
   dismissSeasonOverlay: () => void;
+  finishVoteCount: () => void;
   /** Phase 5, Chunk P5-A — DebugPanel's auto-season runner. Calls endSeason
    *  n times with no player input: any fired event is auto-answered with
    *  its first guaranteed (no-skillCheck) choice (falling back to the first
@@ -1418,6 +1421,7 @@ export const INITIAL_STATE: GameState = {
   cursusLog: [],
 
   seasonOverlayVisible: false,
+  voteCountPending: false,
   seasonOverlayEvents: [],
 
   // Provinciae
@@ -1915,6 +1919,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       activeEvent:            nextEvent,
       pendingEvents:          remainingPending,
       seasonOverlayVisible:   true,
+      voteCountPending:       finalState.voteResults.some(wasVoted),
       seasonOverlayEvents:    seasonEvents,
       lastSeasonLedger:       ledger,
       lastActiveAt:           Date.now(),
@@ -1936,7 +1941,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     sp.save(get()).catch((e: Error) => console.warn('[P1-D] Autosave failed:', e));
   },
 
-  dismissSeasonOverlay: () => set({ seasonOverlayVisible: false, seasonOverlayEvents: [] }),
+  dismissSeasonOverlay: () => set({ seasonOverlayVisible: false, seasonOverlayEvents: [], voteCountPending: false }),
+  finishVoteCount: () => set({ voteCountPending: false }),
 
   runIdleSeasons: (n) => {
     const { getEventDef, getEventPackage } = require('../engine/eventEngine');

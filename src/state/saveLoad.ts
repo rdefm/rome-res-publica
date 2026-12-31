@@ -140,6 +140,8 @@ export const SaveSchema = z.object({
     playerSide: z.enum(['yes', 'no']).optional(),
     vetoedBy: z.string().optional(),
     count: z.any().optional(),
+    senate: z.object({ support: z.number(), bar: z.number() }).optional(),
+    changes: z.array(z.string()).default([]),
   })).default([]),
   rngDraws: z.record(z.string(), z.number()).default({}),
   activeEvent: EventInstanceSchema.nullable().default(null),
@@ -419,6 +421,7 @@ export class LocalSaveProvider implements SaveProvider {
       officesCharacterRequest: _ocr,
       sectionRequest: _sr,
       curiaBillTargetRequest: _cbtr,
+      voteCountPending: _vcp,
       ...persistedState
     } = state as any;
     const json = JSON.stringify({ ...persistedState, saveVersion: CURRENT_SAVE_VERSION });

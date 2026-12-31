@@ -110,6 +110,7 @@ function AppNavigator() {
 
 function GameRoot() {
   const gameStarted = useGameStore(s => s.gameStarted);
+  const voteCountPending = useGameStore(s => s.voteCountPending);
 
   // ── Navigation ref — used by the uiNavRequest deep-link handler ─────────────
   const navRef = useNavigationContainerRef();
@@ -266,19 +267,24 @@ function GameRoot() {
             tactical-vs-abstract choice, not this component's mounting or gating. */}
         {/* Mounted once here, so the season summary shows on every tab. */}
         <SeasonOverlay />
-        <EventModal />
-        <CityEventModal />
-        <AmbitionSelectionModal />
-        <BirthNamingModal />
-        <AgendaTablet />
-        <WelcomeBackModal
-          visible={showWelcomeBack}
-          onDismiss={() => setShowWelcomeBack(false)}
-        />
-        <TrialSessionModal />
-        <EngagementInterstitial />
-        <BattleScreen />
-        <EpilogueScreen />
+        {/* Held back until the votes are counted, so no modal covers the count. */}
+        {!voteCountPending && (
+          <>
+            <EventModal />
+            <CityEventModal />
+            <AmbitionSelectionModal />
+            <BirthNamingModal />
+            <AgendaTablet />
+            <WelcomeBackModal
+              visible={showWelcomeBack}
+              onDismiss={() => setShowWelcomeBack(false)}
+            />
+            <TrialSessionModal />
+            <EngagementInterstitial />
+            <BattleScreen />
+            <EpilogueScreen />
+          </>
+        )}
         <AchievementToast />
       </View>
     </NavigationContainer>

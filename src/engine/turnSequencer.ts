@@ -89,7 +89,7 @@ import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { CADET_EVENT_DEFS } from '../data/cadetEvents';
 import { COMPROMISING_EVENT_DEFS } from '../data/compromisingEvents';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
-import { assemblyOf, contestOf, failedThisYear, senateAdvice, settleQuestion, vetoQuestion } from './assemblyEngine';
+import { assemblyOf, contestOf, failedThisYear, recordSenateDecision, senateAdvice, settleQuestion, vetoQuestion } from './assemblyEngine';
 import { buildMamertineQuestion } from './effectRegistry';
 import { npcVeto } from './vetoEngine';
 import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
@@ -477,9 +477,11 @@ export function processSeason(state: GameState): {
       if (!assemblyOf(bill)) {
         const turnsLeft = bill.turnsLeft - 1;
         if (senateAdvice(s, bill)) {
+          s = recordSenateDecision(s, bill, true);
           carry(bill);
           resolvedLogs.push(`✓ ${bill.name} passes.`);
         } else if (turnsLeft <= 0) {
+          s = recordSenateDecision(s, bill, false);
           lose(bill);
           resolvedLogs.push(`✗ ${bill.name} expires without passing.`);
         } else {

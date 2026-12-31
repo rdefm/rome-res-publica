@@ -16,6 +16,7 @@ import { getTierFromLevel } from '../models/crisis';
 import { calledFavourPull, clearEffort, effortOf } from './campaignMovesEngine';
 import { getBlockStandings, outsiderWeight, type StandingState } from './standingEngine';
 import { countQuestion, questionOdds } from './voteEngine';
+import { describeBill } from './actionImpactText';
 
 export const contestOf = (billId: string): ContestId => `bill:${billId}`;
 
@@ -38,13 +39,19 @@ export function sideOf(bill: Bill): 'yes' | 'no' | null {
   return bill.playerSubmitted ? 'yes' : null;
 }
 
-/** What the Senate advises: its support against the bar the times set. */
-export function senateAdvice(state: Pick<GameState, 'crisis'>, bill: Bill): boolean {
+/** A bill's support as the Senate weighs it, and the bar the times set. */
+export function senateTally(state: Pick<GameState, 'crisis'>, bill: Bill): { support: number; bar: number } {
   const spending = bill.passEffect?.includes('gold-') || bill.passEffect?.includes('treasury-');
   const austerity = getTierFromLevel(state.crisis.economy.level) >= 3;
   const support = austerity && spending ? bill.support - 10 : bill.support;
   const tier = getTierFromLevel(state.crisis.constitution.level);
   const bar = tier >= 4 ? 15 : tier >= 3 ? 10 : tier >= 2 ? 5 : 0;
+  return { support, bar };
+}
+
+/** What the Senate advises: whether its support clears the bar. */
+export function senateAdvice(state: Pick<GameState, 'crisis'>, bill: Bill): boolean {
+  const { support, bar } = senateTally(state, bill);
   return support > bar;
 }
 
@@ -100,6 +107,9 @@ function recordFailure(state: GameState, name: string, year: number): GameState 
   };
 }
 
+/** Whether a result had a vote to watch: a veto is settled without one. */
+export const wasVoted = (result: QuestionResult): boolean => result.outcome !== 'vetoed';
+
 /** A house that proposed or backed a measure carried against the Senate's
  *  advice is thought less of by those it goes against: leaders already ill
  *  disposed, and any who spoke against it. */
@@ -136,10 +146,23 @@ export function vetoQuestion(
 ): GameState {
   const result: QuestionResult = {
     billId: bill.id, name: bill.name, assembly: assemblyOf(bill), advice: adviceOn(state, bill),
-    outcome: 'vetoed', playerSide: sideOf(bill) ?? undefined, vetoedBy,
+    outcome: 'vetoed', playerSide: sideOf(bill) ?? undefined, vetoedBy, changes: [],
   };
   const next = recordFailure(clearEffort(state, contestOf(bill.id)), bill.name, year);
   return { ...next, voteResults: [...(next.voteResults ?? []), result] };
+}
+
+const changesOf = (state: GameState, bill: Bill, carried: boolean): string[] =>
+  describeBill(bill, state)[carried ? 'pass' : 'fail'];
+
+/** Notes what the Senate alone settled. Call before the bill's effect applies. */
+export function recordSenateDecision(state: GameState, bill: Bill, carried: boolean): GameState {
+  const result: QuestionResult = {
+    billId: bill.id, name: bill.name, assembly: null, advice: carried ? 'for' : 'against',
+    outcome: carried ? 'carried' : 'rejected', playerSide: sideOf(bill) ?? undefined,
+    senate: senateTally(state, bill), changes: changesOf(state, bill, carried),
+  };
+  return { ...state, voteResults: [...(state.voteResults ?? []), result] };
 }
 
 /** Counts a question and applies what follows for the house. The bill's own
@@ -154,10 +177,13 @@ export function settleQuestion(
   const result: QuestionResult = {
     billId: bill.id, name: bill.name, assembly, advice, count,
     outcome: carried ? 'carried' : 'rejected', playerSide: sideOf(bill) ?? undefined,
+    changes: changesOf(state, bill, carried),
   };
 
-  let next = clearEffort(state, contestOf(bill.id));
-  next = carried ? resentAdviceDefied(next, bill, advice) : recordFailure(next, bill.name, year);
+  const cleared = clearEffort(state, contestOf(bill.id));
+  let next = carried ? resentAdviceDefied(cleared, bill, advice) : recordFailure(cleared, bill.name, year);
+  if (!carried) result.changes.push('It may not be raised again this year');
+  else if (next !== cleared) result.changes.push('Leaders who oppose it think less of your house');
   next = { ...next, voteResults: [...(next.voteResults ?? []), result] };
 
   const last = count.steps[count.steps.length - 1];
