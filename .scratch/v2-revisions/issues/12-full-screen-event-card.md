@@ -16,3 +16,7 @@
 - [ ] The Dismiss button stays (the mockup omits it)
 - [ ] Covers every event, city events included
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 10
+
+- `CityEventModal` shows no art. The city event packages carry the placeholder `portrait-paterfamilias`, so they need the themed panel, not that portrait.
