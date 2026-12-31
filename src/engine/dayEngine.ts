@@ -8,16 +8,18 @@ import type { Character, CharacterSkills } from '../models/character';
 import type {
   BlockChoice, BlockId, BlockResult, DayOption, PlanNotices, SeasonPlan, StrainChange, Summons, SummonsDef,
 } from '../models/day';
+import type { Bill } from '../models/bill';
 import type { RngFn } from '../utils/seededRng';
 import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { moveReport } from './senateDebateEngine';
 import {
   AWAY_REST_TITLE, CASE_WORK_TITLE, DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN,
-  SENATE_CLOSED,
+  ASSEMBLY_CLOSED, SENATE_CLOSED, SENATE_CLOSED_QUESTION,
 } from '../data/dayBlocks';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
 import { SUMMONSES } from '../data/summonses';
+import { assemblyOf } from './assemblyEngine';
 import { evalCondition } from './eventEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
 import { describeDinner, guestNames, hasGuests, resolveDinner } from './dinnerEngine';
@@ -125,24 +127,43 @@ function shunsSitting(state: GameState): boolean {
   return !!called && !called.forced && !!called.def.senateSitting;
 }
 
-function senateOptions(state: GameState): DayOption[] {
+const isSenatorHouse = (state: GameState) => state.senate?.status === 'member';
+
+/** The midday that opens bills to the house: the Senate for a senator, the
+ *  assembly for anyone else. */
+function attendOptions(state: GameState): DayOption[] {
   if (shunsSitting(state)) return [];
+  const id = isSenatorHouse(state) ? 'attend-senate' : 'attend-assembly';
   return [option(
-    { option: 'attend-senate' }, DAY_OPTION_TITLES['attend-senate'],
-    'Vote, speak, filibuster and back a side on any bill', 'Your midday',
+    { option: id }, DAY_OPTION_TITLES[id],
+    isSenatorHouse(state)
+      ? 'Vote, speak, filibuster and back a side on any bill'
+      : 'Back a side and work on the count of any question put to the people',
+    'Your midday',
   )];
 }
 
-/** Why the house cannot act on bills this season; null when it can. A sitting
- *  the pater is summoned to counts as attending. */
+/** Why the house cannot vote, speak or filibuster this season; null when it
+ *  can. A sitting the pater is summoned to counts as attending. */
 export function senateClosed(state: GameState): string | null {
   if (!paterAtHome(state)) return SENATE_CLOSED.away;
+  if (!isSenatorHouse(state)) return SENATE_CLOSED.notSenator;
   const called = summonsFor(state, 'midday');
   if (called?.forced && called.def.senateSitting) return null;
   if (caseWorkOn(state, 'midday')) return SENATE_CLOSED.caseWork;
   // Last season's habit may still name the Senate beneath the refusal.
   if (shunsSitting(state)) return SENATE_CLOSED.stayingAway;
   return state.seasonPlan?.midday?.option === 'attend-senate' ? null : SENATE_CLOSED.notChosen;
+}
+
+/** Why the house cannot back a side or work the count on a question before an
+ *  assembly; null when it can. */
+export function questionClosed(state: GameState, bill: Bill): string | null {
+  if (!paterAtHome(state)) return SENATE_CLOSED.away;
+  if (isSenatorHouse(state)) return senateClosed(state) && SENATE_CLOSED_QUESTION;
+  if (assemblyOf(bill) === 'plebs' && state.familyRank === 'patrician') return ASSEMBLY_CLOSED.patrician;
+  if (caseWorkOn(state, 'midday')) return SENATE_CLOSED.caseWork;
+  return state.seasonPlan?.midday?.option === 'attend-assembly' ? null : ASSEMBLY_CLOSED.notChosen;
 }
 
 /** One block of one race a day, worked in the Forum. */
@@ -197,7 +218,7 @@ function restOption(state: GameState, title: string, gains: string): DayOption {
 
 function homeOptions(state: GameState, pater: Character, block: BlockId): DayOption[] {
   if (block === 'morning') return clientOptions(state, 'receive-clients', 'Your morning');
-  if (block === 'midday') return [...senateOptions(state), ...canvassOptions(state)];
+  if (block === 'midday') return [...attendOptions(state), ...canvassOptions(state)];
   if (block !== 'afternoon') return [];
   return [
     accountsOption(state, pater, 'accounts', 'Your afternoon'),
@@ -316,7 +337,7 @@ export function refusalText(refusal: NonNullable<SummonsDef['refusal']>): string
 
 /** A summons to the Senate reaches only a house that sits there. */
 function reaches(def: SummonsDef, state: GameState): boolean {
-  return !def.senatorsOnly || state.senate?.status === 'member';
+  return !def.senatorsOnly || isSenatorHouse(state);
 }
 
 /** The summonses for the season `state` is in, at most one to a block. */
@@ -341,7 +362,7 @@ export function summonsFor(
   return def && reaches(def, state) && paterAtHome(state) ? { ...summons, def, forced: !summons.declined } : null;
 }
 
-/** A midday the house has acted in the Senate with cannot be spent again. */
+/** A midday the house has acted on a bill with cannot be spent again. */
 export function middayHeld(state: GameState, block: BlockId): boolean {
   return block === 'midday' && state.senateActed;
 }
@@ -462,6 +483,9 @@ export function resolveSeasonPlan(
       }
       case 'attend-senate':
         outcome = s.senateActed ? 'You took your part in the business of the Senate.' : 'You sat with the fathers.';
+        break;
+      case 'attend-assembly':
+        outcome = s.senateActed ? 'You took your part in the business of the people.' : 'You stood among the citizens.';
         break;
       case 'canvass':
         ({ state: s, outcome } = canvass(s, choice.targetId!));

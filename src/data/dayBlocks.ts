@@ -5,6 +5,7 @@ import type { BlockId, DayOptionId, SeasonPlan } from '../models/day';
 export const DAY_OPTION_TITLES: Record<DayOptionId, string> = {
   'receive-clients': 'Receive your clients',
   'attend-senate':   'Attend the Senate',
+  'attend-assembly': 'Attend the assembly',
   'canvass':         'Canvass {block}',
   'accounts':        'Go over the accounts',
   'teach-son':       'Teach {son}',
@@ -36,8 +37,13 @@ export const AWAY_BLOCK_TEXT: Record<BlockId, { label: string; emptyText: string
   evening:   { label: 'EVENING · LETTERS', emptyText: 'No letter goes to Rome.' },
 };
 
+/** The midday options that open bills to the house: the Senate for a senator,
+ *  the assembly for any other citizen. */
+export const ATTENDANCE_OPTIONS: DayOptionId[] = ['attend-senate', 'attend-assembly'];
+
 /** Why the Senate's bills are closed to the house this season. */
 export const SENATE_CLOSED = {
+  notSenator: 'Only senators vote and speak in the Senate.',
   away: 'The paterfamilias is away from Rome.',
   caseWork: 'Your midday is spent on a case this season.',
   stayingAway: 'You are staying away from the sitting.',
@@ -47,8 +53,14 @@ export const SENATE_CLOSED = {
 /** Under the closed reason, on a question before an assembly. */
 export const SENATE_CLOSED_QUESTION = 'Backing a side and working on the count need the Senate too.';
 
+/** Why a question before an assembly is closed to a house outside the Senate. */
+export const ASSEMBLY_CLOSED = {
+  notChosen: `Choose "${DAY_OPTION_TITLES['attend-assembly']}" for your midday to back a side.`,
+  patrician: 'Patricians have no vote in the plebeian council.',
+};
+
 /** On the midday card once the house has acted. */
-export const SENATE_MIDDAY_HELD = 'You have acted in the Senate, so this midday is spent.';
+export const SENATE_MIDDAY_HELD = 'You have acted on a bill, so this midday is spent.';
 
 /** A block spent following a lead of a law case. */
 export const CASE_WORK_TITLE = 'Work on the case';

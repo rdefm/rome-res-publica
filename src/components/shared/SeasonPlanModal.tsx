@@ -15,7 +15,7 @@ import DebateSheet from './DebateSheet';
 import { MAMERTINE_SUMMONS_ID } from '../../data/senateDebate';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
-import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, SENATE_MIDDAY_HELD, DAY_BLOCKS } from '../../data/dayBlocks';
+import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, SENATE_MIDDAY_HELD, ATTENDANCE_OPTIONS, DAY_BLOCKS } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from './ScrollModal';
@@ -136,7 +136,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
             && guestList(state).length > 0;
           const evening = block.id === 'evening' && atHome;
           // A midday already used in the Senate cannot be spent again.
-          const held = middayHeld(state, block.id) && choice?.option === 'attend-senate';
+          const held = middayHeld(state, block.id) && !!choice && ATTENDANCE_OPTIONS.includes(choice.option);
           const canChoose = !held && (evening ? canInvite : options.length > 0);
           const tag = !chosen
             ? 'not set'

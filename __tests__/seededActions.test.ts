@@ -68,6 +68,7 @@ describe('mid-season actions after a reload', () => {
       fides: 500, denarii: 5000, campaigning: 'quaestor',
       campaigningCharacterId: base.family.find(c => c.isPlayer)!.id,
       seasonPlan: { ...base.seasonPlan, midday: { option: 'attend-senate' } }, summonses: [],
+      senate: { ...base.senate, status: 'member' },
     });
     return { ...base, ...useGameStore.getState() };
   }

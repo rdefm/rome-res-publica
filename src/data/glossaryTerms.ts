@@ -90,7 +90,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'attend-senate',
     term: 'Attend the Senate',
-    definition: 'A midday spent with the fathers. In that season the house may vote, speak, filibuster and back a side on every bill, at the usual Fides cost; answering a summons to a sitting counts. Once it has acted, the midday stays spent. Proposing a bill and the Tribune\'s veto need no time, and without attending, bills are decided without you.',
+    definition: 'A senator\'s midday with the fathers. In that season the house may vote, speak, filibuster and back a side on every bill, at the usual Fides cost; answering a summons to a sitting counts. Once it has acted, the midday stays spent. A house outside the Senate cannot vote or speak there: it attends the assembly instead, to back a side and work on the count of questions put to the people (patricians have no vote in the plebeian council). Proposing a bill and the Tribune\'s veto need no time, and without attending, bills are decided without you.',
     relatedTab: 'Roma',
     relatedSection: 'senate',
   },

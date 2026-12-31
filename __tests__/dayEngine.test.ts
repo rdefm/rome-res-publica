@@ -64,7 +64,7 @@ describe('choosing blocks', () => {
   test('every option says what it gains, costs and risks', () => {
     const all = (['morning', 'midday', 'afternoon', 'evening'] as const)
       .flatMap(b => listBlockOptions(store(), b));
-    expect(all.map(o => o.choice.option)).toEqual(['receive-clients', 'attend-senate', 'accounts', 'teach-son', 'rest']);
+    expect(all.map(o => o.choice.option)).toEqual(['receive-clients', 'attend-assembly', 'accounts', 'teach-son', 'rest']);
     for (const o of all) {
       expect(o.gains && o.costs && o.risks).toBeTruthy();
     }

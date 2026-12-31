@@ -17,3 +17,7 @@
 - [ ] Delayed follow-ups are only hinted at
 - [ ] The result screen lists what changed
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 04
+
+- A choice that backs a side on a question (`raiseMamertineQuestion`) does so without "Attend the Senate". Its effect text should say which side it backs.

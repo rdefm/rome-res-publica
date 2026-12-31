@@ -8,7 +8,7 @@ import type { EventCondition } from './event';
 export type BlockId = 'morning' | 'midday' | 'afternoon' | 'evening';
 
 export type DayOptionId =
-  | 'receive-clients' | 'attend-senate' | 'canvass' | 'accounts' | 'teach-son' | 'rest' | 'dinner-tie' | 'dinner-favour'
+  | 'receive-clients' | 'attend-senate' | 'attend-assembly' | 'canvass' | 'accounts' | 'teach-son' | 'rest' | 'dinner-tie' | 'dinner-favour'
   // Away from Rome: camp routine, and the in-Rome choices done by letter.
   | 'inspect-troops' | 'plan-strategy' | 'send-scouts' | 'drill' | 'supplies'
   | 'letter-clients' | 'letter-accounts' | 'letter-son' | 'letter-favour';

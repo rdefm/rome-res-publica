@@ -16,3 +16,7 @@
 - [ ] Senate-only bills keep their current rule (support score); the animation only presents the result, with no invented head count rule
 - [ ] Several votes in one season play one after another
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 04
+
+- A question can now be counted with no player input (no Senate attendance, so `playerSide` may be undefined). The count and its result must read well with no side backed.

@@ -25,7 +25,8 @@ function start(bills: Bill[], extra: Partial<ReturnType<typeof store>> = {}) {
   useGameStore.setState({
     rngSeed: 7, bills, pendingEvents: [], summonses: [], npcTribuneActive: false,
     flags: { messanaResolved: true }, fides: 200,
-    seasonPlan: { ...store().seasonPlan, midday: { option: 'attend-senate' } }, ...extra,
+    seasonPlan: { ...store().seasonPlan, midday: { option: 'attend-senate' } },
+    senate: { ...store().senate, status: 'member' }, ...extra,
   });
 }
 

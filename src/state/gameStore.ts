@@ -172,7 +172,8 @@ import type { WarState } from '../models/war';
 import type { AncestorRecord, EpilogueOutcome } from '../models/epilogue';
 import { applyTreatyEffects, buildTreatyBill, getDesperationTier, phaseForYear, type TreatySide } from '../engine/warEngine';
 import { generateCadet, isGrowingUp, getChildSkillCap } from '../engine/inheritanceEngine';
-import { caseWorkOn, findOption, middayHeld, senateClosed, summonsFor, reconcilePlan } from '../engine/dayEngine';
+import { caseWorkOn, findOption, middayHeld, questionClosed, senateClosed, summonsFor, reconcilePlan } from '../engine/dayEngine';
+import { ATTENDANCE_OPTIONS } from '../data/dayBlocks';
 import { planBonus } from '../engine/campEngine';
 import { EMPTY_SEASON_PLAN } from '../data/dayBlocks';
 import type { BlockChoice, BlockId, PlanNotices, SeasonPlan, Summons } from '../models/day';
@@ -399,8 +400,8 @@ export interface GameState {
   house: OwnedHouse;
   /** The pater's move in the Senate's debate, once made. */
   senateMove: SenateMove | null;
-  /** The house has acted on a bill this season, so its midday stays spent in
-   *  the Senate. */
+  /** The house has acted on a bill this season, so its midday stays spent on
+   *  attending. */
   senateActed: boolean;
   /** The paterfamilias's place on the Senate roll. */
   senate: SenateSeat;
@@ -1700,15 +1701,15 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     move: (s: GameState) => { state: GameState; outcome: string; success?: boolean } | null,
   ) => {
     const s = get();
-    // A move on a question is business of the Senate; one in an election is not.
-    const onBill = !!billOfContest(s.bills, race);
-    if (onBill && senateClosed(s)) return;
+    // A move on a question needs the block that opens bills; one in an election does not.
+    const question = billOfContest(s.bills, race);
+    if (question && questionClosed(s, question)) return;
     const result = move(s);
     if (!result) return;
     const tone = result.success === undefined ? 'neutral' : result.success ? 'good' : 'bad';
     set({
       ...result.state,
-      ...(onBill ? { senateActed: true } : {}),
+      ...(question ? { senateActed: true } : {}),
       // A move spent on a question holds the house to the side it was made for.
       bills: result.state.bills.map(b => (sideFixed(result.state, b.id) && !b.playerSide
         ? { ...b, playerSide: sideOf(b) ?? undefined }
@@ -2087,7 +2088,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // a case; the habit beneath it stays.
     if (summonsFor(s, block)?.forced || caseWorkOn(s, block)) return;
     // He cannot unspend a midday he has already used in the Senate.
-    if (middayHeld(s, block) && choice?.option !== 'attend-senate') return;
+    if (middayHeld(s, block) && !(choice && ATTENDANCE_OPTIONS.includes(choice.option))) return;
     const { [block]: _seen, ...planNotices } = s.planNotices;
     set({ seasonPlan: { ...s.seasonPlan, [block]: choice }, planNotices });
   },
@@ -5387,7 +5388,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   setQuestionSide: (billId, side) => {
     const s = get();
     const bill = s.bills.find(b => b.id === billId);
-    if (!bill || !assemblyOf(bill) || sideFixed(s, billId) || senateClosed(s)) return;
+    if (!bill || !assemblyOf(bill) || sideFixed(s, billId) || questionClosed(s, bill)) return;
     set({
       bills: s.bills.map(b => (b.id === billId ? { ...b, playerSide: side } : b)),
       senateActed: true,

@@ -15,3 +15,8 @@
 - [ ] Old definitions removed for converted events
 - [ ] Debug panel still lists them
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 04
+
+- The Mamertine appeal card (`raiseMamertineQuestion` token) backs yes or no without "Attend the Senate". Left that way on purpose as a story choice; keep it unless the design lead says otherwise.
+- `__tests__/senateDebate.test.ts` ("a run without the debate hears the envoys as before") failed once in a full run and passed on every rerun. Suspected cause, not confirmed: it starts a game with no fixed seed. Fix it here if it shows up while converting war events.

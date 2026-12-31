@@ -8,10 +8,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
 import { adviceOn, carryOdds, contestOf, sideFixed, sideOf } from '../../engine/assemblyEngine';
 import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
-import { SENATE_CLOSED_QUESTION } from '../../data/dayBlocks';
 import type { Bill } from '../../models/bill';
 import type { AssemblyId } from '../../models/vote';
-import { senateClosed } from '../../engine/dayEngine';
+import { questionClosed } from '../../engine/dayEngine';
 import CampaignMoves from '../cursus/CampaignMoves';
 import InfoTap from '../shared/InfoTap';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
@@ -27,8 +26,7 @@ export default function QuestionPanel({ bill, assembly }: { bill: Bill; assembly
   const side = sideOf(bill);
   const odds = Math.round(carryOdds(state, bill) * 100);
   const fixed = sideFixed(state, bill.id);
-  // The reason itself is shown under the coins above this panel.
-  const closed = useGameStore(s => !!senateClosed(s));
+  const closed = useGameStore(s => questionClosed(s, bill));
   const advice = adviceOn(state, bill);
 
   return (
@@ -45,8 +43,8 @@ export default function QuestionPanel({ bill, assembly }: { bill: Bill; assembly
         {(['yes', 'no'] as const).map(option => (
           <TouchableOpacity
             key={option}
-            style={[styles.side, side === option && styles.sideOn, (closed || (fixed && side !== option)) && styles.dim]}
-            disabled={fixed || closed}
+            style={[styles.side, side === option && styles.sideOn, (!!closed || (fixed && side !== option)) && styles.dim]}
+            disabled={fixed || !!closed}
             accessibilityState={{ selected: side === option }}
             onPress={() => setQuestionSide(bill.id, option)}
           >
@@ -55,7 +53,7 @@ export default function QuestionPanel({ bill, assembly }: { bill: Bill; assembly
         ))}
       </View>
       {closed
-        ? <Text style={styles.meta}>{SENATE_CLOSED_QUESTION}</Text>
+        ? <Text style={styles.meta}>{closed}</Text>
         : <CampaignMoves race={contestOf(bill.id)} />}
     </View>
   );
