@@ -4,7 +4,7 @@
 import type {
   CastRole, EventPackage, Outcome, PackageCard, PackageCondition, StateChange, StateCondition, StateVar,
 } from '../../src/models/eventPackage';
-import { applyChanges, isStateCondition, startState, valuesOf } from '../../src/engine/caseState';
+import { applyChanges, isStateCondition, modifiersOf, startState, valuesOf } from '../../src/engine/caseState';
 import type { CaseState } from '../../src/models/event';
 import type { ObligationDirection } from '../../src/models/relationship';
 import { splitEffect, tokenizeSegment } from '../../src/engine/effectTokens';
@@ -201,7 +201,7 @@ const conditionsIn = (pkg: EventPackage): PackageCondition[] => [
   ...choicesOf(pkg).flatMap(c => [
     ...(c.shownIf ?? []),
     ...(c.requires ?? []).map(r => r.condition),
-    ...(c.check?.modifiers ?? []).flatMap(m => (m.type === 'condition' ? [m.condition] : [])),
+    ...modifiersOf(c.check).flatMap(m => (m.type === 'condition' ? [m.condition] : [])),
   ]),
 ];
 
@@ -232,7 +232,9 @@ export function deleteStateVar(pkg: EventPackage, name: string): void {
     if (!c.shownIf?.length) delete c.shownIf;
     c.requires = c.requires?.filter(r => !reads(r.condition));
     if (!c.requires?.length) delete c.requires;
-    if (c.check) c.check.modifiers = c.check.modifiers.filter(m => m.type !== 'condition' || !reads(m.condition));
+    if (c.check && 'modifiers' in c.check) {
+      c.check.modifiers = c.check.modifiers.filter(m => m.type !== 'condition' || !reads(m.condition));
+    }
   }
   for (const out of outcomes(pkg)) {
     out.changes = out.changes?.filter(change => change.name !== name);

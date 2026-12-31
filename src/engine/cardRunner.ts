@@ -5,11 +5,14 @@
 
 import type { GameState } from '../state/gameStore';
 import type {
-  CheckModifier, EventPackage, FollowUp, PackageCard, PackageCheck, PackageChoice, PackageCondition,
+  ChanceCheck, CheckModifier, EventPackage, FollowUp, PackageCard, PackageCheck, PackageChoice, PackageCondition,
+  ThresholdCheck,
 } from '../models/eventPackage';
-import type { CaseState, EventCast } from '../models/event';
+import type { CaseState, EventCast, EventInstance } from '../models/event';
+import type { Character } from '../models/character';
 import type { RngFn } from '../utils/seededRng';
-import { evalCondition, getEffectiveSkill } from './eventEngine';
+import { evalCondition, getEffectiveSkill, officeEventMan } from './eventEngine';
+import { CODE_EVENTS } from '../data/codeEvents';
 import { applyChanges, isStateCondition, startState, stateHolds } from './caseState';
 import { fillRoles } from './castEngine';
 import { judgementPenalties } from './strainEngine';
@@ -32,6 +35,9 @@ export interface ChoiceView {
   locked?: string;
   /** Chance of success in percent; absent when there is no check. */
   odds?: number;
+  /** A fixed skill check: what is needed and what is had. `odds` is then 100
+   *  or 0 and the result is already known. */
+  threshold?: string;
   factors: OddsFactor[];
 }
 
@@ -58,6 +64,29 @@ export interface CardResult {
   followUp?: FollowUp;
   /** The event's state after the outcome. */
   caseState: CaseState;
+  /** The outcome's result text, filled. */
+  text?: string;
+}
+
+/** What a running event adds to a card, beyond its cast and state. */
+export interface RunContext {
+  /** Whose skill a fixed check tests; the paterfamilias otherwise. */
+  rollerId?: string;
+  /** What code fills {placeholders} with. */
+  values?: Record<string, string>;
+}
+
+export const runContext = (pkg: EventPackage, instance: EventInstance, family: Character[]): RunContext => ({
+  rollerId: officeEventMan(pkg, instance, family)?.id,
+  values: instance.values,
+});
+
+/** Code's placeholders, with their stand-ins where nothing was supplied, then
+ *  the cast by name. */
+function namer(pkg: EventPackage, cast: EventCast | undefined, values: RunContext['values']) {
+  const filled: Record<string, string> = { ...CODE_EVENTS[pkg.id]?.fills, ...values };
+  return (text: string) =>
+    fillRoles(text.replace(/\{(\w+)\}/g, (whole, key) => filled[key] ?? whole), cast, 'name');
 }
 
 const SKILL_LABELS = { rhetoric: 'Rhetoric', martial: 'Martial', intrigus: 'Intrigus' };
@@ -83,9 +112,26 @@ function factor(mod: CheckModifier, state: GameState, caseState: CaseState): Odd
   return { label: `${SKILL_LABELS[mod.skill]} ${value}`, bonus: value * mod.perPoint };
 }
 
-function assess(
-  check: PackageCheck, state: GameState, caseState: CaseState,
-): { odds: number; factors: OddsFactor[] } {
+interface Assessment {
+  odds: number;
+  factors: OddsFactor[];
+  threshold?: string;
+}
+
+function assessThreshold(check: ThresholdCheck, state: GameState, rollerId?: string): Assessment {
+  const roller = state.family.find(c => c.id === rollerId) ?? state.family.find(c => c.isPlayer);
+  const value = getEffectiveSkill(roller?.skills[check.skill] ?? 0, check.skill, state);
+  return {
+    odds: value >= check.atLeast ? 100 : 0,
+    factors: [],
+    threshold: `${SKILL_LABELS[check.skill]} ${value}, needs ${check.atLeast}`,
+  };
+}
+
+const assess = (check: PackageCheck, state: GameState, caseState: CaseState, rollerId?: string): Assessment =>
+  ('atLeast' in check ? assessThreshold(check, state, rollerId) : assessChance(check, state, caseState));
+
+function assessChance(check: ChanceCheck, state: GameState, caseState: CaseState): Assessment {
   const factors = [
     ...check.modifiers.map(m => factor(m, state, caseState)).filter((f): f is OddsFactor => f !== null),
     ...judgementPenalties(state.family.find(c => c.isPlayer)),
@@ -148,17 +194,18 @@ function meterView(pkg: EventPackage, card: PackageCard, caseState: CaseState): 
 export function viewCard(
   pkg: EventPackage, cardId: string | undefined, state: GameState, cast?: EventCast,
   caseState: CaseState = startState(pkg),
+  { rollerId, values }: RunContext = {},
 ): CardView | null {
   const card = findCard(pkg, cardId);
   if (!card) return null;
-  const named = (text: string) => fillRoles(text, cast, 'name');
+  const named = namer(pkg, cast, values);
   const optional = (text: string | undefined) => (text === undefined ? undefined : named(text));
   const body = card.variants?.find(v => v.when.every(c => stateHolds(c, caseState)))?.body ?? card.body;
   return {
     meter: meterView(pkg, card, caseState),
     card: { ...card, title: named(card.title), body: named(body) },
     choices: card.choices.filter(c => shown(c, state, caseState)).map(choice => {
-      const assessed = choice.check ? assess(choice.check, state, caseState) : undefined;
+      const assessed = choice.check ? assess(choice.check, state, caseState, rollerId) : undefined;
       return {
         id: choice.id,
         label: named(choice.label),
@@ -166,6 +213,7 @@ export function viewCard(
         costText: costText(choice.cost, state, cast),
         locked: optional(lockReason(pkg, choice, state, caseState, cast)),
         odds: assessed?.odds,
+        threshold: assessed?.threshold,
         factors: (assessed?.factors ?? []).map(f => ({ ...f, label: named(f.label) })),
       };
     }),
@@ -182,11 +230,12 @@ export function resolveChoice(
   rng: RngFn,
   cast?: EventCast,
   caseState: CaseState = startState(pkg),
+  { rollerId, values }: RunContext = {},
 ): CardResult | null {
   const choice = findCard(pkg, cardId)?.choices.find(c => c.id === choiceId);
   if (!choice || !shown(choice, state, caseState) || lockReason(pkg, choice, state, caseState, cast)) return null;
 
-  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState).odds;
+  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState, rollerId).odds;
   const outcome = succeeded ? choice.success : choice.failure ?? {};
   // The other cost keys are effect token names, so a cost is just a negative amount.
   const { favour, ...amounts } = choice.cost ?? {};
@@ -197,5 +246,6 @@ export function resolveChoice(
   return {
     succeeded, effects, nextCardId: outcome.next, followUp: outcome.followUp,
     caseState: applyChanges(pkg, caseState, outcome.changes),
+    text: outcome.text === undefined ? undefined : namer(pkg, cast, values)(outcome.text),
   };
 }

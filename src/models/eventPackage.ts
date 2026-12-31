@@ -42,11 +42,21 @@ export type CheckModifier =
   | { type: 'skill'; skill: SkillName; perPoint: number }
   | { type: 'condition'; condition: PackageCondition; label: string; bonus: number };
 
-export interface PackageCheck {
+/** A roll against a chance. */
+export interface ChanceCheck {
   /** Chance of success in percent before modifiers. */
   base: number;
   modifiers: CheckModifier[];
 }
+
+/** No roll: succeeds if the skill, bonuses included, meets the number. The man
+ *  of an office event is tested, else the paterfamilias. */
+export interface ThresholdCheck {
+  skill: SkillName;
+  atLeast: number;
+}
+
+export type PackageCheck = ChanceCheck | ThresholdCheck;
 
 export interface Requirement {
   condition: PackageCondition;
@@ -55,6 +65,8 @@ export interface Requirement {
 }
 
 export interface Outcome {
+  /** What the player reads after choosing, before moving on. */
+  text?: string;
   /** Effect string; see engine/effectRegistry.ts. */
   effects?: string;
   /** Changes to the event's state, made before the next card. */

@@ -92,6 +92,7 @@ export function choose(pkg: EventPackage, play: Play, choiceId: string): Play {
   const log = [
     ...play.log,
     `${fillRoles(choice.label, play.instance.cast, 'name')}${how}`,
+    ...(result.text ? [result.text] : []),
     ...(result.effects ? [`Effects: ${result.effects}`] : []),
     ...(pkg.state ? stateLines(result.caseState, play.instance.caseState) : []),
     ...called.map(e => `Calls the event ${e.defId}`),

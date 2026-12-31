@@ -7,8 +7,11 @@ import { parseSegment } from './effectRegistry';
 import type { EffectRef } from './effectRegistry';
 import { splitEffect } from './effectTokens';
 import { TEXT_PLACEHOLDERS } from '../utils/eventText';
-import type { CastRole, EventPackage, Outcome, PackageCard } from '../models/eventPackage';
+import type { CastRole, EventPackage, Outcome, PackageCard, PackageChoice } from '../models/eventPackage';
 import { lintReachableStates, lintStateRefs } from './packageStateLint';
+import { modifiersOf } from './caseState';
+import { CODE_EVENTS } from '../data/codeEvents';
+import type { CodeEvent } from '../data/codeEvents';
 import { DAY_OPTION_IDS } from '../data/dayBlocks';
 
 export interface LintRefs {
@@ -111,7 +114,17 @@ const modifier = z.discriminatedUnion('type', [
   obj({ type: z.literal('condition'), condition: packageCondition, label: z.string().min(1), bonus: z.number() }),
 ]);
 
+// As with conditions, one shape or the other, so a mistake names its field.
+const chanceCheck = obj({ base: z.number(), modifiers: z.array(modifier) });
+const thresholdCheck = obj({ skill, atLeast: z.number().int() });
+const check = z.custom<unknown>().superRefine((value, ctx) => {
+  const fixed = typeof value === 'object' && value !== null && 'atLeast' in value;
+  const parsed = (fixed ? thresholdCheck : chanceCheck).safeParse(value);
+  if (!parsed.success) parsed.error.issues.forEach(issue => ctx.addIssue(issue));
+});
+
 const outcome = obj({
+  text: z.string().min(1).optional(),
   effects: z.string().optional(),
   changes: z.array(change).optional(),
   next: z.string().optional(),
@@ -136,7 +149,7 @@ const choice = obj({
   cost: obj({ denarii: z.number().int().positive().optional(), fides: z.number().int().positive().optional(), favour: z.string().min(1).optional() }).optional(),
   shownIf: z.array(packageCondition).optional(),
   requires: z.array(obj({ condition: packageCondition, reason: z.string().min(1) })).optional(),
-  check: obj({ base: z.number(), modifiers: z.array(modifier) }).optional(),
+  check: check.optional(),
   success: outcome,
   failure: outcome.optional(),
   lead: z.boolean().optional(),
@@ -265,6 +278,30 @@ function lintCaseFile(pkg: EventPackage): string[] {
   return problems;
 }
 
+/** Code answers these choices by id and decides what they do, so each must stay,
+ *  none can be added, and only their wording can change. */
+function lintCodeEvent(pkg: EventPackage, code: CodeEvent): string[] {
+  const card = pkg.cards.find(c => c.id === pkg.start);
+  if (!card) return [];
+  const where = `${pkg.id} › ${card.id}`;
+  const found = card.choices.map(c => c.id);
+  // Anything that could hide, lock, price or add to what the code does.
+  const changes = (c: PackageChoice) => !!(c.shownIf?.length || c.requires?.length || c.cost || c.check || c.lead
+    || Object.keys(c.success).some(key => key !== 'text'));
+  return [
+    ...code.choices.filter(id => !found.includes(id))
+      .map(id => `${where}: the game's code answers the choice '${id}', so it must stay`),
+    ...found.filter(id => !code.choices.includes(id))
+      .map(id => `${where}: the game's code does not know the choice '${id}'`),
+    ...card.choices.filter(c => code.choices.includes(c.id) && changes(c))
+      .map(c => `${where} › ${c.id}: the game's code decides what this does, so only its wording can change`),
+    ...Object.entries(code.state ?? {}).filter(([name, options]) => {
+      const variable = pkg.state?.find(v => v.name === name);
+      return variable?.type !== 'choice' || options.some(o => !variable.options.includes(o));
+    }).map(([name, options]) => `${pkg.id}: the game's code sets '${name}' to one of: ${options.join(', ')}`),
+  ];
+}
+
 /** Every problem in one package, each naming the package and where it is. */
 export function lintPackage(raw: unknown, refs: LintRefs): string[] {
   const name = (raw as { id?: string } | null)?.id ?? '(no id)';
@@ -281,12 +318,19 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
 
   const roles = pkg.cast ?? [];
   const declared = new Set(roles.map(r => r.role));
+  const code = CODE_EVENTS[pkg.id];
+  const codeFills = Object.keys(code?.fills ?? {});
+  for (const id of codeFills) {
+    if (declared.has(id)) problems.push(`${name}: role '${id}' is filled by the game's code`);
+  }
+  if (code) problems.push(...lintCodeEvent(pkg, code));
   for (const id of duplicates(roles.map(r => r.role))) problems.push(`${name}: two roles called '${id}'`);
   for (const id of declared) {
     if (TEXT_PLACEHOLDERS.includes(id)) problems.push(`${name}: role '${id}' is a reserved placeholder`);
   }
   // `alsoFilled`: text placeholders are filled on screen, never in effects.
-  const unfilled = (where: string, texts: Array<string | undefined>, alsoFilled = TEXT_PLACEHOLDERS) => {
+  const inText = [...TEXT_PLACEHOLDERS, ...codeFills];
+  const unfilled = (where: string, texts: Array<string | undefined>, alsoFilled = inText) => {
     for (const [, id] of texts.join(' ').matchAll(PLACEHOLDER)) {
       if (!declared.has(id) && !alsoFilled.includes(id)) problems.push(`${where}: unfilled role '${id}'`);
     }
@@ -313,8 +357,8 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
     for (const c of card.choices) {
       const where = `${at} › ${c.id}`;
       unfilled(where, [
-        c.label, c.detail, ...(c.requires ?? []).map(r => r.reason),
-        ...(c.check?.modifiers ?? []).map(m => (m.type === 'condition' ? m.label : undefined)),
+        c.label, c.detail, c.success.text, c.failure?.text, ...(c.requires ?? []).map(r => r.reason),
+        ...modifiersOf(c.check).map(m => (m.type === 'condition' ? m.label : undefined)),
       ]);
       unfilled(where, [c.success.effects, c.failure?.effects, c.cost?.favour], []);
       if (c.cost?.favour) {

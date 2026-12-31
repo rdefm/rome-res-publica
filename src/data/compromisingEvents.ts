@@ -9,7 +9,7 @@
 // leader ever notices it) is secretEngine.latentSecretDiscoveryTick's job,
 // run every season from turnSequencer step 9b; from the moment it converts,
 // it's an ordinary Secret and rides the existing demand/exposure pipeline
-// (evt-secret-demand-* in secretEvents.ts) unchanged.
+// (data/packages/secret-demand-*.json) unchanged.
 //
 // Regular weight — picked by pickRandomEvent like any other event, not
 // force-injected. See turnSequencer.ts's pickRandomEvent pool and

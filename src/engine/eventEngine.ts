@@ -44,14 +44,13 @@ export function injectNoticeEvent(
   defId: string,
   turnNumber: number,
   targetCharacterId: string,
-  opts: { title?: string; bodyText?: string } = {},
+  opts: Pick<EventInstance, 'title' | 'bodyText' | 'values' | 'caseState'> = {},
 ): EventInstance {
   return {
     defId,
     firedAtTurn: turnNumber,
     targetCharacterId,
-    title: opts.title,
-    bodyText: opts.bodyText,
+    ...opts,
   };
 }
 
@@ -292,14 +291,12 @@ export function getEventDef(defId: string): EventDef | undefined {
   const { WAR_EVENT_DEFS } = require('../data/warEvents');
   const { SUCCESSION_EVENT_DEFS } = require('../data/successionEvents');
   const { CADET_EVENT_DEFS } = require('../data/cadetEvents');
-  const { SECRET_EVENT_DEFS } = require('../data/secretEvents');
   const { CLAUDIUS_ARC_EVENT_DEFS } = require('../data/claudiusArc');
   const { COMPROMISING_EVENT_DEFS } = require('../data/compromisingEvents');
   return (EVENT_DEFS as EventDef[]).find(d => d.id === defId)
       ?? (WAR_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
       ?? (SUCCESSION_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
       ?? (CADET_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
-      ?? (SECRET_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
       ?? (CLAUDIUS_ARC_EVENT_DEFS as EventDef[]).find(d => d.id === defId)
       ?? (COMPROMISING_EVENT_DEFS as EventDef[]).find(d => d.id === defId);
 }

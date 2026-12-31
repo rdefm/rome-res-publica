@@ -81,6 +81,7 @@ const EventInstanceSchema = z.object({
   caseReports: z.array(z.string()).optional(),
   firedAtTurn: z.number(),
   targetCharacterId: z.string(),
+  values: z.record(z.string()).optional(),
 }).passthrough();
 
 const BlockChoiceSchema = z.object({

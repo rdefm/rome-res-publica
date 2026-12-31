@@ -1530,19 +1530,18 @@ export function processSeason(state: GameState): {
             : 'extort';
 
           const targetBill = demandDecision.billId ? s.bills.find(b => b.id === demandDecision.billId) : undefined;
-          const bodyText =
-            kind === 'leverage_bill'
-              ? `${leader.name} corners you after the session: he knows what you know he knows. His price is your voice on "${targetBill?.name ?? 'the bill before the Senate'}" — nothing more, nothing less.`
-              : kind === 'leverage_election'
-              ? `${leader.name} sends word through an intermediary: his support in your campaign has a price, and you already know what he holds.`
-              : `${leader.name}'s man arrives with an open hand and a closed mouth. He will keep quiet — for a fee, paid quietly, every season, for as long as you allow it.`;
+          // The wording is in the two packages; this says which and names names.
+          const notice = injectNoticeEvent(defId, s.turnNumber, targetChar?.id ?? 'pc-1', {
+            values: { leader: leader.name, ...(targetBill ? { bill: targetBill.name } : {}) },
+            ...(kind === 'extort' ? {} : { caseState: { demand: kind === 'leverage_election' ? 'election' : 'bill' } }),
+          });
 
           s = {
             ...s,
             // Discovery — the demand firing IS how the player learns this
             // Secret exists (plan's discovery paragraph, first branch).
             secrets: s.secrets.map(sec => sec.id === secret.id ? { ...sec, discovered: true } : sec),
-            pendingEvents: [...s.pendingEvents, injectNoticeEvent(defId, s.turnNumber, targetChar?.id ?? 'pc-1', { bodyText })],
+            pendingEvents: [...s.pendingEvents, notice],
             pendingSecretDemand: {
               secretId: secret.id,
               leaderId: leader.id,

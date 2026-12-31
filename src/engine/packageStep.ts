@@ -8,7 +8,7 @@ import type { EventInstance } from '../models/event';
 import type { Client } from '../models/client';
 import { deriveRng } from '../utils/seededRng';
 import type { RngFn } from '../utils/seededRng';
-import { resolveChoice } from './cardRunner';
+import { resolveChoice, runContext } from './cardRunner';
 import { caseStateOf } from './caseState';
 import type { CardResult } from './cardRunner';
 import { applyEffectString } from './resourceEngine';
@@ -22,6 +22,18 @@ export interface PackageStep {
   removeClient?: string;
 }
 
+/** The result of a choice, without applying it. The check's roll comes from
+ *  what is being decided and nothing else, so a reload, or doing something else
+ *  first, cannot reroll it, and it can be told to the player beforehand. */
+export function outcomeOf(
+  pkg: EventPackage, instance: EventInstance, choiceId: string, state: GameState,
+): CardResult | null {
+  const cardId = instance.cardId ?? pkg.start;
+  return resolveChoice(pkg, cardId, choiceId, state,
+    deriveRng(state.rngSeed, instance.firedAtTurn, `action:check:${pkg.id}:${cardId}:${choiceId}`),
+    instance.cast, caseStateOf(pkg, instance, state.rngSeed), runContext(pkg, instance, state.family));
+}
+
 /** Null when the choice is locked or does not exist. `effectRng` is asked for
  *  only when the choice has effects. */
 export function stepPackage(
@@ -33,16 +45,15 @@ export function stepPackage(
   previewClientName?: string,
 ): PackageStep | null {
   const cardId = instance.cardId ?? pkg.start;
-  // The check's roll comes from what is being decided and nothing else, so a
-  // reload, or doing something else first, cannot reroll it.
-  const result = resolveChoice(pkg, cardId, choiceId, state,
-    deriveRng(state.rngSeed, instance.firedAtTurn, `action:check:${pkg.id}:${cardId}:${choiceId}`),
-    instance.cast, caseStateOf(pkg, instance, state.rngSeed));
+  const result = outcomeOf(pkg, instance, choiceId, state);
   if (!result) return null;
   const carried = pkg.state ? { caseState: result.caseState } : {};
 
   const { _addClient, _removeClient, ...effects } = result.effects
-    ? applyEffectString(result.effects, state, { rng: effectRng(), previewClientName, instance })
+    ? applyEffectString(result.effects, state, {
+        rng: effectRng(), previewClientName, instance,
+        actorId: runContext(pkg, instance, state.family).rollerId,
+      })
     : {} as EffectPatch;
   // A nextEvent: patch already holds the whole queue.
   const queue = effects.pendingEvents ?? state.pendingEvents;

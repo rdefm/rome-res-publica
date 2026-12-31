@@ -1699,6 +1699,64 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     return () => (rng ??= actionRng(key))();
   };
 
+  /** Consequences that live in code, keyed by event and choice id. Where the
+   *  event is a package, list it in data/codeEvents so lint keeps its choices. */
+  const applyCodeConsequences = (defId: string, choiceId: string) => {
+    // ── Phase 4, Chunk P4-B — NPC secret demand: comply/defy ────────────────
+    // Demand events carry only their wording
+    // per instance; pendingSecretDemand supplies the rest (see
+    // models/secret.ts's PendingSecretDemand doc comment).
+    if (
+      (defId === 'evt-secret-demand-leverage' || defId === 'evt-secret-demand-extortion') &&
+      (choiceId === 'comply' || choiceId === 'defy')
+    ) {
+      const curr = get();
+      if (curr.pendingSecretDemand) {
+        const { patch, logMsg } = resolveSecretDemand(curr, curr.pendingSecretDemand, choiceId);
+        const label = turnLabel(curr);
+        set({
+          ...patch,
+          pendingSecretDemand: null,
+          log: [...curr.log, mkLog(label, logMsg, 'neutral')],
+        });
+      }
+    }
+
+    // ── Phase 4, Chunk P4-G — the Claudius arc ──────────────────────────────
+    // evt-claud-01's 'defy' choice branches via nextEventId (handled
+    // entirely by the generic branching logic above, before this function
+    // ever reaches this point — see resolveEventChoice's early return) —
+    // pendingSecretDemand deliberately stays set across that transition so
+    // evt-claud-02's own resolution (below) can still read it.
+    if (defId === 'evt-claud-01') {
+      const curr = get();
+      const label = turnLabel(curr);
+      if (choiceId === 'comply' && curr.pendingSecretDemand) {
+        const { patch, logMsg } = resolveSecretDemand(curr, curr.pendingSecretDemand, 'comply');
+        set({
+          ...patch,
+          pendingSecretDemand: null,
+          log: [...curr.log, mkLog(label, logMsg, 'neutral')],
+        });
+      } else if (choiceId === 'wait') {
+        set({
+          pendingSecretDemand: null,
+          claudiusPatience: BALANCE.secrets.claudius.patienceSeasons,
+          log: [...curr.log, mkLog(label, 'You buy a season\'s silence — no more.', 'neutral')],
+        });
+      }
+    }
+
+    if (defId === 'evt-claud-02' && choiceId === 'so-be-it') {
+      const curr = get();
+      const { patch, logMsg } = resolveClaudiusDefiance(curr);
+      set({
+        ...patch,
+        log: [...curr.log, mkLog(turnLabel(curr), logMsg, 'bad')],
+      });
+    }
+  };
+
   /** A move made for a race before its count, logged with what came of it. */
   const runCampaignMove = (
     race: ContestId,
@@ -1946,7 +2004,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   runIdleSeasons: (n) => {
     const { getEventDef, getEventPackage } = require('../engine/eventEngine');
-    const { viewCard } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
+    const { viewCard, runContext } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
     const { caseStateOf } = require('../engine/caseState') as typeof import('../engine/caseState');
     const notes: string[] = [];
     let seasonsCompleted = 0;
@@ -1971,7 +2029,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         const active = get().activeEvent!;
         const pkg = getEventPackage(active.defId);
         if (pkg) {
-          const card = viewCard(pkg, active.cardId, get(), active.cast, caseStateOf(pkg, active, get().rngSeed));
+          const card = viewCard(pkg, active.cardId, get(), active.cast, caseStateOf(pkg, active, get().rngSeed),
+            runContext(pkg, active, get().family));
           const open = card?.choices.filter((c: ChoiceView) => !c.locked) ?? [];
           const key = (c: ChoiceView) => `${active.defId}:${active.cardId}:${c.id}`;
           const fresh = open.filter((c: ChoiceView) => !taken.has(key(c)));
@@ -3514,6 +3573,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         () => actionRng(`event:${pkg.id}`), previewClientName);
       if (!step) return; // locked
       applyPackageStep(step, set, get);
+      applyCodeConsequences(pkg.id, choiceId);
       return;
     }
 
@@ -3521,7 +3581,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const { WAR_EVENT_DEFS }      = require('../data/warEvents');
     const { SUCCESSION_EVENT_DEFS } = require('../data/successionEvents');
     const { CADET_EVENT_DEFS }    = require('../data/cadetEvents');
-    const { SECRET_EVENT_DEFS }   = require('../data/secretEvents');
     const { CLAUDIUS_ARC_EVENT_DEFS } = require('../data/claudiusArc');
     const { COMPROMISING_EVENT_DEFS } = require('../data/compromisingEvents');
     const { applyEffectString }   = require('../engine/resourceEngine');
@@ -3536,7 +3595,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // no-opped (def lookup failed, activeEvent cleared with zero effect
     // applied). eventEngine.getEventDef already had the correct pool list;
     // this just matches it.
-    const allDefs = [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...SECRET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS];
+    const allDefs = [...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS];
     const def = allDefs.find((d: any) => d.id === s.activeEvent!.defId);
     if (!def) {
       set({ activeEvent: null });
@@ -3596,61 +3655,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     set({ ...statePatch, activeEvent: nextEvent, pendingEvents: remainingPending });
 
-    const defId = s.activeEvent.defId;
-
-    // ── Phase 4, Chunk P4-B — NPC secret demand: comply/defy ────────────────
-    // Demand events carry no per-instance
-    // dynamic data of their own — pendingSecretDemand supplies it (see
-    // models/secret.ts's PendingSecretDemand doc comment).
-    if (
-      (defId === 'evt-secret-demand-leverage' || defId === 'evt-secret-demand-extortion') &&
-      (choiceId === 'comply' || choiceId === 'defy')
-    ) {
-      const curr = get();
-      if (curr.pendingSecretDemand) {
-        const { patch, logMsg } = resolveSecretDemand(curr, curr.pendingSecretDemand, choiceId);
-        const label = turnLabel(curr);
-        set({
-          ...patch,
-          pendingSecretDemand: null,
-          log: [...curr.log, mkLog(label, logMsg, 'neutral')],
-        });
-      }
-    }
-
-    // ── Phase 4, Chunk P4-G — the Claudius arc ──────────────────────────────
-    // evt-claud-01's 'defy' choice branches via nextEventId (handled
-    // entirely by the generic branching logic above, before this function
-    // ever reaches this point — see resolveEventChoice's early return) —
-    // pendingSecretDemand deliberately stays set across that transition so
-    // evt-claud-02's own resolution (below) can still read it.
-    if (defId === 'evt-claud-01') {
-      const curr = get();
-      const label = turnLabel(curr);
-      if (choiceId === 'comply' && curr.pendingSecretDemand) {
-        const { patch, logMsg } = resolveSecretDemand(curr, curr.pendingSecretDemand, 'comply');
-        set({
-          ...patch,
-          pendingSecretDemand: null,
-          log: [...curr.log, mkLog(label, logMsg, 'neutral')],
-        });
-      } else if (choiceId === 'wait') {
-        set({
-          pendingSecretDemand: null,
-          claudiusPatience: BALANCE.secrets.claudius.patienceSeasons,
-          log: [...curr.log, mkLog(label, 'You buy a season\'s silence — no more.', 'neutral')],
-        });
-      }
-    }
-
-    if (defId === 'evt-claud-02' && choiceId === 'so-be-it') {
-      const curr = get();
-      const { patch, logMsg } = resolveClaudiusDefiance(curr);
-      set({
-        ...patch,
-        log: [...curr.log, mkLog(turnLabel(curr), logMsg, 'bad')],
-      });
-    }
+    applyCodeConsequences(s.activeEvent.defId, choiceId);
 
     if (_addClient) {
       set((s2) => ({ clients: [...s2.clients, _addClient] }));

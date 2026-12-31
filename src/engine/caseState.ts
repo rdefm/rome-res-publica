@@ -4,11 +4,15 @@
 
 import type { CaseState, CaseValue, EventInstance } from '../models/event';
 import type {
-  EventPackage, PackageCondition, StateChange, StateCondition, StateVar,
+  CheckModifier, EventPackage, PackageCheck, PackageCondition, StateChange, StateCondition, StateVar,
 } from '../models/eventPackage';
 import { deriveRng } from '../utils/seededRng';
 
 export const isStateCondition = (c: PackageCondition): c is StateCondition => c.type === 'state';
+
+/** A fixed skill check has none. */
+export const modifiersOf = (check: PackageCheck | undefined): CheckModifier[] =>
+  (check && 'modifiers' in check ? check.modifiers : []);
 
 /** Everything a variable can be; null for a number. */
 export function valuesOf(v: StateVar): CaseValue[] | null {

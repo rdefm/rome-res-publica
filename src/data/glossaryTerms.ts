@@ -127,7 +127,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'check',
     term: 'Check',
-    definition: 'A choice that may succeed or fail. Its odds are shown before you choose, with what raises or lowers them.',
+    definition: 'A choice that may succeed or fail. Most show their odds before you choose, with what raises or lowers them. Some test a skill against a number: the card says whether it will succeed.',
   },
   {
     id: 'basilica',

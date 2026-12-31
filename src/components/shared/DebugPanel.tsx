@@ -15,7 +15,6 @@ import { EVENT_DEFS } from '../../data/events';
 import { WAR_EVENT_DEFS } from '../../data/warEvents';
 import { SUCCESSION_EVENT_DEFS } from '../../data/successionEvents';
 import { CADET_EVENT_DEFS } from '../../data/cadetEvents';
-import { SECRET_EVENT_DEFS } from '../../data/secretEvents';
 import { CLAUDIUS_ARC_EVENT_DEFS } from '../../data/claudiusArc';
 import { COMPROMISING_EVENT_DEFS } from '../../data/compromisingEvents';
 import { BALANCE } from '../../data/balance';
@@ -228,7 +227,7 @@ function EventsSection() {
   // CLAUDIUS_ARC_EVENT_DEFS/COMPROMISING_EVENT_DEFS),
   // matching eventEngine.getEventDef's combined lookup exactly.
   const listed: Array<{ id: string; title: string; weight: number }> = [
-    ...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...SECRET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS,
+    ...EVENT_DEFS, ...WAR_EVENT_DEFS, ...SUCCESSION_EVENT_DEFS, ...CADET_EVENT_DEFS, ...CLAUDIUS_ARC_EVENT_DEFS, ...COMPROMISING_EVENT_DEFS,
     ...EVENT_PACKAGES.map(p => ({ id: p.id, title: p.cards[0].title, weight: p.weight })),
   ];
   const filtered = listed.filter(e =>

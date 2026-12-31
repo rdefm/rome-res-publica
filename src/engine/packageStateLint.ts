@@ -6,7 +6,7 @@ import type { CaseState, CaseValue } from '../models/event';
 import type {
   EventPackage, PackageCard, PackageChoice, PackageCondition, StateCondition, StateVar,
 } from '../models/eventPackage';
-import { applyChanges, isStateCondition, rollable, startState, stateHolds } from './caseState';
+import { applyChanges, isStateCondition, modifiersOf, rollable, startState, stateHolds } from './caseState';
 
 const MAX_STATES = 30000;
 
@@ -56,7 +56,7 @@ export function lintStateRefs(pkg: EventPackage): string[] {
     for (const c of card.choices) {
       const where = `${name} › ${card.id} › ${c.id}`;
       conditionsOf(c).filter(isStateCondition).forEach(cond => check(where, cond));
-      for (const m of c.check?.modifiers ?? []) {
+      for (const m of modifiersOf(c.check)) {
         if (m.type === 'condition' && isStateCondition(m.condition)) check(where, m.condition);
       }
       for (const key of ['success', 'failure'] as const) {

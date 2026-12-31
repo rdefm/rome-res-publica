@@ -35,7 +35,13 @@ export default function EventModal() {
       animationType="fade"
     >
       {pkg ? (
-        <PackageCard pkg={pkg} instance={activeEvent} onChoiceMade={resolveEvent} />
+        <PackageCard
+          // A new card starts fresh, with no result text or client name carried over.
+          key={`${activeEvent.defId}:${activeEvent.cardId}:${activeEvent.firedAtTurn}`}
+          pkg={pkg}
+          instance={activeEvent}
+          onChoiceMade={resolveEvent}
+        />
       ) : (
         <EventCard
           def={def!}

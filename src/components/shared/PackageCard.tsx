@@ -1,10 +1,16 @@
 // One card of an event package: art, text, and choices with their odds, what
 // moves them, and why a locked one is locked. Rules live in engine/cardRunner.
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
-import { viewCard } from '../../engine/cardRunner';
+import { viewCard, runContext } from '../../engine/cardRunner';
+import { outcomeOf } from '../../engine/packageStep';
+import { officeEventMan } from '../../engine/eventEngine';
+import { generateClientName } from '../../engine/clientEngine';
+import { splitEffect } from '../../engine/effectTokens';
+import { deriveRng } from '../../utils/seededRng';
+import type { ClientType } from '../../models/client';
 import { caseStateOf } from '../../engine/caseState';
 import type { CardView, ChoiceView, MeterView } from '../../engine/cardRunner';
 import type { EventPackage } from '../../models/eventPackage';
@@ -19,15 +25,36 @@ import InfoTap from './InfoTap';
 interface PackageCardProps {
   pkg: EventPackage;
   instance: EventInstance;
-  onChoiceMade: (choiceId: string) => void;
+  onChoiceMade: (choiceId: string, previewClientName?: string) => void;
 }
 
 export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCardProps) {
   // A condition can read almost any field, so subscribe to the view itself:
   // this re-renders only when something on the card changes.
   const viewJson = useGameStore(s => JSON.stringify(
-    viewCard(pkg, instance.cardId, s, instance.cast, caseStateOf(pkg, instance, s.rngSeed)),
+    viewCard(pkg, instance.cardId, s, instance.cast, caseStateOf(pkg, instance, s.rngSeed),
+      runContext(pkg, instance, s.family)),
   ));
+  const officeMan = useGameStore(s => {
+    const man = officeEventMan(pkg, instance, s.family);
+    return man && !man.isPlayer ? man.name : undefined;
+  });
+  /** The choice taken, while its result text is read. */
+  const [taken, setTaken] = useState<{ choiceId: string; text: string } | null>(null);
+
+  // A client the card may bring is named before he is taken on, so the text can
+  // use the name the player will get.
+  const [previewClientName, setPreviewClientName] = useState<string>();
+  useEffect(() => {
+    const card = pkg.cards.find(c => c.id === (instance.cardId ?? pkg.start));
+    const token = card?.choices
+      .flatMap(c => splitEffect(c.success.effects ?? ''))
+      .find(segment => segment.startsWith('addClient:'));
+    if (!token || instance.clientName) return;
+    const { clients, rngSeed, turnNumber } = useGameStore.getState();
+    setPreviewClientName(generateClientName(token.split(':')[1] as ClientType, clients,
+      deriveRng(rngSeed, turnNumber, `action:clientName:${pkg.id}`)));
+  }, [pkg, instance.cardId, instance.clientName]);
   const gensName = useGameStore(s => s.gensName);
   const gensSurname = useGameStore(s => s.gensSurname);
   const gensPlural = useGameStore(s => s.gensPlural);
@@ -36,7 +63,7 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
   if (!view) return null;
 
   const text = (s: string) => fillEventText(s, {
-    clientName: instance.clientName,
+    clientName: instance.clientName ?? previewClientName,
     clientType: instance.clientType,
     gensName, gensSurname, gensPlural,
   });
@@ -46,12 +73,25 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
   const block = DAY_BLOCKS.find(b => dayCondition?.type === 'dayChoice' && b.id === dayCondition.block);
   const isFirstCard = (instance.cardId ?? pkg.start) === pkg.start;
 
+  // Code that raised the event may have worded its first card itself.
+  const title = (isFirstCard && instance.title) || view.card.title;
+  const body = (isFirstCard && instance.bodyText) || view.card.body;
+
+  const choose = (choiceId: string) => {
+    const result = outcomeOf(pkg, instance, choiceId, useGameStore.getState())?.text;
+    if (result) setTaken({ choiceId, text: result });
+    else onChoiceMade(choiceId, previewClientName);
+  };
+
   return (
     <View style={styles.card}>
       {block && isFirstCard && <Text style={styles.block}>{block.label}</Text>}
       <Image source={EVENT_IMAGES[view.card.image]} style={styles.art} />
-      <Text style={styles.title}>{text(view.card.title)}</Text>
-      <Text style={styles.body}>{text(view.card.body)}</Text>
+      <Text style={styles.title}>{text(title)}</Text>
+      {officeMan && (
+        <Text style={styles.officeMan}>This falls to {officeMan}'s office. His skill decides any test.</Text>
+      )}
+      <Text style={styles.body}>{text(body)}</Text>
       {view.meter && (
         <View>
           {view.meter.term ? (
@@ -69,14 +109,27 @@ export default function PackageCard({ pkg, instance, onChoiceMade }: PackageCard
       )}
       {view.choices.some(c => c.odds !== undefined) && (
         <InfoTap termId="check">
-          <Text style={styles.oddsKey}>Odds of success are shown beside a check</Text>
+          <Text style={styles.oddsKey}>A check shows its odds, or whether it will succeed</Text>
         </InfoTap>
       )}
-      <View style={styles.choices}>
-        {view.choices.map(choice => (
-          <Choice key={choice.id} choice={choice} onPress={() => onChoiceMade(choice.id)} />
-        ))}
-      </View>
+      {taken ? (
+        <View style={styles.choices}>
+          <Text style={styles.resultText}>{text(taken.text)}</Text>
+          <TouchableOpacity
+            style={styles.choice}
+            onPress={() => { setTaken(null); onChoiceMade(taken.choiceId, previewClientName); }}
+            activeOpacity={0.75}
+          >
+            <Text style={styles.choiceLabel}>Continue</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.choices}>
+          {view.choices.map(choice => (
+            <Choice key={choice.id} choice={choice} onPress={() => choose(choice.id)} />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -88,7 +141,8 @@ function MeterText({ meter }: { meter: MeterView }) {
 function Choice({ choice, onPress }: { choice: ChoiceView; onPress: () => void }) {
   const factors = choice.factors
     .map(f => `${f.label} (${f.bonus >= 0 ? '+' : '−'}${Math.abs(f.bonus)})`);
-  const notes = [choice.costText, ...factors, choice.detail].filter(Boolean).join(' · ');
+  const notes = [choice.costText, choice.threshold, ...factors, choice.detail].filter(Boolean).join(' · ');
+  const chance = choice.threshold ? (choice.odds ? 'Will succeed' : 'Will fail') : `${choice.odds}%`;
 
   return (
     <TouchableOpacity
@@ -99,7 +153,7 @@ function Choice({ choice, onPress }: { choice: ChoiceView; onPress: () => void }
     >
       <View style={styles.choiceRow}>
         <Text style={styles.choiceLabel}>{choice.label}</Text>
-        {choice.odds !== undefined && <Text style={styles.odds}>{choice.odds}%</Text>}
+        {choice.odds !== undefined && <Text style={styles.odds}>{chance}</Text>}
       </View>
       {!!notes && <Text style={styles.choiceNotes}>{notes}</Text>}
       {!!choice.locked && <Text style={styles.lockReason}>{choice.locked}</Text>}
@@ -136,6 +190,18 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.display,
     fontSize: 18,
     fontWeight: '700',
+  },
+  officeMan: {
+    color: COLORS.dust,
+    fontFamily: FONTS.ui,
+    fontSize: 12,
+  },
+  resultText: {
+    color: COLORS.marble,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    lineHeight: 21,
+    fontStyle: 'italic',
   },
   body: {
     color: COLORS.marble,

@@ -2,9 +2,9 @@
 // Static content only (CLAUDE.md layer rule) — the defiance-trial math lives
 // in secretEngine.resolveClaudiusDefiance, right beside its general-purpose
 // sibling resolveSecretDemand. evt-claud-01/02 are weight-0, force-injected
-// exactly like data/secretEvents.ts's generic demand events, but scripted
+// exactly like the generic data/packages/secret-demand-*.json events, but scripted
 // and three-choiced (Comply / Play for time / Defy) rather than generic and
-// two-choiced — hence their own file rather than folding into secretEvents.ts.
+// two-choiced — hence their own file rather than folding into those.
 
 import type { EventDef } from '../models/event';
 import type { Secret } from '../models/secret';

@@ -7,7 +7,8 @@ import { OFFICES, TRIBUNE_OFFICE } from '../../src/data/offices';
 import { ALL_ASSET_DEFINITIONS } from '../../src/data/cityAssets';
 import { DAY_BLOCKS, DAY_OPTION_TITLES } from '../../src/data/dayBlocks';
 import { HOUSE_FURNISHINGS } from '../../src/data/houseFurnishings';
-import { viewCard } from '../../src/engine/cardRunner';
+import { runContext, viewCard } from '../../src/engine/cardRunner';
+import { CODE_EVENTS } from '../../src/data/codeEvents';
 import type { CardView } from '../../src/engine/cardRunner';
 import { fillCast } from '../../src/engine/castEngine';
 import { splitEffect } from '../../src/engine/effectTokens';
@@ -16,7 +17,7 @@ import type {
   CastRole, EventPackage, Outcome, PackageCard, PackageChoice, PackageCondition, StateVar,
 } from '../../src/models/eventPackage';
 import type { CaseState, CaseValue, EventCast, EventCondition } from '../../src/models/event';
-import { caseStateOf, isStateCondition, valuesOf } from '../../src/engine/caseState';
+import { caseStateOf, isStateCondition, modifiersOf, valuesOf } from '../../src/engine/caseState';
 import type { GameState } from '../../src/state/gameStore';
 import { checkPackage } from './check';
 import {
@@ -94,6 +95,7 @@ function select(
 
 // ─── Pickers ─────────────────────────────────────────────────────────────────
 
+const SKILL_OPTIONS: Array<[string, string]> = [['rhetoric', 'Rhetoric'], ['martial', 'Martial'], ['intrigus', 'Intrigus']];
 const OPERATORS: Array<[string, string]> = [
   ['gte', 'at least'], ['gt', 'more than'], ['lte', 'at most'], ['lt', 'less than'], ['eq', 'exactly'],
 ];
@@ -489,6 +491,7 @@ function outcomeEditor(key: string, title: string, out: Outcome) {
   const later = out.followUp;
   let other = '';
   return group(title,
+    field('What the player reads afterwards', area(`${key}.text`, out.text, v => put(out, 'text', v))),
     el('div', { className: 'row' },
       field('Next card', select(`${key}.next`, out.next ?? '', cardOptions(pkg, 'the event ends'), v => put(out, 'next', v))),
       button('New card', () => change(() => { out.next = addCard(pkg, images[0]).id; }), { className: 'small' })),
@@ -576,12 +579,22 @@ function choiceEditor(
           }
         }),
       }), 'Decided by a check'),
-    check && group('Check',
+    check && field('Kind of check', select(`${key}.kind`, 'atLeast' in check ? 'fixed' : 'chance',
+      [['chance', 'A percentage chance'], ['fixed', 'Succeeds if a skill meets a number']],
+      kind => change(() => {
+        choice.check = kind === 'fixed' ? { skill: 'rhetoric', atLeast: 5 } : { base: 50, modifiers: [] };
+      }))),
+    check && 'atLeast' in check && group('Check',
+      field('Skill', select(`${key}.skill`, check.skill, SKILL_OPTIONS,
+        v => change(() => { check.skill = v as typeof check.skill; }))),
+      field('Must be at least', input(`${key}.atLeast`, check.atLeast,
+        v => change(() => { check.atLeast = Math.trunc(Number(v)); }), 'number'))),
+    check && 'modifiers' in check && group('Check',
       field('Base chance (%)', input(`${key}.base`, check.base, v => change(() => { check.base = Number(v); }), 'number')),
       check.modifiers.map((m, j) => el('div', { className: 'row wrap' },
         m.type === 'skill'
           ? [
-            field('Skill', select(`${key}.m${j}`, m.skill, [['rhetoric', 'Rhetoric'], ['martial', 'Martial'], ['intrigus', 'Intrigus']],
+            field('Skill', select(`${key}.m${j}`, m.skill, SKILL_OPTIONS,
               v => change(() => { m.skill = v as typeof m.skill; }))),
             field('Per point', input(`${key}.mp${j}`, m.perPoint, v => change(() => { m.perPoint = Number(v); }), 'number')),
           ]
@@ -608,6 +621,28 @@ function choiceEditor(
     button('Delete choice', () => change(() => { card.choices.splice(i, 1); }), { className: 'small' }));
 }
 
+/** Other texts for other case states: the first whose conditions all hold shows. */
+function variantsEditor(card: PackageCard): Child {
+  const vars = open!.pkg.state ?? [];
+  if (!vars.length) return false;
+  return group('Other text, shown instead when',
+    (card.variants ?? []).map((variant, i) => el('div', { className: 'block-edit' },
+      variant.when.map((c, j) => el('div', { className: 'row condition' },
+        select(`v${i}.w${j}.name`, c.name, varOptions(),
+          name => change(() => { variant.when[j] = newStateCondition(varNamed(name)!); })),
+        select(`v${i}.w${j}.op`, c.op, varNamed(c.name)?.type === 'number' ? OPERATORS : STATE_OPERATORS,
+          op => change(() => { c.op = op as typeof c.op; })),
+        valueControl(`v${i}.w${j}.value`, varNamed(c.name), c.value, value => change(() => { c.value = value; })))),
+      field('Text', area(`v${i}.body`, variant.body, v => change(() => { variant.body = v; }))),
+      button('Remove this text', () => change(() => {
+        card.variants!.splice(i, 1);
+        if (!card.variants!.length) delete card.variants;
+      }), { className: 'small' }))),
+    button('Add a text', () => change(() => {
+      (card.variants ??= []).push({ when: [newStateCondition(vars[0])], body: card.body });
+    }), { className: 'small' }));
+}
+
 /** Both families' odds; a package too broken to run shows none. */
 function bothOdds(pkg: EventPackage, id: string): Partial<Record<FamilyId, FamilyOdds>> {
   try {
@@ -628,6 +663,12 @@ function cardEditor(pkg: EventPackage, card: PackageCard) {
     })),
     field('Title', input('card.title', card.title, v => change(() => { card.title = v; }))),
     field('Text', area('card.body', card.body, v => change(() => { card.body = v; }))),
+    variantsEditor(card),
+    card.id === pkg.start && CODE_EVENTS[pkg.id] && el('p', { className: 'odds' }, [
+      `What the choices "${CODE_EVENTS[pkg.id].choices.join('" and "')}" do is decided by the game's code, `,
+      'so they cannot be removed or added to. The text is yours to change. ',
+      `The game fills ${Object.keys(CODE_EVENTS[pkg.id].fills).map(k => `{${k}}`).join(', ')}.`,
+    ].join('')),
     checkbox('A hub: the player comes back to this card', !!card.hub, on => put(card, 'hub', on || undefined)),
     field('Image', el('div', { className: 'images' }, images.map(key =>
       button('', () => change(() => { card.image = key; }), { className: card.image === key ? 'on' : '', title: key })))),
@@ -770,14 +811,15 @@ function phone(pkg: EventPackage, view: CardView, state: GameState, take?: (choi
     el('div', { className: 'body' }, text(view.card.body)),
     view.choices.map(choice => {
       const factors = choice.factors.map(f => `${f.label} (${f.bonus >= 0 ? '+' : '−'}${Math.abs(f.bonus)})`);
-      const notes = [choice.costText, ...factors, choice.detail].filter(Boolean).join(' · ');
+      const notes = [choice.costText, choice.threshold, ...factors, choice.detail].filter(Boolean).join(' · ');
+      const chance = choice.threshold ? (choice.odds ? 'Will succeed' : 'Will fail') : `${choice.odds}%`;
       const open = take && !choice.locked;
       return el('div', {
         className: `choice${choice.locked ? ' locked' : ''}${open ? ' open' : ''}`,
         onclick: open ? () => take(choice.id) : null,
       },
         el('div', { className: 'label' }, el('span', {}, choice.label),
-          choice.odds !== undefined && el('span', {}, `${choice.odds}%`)),
+          choice.odds !== undefined && el('span', {}, chance)),
         notes && el('div', { className: 'notes' }, notes),
         choice.locked && el('div', { className: 'why' }, choice.locked));
     })));
@@ -845,7 +887,7 @@ function wholeState(pkg: EventPackage) {
   const flags = [...new Set([...pkg.conditions, ...pkg.cards.flatMap(c => c.choices.flatMap(ch => [
     ...(ch.shownIf ?? []),
     ...(ch.requires ?? []).map(r => r.condition),
-    ...(ch.check?.modifiers.flatMap(m => (m.type === 'condition' ? [m.condition] : [])) ?? []),
+    ...modifiersOf(ch.check).flatMap(m => (m.type === 'condition' ? [m.condition] : [])),
   ]))].flatMap(c => (c.type === 'flag' ? [c.key] : [])))];
 
   return el('details', { open: moreState, ontoggle: (e: any) => { moreState = e.target.open; } },
@@ -909,7 +951,7 @@ function playTab(pkg: EventPackage) {
   };
   const now = play;
   const view = now?.instance && viewCard(pkg, now.instance.cardId, now.state, now.instance.cast,
-    caseStateOf(pkg, now.instance, now.state.rngSeed));
+    caseStateOf(pkg, now.instance, now.state.rngSeed), runContext(pkg, now.instance, now.state.family));
   return [
     ...basics(),
     wholeState(pkg),
