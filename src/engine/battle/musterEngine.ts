@@ -415,10 +415,7 @@ export function buildRansomDemandNotice(
 }
 
 export function buildCapturedElephantNotice(playerCharacterId: string, turnNumber: number): EventInstance {
-  return injectNoticeEvent('evt-captured-elephant-notice', turnNumber, playerCharacterId, {
-    title: 'Beasts of War, Now Ours',
-    bodyText: 'The beasts of Carthage now eat from Roman hands. Philon is against it.',
-  });
+  return injectNoticeEvent('evt-captured-elephant-notice', turnNumber, playerCharacterId);
 }
 
 // ─── applyBattleOutcome — the main write-back bridge ────────────────────────

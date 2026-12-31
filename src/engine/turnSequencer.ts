@@ -620,7 +620,7 @@ export function processSeason(state: GameState): {
   }
 
   // 5a. Multi-ticker event injection
-  for (const def of EVENT_DEFS) {
+  for (const def of [...EVENT_DEFS, ...EVENT_PACKAGES.filter(p => p.trigger === 'queued')]) {
     const hasMultiCrisis = def.conditions.some(c => c.type === 'multiCrisis');
     if (!hasMultiCrisis) continue;
     const cooldownKey = `${def.id}-cooldown`;

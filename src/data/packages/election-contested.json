@@ -1,0 +1,45 @@
+{
+  "id": "evt-election-contested",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Result Is Challenged",
+      "body": "Rivals are not conceding. Three days after the comitia, a formal challenge has been lodged with the presiding magistrate. Your opponents claim irregularities in the tribal count. The challenge may go nowhere — but it will cost you time, political capital, and the appearance of certainty that a new officeholder needs.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "accept-result",
+          "label": "Accept the process — let the magistrates rule",
+          "success": {
+            "effects": "fides-5"
+          }
+        },
+        {
+          "id": "challenge-back",
+          "label": "Counter-challenge: demand a full recount and make it expensive for them",
+          "check": {
+            "skill": "rhetoric",
+            "atLeast": 6
+          },
+          "success": {
+            "effects": "fides+3|crisis-constitution+3"
+          },
+          "failure": {
+            "effects": "fides-8|crisis-constitution+6"
+          }
+        },
+        {
+          "id": "pay-to-settle",
+          "label": "Quietly compensate the challengers and make them go away (−30 Asses)",
+          "success": {
+            "effects": "gold-30|fides+2"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "evt-npc-consul-opposes",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Your Colleague Acts Against You",
+      "body": "Your co-consul has used his authority to publicly oppose your family's position in the Senate. He spoke at length, drawing applause from his allies. The chamber watched to see how you would respond.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "confront",
+          "label": "Confront him publicly (Rhetoric check, difficulty 6)",
+          "check": {
+            "skill": "rhetoric",
+            "atLeast": 6
+          },
+          "success": {
+            "effects": "fides+8|setFlag:consul-confrontation-won:true"
+          },
+          "failure": {
+            "effects": "fides-5"
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "Say nothing — let it pass",
+          "success": {
+            "effects": "fides-3"
+          }
+        },
+        {
+          "id": "negotiate",
+          "label": "Offer a private concession (−15 Asses)",
+          "success": {
+            "effects": "gold-15|fides+4"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "evt-rivals-agent-turned",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Spy Offers Himself",
+      "body": "Confronted with what your intrigus network uncovered, the man admits everything — he was placed in your household eighteen months ago, reporting on your correspondence and your visitors to a rival clan. Rather than face exposure, he offers something rarer than an apology: continued service, now reporting to you on the household that sent him.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "turn-him",
+          "label": "Accept him as a double agent",
+          "success": {
+            "effects": "fides+6|setFlag:rival-agent-turned:true"
+          }
+        },
+        {
+          "id": "dismiss",
+          "label": "Dismiss him quietly — the risk of a second betrayal is too high",
+          "success": {
+            "effects": "fides+2"
+          }
+        }
+      ]
+    }
+  ]
+}

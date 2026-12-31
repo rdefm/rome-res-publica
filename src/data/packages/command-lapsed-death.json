@@ -1,0 +1,22 @@
+{
+  "id": "evt-command-lapsed-death",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Command Falls Vacant",
+      "body": "The theatre command falls vacant.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

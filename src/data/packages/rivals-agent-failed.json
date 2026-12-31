@@ -1,0 +1,31 @@
+{
+  "id": "evt-rivals-agent-failed",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Trail Goes Cold",
+      "body": "Your agents return with suspicion and no proof. Someone in the household is almost certainly reporting to a rival, but every thread they pulled led to a servant who was, on closer inspection, exactly who they claimed to be. Whoever it is has covered their tracks well — which is itself a kind of confirmation.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "tighten-security",
+          "label": "Tighten household security and limit sensitive discussion (−10 Asses)",
+          "success": {
+            "effects": "gold-10|setFlag:household-security-tightened:true"
+          }
+        },
+        {
+          "id": "let-it-go",
+          "label": "Let it go — a household run on suspicion is not a household worth keeping",
+          "success": {
+            "effects": "fides-3"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "evt-legion-deserters-covered",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Numbers Do Not Add Up",
+      "body": "A junior quaestor, reviewing the muster rolls for an unrelated audit, has noticed the discrepancy your officers were paid to smooth over. He has said nothing publicly — yet. He has, however, requested a private audience, and he did not phrase it as a request.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "bribe",
+          "label": "Ensure his continued discretion (−25 Asses)",
+          "success": {
+            "effects": "gold-25|setFlag:desertion-coverup-bribed:true"
+          }
+        },
+        {
+          "id": "confess",
+          "label": "Get ahead of it — disclose the true figures yourself",
+          "success": {
+            "effects": "fides-10|clearFlag:legion-desertion-hidden"
+          }
+        },
+        {
+          "id": "intimidate",
+          "label": "Remind him whose patronage his career depends on (Rhetoric check, difficulty 6)",
+          "check": {
+            "skill": "rhetoric",
+            "atLeast": 6
+          },
+          "success": {
+            "effects": "fides+2|setFlag:desertion-coverup-held:true"
+          },
+          "failure": {
+            "effects": "fides-12|crisis-constitution+5"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "evt-senate-cannot-act",
+  "trigger": "queued",
+  "conditions": [
+    {
+      "type": "multiCrisis",
+      "conditions": [
+        {
+          "track": "constitution",
+          "op": "gte",
+          "value": 60
+        },
+        {
+          "track": "war",
+          "op": "gte",
+          "value": 50
+        }
+      ]
+    }
+  ],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Senate Sits in Silence",
+      "body": "For the third session running, the Senate has adjourned without a quorum willing to vote on anything of consequence. Factions boycott each other's motions. Consuls issue edicts that other magistrates simply decline to enforce. Rome's government, for the moment, exists mostly on paper.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "force-session",
+          "label": "Use your office to compel a quorum (Rhetoric check, difficulty 7)",
+          "check": {
+            "skill": "rhetoric",
+            "atLeast": 7
+          },
+          "success": {
+            "effects": "fides+6|crisis-constitution-8"
+          },
+          "failure": {
+            "effects": "fides-6|crisis-constitution+5"
+          }
+        },
+        {
+          "id": "govern-around-it",
+          "label": "Govern by edict and precedent while the Senate stalls",
+          "success": {
+            "effects": "crisis-constitution+6|setFlag:senate-bypassed:true"
+          }
+        },
+        {
+          "id": "wait",
+          "label": "Wait it out — the deadlock will break on its own",
+          "success": {
+            "effects": "crisis-constitution+3"
+          }
+        }
+      ]
+    }
+  ]
+}

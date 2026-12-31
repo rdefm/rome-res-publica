@@ -1,0 +1,22 @@
+{
+  "id": "evt-wounded-notice",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Wounded in Battle",
+      "body": "A dispatch from the field reports a wound taken in the press of battle.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

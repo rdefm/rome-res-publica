@@ -1,0 +1,45 @@
+{
+  "id": "evt-creditors-demand",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Creditors Arrive",
+      "body": "Three men from different banking houses arrive on the same morning — separately, but they know each other. They do not ask for payment. They ask, with the patience of men who have other options, for \"clarity regarding the Republic's intentions with respect to outstanding obligations.\" What they mean is: the coin is running out, they know it, and they would like something in writing before the situation becomes unmanageable. The meeting lasts an hour. You leave it poorer in spirit if not yet in money. A loss of twenty asses follows by the end of the week regardless.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "pay-quietly",
+          "label": "Pay the twenty asses with as much dignity as possible",
+          "success": {
+            "effects": "denarii-20|crisis-economy-3"
+          }
+        },
+        {
+          "id": "negotiate",
+          "label": "Negotiate a structured repayment arrangement (−20 Asses, buy time)",
+          "check": {
+            "skill": "intrigus",
+            "atLeast": 6
+          },
+          "success": {
+            "effects": "denarii-20|fides+3|crisis-economy-5"
+          },
+          "failure": {
+            "effects": "denarii-20|crisis-economy+5"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Refuse payment and show them out — Rome does not answer to financiers",
+          "success": {
+            "effects": "denarii-20|crisis-economy+8|fides-5"
+          }
+        }
+      ]
+    }
+  ]
+}

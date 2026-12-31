@@ -1,0 +1,70 @@
+{
+  "id": "evt-gracchan-moment",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Tribune Moves Against the Senate",
+      "body": "A tribune has taken his reform bill directly to the tribal assembly, bypassing the Senate entirely — a manoeuvre with a name in Rome now, spoken with admiration by some and dread by others. The chamber is furious. The Forum is electric. Whatever happens next will be remembered as a precedent, for good or for catastrophe.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "support",
+          "label": "Publicly support the tribune's manoeuvre",
+          "success": {
+            "next": "aftermath"
+          },
+          "comments": "Written with effects 'plebs+8|fides-6|crisis-constitution+6', which have never applied: the choice only leads on."
+        },
+        {
+          "id": "oppose",
+          "label": "Side with the Senate against the precedent",
+          "success": {
+            "next": "aftermath"
+          },
+          "comments": "Written with effects 'fides+6|plebs-8|crisis-constitution+4', which have never applied: the choice only leads on."
+        },
+        {
+          "id": "abstain",
+          "label": "Take no public position — let others own the consequences",
+          "success": {
+            "next": "aftermath"
+          },
+          "comments": "Written with effects 'crisis-constitution+8', which have never applied: the choice only leads on."
+        }
+      ]
+    },
+    {
+      "id": "aftermath",
+      "title": "The Precedent Settles",
+      "body": "The vote is done, one way or another, but the manner of it lingers in every subsequent session. Senators who once treated the tribal assembly as a formality now watch it the way a man watches a fire that has already jumped one firebreak. Nobody says the Republic has changed. Everybody behaves as though it has.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "Let the new precedent stand",
+          "success": {
+            "effects": "crisis-constitution+3"
+          }
+        },
+        {
+          "id": "push-back",
+          "label": "Argue for procedural safeguards before the next assembly vote (Rhetoric check, difficulty 6)",
+          "check": {
+            "skill": "rhetoric",
+            "atLeast": 6
+          },
+          "success": {
+            "effects": "fides+4|crisis-constitution-5"
+          },
+          "failure": {
+            "effects": "fides-4|crisis-constitution+3"
+          }
+        }
+      ]
+    }
+  ]
+}

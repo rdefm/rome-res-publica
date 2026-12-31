@@ -1,0 +1,45 @@
+{
+  "id": "evt-tribune-veto-retaliation",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Vetoed Clan Responds",
+      "body": "A senior member of the clan whose bills you have blocked arrives at your domus unannounced. He does not threaten — men of his standing do not threaten directly. He simply describes, in careful detail, the things that tend to happen to families who accumulate too many enemies in the Senate. His clan's allies have taken note of your tribunate. They are keeping records.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "appease",
+          "label": "Offer a concession and smooth things over (−10 Fides)",
+          "success": {
+            "effects": "fides-10"
+          }
+        },
+        {
+          "id": "stand-firm",
+          "label": "Stand firm — the Tribune's veto is constitutional and beyond reproach",
+          "check": {
+            "skill": "rhetoric",
+            "atLeast": 5
+          },
+          "success": {
+            "effects": "fides+3"
+          },
+          "failure": {
+            "effects": "fides-8|crisis-constitution+3"
+          }
+        },
+        {
+          "id": "invoke-immunity",
+          "label": "Invoke tribunician sacrosanctity — remind them what it means to threaten a Tribune",
+          "success": {
+            "effects": "fides+5|setFlag:sacrosanctity-invoked:true"
+          }
+        }
+      ]
+    }
+  ]
+}

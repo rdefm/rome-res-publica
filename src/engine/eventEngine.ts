@@ -38,7 +38,7 @@ export function getEffectiveSkill(
 // Shared builder for weight-0, single-choice, Philon-voiced interstitials —
 // used by P2-B (patron tier-up), P2-D (leader death), and P2-F (grand
 // munificence acts). Push the returned instance onto state.pendingEvents;
-// the def itself (weight: 0, in events.ts) supplies the fallback title/body
+// the package (weight 0, in data/packages) supplies the fallback title/body
 // and the "Continue" choice — title/bodyText here override it dynamically.
 export function injectNoticeEvent(
   defId: string,

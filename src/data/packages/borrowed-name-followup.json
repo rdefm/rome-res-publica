@@ -1,0 +1,38 @@
+{
+  "id": "evt-borrowed-name-followup",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Name Was Never His",
+      "body": "The client you welcomed under the name {clientName} has been exposed — quietly, but not quietly enough. The name was borrowed from a family long extinct in the north, and the man wearing it has debts, enemies, and a talent for both that he did not disclose. Whatever he brought to your household, he brought it under false pretences.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "confront",
+          "label": "Confront him and demand the truth",
+          "success": {
+            "effects": "fides+3|setFlag:borrowed-name-confronted:true"
+          }
+        },
+        {
+          "id": "quietly-release",
+          "label": "Release him from the household without incident",
+          "success": {
+            "effects": "fides-2"
+          }
+        },
+        {
+          "id": "keep-him",
+          "label": "Say nothing — a useful man is a useful man, whatever his name",
+          "success": {
+            "effects": "fides-5|setFlag:borrowed-name-kept:true"
+          }
+        }
+      ]
+    }
+  ]
+}

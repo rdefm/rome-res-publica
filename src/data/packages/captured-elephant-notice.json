@@ -1,0 +1,22 @@
+{
+  "id": "evt-captured-elephant-notice",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Beasts of War, Now Ours",
+      "body": "The beasts of Carthage now eat from Roman hands. Philon is against it.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

@@ -227,11 +227,12 @@ describe('pickRandomEvent — weight:0 exclusion', () => {
     'evt-creditors-demand',
   ];
 
-  test('all weight:0 events have weight === 0 in EVENT_DEFS', () => {
-    for (const id of WEIGHT_ZERO_IDS) {
-      const def = EVENT_DEFS.find(d => d.id === id);
-      expect(def).toBeDefined();
-      expect(def!.weight).toBe(0);
+  // evt-gracchan-aftermath is now a card of evt-gracchan-moment.
+  const packaged = WEIGHT_ZERO_IDS.filter(id => id !== 'evt-gracchan-aftermath').map(id => getEventPackage(id)!);
+
+  test('all weight:0 events have weight === 0 and are only reached by queueing', () => {
+    for (const pkg of packaged) {
+      expect(pkg).toMatchObject({ weight: 0, trigger: 'queued' });
     }
   });
 
@@ -240,7 +241,7 @@ describe('pickRandomEvent — weight:0 exclusion', () => {
     const selected = new Set<string>();
 
     for (let i = 0; i < 1000; i++) {
-      const picked = pickRandomEvent(EVENT_DEFS, state as any, Math.random);
+      const picked = pickRandomEvent([...EVENT_DEFS, ...packaged], state as any, Math.random);
       if (picked) selected.add(picked.id);
     }
 

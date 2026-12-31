@@ -10,7 +10,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Every notice opens in the tool
-- [ ] Runtime title and body overrides still apply
-- [ ] Old definitions removed for converted events
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Every notice opens in the tool
+- [x] Runtime title and body overrides still apply
+- [x] Old definitions removed for converted events
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors

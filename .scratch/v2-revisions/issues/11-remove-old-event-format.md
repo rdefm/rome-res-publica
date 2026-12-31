@@ -23,3 +23,9 @@
 
 - `scripts/eventAudit.ts` counts only `EventDef`s, so the converted season events have dropped out of its random-pool figures. Make it read packages.
 - `SCRIPTED_EVENT_POOLS` in `data/eventPools.ts` is now empty; remove it with the pools.
+
+## Notes from ticket 08
+
+- Nothing in `src` raises these packages, before or after conversion: `evt-gracchan-moment`, `evt-sacrosanctity-declared`, `evt-conspiracy-against-dictator`, `evt-borrowed-name-followup`, `evt-legion-deserters-reported`, `evt-legion-deserters-covered`, `evt-rivals-agent-turned`, `evt-rivals-agent-failed`, `evt-rivals-agent-ignored`. Design lead to decide: wire them up or delete them.
+- The `evt-gracchan-moment` choices were written with effects that never applied; they are recorded in each choice's `comments`. Decide with the above whether they should apply.
+

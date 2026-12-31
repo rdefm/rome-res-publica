@@ -1,0 +1,22 @@
+{
+  "id": "evt-patron-tier-up",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Rome Takes Notice",
+      "body": "Philon does not smile often. \"Rome has taken notice, Domine. Your family's standing has grown.\"",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

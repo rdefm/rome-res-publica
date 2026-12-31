@@ -1,0 +1,22 @@
+{
+  "id": "evt-ransom-demand-notice",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Taken Captive",
+      "body": "Word reaches Rome: a family member lives, but is held. Carthage names a price for his return.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Continue",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

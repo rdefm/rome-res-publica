@@ -38,6 +38,35 @@ import successionFuneral from './succession-funeral.json';
 import successionHeir from './succession-heir.json';
 import successionRegencyEnds from './succession-regency-ends.json';
 import claudiusPrice from './claudius-price.json';
+import grainRiot from './grain-riot.json';
+import creditorsDemand from './creditors-demand.json';
+import npcConsulOpposes from './npc-consul-opposes.json';
+import tribuneVetoRetaliation from './tribune-veto-retaliation.json';
+import patronTierUp from './patron-tier-up.json';
+import leaderDeath from './leader-death.json';
+import munificenceGrandAct from './munificence-grand-act.json';
+import woundedNotice from './wounded-notice.json';
+import battleDeathNotice from './battle-death-notice.json';
+import ransomDemandNotice from './ransom-demand-notice.json';
+import capturedElephantNotice from './captured-elephant-notice.json';
+import warThresholdNotice from './war-threshold-notice.json';
+import dictatorNamed from './dictator-named.json';
+import commandLapsed from './command-lapsed.json';
+import commandLapsedDeath from './command-lapsed-death.json';
+import electionContested from './election-contested.json';
+import sacrosanctityDeclared from './sacrosanctity-declared.json';
+import conspiracyAgainstDictator from './conspiracy-against-dictator.json';
+import assassinationAttempt from './assassination-attempt.json';
+import autumnRepayment from './autumn-repayment.json';
+import borrowedNameFollowup from './borrowed-name-followup.json';
+import legionDesertersReported from './legion-deserters-reported.json';
+import legionDesertersCovered from './legion-deserters-covered.json';
+import rivalsAgentTurned from './rivals-agent-turned.json';
+import rivalsAgentFailed from './rivals-agent-failed.json';
+import rivalsAgentIgnored from './rivals-agent-ignored.json';
+import gracchanMoment from './gracchan-moment.json';
+import senateCannotAct from './senate-cannot-act.json';
+import republicTrembles from './republic-trembles.json';
 
 // JSON imports widen string unions, so the cast goes through unknown;
 // __tests__/contentLint.test.ts validates every file against the schema.
@@ -45,4 +74,9 @@ export const EVENT_PACKAGES = [
   messanaAppeal, warNavalGamble, warGrainConvoyRaid, warLegateOverreach, warWearinessMurmur, warCarthaginianFeeler, warTreatyRatified, warDictatedTerms, warOutcomeVictory, warOutcomeExhaustion, warOutcomeHumbled, mamertineCarried, mamertineRejected, cadetVisit, cadetSuccession, compromiseVotes, compromiseFunds, compromiseProvince,
   tenantsSeedCorn, borrowedSilver, petitionerPotter, veteransBoundary, manumission, veteransDebt, clanLeaderShort, secretDemandLeverage, secretDemandExtortion,
   successionInheritance, successionDeath, familyDeathNatural, strainIllness, successionNoHeir, successionFuneral, successionHeir, successionRegencyEnds, claudiusPrice,
+  grainRiot, creditorsDemand, npcConsulOpposes, tribuneVetoRetaliation, patronTierUp, leaderDeath,
+  munificenceGrandAct, woundedNotice, battleDeathNotice, ransomDemandNotice, capturedElephantNotice, warThresholdNotice,
+  dictatorNamed, commandLapsed, commandLapsedDeath, electionContested, sacrosanctityDeclared, conspiracyAgainstDictator,
+  assassinationAttempt, autumnRepayment, borrowedNameFollowup, legionDesertersReported, legionDesertersCovered, rivalsAgentTurned,
+  rivalsAgentFailed, rivalsAgentIgnored, gracchanMoment, senateCannotAct, republicTrembles,
 ] as unknown as EventPackage[];

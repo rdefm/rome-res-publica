@@ -55,9 +55,21 @@ export const CODE_EVENTS: Record<string, CodeEvent> = {
   'evt-war-outcome-humbled': WORDED_BY_CODE,
   'evt-war-treaty-ratified': WORDED_BY_CODE,
   'evt-war-dictated-terms': WORDED_BY_CODE,
+  'evt-war-threshold-notice': WORDED_BY_CODE,
+  'evt-patron-tier-up': WORDED_BY_CODE,
+  'evt-leader-death': WORDED_BY_CODE,
+  'evt-munificence-grand-act': WORDED_BY_CODE,
+  'evt-wounded-notice': WORDED_BY_CODE,
+  'evt-battle-death-notice': WORDED_BY_CODE,
+  'evt-ransom-demand-notice': WORDED_BY_CODE,
+  'evt-dictator-named': WORDED_BY_CODE,
+  'evt-command-lapsed': WORDED_BY_CODE,
+  'evt-command-lapsed-death': WORDED_BY_CODE,
+  'evt-npc-consul-opposes': WORDED_BY_CODE,
 };
 
 /** Events that are now a card of another: saves may still hold the old id. */
 export const FORMER_EVENTS: Record<string, { defId: string; cardId: string }> = {
   'evt-claud-02': { defId: 'evt-claud-01', cardId: 'charge' },
+  'evt-gracchan-aftermath': { defId: 'evt-gracchan-moment', cardId: 'aftermath' },
 };

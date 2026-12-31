@@ -1,0 +1,44 @@
+{
+  "id": "evt-autumn-repayment",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "seasons": [
+    2
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Capito Returns",
+      "body": "Titus Capito arrives in the third week of autumn with a cart. You had half-forgotten the loan, which is either a sign of wealth or of distraction — you are not sure which. The harvest has been uneven. He sets a purse on your table with the expression of a man who is not certain what it contains.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "Open the purse and accept what the season gave",
+          "success": {
+            "text": "Forty asses — thirty returned and ten in interest, as promised. Capito's face when you count it without comment is worth the winter you waited.",
+            "effects": "denarii+30|fides+6"
+          }
+        },
+        {
+          "id": "press",
+          "label": "Ask him directly for the agreed sum",
+          "check": {
+            "skill": "rhetoric",
+            "atLeast": 4
+          },
+          "success": {
+            "text": "A firm conversation yields the proper figure. Capito had set some aside for contingencies. He will not do that again.",
+            "effects": "denarii+45|fides+8"
+          },
+          "failure": {
+            "text": "The conversation turns awkward and then cold. He gives what he has and promises the rest next season. You believe him, which may be the problem.",
+            "effects": "fides-5|denarii+20"
+          }
+        }
+      ]
+    }
+  ]
+}

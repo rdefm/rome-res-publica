@@ -1,0 +1,22 @@
+{
+  "id": "evt-rivals-agent-ignored",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Suspicion Fades",
+      "body": "Nothing further comes of it. No confrontation, no investigation — the household continues as before, and if someone within it truly is reporting to a rival, they have had every opportunity to continue doing so undisturbed.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "Accept the uncertainty and move on",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

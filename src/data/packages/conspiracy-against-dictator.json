@@ -1,0 +1,45 @@
+{
+  "id": "evt-conspiracy-against-dictator",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Conspiracy Takes Shape",
+      "body": "Your agents report a pattern of private meetings between senators whose only common ground is opposition to your continued rule. No names yet. No explicit plans. But men of this quality do not meet socially. Something is being organised, and the longer you remain in office, the more it will attract adherents.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "expose",
+          "label": "Send agents to identify and expose the conspirators (Intrigus check)",
+          "check": {
+            "skill": "intrigus",
+            "atLeast": 6
+          },
+          "success": {
+            "effects": "fides+5|setFlag:conspiracy-exposed:true"
+          },
+          "failure": {
+            "effects": "fides-5|crisis-constitution+4"
+          }
+        },
+        {
+          "id": "co-opt",
+          "label": "Identify the ringleader and offer him something — buy his silence",
+          "success": {
+            "effects": "gold-40|fides-5|crisis-constitution-3"
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "Ignore it — conspiracies without courage are just conversations",
+          "success": {
+            "effects": "crisis-constitution+4"
+          }
+        }
+      ]
+    }
+  ]
+}

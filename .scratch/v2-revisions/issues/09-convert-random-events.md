@@ -15,3 +15,8 @@
 - [ ] A test confirms the converted set matches the old set in ids and effects
 - [ ] Old definitions removed for converted events
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 08
+
+- The weight-0 cards are already packages. `evt-spring-planting` still reaches `evt-autumn-repayment` by `nextEventId`; make it `nextEvent:` or merge the two (then add a `FORMER_EVENTS` entry).
+- A choice with `nextEventId` never applies its own effects. In a package both would apply, so drop the effects to keep behaviour.

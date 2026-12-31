@@ -1,0 +1,22 @@
+{
+  "id": "evt-leader-death",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Senator Has Died",
+      "body": "Word from the Forum: a senior clan leader has died. His place falls to an heir.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "continue",
+          "label": "Rome moves on.",
+          "success": {}
+        }
+      ]
+    }
+  ]
+}

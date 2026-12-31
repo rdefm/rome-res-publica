@@ -1,0 +1,52 @@
+{
+  "id": "evt-assassination-attempt",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "They Come for You at Night",
+      "body": "The warning comes from a slave, of all people — one of your own, loyal enough to refuse the coin he was offered. Armed men entered the lower city at dusk. The Dictator's house is known. You have perhaps two hours. The question is not whether to fight, but how, and with whom, and whether the men you trust are actually trustworthy.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "face-them",
+          "label": "Face them directly — the Dictator does not flee (Martial check, difficulty 7)",
+          "check": {
+            "skill": "martial",
+            "atLeast": 7
+          },
+          "success": {
+            "effects": "fides+10|lifetimeDignitas+5|setFlag:assassination-survived:true"
+          },
+          "failure": {
+            "effects": "lifetimeDignitas-20|crisis-constitution+10|setFlag:assassination-wounded:true"
+          }
+        },
+        {
+          "id": "use-agents",
+          "label": "Turn your intelligence network against them before they reach the house (Intrigus check)",
+          "check": {
+            "skill": "intrigus",
+            "atLeast": 6
+          },
+          "success": {
+            "effects": "fides+6|setFlag:assassination-survived:true|setFlag:assassins-turned:true"
+          },
+          "failure": {
+            "effects": "fides-8|crisis-constitution+8"
+          }
+        },
+        {
+          "id": "flee",
+          "label": "Leave the city tonight — live to return another day",
+          "success": {
+            "effects": "lifetimeDignitas-15|fides-10|clearFlag:dictator-overstaying"
+          }
+        }
+      ]
+    }
+  ]
+}

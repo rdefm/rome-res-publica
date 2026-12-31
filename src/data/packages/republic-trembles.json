@@ -1,0 +1,71 @@
+{
+  "id": "evt-republic-trembles",
+  "trigger": "queued",
+  "conditions": [
+    {
+      "type": "multiCrisis",
+      "conditions": [
+        {
+          "track": "war",
+          "op": "gte",
+          "value": 60
+        },
+        {
+          "track": "unrest",
+          "op": "gte",
+          "value": 60
+        },
+        {
+          "track": "constitution",
+          "op": "gte",
+          "value": 60
+        },
+        {
+          "track": "economy",
+          "op": "gte",
+          "value": 60
+        }
+      ]
+    }
+  ],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Republic Trembles",
+      "body": "War, unrest, constitutional breakdown, and ruin all arrive together, as they so often do — not because one caused the others, but because a state under enough pressure fails everywhere at once. Men in the Forum are no longer asking who will fix this. They are asking who will be blamed for it, and who might seize what is left.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "seize-authority",
+          "label": "Seize emergency authority in the Republic's name",
+          "success": {
+            "effects": "lifetimeDignitas+10|fides-15|setFlag:emergency-authority-seized:true"
+          }
+        },
+        {
+          "id": "rally-senate",
+          "label": "Rally what remains of the Senate to a unified response (Rhetoric check, difficulty 8)",
+          "check": {
+            "skill": "rhetoric",
+            "atLeast": 8
+          },
+          "success": {
+            "effects": "fides+10|crisis-constitution-10|crisis-unrest-10"
+          },
+          "failure": {
+            "effects": "fides-10|crisis-constitution+5"
+          }
+        },
+        {
+          "id": "protect-family",
+          "label": "Set the Republic aside and secure your own family's survival first",
+          "success": {
+            "effects": "fides-20|denarii+40|setFlag:family-survival-prioritised:true"
+          }
+        }
+      ]
+    }
+  ]
+}

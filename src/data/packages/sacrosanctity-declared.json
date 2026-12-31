@@ -1,0 +1,38 @@
+{
+  "id": "evt-sacrosanctity-declared",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Senate Reacts to Your Claim",
+      "body": "Word of your sacrosanctity declaration has spread beyond the Aventine. Conservative senators have been meeting privately. At least two tribunes have publicly distanced themselves from the claim. The question being asked in the Forum is not whether you have the legal right — you do — but whether you intend to use it, and against whom.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "stand-firm",
+          "label": "Double down — the claim stands and the Senate knows it",
+          "success": {
+            "effects": "setFlag:sacrosanctity-active:true|crisis-constitution+5"
+          }
+        },
+        {
+          "id": "soften",
+          "label": "Clarify that the claim was defensive, not aggressive — reduce the temperature",
+          "success": {
+            "effects": "fides-8|crisis-constitution-3"
+          }
+        },
+        {
+          "id": "withdraw",
+          "label": "Quietly withdraw the claim — the point was made",
+          "success": {
+            "effects": "fides-12|clearFlag:sacrosanctity-claimed"
+          }
+        }
+      ]
+    }
+  ]
+}

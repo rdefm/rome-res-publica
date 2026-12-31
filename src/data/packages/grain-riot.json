@@ -1,0 +1,45 @@
+{
+  "id": "evt-grain-riot",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Grain Riots in the Subura",
+      "body": "The Subura is burning. Or at least, three insulae are. The grain price doubled overnight — someone is hoarding, or someone is incompetent, or both. Either way, the mob does not distinguish between causes and consequences. They want bread, and they want it now.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "distribute-grain",
+          "label": "Open your own stores to the crowd immediately (−25 Asses)",
+          "success": {
+            "effects": "gold-25|crisis-unrest-6|plebs+8"
+          }
+        },
+        {
+          "id": "call-watch",
+          "label": "Call in the city watch and contain it — no concessions",
+          "check": {
+            "skill": "martial",
+            "atLeast": 5
+          },
+          "success": {
+            "effects": "crisis-unrest-3|fides+4"
+          },
+          "failure": {
+            "effects": "crisis-unrest+5|fides-4"
+          }
+        },
+        {
+          "id": "wait-it-out",
+          "label": "Stay home — it will burn itself out",
+          "success": {
+            "effects": "crisis-unrest+8|plebs-6"
+          }
+        }
+      ]
+    }
+  ]
+}

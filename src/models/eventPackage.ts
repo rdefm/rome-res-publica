@@ -171,7 +171,8 @@ export interface CaseFileDef {
 export interface EventPackage {
   id: string;
   /** 'season': enters the season-end draw. 'queued': only reached by a
-   *  nextEvent: effect or code. 'favour': offered as a favour to ask a dinner
+   *  nextEvent: effect or code (turnSequencer step 5a raises one with a
+   *  multiCrisis condition by itself). 'favour': offered as a favour to ask a dinner
    *  guest, and shown if he agrees. */
   trigger: 'season' | 'queued' | 'favour';
   /** Present exactly when trigger is 'favour'. The cast must hold a leader

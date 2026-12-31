@@ -1,0 +1,45 @@
+{
+  "id": "evt-legion-deserters-reported",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Ranks Have Thinned",
+      "body": "Your legate's dispatch is blunt: desertion has become a pattern, not an incident. Whole tent-groups have slipped away in the night, and the men who remain are asking, with increasing openness, why they should not do the same. The matter has reached the ears of the Senate faster than your own couriers.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "discipline",
+          "label": "Order exemplary discipline for those caught (Martial check, difficulty 5)",
+          "check": {
+            "skill": "martial",
+            "atLeast": 5
+          },
+          "success": {
+            "effects": "fides+5|crisis-war-3"
+          },
+          "failure": {
+            "effects": "fides-6|crisis-war+4"
+          }
+        },
+        {
+          "id": "address-grievances",
+          "label": "Send a commissioner to address pay and supply grievances (−20 Asses)",
+          "success": {
+            "effects": "gold-20|crisis-war-5"
+          }
+        },
+        {
+          "id": "report-honestly",
+          "label": "Report the true numbers to the Senate without softening them",
+          "success": {
+            "effects": "fides-8|setFlag:legion-desertion-disclosed:true"
+          }
+        }
+      ]
+    }
+  ]
+}
