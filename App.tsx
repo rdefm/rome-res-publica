@@ -20,6 +20,7 @@ import BattleScreen from './src/screens/BattleScreen';
 import EpilogueScreen from './src/screens/EpilogueScreen';
 import TrialSessionModal from './src/components/cursus/TrialSessionModal';
 import EngagementInterstitial from './src/components/provinciae/EngagementInterstitial';
+import { hasUnwatchedMovements } from './src/engine/orbisSummaryEngine';
 import AchievementToast from './src/components/shared/AchievementToast';
 import type { TabName } from './src/models/agenda';
 import { generateAgenda } from './src/engine/agendaEngine';
@@ -64,7 +65,7 @@ const eb = StyleSheet.create({
 // activity) needs a live store subscription; the plain renderTabIcon
 // function screenOptions otherwise calls has no React context to read from.
 function TabIcon({ tab, focused }: { tab: TabName; focused: boolean }) {
-  const hasCampaignActivity = useGameStore(s => tab === 'Orbis' && s.campaignLog !== null);
+  const hasCampaignActivity = useGameStore(s => tab === 'Orbis' && hasUnwatchedMovements(s));
   return (
     <View style={{ flex: 1 }}>
       {renderTabIcon(tab, focused, hasCampaignActivity)}
@@ -176,8 +177,7 @@ function GameRoot() {
     if (uiNavRequest.sheet) requestSheet(uiNavRequest.sheet);
 
     // Apply payload — selectedCharacterId and trialId (Phase 4, P4-D) are the
-    // only confirmed store fields so far. provinceId: tab landing only per
-    // plan §P1-C v1 scope.
+    // only confirmed store fields so far.
     if (uiNavRequest.selectedCharacterId) selectCharacter(uiNavRequest.selectedCharacterId);
     // The clan first: picking it forgets the leader picked before.
     if (uiNavRequest.expandedClanId) expandClan(uiNavRequest.expandedClanId);

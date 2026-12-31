@@ -469,7 +469,7 @@ function genSenateResponse(state: GameState): AgendaItem[] {
     severity: 'critical',
     title: 'The Senate moves against your legions',
     detail: `Phase: ${phase}. Disband or legitimise before the consular army marches.`,
-    target: { tab: 'Orbis' as const },
+    target: { tab: 'Orbis' as const, section: 'armies' as const },
     sortWeight: 0,
   }];
 }
@@ -502,7 +502,7 @@ function genGovernorIdle(state: GameState): AgendaItem[] {
       severity: 'opportunity',
       title: `${provinceDisplayName(province.id)} lacks a governor`,
       detail: `${char.name} is eligible. Governorships are the road to wealth.`,
-      target: { tab: 'Orbis' as const, provinceId: province.id },
+      target: { tab: 'Orbis' as const, section: 'holdings' as const, sheet: { kind: 'city' as const, id: province.id } },
       sortWeight: 20,
     });
   }
@@ -889,7 +889,7 @@ function genPendingEngagement(state: GameState): AgendaItem[] {
       severity: 'critical' as const,
       title: `The enemy is met at ${region?.name ?? engagement.regionId}`,
       detail: 'The season cannot close until this is resolved.',
-      target: { tab: 'Orbis' as const },
+      target: { tab: 'Orbis' as const, section: 'map' as const },
       sortWeight: 0,
     };
   });
@@ -935,7 +935,7 @@ function genArmyUnpaid(state: GameState): AgendaItem[] {
       severity: 'critical' as const,
       title: `${army.name} goes unpaid`,
       detail: `${plural(army.unpaidSeasons, 'season')} owed — loyalty and strength are failing.`,
-      target: { tab: 'Orbis' as const },
+      target: { tab: 'Orbis' as const, section: 'armies' as const, sheet: { kind: 'region' as const, id: army.location, armyId: army.id } },
       sortWeight: 5,
     }));
 }

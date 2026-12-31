@@ -10,7 +10,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Three sections
-- [ ] Nothing available today is dropped
-- [ ] The campaign-activity badge and agenda navigation still work
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Three sections
+- [x] Nothing available today is dropped
+- [x] The campaign-activity badge and agenda navigation still work
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors

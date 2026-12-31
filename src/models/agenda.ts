@@ -1,5 +1,6 @@
 import type { RoomId } from './house';
 import type { AssemblyId } from './vote';
+import type { RegionId } from './theatre';
 
 // ─── Agenda severity ──────────────────────────────────────────────────────────
 
@@ -30,10 +31,16 @@ export type TabName = 'Domus' | 'Roma' | 'Orbis';
 /** Sections inside a tab. */
 export type DomusSection = 'house' | 'family' | 'clients';
 export type RomaSection = 'senate' | 'offices' | 'people';
-export type TabSection = DomusSection | RomaSection;
+export type OrbisSection = 'map' | 'armies' | 'holdings';
+export type TabSection = DomusSection | RomaSection | OrbisSection;
 
-/** A sheet a summary row opens, in Domus or in Roma. */
-export type SheetRef = DomusSheetRef | RomaSheetRef;
+/** A sheet a summary row opens, in any tab. A kind belongs to one tab only. */
+export type SheetRef = DomusSheetRef | RomaSheetRef | OrbisSheetRef;
+
+export type OrbisSheetRef =
+  | { kind: 'city'; id: string; tab?: 'military' }
+  | { kind: 'region'; id: RegionId; armyId?: string }
+  | { kind: 'muster' | 'officers' | 'warStatus' | 'abroad' };
 
 export type RomaSheetRef =
   | { kind: 'offices'; id: string }        // a man's offices and campaigns
@@ -58,7 +65,6 @@ export interface AgendaTarget {
   selectedCharacterId?: string;
   selectedLeaderId?: string;
   expandedClanId?: string;
-  provinceId?: string;
   billId?: string;
   trialId?: string;
 }

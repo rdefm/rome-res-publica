@@ -53,6 +53,8 @@ interface CitySheetProps {
   recruitedClientIds: string[];
   officerVolunteer: OfficerVolunteerState | null;
   bills: Bill[];
+  /** The tab a summary row asks for; otherwise the overview. */
+  initialTab?: 'military';
   onClose: () => void;
   onPolicyChange: (provinceId: string, policy: GovernorPolicy) => void;
   onAmbassadorAction: (provinceId: string, actionId: AmbassadorActionId) => void;
@@ -78,6 +80,7 @@ export default function CitySheet({
   recruitedClientIds,
   officerVolunteer,
   bills,
+  initialTab,
   onClose,
   onPolicyChange,
   onAmbassadorAction,
@@ -90,7 +93,10 @@ export default function CitySheet({
   onVolunteerOfficer,
   onResolveOfficerDecision,
 }: CitySheetProps) {
-  const [activeTab, setActiveTab] = useState<SheetTab>('overview');
+  const [activeTab, setActiveTab] = useState<SheetTab>(initialTab ?? 'overview');
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [province.id, initialTab]);
   const [musterPickerVisible, setMusterPickerVisible] = useState(false);
 
   // ProvinciaeScreen mounts one CitySheet shared by every city, so without

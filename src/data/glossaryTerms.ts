@@ -38,6 +38,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Ambassador',
     definition: 'A family member posted to a province without governor authority. Ambassadors build rapport, gather intelligence, recruit provincial clients, and arrange cultural exchanges — one action per season.',
     relatedTab: 'Orbis',
+    relatedSection: 'holdings',
   },
   {
     id: 'antiquo',
@@ -245,6 +246,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Development (Governor Policy)',
     definition: `A governor policy axis controlling infrastructure investment. Higher settings improve provincial relationships over time but provide no short-term return in ${MONEY.many}.`,
     relatedTab: 'Orbis',
+    relatedSection: 'holdings',
   },
   {
     id: 'dictator',
@@ -263,6 +265,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Donative',
     definition: `A cash payment to an army's own troops, once per year, that raises their loyalty. Costs ${MONEY.title} per unit and applies to every unit a commander fields, wherever they're stationed.`,
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'endless-mode',
@@ -464,12 +467,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Governor Policy',
     definition: 'Three axes — Taxation, Security, Development — set once per season by a province\'s governor. Each axis controls tax extraction, Imperium generation, or infrastructure growth; changes take effect at the next season end.',
     relatedTab: 'Orbis',
+    relatedSection: 'holdings',
   },
   {
     id: 'imperium',
     term: 'Imperium',
     definition: 'Military authority earned by governing provinces at higher Security settings, modified by the governor\'s Martial skill, and granted by some treaties, laws and offices. Tracks your family\'s cumulative military presence and affects Senate perception.',
     relatedTab: 'Orbis',
+    relatedSection: 'holdings',
   },
   {
     id: 'intrigus',
@@ -503,6 +508,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Levy Tiers',
     definition: 'Three ways to muster a cohort from a theatre region: an Emergency Levy (cheap, whoever\'s on hand), a Standard Levy, or Picked Men (a smaller, selective muster — priced for that selectivity, but reliably the better soldier). Good relations with the region\'s cities improve quality further on all three.',
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'lifetime-dignitas',
@@ -517,12 +523,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Local Support',
     definition: 'A province\'s trust in your family (0–100), built through Ambassador\'s Desk actions — rapport, grain, cultural exchange. Gates recruiting a provincial client as your own and, at 30+, reveals intelligence on an NPC governor.',
     relatedTab: 'Orbis',
+    relatedSection: 'holdings',
   },
   {
     id: 'loyalty',
     term: 'Loyalty',
     definition: "A unit's bond to its commander (0–100). It rises on campaign and after shared victories, falls after defeats or a change of command, and can be topped up with a Donative — low loyalty risks desertion.",
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'logos',
@@ -667,6 +675,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Security (Governor Policy)',
     definition: 'A governor policy axis controlling military presence. Higher settings generate Imperium and reduce revolt risk but increase Senate scrutiny of the forces maintained.',
     relatedTab: 'Orbis',
+    relatedSection: 'holdings',
   },
   {
     id: 'storefront',
@@ -687,6 +696,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Taxation (Governor Policy)',
     definition: 'A governor policy axis controlling tax extraction from a province. Higher settings multiply income but damage provincial relationships and add corruption to the governor each season.',
     relatedTab: 'Orbis',
+    relatedSection: 'holdings',
   },
   {
     id: 'treasury',
@@ -721,6 +731,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Veterancy',
     definition: 'A unit\'s battle experience tier — raw, trained, veteran, or legendary — earned by surviving set-piece battles (legendary also requires a crushing victory). Higher tiers fight harder and hold morale better.',
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'vigintivirate',
@@ -741,12 +752,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'War Score',
     definition: 'A running −100…+100 measure of how a war is going. Crossing key thresholds unlocks suing for peace, forced negotiation, or dictating terms — no single battle can swing it by more than a capped amount.',
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'war-weariness',
     term: 'War Weariness',
     definition: 'Accrues every season a war stays active, independent of who is winning. Once it climbs far enough — sooner as the war drags closer to its historical end — sitting on a stalemate becomes resolvable on its own via the Sue for Peace lever, whatever War Score currently reads.',
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'sue-for-peace',
@@ -816,18 +829,21 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Army',
     definition: 'A stack of whole units stationed in a theatre region — state-owned, a rival commander\'s, or Carthage\'s. Combine two armies in the same region into one, or divide whole units off into a new detachment. A leaderless army may garrison but never attack.',
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'army-stance',
     term: 'Stance',
     definition: 'An army\'s standing order for the season: Give Battle accepts an engagement if one arises, Avoid Battle tries to withdraw instead. Set per army from its card.',
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'muster',
     term: 'Muster',
     definition: 'Raise a cohort from a region — three tiers trade cost for quality, both improved by good relations with the region\'s cities. Each region has a yearly cohort cap. Raising without the Senate\'s sanction (holding a formal office) risks the same censure-and-consular-army response as an unsanctioned personal levy.',
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'the-command',
@@ -869,6 +885,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Campaign Intent',
     definition: 'An enemy or rival army\'s telegraphed plan for the season: Entrenched (holding), Advancing, or Raiding. Each general has their own honesty — a schemer may show a false intent now and then, so treat it as a strong hint, not a guarantee.',
     relatedTab: 'Orbis',
+    relatedSection: 'armies',
   },
   {
     id: 'patrician',

@@ -22,7 +22,7 @@ const ROOM_LINKS: Partial<Record<RoomId, { label: string; target: AgendaTarget }
   door: [{ label: 'See your clients', target: { tab: 'Domus', section: 'clients' } }],
   atrium: [{ label: 'See the family', target: { tab: 'Domus', section: 'family' } }],
   tablinum: [
-    { label: 'Your lands and holdings', target: { tab: 'Orbis' } },
+    { label: 'Your lands and holdings', target: { tab: 'Orbis', section: 'holdings' } },
     { label: 'Business in the Senate', target: { tab: 'Roma', section: 'senate' } },
   ],
   triclinium: [{ label: 'Choose a guest to invite', target: { tab: 'Roma', section: 'people' } }],

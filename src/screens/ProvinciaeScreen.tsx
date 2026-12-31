@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+// Orbis: the Map (region and city sheets), Armies (legions, muster, officers,
+// campaigns) and Holdings (cities, governorships, diplomacy).
+
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -16,6 +19,12 @@ import CitySheet from '../components/provinciae/CitySheet';
 import LatiumSheet from '../components/provinciae/LatiumSheet';
 import RegionSheet from '../components/provinciae/RegionSheet';
 import WarStatusModal from '../components/provinciae/WarStatusModal';
+import { ArmiesSection, HoldingsSection, OrbisListSheet } from '../components/provinciae/OrbisSections';
+import SectionTabs, { useSection, SectionDef } from '../components/shared/SectionTabs';
+import SummaryRow from '../components/shared/SummaryRow';
+import useSheet from '../components/shared/useSheet';
+import { describeOrbis, type OrbisView } from '../engine/orbisSummaryEngine';
+import type { OrbisSection, OrbisSheetRef, SheetRef } from '../models/agenda';
 import type { GovernorPolicy } from '../models/city';
 import type { AmbassadorActionId } from '../engine/cityEngine';
 import type { RegionId } from '../models/theatre';
@@ -23,25 +32,57 @@ import { calcTotalImperium } from '../engine/troopEngine';
 import { reachable } from '../engine/movementEngine';
 import { familyHolds } from '../engine/officeTerms';
 
+const SECTIONS: SectionDef<OrbisSection>[] = [
+  { key: 'map',      label: 'MAP' },
+  { key: 'armies',   label: 'ARMIES' },
+  { key: 'holdings', label: 'HOLDINGS' },
+];
+
+// A record, so that a new kind of sheet cannot be left out.
+const ORBIS_SHEETS: Record<OrbisSheetRef['kind'], true> = {
+  city: true, region: true, muster: true, officers: true, warStatus: true, abroad: true,
+};
+const isOrbisSheet = (sheet: SheetRef): sheet is OrbisSheetRef => sheet.kind in ORBIS_SHEETS;
+
+// A city or a region opens in the drag sheet, over the map or a list.
+type PlaceRef = Extract<OrbisSheetRef, { kind: 'city' | 'region' }>;
+const isPlace = (sheet: OrbisSheetRef | null): sheet is PlaceRef =>
+  sheet?.kind === 'city' || sheet?.kind === 'region';
+// Everything else but the war's standing is a list of rows.
+const isList = (sheet: OrbisSheetRef | null): sheet is OrbisSheetRef & { kind: 'muster' | 'officers' | 'abroad' } =>
+  !!sheet && !isPlace(sheet) && sheet.kind !== 'warStatus';
+
 export default function ProvinciaeScreen() {
-  const [selectedProvinceId, setSelectedProvinceId] = useState<string | null>(null);
-  // Campaign Map plan, Chunk C2 — a region and a city are different tap
-  // targets on the map now (Chunk C1); mutually exclusive with
-  // selectedProvinceId, sharing the same bottom-sheet DragSheet.
-  const [selectedRegionId, setSelectedRegionId] = useState<RegionId | null>(null);
-  const [focusArmyId, setFocusArmyId] = useState<string | null>(null);
+  // The rows read most of the state (through the agenda), so subscribe to
+  // what would be shown.
+  const shown = useGameStore(s => JSON.stringify(describeOrbis(s)));
+  const view = useMemo(() => JSON.parse(shown) as OrbisView, [shown]);
+  const [section, setSection] = useSection(SECTIONS);
+  const [sheet, setSheet] = useSheet(isOrbisSheet);
+  // DragSheet slides closed after `sheet` is cleared, so its content is held
+  // until it has gone (see DragSheet.tsx's header comment).
+  const [heldPlace, setHeldPlace] = useState<PlaceRef | null>(null);
+  useEffect(() => {
+    if (isPlace(sheet)) setHeldPlace(sheet);
+  }, [sheet]);
+  const place = isPlace(sheet) ? sheet : heldPlace;
+  const selectedProvinceId = place?.kind === 'city' ? place.id : null;
+  const selectedRegionId = place?.kind === 'region' ? place.id : null;
   // Campaign Map plan, Chunk C5 — order mode is its own top-level UI state,
   // mutually exclusive with the bottom sheet (entering it always closes
   // whichever sheet is open — see enterOrderMode below).
   const [orderModeArmyId, setOrderModeArmyId] = useState<string | null>(null);
   const [orderModeForcedMarch, setOrderModeForcedMarch] = useState(false);
   const [orderModeRaiding, setOrderModeRaiding] = useState(false);
-  // July Fixes plan, Chunk C — war status banner/modal.
-  const [warStatusModalOpen, setWarStatusModalOpen] = useState(false);
-  // Curia Tab Redesign, Chunk C0 — DragSheet needs `visible` as its own state,
-  // separate from the content ids, so the content stays mounted through the
-  // close animation (see DragSheet.tsx's header comment).
-  const [sheetVisible, setSheetVisible] = useState(false);
+  // The season's movements replay when asked for.
+  const [watching, setWatching] = useState(false);
+
+  // Both belong to the map.
+  useEffect(() => {
+    if (section === 'map') return;
+    setOrderModeArmyId(null);
+    setWatching(false);
+  }, [section]);
 
   // ── Store state — only fields that exist in GameState ────────────────────────
   const provinces                = useGameStore(s => s.cities);
@@ -110,45 +151,29 @@ export default function ProvinciaeScreen() {
     .filter(c => c.isProvincialClient)
     .map(c => c.provincialClientDefId ?? c.id);
 
-  const playerPostings = provinces.filter(p => p.playerGovernor || p.playerAmbassador);
-
   // July Fixes plan, Chunk C — the one major foreign war (see warEngine.ts's
   // own "primary major war" convention — local-scale revolt wars keep their
   // existing CitySheet/Military-tab UI, not this banner).
   const activeMajorWar = wars.find(w => w.active && w.scale === 'major');
 
-  // ── Sheet animation ──────────────────────────────────────────────────────────
+  // ── Sheets ───────────────────────────────────────────────────────────────────
 
-  function openSheet(provinceId: string) {
-    setSelectedRegionId(null);
-    setFocusArmyId(null);
-    setSelectedProvinceId(provinceId);
-    setSheetVisible(true);
-  }
-
-  function openRegionSheet(regionId: RegionId, armyId?: string) {
-    setSelectedProvinceId(null);
-    setFocusArmyId(armyId ?? null);
-    setSelectedRegionId(regionId);
-    setSheetVisible(true);
-  }
-
-  // Starts the close animation (DragSheet); content ids are cleared by
-  // handleSheetClosed once that animation actually finishes.
-  function closeSheet() {
-    setSheetVisible(false);
-  }
+  const openSheet = (provinceId: string) => setSheet({ kind: 'city', id: provinceId });
+  const openRegionSheet = (regionId: RegionId, armyId?: string) =>
+    setSheet({ kind: 'region', id: regionId, armyId });
+  const closeSheet = () => setSheet(null);
 
   function handleSheetClosed() {
-    setSheetVisible(false);
-    setSelectedProvinceId(null);
-    setSelectedRegionId(null);
-    setFocusArmyId(null);
+    setHeldPlace(null);
+    // Dragged shut: the sheet is still asked for.
+    setSheet(current => (isPlace(current) ? null : current));
   }
 
   // Campaign Map plan, Chunk C5 — order mode.
   function enterOrderMode(armyId: string) {
     closeSheet();
+    setSection('map');
+    setWatching(false);
     setOrderModeForcedMarch(false);
     setOrderModeRaiding(false);
     setOrderModeArmyId(armyId);
@@ -181,45 +206,29 @@ export default function ProvinciaeScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right']}>
 
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>ORBIS</Text>
+      {/* Character Imperium line */}
+      <View style={styles.imperiumSubHeader}>
+        {activeCharacter && (
+          <Text style={styles.imperiumSubName}>
+            {activeCharacter.name}
+            <Text style={styles.imperiumSubValue}>
+              {' · '}{IMPERIUM_LABELS[totalImperium]}{' ('}{totalImperium}{')'}
+            </Text>
+          </Text>
+        )}
         <View style={styles.imperiumBadge}>
           <Text style={styles.imperiumLabel}>IMPERIUM</Text>
           <Text style={styles.imperiumValue}>{imperium}</Text>
         </View>
       </View>
 
-      {/* Character Imperium sub-header — below title bar, above map */}
-      {activeCharacter && (
-        <View style={styles.imperiumSubHeader}>
-          <Text style={styles.imperiumSubName}>{activeCharacter.name}</Text>
-          <Text style={styles.imperiumSubSep}> | </Text>
-          <Text style={styles.imperiumSubValue}>
-            {'Imperium: '}{IMPERIUM_LABELS[totalImperium]}{' ('}{totalImperium}{')'}
-          </Text>
-        </View>
-      )}
+      <SectionTabs sections={SECTIONS} active={section} onChange={setSection} hot={view.hot} />
 
-      {/* Active posting banners */}
-      {playerPostings.map(p => {
-        const isGov = !!p.playerGovernor;
-        return (
-          <TouchableOpacity
-            key={p.id}
-            style={styles.postingBanner}
-            onPress={() => openSheet(p.id)}
-            activeOpacity={0.75}
-          >
-            <View style={[styles.postingDot, { backgroundColor: isGov ? '#c47a4a' : '#5a8aaa' }]} />
-            <Text style={styles.postingText}>
-              {p.id.replace(/_/g, ' ').toUpperCase()} ·{' '}
-              {isGov ? 'Governor posting active' : 'Ambassador posting active'}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
+      {section === 'armies' && <ArmiesSection view={view} onOpen={setSheet} />}
+      {section === 'holdings' && <HoldingsSection view={view} onOpen={setSheet} />}
 
+      {section === 'map' && (
+        <>
       {/* Map */}
       <View style={styles.mapContainer}>
         <MapView
@@ -230,8 +239,11 @@ export default function ProvinciaeScreen() {
           onRegionPress={openRegionSheet}
           orderModeDestinations={orderModeDestinations}
           onOrderRegionPress={handleOrderRegionPress}
-          playbackLog={campaignLog}
-          onPlaybackComplete={dismissCampaignLog}
+          playbackLog={watching ? campaignLog : null}
+          onPlaybackComplete={() => {
+            setWatching(false);
+            dismissCampaignLog();
+          }}
         />
 
         {/* July Fixes plan, Chunk C — war status banner. MapView itself stays
@@ -239,7 +251,7 @@ export default function ProvinciaeScreen() {
         {activeMajorWar && (
           <TouchableOpacity
             style={styles.warBanner}
-            onPress={() => setWarStatusModalOpen(true)}
+            onPress={() => setSheet({ kind: 'warStatus' })}
             activeOpacity={0.8}
           >
             <Text style={styles.warBannerIcon}>⚔</Text>
@@ -281,6 +293,20 @@ export default function ProvinciaeScreen() {
         </View>
       )}
 
+      {view.movements && (
+        <View style={styles.movements}>
+          <SummaryRow
+            title={view.movements.title}
+            summary={watching ? 'Playing · tap the map to skip' : view.movements.summary}
+            hot={!watching}
+            onPress={() => {
+              setOrderModeArmyId(null);
+              setWatching(true);
+            }}
+          />
+        </View>
+      )}
+
       {/* Map legend */}
       <View style={styles.legend}>
         {[
@@ -297,17 +323,19 @@ export default function ProvinciaeScreen() {
           </View>
         ))}
       </View>
+        </>
+      )}
 
       {/* Bottom sheet overlay */}
-      <DragSheet visible={sheetVisible} onClose={handleSheetClosed}>
-            {selectedRegionId ? (
+      <DragSheet visible={isPlace(sheet)} onClose={handleSheetClosed}>
+            {place?.kind === 'region' ? (
               <RegionSheet
-                regionId={selectedRegionId}
+                regionId={place.id}
                 armies={armies}
                 cities={provinces}
                 theatre={theatre}
                 family={family}
-                focusArmyId={focusArmyId}
+                focusArmyId={place.armyId}
                 playerImperium={imperium}
                 playerHoldsOffice={playerHoldsOffice}
                 playerHoldsCommand={playerHoldsCommand}
@@ -318,7 +346,7 @@ export default function ProvinciaeScreen() {
                 onAssignCommander={assignArmyCommander}
                 onSetStance={setArmyStance}
                 onRaiseTroops={(tier, targetArmyId) =>
-                  selectedRegionId && raiseTroops(selectedRegionId, tier, targetArmyId)
+                  raiseTroops(place.id, tier, targetArmyId)
                 }
                 onOrderMode={enterOrderMode}
                 onClearOrder={clearOrder}
@@ -336,6 +364,7 @@ export default function ProvinciaeScreen() {
               recruitedClientIds={recruitedClientIds}
               officerVolunteer={selectedProvince?.officerVolunteer ?? null}
               bills={bills}
+              initialTab={place?.kind === 'city' ? place.tab : undefined}
               onClose={closeSheet}
               onPolicyChange={(provinceId, policy) => updateProvincePolicy(provinceId, policy)}
               onAmbassadorAction={(provinceId, actionId) => resolveAmbassadorAction(provinceId, actionId)}
@@ -351,11 +380,15 @@ export default function ProvinciaeScreen() {
             ) : null}
       </DragSheet>
 
+      {isList(sheet) && (
+        <OrbisListSheet kind={sheet.kind} view={view} onOpen={setSheet} onClose={closeSheet} />
+      )}
+
       {activeMajorWar && (
         <WarStatusModal
           warId={activeMajorWar.id}
-          visible={warStatusModalOpen}
-          onClose={() => setWarStatusModalOpen(false)}
+          visible={sheet?.kind === 'warStatus'}
+          onClose={closeSheet}
         />
       )}
 
@@ -398,24 +431,6 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   orderBannerCancelText: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 10, fontWeight: '700' } as TextStyle,
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  } as ViewStyle,
-
-  title: {
-    color: COLORS.gold,
-    fontFamily: FONTS.display,
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: 2,
-  } as TextStyle,
-
   imperiumBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -445,11 +460,9 @@ const styles = StyleSheet.create({
   imperiumSubHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: SPACING.md,
-    paddingVertical: 5,
-    backgroundColor: '#141210',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    paddingVertical: SPACING.xs,
   } as ViewStyle,
 
   imperiumSubName: {
@@ -459,13 +472,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   } as TextStyle,
 
-  imperiumSubSep: {
-    color: COLORS.border,
-    fontFamily: FONTS.ui,
-    fontSize: 11,
-    marginHorizontal: 4,
-  } as TextStyle,
-
   imperiumSubValue: {
     color: '#aaaaee',
     fontFamily: FONTS.ui,
@@ -473,28 +479,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   } as TextStyle,
 
-  postingBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    backgroundColor: '#1a2018',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 5,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  } as ViewStyle,
-
-  postingDot: { width: 6, height: 6, borderRadius: 3 } as ViewStyle,
-
-  postingText: {
-    color: COLORS.dust,
-    fontFamily: FONTS.ui,
-    fontSize: 10,
-    letterSpacing: 0.5,
-    flex: 1,
-  } as TextStyle,
-
   mapContainer: { flex: 1, overflow: 'hidden' } as ViewStyle,
+
+  movements: { paddingHorizontal: SPACING.md, paddingTop: SPACING.sm } as ViewStyle,
 
   // July Fixes plan, Chunk C — war status banner, pinned top-right over the map.
   warBanner: {

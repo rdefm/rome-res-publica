@@ -43,6 +43,7 @@ React Native / Expo mobile grand-strategy game. TypeScript throughout. Single Zu
 | Resource/stat visual | `components/shared/ResourceBar.tsx` + `utils/theme.ts` |
 | Agenda/to-do rule | `engine/agendaEngine.ts` |
 | Roma layout (Senate / Offices / People rows and sheets) | `screens/RomaScreen.tsx` + `components/roma/`; row text and dots in `engine/romaSummaryEngine.ts` |
+| Orbis layout (Map / Armies / Holdings rows and sheets) | `screens/ProvinciaeScreen.tsx` + `components/provinciae/OrbisSections.tsx`; row text and dots in `engine/orbisSummaryEngine.ts` |
 
 ## Large files — edit surgically
 
