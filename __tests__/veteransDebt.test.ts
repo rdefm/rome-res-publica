@@ -107,7 +107,6 @@ describe('leads', () => {
     store().setBlockChoice('afternoon', { option: 'accounts' });
     follow('tablets');
     follow('farm');
-    const before = store().denarii;
     useGameStore.setState(s => ({ family: s.family.map(c => (c.isPlayer ? { ...c, strain: 20 } : c)) }));
     const pater = store().family.find(c => c.isPlayer)!;
     endSeason();
@@ -116,7 +115,7 @@ describe('leads', () => {
     ]));
     expect(store().family.find(c => c.isPlayer)!.strain)
       .toBe(Math.max(0, (pater.strain ?? 0) + 2 * BALANCE.strain.emptyBlock));
-    expect(store().denarii).not.toBe(before + BALANCE.day.accounts.asses);
+    expect(store().lastSeasonLedger!.blocks.map(b => b.title)).not.toContain('Go over the accounts');
     expect(store().caseWork).toEqual([]);
     expect(store().seasonPlan.afternoon).toEqual({ option: 'accounts' });
   });

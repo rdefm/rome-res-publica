@@ -1,5 +1,6 @@
 import type { GameState } from '../state/gameStore';
 import { computeTotalAssetBonuses } from './assetEngine';
+import { computeLegacyBonuses } from './legacyEngine';
 import { computeHouseBonuses, hasWeaver } from './houseEngine';
 import { calcCityAssetBonuses } from './cityEngine';
 import { computeTotalClientBonuses } from './clientEngine';
@@ -249,6 +250,22 @@ export function calcResourceIncome(state: GameState): {
   return {
     fidesIncome: Math.max(0, Math.round(fidesIncome * incomeMult)),
     denariiIncome: Math.round(denariiIncome * incomeMult),
+    plebsDelta,
+  };
+}
+
+/** What the house is paid at season's end: `calcResourceIncome` with the legacy
+ *  bonuses on top. Provincial income is paid apart from it (cityEngine). */
+export function calcHouseholdIncome(state: GameState): {
+  fides: number;
+  denarii: number;
+  plebsDelta: number;
+} {
+  const { fidesIncome, denariiIncome, plebsDelta } = calcResourceIncome(state);
+  const { flatBonus = {}, resourceMultiplier = {} } = computeLegacyBonuses(state.legacyObjectives);
+  return {
+    fides:   Math.round((fidesIncome   + (flatBonus.fides ?? 0)) * (resourceMultiplier.fides ?? 1)),
+    denarii: Math.round((denariiIncome + (flatBonus.gold  ?? 0)) * (resourceMultiplier.gold  ?? 1)),
     plebsDelta,
   };
 }

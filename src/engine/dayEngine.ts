@@ -25,6 +25,8 @@ import {
 } from './campEngine';
 import { getLessonBonus, getRestRelief } from './houseEngine';
 import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
+import { calcHouseholdIncome } from './resourceEngine';
+import { estimateProvincialGold } from './cityEngine';
 
 export { isAtHome };
 
@@ -126,8 +128,56 @@ function canvassOptions(state: GameState): DayOption[] {
   ));
 }
 
-function accountsOption(id: 'accounts' | 'letter-accounts', time: string): DayOption {
-  return option({ option: id }, DAY_OPTION_TITLES[id], `${MONEY.title} +${BALANCE.day.accounts.asses}`, time);
+/** The share of a season's income the pater finds by going over the accounts. */
+export function accountsShare(pater: Character): number {
+  const r = BALANCE.day.accounts;
+  return Math.min(r.maxShare,
+    r.baseShare + pater.skills.rhetoric * r.sharePerRhetoric + pater.skills.intrigus * r.sharePerIntrigus);
+}
+
+export function accountsBonus(income: number, share: number): number {
+  return Math.max(0, Math.round(income * share));
+}
+
+/** About what this season will bring in, household and provinces together. */
+export function expectedSeasonAsses(state: GameState): number {
+  return calcHouseholdIncome(state).denarii + estimateProvincialGold(state.cities, state.family);
+}
+
+const percent = (share: number) => `${Number((share * 100).toFixed(1))}%`;
+
+function accountsOption(
+  state: GameState, pater: Character, id: 'accounts' | 'letter-accounts', time: string,
+): DayOption {
+  const share = accountsShare(pater);
+  const about = accountsBonus(expectedSeasonAsses(state), share);
+  return option(
+    { option: id }, DAY_OPTION_TITLES[id],
+    `${MONEY.title} +${percent(share)} of the season's income (about +${about})`, time,
+  );
+}
+
+/** A block spent on the accounts, waiting on the season's income. */
+export interface AccountsClaim {
+  /** The line of the summary waiting to say what was paid. */
+  line: number;
+  share: number;
+}
+
+/** Pay each claim its share of the season's income, and say so in its line of
+ *  the summary. */
+export function payAccounts(
+  claims: AccountsClaim[], results: BlockResult[], income: number,
+): { results: BlockResult[]; asses: number } {
+  let asses = 0;
+  const paid = results.map((result, line) => {
+    const claim = claims.find(c => c.line === line);
+    if (!claim) return result;
+    const bonus = accountsBonus(income, claim.share);
+    asses += bonus;
+    return { ...result, outcome: `${MONEY.title} +${bonus} (${percent(claim.share)} of the season's income)` };
+  });
+  return { results: paid, asses };
 }
 
 function restOption(state: GameState, title: string, gains: string): DayOption {
@@ -145,7 +195,7 @@ function homeOptions(state: GameState, pater: Character, block: BlockId): DayOpt
   if (block === 'midday') return canvassOptions(state);
   if (block !== 'afternoon') return [];
   return [
-    accountsOption('accounts', 'Your afternoon'),
+    accountsOption(state, pater, 'accounts', 'Your afternoon'),
     ...lessonOptions(state, pater, 'teach-son', 'Your afternoon'),
     restOption(state, DAY_OPTION_TITLES.rest, 'A quiet afternoon'),
   ];
@@ -188,7 +238,7 @@ function awayOptions(state: GameState, pater: Character, block: BlockId): DayOpt
     const time = `Your ${block}`;
     return [
       ...clientOptions(state, 'letter-clients', time),
-      accountsOption('letter-accounts', time),
+      accountsOption(state, pater, 'letter-accounts', time),
       ...lessonOptions(state, pater, 'letter-son', time),
     ];
   }
@@ -324,10 +374,12 @@ export function strainForecast(state: GameState): StrainChange | null {
 }
 
 /** Carry out the season's plan. `carriedOut` is what the pater actually did of
- *  it: less whatever could not be done, or a summons took the place of. */
+ *  it: less whatever could not be done, or a summons took the place of.
+ *  `accounts` are paid later, by `payAccounts`, once the income is known. */
 export function resolveSeasonPlan(
   state: GameState, rng: RngFn,
-): { state: GameState; results: BlockResult[]; carriedOut: SeasonPlan } {
+): { state: GameState; results: BlockResult[]; carriedOut: SeasonPlan; accounts: AccountsClaim[] } {
+  const accounts: AccountsClaim[] = [];
   let s = standDownPreparations(state);
   const results: BlockResult[] = [];
   const carriedOut: SeasonPlan = { ...EMPTY_SEASON_PLAN };
@@ -372,8 +424,9 @@ export function resolveSeasonPlan(
         break;
       case 'accounts':
       case 'letter-accounts':
-        s = { ...s, denarii: s.denarii + day.accounts.asses };
-        outcome = `${MONEY.title} +${day.accounts.asses}`;
+        // This block's line is the next to be added.
+        accounts.push({ line: results.length, share: accountsShare(pater) });
+        outcome = '';
         break;
       case 'teach-son':
       case 'letter-son': {
@@ -435,5 +488,5 @@ export function resolveSeasonPlan(
     s = { ...s, family: s.family.map(c => (c.isPlayer ? { ...c, strain: strain.after } : c)) };
   }
 
-  return { state: s, results, carriedOut };
+  return { state: s, results, carriedOut, accounts };
 }

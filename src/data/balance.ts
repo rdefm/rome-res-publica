@@ -1730,7 +1730,9 @@ export const BALANCE = {
   // real numbers.
   day: {
     receiveClients: { fidesPerClient: 1 },
-    accounts: { asses: 10 },
+    /** Going over the accounts pays a share of the season's Asses income,
+     *  set by the pater's skills. */
+    accounts: { baseShare: 0.1, sharePerRhetoric: 0.015, sharePerIntrigus: 0.015, maxShare: 0.4 },
     /** Away from Rome. ALL PLACEHOLDERS. */
     camp: {
       inspectLoyalty: 5,

@@ -533,6 +533,20 @@ export function checkForeignWarDeclarations(
   return { newWars, events };
 }
 
+function governorMartial(city: CityState, family: GameState['family']): number {
+  return family.find(c => c.id === city.playerGovernor?.characterId)?.skills.martial ?? 0;
+}
+
+/** About what the cities will send in this season, before anything happens to
+ *  them: each of the house's governors at his present policy. */
+export function estimateProvincialGold(cities: CityState[], family: GameState['family']): number {
+  return cities.reduce((sum, city) => {
+    const governor = city.playerGovernor;
+    if (!governor) return sum;
+    return sum + calcCityGoldOutput(city, governor.policy, governorMartial(city, family));
+  }, 0);
+}
+
 /**
  * Tick all cities. Returns updated array + aggregate resource deltas.
  */
@@ -557,21 +571,13 @@ export function tickAllCities(
   let totalTreasuryDelta = 0;
 
   const updatedCities = flippedCities.map(city => {
-    // Find governor martial skill
-    const governor = city.playerGovernor;
-    let governorMartial = 0;
-    if (governor) {
-      const char = state.family.find(c => c.id === governor.characterId);
-      governorMartial = char?.skills.martial ?? 0;
-    }
-
     // Calculate asset relationship and Imperium bonuses for this city
     const cityAssetBonus = calcCityAssetBonuses(city);
     const assetRelBonus = cityAssetBonus.relationshipPerTurn ?? 0;
     const assetImperiumBonus = cityAssetBonus.imperium ?? 0;
 
     const { updatedCity, goldDelta, imperiumDelta, treasuryDelta, events: pEvents } =
-      tickCity(city, governorMartial, assetRelBonus, rng);
+      tickCity(city, governorMartial(city, state.family), assetRelBonus, rng);
 
     totalGoldDelta += goldDelta;
     totalImperiumDelta += imperiumDelta + assetImperiumBonus;
