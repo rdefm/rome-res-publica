@@ -1397,7 +1397,7 @@ export function processSeason(state: GameState): {
     s = { ...s, clans: gatherResult.clans, secrets: [...(s.secrets ?? []), ...gatherResult.secrets] };
 
     // ── Player-choice blackmail: latent-secret discovery ───────────────────
-    // Compromising choices the player knowingly made (data/compromisingEvents.ts's
+    // Compromising choices the player knowingly made (the data/packages/compromise-*.json cards's
     // createLatentSecret: token) may get noticed by a hostile leader this
     // season — see secretEngine.latentSecretDiscoveryTick's header comment.
     // Converted entries become ordinary Secrets and fall straight into the
@@ -1642,7 +1642,7 @@ export function processSeason(state: GameState): {
   // pendingSuccession slot — rare enough at realistic family sizes not to
   // handle further this chunk). Battle death is a separate, immediate path
   // (musterEngine.ts's applyBattleOutcome) funnelled through the SAME
-  // detectPaterfamiliasDeath -> successionEvents.ts sequence — see that
+  // detectPaterfamiliasDeath -> succession-*.json sequence — see that
   // file's header comment for why the two were unified rather than left as
   // two divergent succession systems.
   {
@@ -1694,7 +1694,7 @@ export function processSeason(state: GameState): {
         } else {
           // A non-paterfamilias death gets the same minimal one-choice notice
           // shape as evt-succession-death, via the new
-          // evt-family-death-natural (data/successionEvents.ts).
+          // evt-family-death-natural (data/packages/family-death-natural.json).
           events.push(`${deceased.name} has died.`);
           s = {
             ...s,

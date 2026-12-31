@@ -15,7 +15,13 @@ export interface CodeEvent {
   fills: Record<string, string>;
   /** Choice variables code sets on the instance, with the options it uses. */
   state?: Record<string, string[]>;
+  /** Code writes the first card's body, and often its title, as it raises the
+   *  event, so the package's own are never read in play. */
+  writesText?: boolean;
 }
+
+/** Notices whose wording is built from what happened. */
+const WORDED_BY_CODE: CodeEvent = { fills: {}, writesText: true };
 
 export const CODE_EVENTS: Record<string, CodeEvent> = {
   'evt-secret-demand-leverage': {
@@ -38,6 +44,17 @@ export const CODE_EVENTS: Record<string, CodeEvent> = {
     fills: {},
     state: { envoy: ['stranger', 'vibius', 'afterDebate'] },
   },
+  'evt-succession-death': WORDED_BY_CODE,
+  'evt-succession-no-heir': WORDED_BY_CODE,
+  'evt-succession-inheritance': WORDED_BY_CODE,
+  'evt-succession-regency-ends': WORDED_BY_CODE,
+  'evt-family-death-natural': WORDED_BY_CODE,
+  'evt-cadet-succession': WORDED_BY_CODE,
+  'evt-war-outcome-victory': WORDED_BY_CODE,
+  'evt-war-outcome-exhaustion': WORDED_BY_CODE,
+  'evt-war-outcome-humbled': WORDED_BY_CODE,
+  'evt-war-treaty-ratified': WORDED_BY_CODE,
+  'evt-war-dictated-terms': WORDED_BY_CODE,
 };
 
 /** Events that are now a card of another: saves may still hold the old id. */

@@ -662,6 +662,8 @@ function codeNote(pkg: EventPackage, card: PackageCard) {
     choices && `What the choices "${choices.join('", "')}" do is decided by the game's code, `
       + 'so they cannot be removed or added to. The text is yours to change.',
     fills.length && `The game fills ${fills.join(', ')}.`,
+    card.id === pkg.start && code.writesText
+      && "The game writes this card's text itself (and often its title), so changes to them here do not show in play.",
   ].filter(Boolean).join(' ');
   return !!text && el('p', { className: 'odds' }, text);
 }

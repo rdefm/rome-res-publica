@@ -53,7 +53,7 @@
 // harness doesn't reach into. The harness tests the MAP-DRIVEN war-standing
 // dynamics (territory, army balance, battles, weariness), not the event
 // economy, which already has its own coverage (`warEngine.test.ts`'s
-// `WAR_EVENT_DEFS` content-sanity block, `docs/balance-checks.md` target #5).
+// war packages content-sanity block, `docs/balance-checks.md` target #5).
 
 import type { Army, ArmyUnit } from '../models/army';
 import type { TheatreState } from '../models/theatre';

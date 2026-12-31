@@ -10,11 +10,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Every event in these files opens in the tool
-- [ ] Triggers, injected body text and consequences are unchanged
-- [ ] Old definitions removed for converted events
-- [ ] Debug panel still lists them
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Every event in these files opens in the tool
+- [x] Triggers, injected body text and consequences are unchanged
+- [x] Old definitions removed for converted events
+- [x] Debug panel still lists them
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 ## Notes from ticket 04
 

@@ -16,7 +16,7 @@ export function buildDeathCardBody(p: PendingSuccession): string {
     `but Rome does not pause for grief.`;
 }
 
-/** The no-heir notice's dynamic bodyText — evt-succession-no-heir is this is a distinct dead-end rather than the normal
+/** The no-heir notice's dynamic bodyText — evt-succession-no-heir is a distinct dead-end rather than the normal
  *  funeral/heir-confirmation chain. `gensName` — Phase 5, Chunk P5-E — was
  *  hardcoded 'Brutia'. */
 export function buildNoHeirBody(p: PendingSuccession, gensName: string): string {

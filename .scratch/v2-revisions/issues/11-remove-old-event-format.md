@@ -18,3 +18,8 @@
 ## Notes from ticket 06
 
 - `PackageCard` copies two things from `EventCard`: naming a client before he is taken on, and showing result text before Continue. Deleting `EventCard` ends the duplication; keep both behaviours in `PackageCard`.
+
+## Notes from ticket 07
+
+- `scripts/eventAudit.ts` counts only `EventDef`s, so the converted season events have dropped out of its random-pool figures. Make it read packages.
+- `SCRIPTED_EVENT_POOLS` in `data/eventPools.ts` is now empty; remove it with the pools.
