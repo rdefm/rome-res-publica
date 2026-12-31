@@ -1,0 +1,3 @@
+#!/bin/sh
+# Rebuild the event tool, which compiles the game's data in.
+npm run --silent events:tool || echo "[post-commit] event tool not rebuilt"

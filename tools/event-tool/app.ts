@@ -25,7 +25,9 @@ import {
   addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
 } from './model';
 import type { Settlement } from './model';
+import { publishEvent, saveDraft } from './files';
 import type { EventFile, WriteResult } from './files';
+import { addPicture, connect, imageUrl, loadState, withFolders } from './browser/disk';
 import { CLIENT_TYPES, CRISIS_TRACKS, FAMILIES, familyOdds, sampleCast, sampleState } from './sample';
 import type { FamilyId, FamilyOdds, SampleOptions } from './sample';
 import { atFile, awaitFollowUp, awaitHearing, choose, startPlay } from './play';
@@ -270,7 +272,7 @@ const problems = () => (open ? checkPackage(open.pkg, otherIds(), images, open.p
 const personName = (id: string) => LEADERS.find(l => l.id === id)?.name ?? id;
 
 async function reload() {
-  const state = await (await fetch('/api/state')).json();
+  const state = await loadState();
   events = state.events;
   images = state.images;
 }
@@ -308,13 +310,15 @@ function create() {
 
 async function write(route: 'draft' | 'publish', force = false): Promise<void> {
   if (!open) return;
-  const response = await fetch(`/api/${route}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: open.name, pkg: open.pkg, base: open.base, force }),
-  });
-  const result: WriteResult & { error?: string } = await response.json();
-  if (result.error) return alert(`Not saved: ${result.error}`);
+  const { name, pkg, base } = open;
+  let result: WriteResult;
+  try {
+    result = await withFolders(folders => (route === 'draft'
+      ? saveDraft(folders, name, pkg, base, force)
+      : publishEvent(folders, name, pkg, base)));
+  } catch (error) {
+    return alert(`Not saved: ${(error as Error).message}`);
+  }
   if (result.ok) {
     open.base = result.version;
     open.saved = formatPackage(open.pkg);
@@ -409,19 +413,11 @@ function addImageFor(card: PackageCard) {
   picker.onchange = () => {
     const file = picker.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const response = await fetch('/api/image', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: file.name, data: String(reader.result).split(',')[1] }),
-      });
-      const result: { key?: string; error?: string } = await response.json();
-      if (!result.key) return alert(`Image not added: ${result.error}`);
+    file.arrayBuffer().then(async bytes => {
+      const key = await addPicture(file.name, bytes);
       await reload();
-      change(() => { card.image = result.key!; });
-    };
-    reader.readAsDataURL(file);
+      change(() => { card.image = key; });
+    }).catch(error => alert(`Image not added: ${(error as Error).message}`));
   };
   picker.click();
 }
@@ -769,7 +765,7 @@ function phone(pkg: EventPackage, view: CardView, state: GameState, take?: (choi
     && DAY_BLOCKS.find(b => dayCondition?.type === 'dayChoice' && b.id === dayCondition.block);
   return el('div', { className: 'phone' }, el('div', { className: 'card' },
     block && el('div', { className: 'block' }, block.label),
-    el('img', { src: `/image/${encodeURIComponent(view.card.image)}`, alt: view.card.image }),
+    el('img', { src: imageUrl(view.card.image), alt: view.card.image }),
     el('div', { className: 'title' }, text(view.card.title)),
     el('div', { className: 'body' }, text(view.card.body)),
     view.choices.map(choice => {
@@ -1008,7 +1004,7 @@ function draw() {
 
   // The image buttons get their pictures here, after the buttons exist.
   document.querySelectorAll<HTMLButtonElement>('.images button').forEach(b => {
-    b.append(el('img', { src: `/image/${encodeURIComponent(b.title)}`, alt: '' }), b.title);
+    b.append(el('img', { src: imageUrl(b.title), alt: '' }), b.title);
   });
   document.querySelectorAll('.panel, #flow, nav').forEach((n, i) => {
     if (scrolled[i]) [n.scrollLeft, n.scrollTop] = scrolled[i];
@@ -1039,4 +1035,5 @@ for (const type of ['pointerup', 'pointercancel', 'blur']) {
 
 for (const [key, value] of Object.entries(COLORS)) document.documentElement.style.setProperty(`--${key}`, value);
 window.addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
-reload().then(redraw);
+connect().then(reload).then(redraw)
+  .catch(error => alert(`The project could not be read: ${(error as Error).message}`));

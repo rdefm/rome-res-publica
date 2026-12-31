@@ -11,3 +11,5 @@ npm-debug.*
 web-build/
 .DS_Store
 .builds/
+# Built by npm run events:tool
+tools/event-tool/app.js

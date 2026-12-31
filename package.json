@@ -10,7 +10,7 @@
     "audit:events": "tsx scripts/eventAudit.ts",
     "sim:elections": "tsx scripts/electionSim.ts",
     "prepare": "git config core.hooksPath scripts/hooks || true",
-    "events:tool": "tsx tools/event-tool/server.ts"
+    "events:tool": "tsx tools/event-tool/build.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "~3.2.3",
