@@ -101,7 +101,7 @@ npx jest p5h.test.ts             # after touching trial/war/family-starting-stat
 
 | You changed... | Re-run |
 |---|---|
-| Event content (`data/events.ts` and siblings) — added, removed, or reweighted | `npm run audit:events` |
+| Event content (`data/packages/`) — added, removed, or reweighted | `npm run audit:events` |
 | Office/election constants (`electionEngine.ts`, `OFFICES`) | `npm run sim:elections` |
 | Income formula (`resourceEngine.calcResourceIncome`) or crisis escalation (`crisisEngine.calcIndividualEscalation`) | `npx jest p5g.test.ts` |
 | `BALANCE.difficulty` | `npx jest p5g.test.ts` + target #8 in `p5h.test.ts` |

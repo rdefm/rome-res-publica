@@ -30,7 +30,7 @@ React Native / Expo mobile grand-strategy game. TypeScript throughout. Single Zu
 |---|---|
 | New season-end effect | `engine/turnSequencer.ts` |
 | Income/economy formulas | `engine/resourceEngine.ts` |
-| New random event | `data/events.ts` (+ `models/event.ts` if new condition/effect shape) |
+| New random event | `data/packages/` (event tool: `npm run events:tool`); `models/eventPackage.ts` + `engine/packageLint.ts` for a new condition shape |
 | New office action | `data/offices.ts` + `engine/officeActionEngine.ts` |
 | New bill | `data/billTemplates.ts` |
 | New effect-string token | `engine/effectRegistry.ts` |
@@ -49,7 +49,7 @@ React Native / Expo mobile grand-strategy game. TypeScript throughout. Single Zu
 These files are big; make targeted edits, never regenerate them wholesale:
 - `state/gameStore.ts` (~2000 lines)
 - `components/provinciae/CitySheet.tsx` and `MilitaryTab.tsx` (1000+ lines each)
-- `data/offices.ts` (~1000 lines), `data/events.ts` (~1150 lines)
+- `data/offices.ts` (~1000 lines)
 
 ## Testing
 

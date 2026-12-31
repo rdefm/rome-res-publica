@@ -83,7 +83,6 @@ import {
   resolveClaudiusDefiance,
 } from './secretEngine';
 import { CLAUDIUS_ARC_SECRET_ID, CLAUDIUS_LEADER_ID, CLAUDIUS_CLAN_ID } from '../data/claudiusArc';
-import { EVENT_DEFS } from '../data/events';
 import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { assemblyOf, contestOf, failedThisYear, recordSenateDecision, senateAdvice, settleQuestion, vetoQuestion } from './assemblyEngine';
@@ -620,7 +619,7 @@ export function processSeason(state: GameState): {
   }
 
   // 5a. Multi-ticker event injection
-  for (const def of [...EVENT_DEFS, ...EVENT_PACKAGES.filter(p => p.trigger === 'queued')]) {
+  for (const def of EVENT_PACKAGES.filter(p => p.trigger === 'queued')) {
     const hasMultiCrisis = def.conditions.some(c => c.type === 'multiCrisis');
     if (!hasMultiCrisis) continue;
     const cooldownKey = `${def.id}-cooldown`;
@@ -1819,7 +1818,7 @@ export function processSeason(state: GameState): {
 
     const seasonPackages = EVENT_PACKAGES.filter(p => p.trigger === 'season');
     const chosen = scheduleSeasonEvents<Schedulable>(
-      [...EVENT_DEFS, ...seasonPackages],
+      seasonPackages,
       { ...s, seasonPlan: spent.carriedOut },
       stream('events'),
       { forced, due: dueFollowUps(s).due.length },

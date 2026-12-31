@@ -1,9 +1,9 @@
 import { rollClientBonus, computeTotalClientBonuses } from '../src/engine/clientEngine';
-import { resolveEventChoice, pickRandomEvent, evalCondition, isEventEligible, getEventPackage } from '../src/engine/eventEngine';
+import { getEffectiveSkill, pickRandomEvent, evalCondition, isEventEligible, getEventPackage } from '../src/engine/eventEngine';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import type { ClientType, Client } from '../src/models/client';
-import type { EventChoice, EventCondition } from '../src/models/event';
+import type { EventCondition } from '../src/models/event';
 import type { Schedulable } from '../src/engine/eventEngine';
 import type { PackageChoice } from '../src/models/eventPackage';
 import { getTierFromLevel } from '../src/models/crisis';
@@ -130,84 +130,13 @@ describe('computeTotalClientBonuses', () => {
   });
 });
 
-describe('resolveEventChoice — branching', () => {
-  test('nextEventId branch: returns nextEventId and empty effectStr', () => {
-    const choice: EventChoice = {
-      id: 'ignore',
-      label: 'Ignore it',
-      nextEventId: 'evt-borrowed-name-followup',
-      successEffect: 'lifetimeDignitas+99',
-      failureEffect: 'lifetimeDignitas-99',
-    };
-    const result = resolveEventChoice(choice, makeState() as any);
-    expect(result.nextEventId).toBe('evt-borrowed-name-followup');
-    expect(result.effectStr).toBe('');
-  });
-
-  test('nextEventIdOnSuccess fires when skill check passes', () => {
-    const choice: EventChoice = {
-      id: 'investigate',
-      label: 'Investigate',
-      skillCheck: { characterId: 'player', skill: 'intrigus', difficulty: 3 },
-      nextEventIdOnSuccess: 'evt-rivals-agent-turned',
-      nextEventIdOnFailure: 'evt-rivals-agent-failed',
-      successEffect: '',
-      failureEffect: '',
-    };
-    const result = resolveEventChoice(choice, makeState() as any);
-    expect(result.succeeded).toBe(true);
-    expect(result.nextEventId).toBe('evt-rivals-agent-turned');
-    expect(result.effectStr).toBe('');
-  });
-
-  test('nextEventIdOnFailure fires when skill check fails', () => {
-    const choice: EventChoice = {
-      id: 'investigate',
-      label: 'Investigate',
-      skillCheck: { characterId: 'player', skill: 'intrigus', difficulty: 10 },
-      nextEventIdOnSuccess: 'evt-rivals-agent-turned',
-      nextEventIdOnFailure: 'evt-rivals-agent-failed',
-      successEffect: '',
-      failureEffect: '',
-    };
-    const result = resolveEventChoice(choice, makeState() as any);
-    expect(result.succeeded).toBe(false);
-    expect(result.nextEventId).toBe('evt-rivals-agent-failed');
-    expect(result.effectStr).toBe('');
-  });
-
-  // July 2026 fixes, Chunk D — client/asset rhetoricalBonus/martialBonus/
-  // intrigusBonus were computed by clientEngine/assetEngine but never added
-  // to any skill check anywhere in the engine. getEffectiveSkill (used here
-  // via resolveEventChoice) is the fix.
-  test('skill check succeeds using client intrigusBonus even when base skill alone would fail', () => {
-    const choice: EventChoice = {
-      id: 'investigate',
-      label: 'Investigate',
-      skillCheck: { characterId: 'player', skill: 'intrigus', difficulty: 6 },
-      successEffect: '', failureEffect: '',
-    };
-    // Base intrigus is 4 (makeState fixture) — fails difficulty 6 alone.
-    const withoutBonus = resolveEventChoice(choice, makeState() as any);
-    expect(withoutBonus.succeeded).toBe(false);
-
-    const withBonus = resolveEventChoice(choice, makeState({
+describe('getEffectiveSkill', () => {
+  test('adds what clients bring to the base skill', () => {
+    const state = makeState({
       clients: [{ id: 'c1', name: 'Test Client', type: 'provincial', flavourTitle: '', flavourText: '', bonus: { intrigusBonus: 3 }, acquiredTurn: 1 }],
-    }) as any);
-    expect(withBonus.succeeded).toBe(true);
-  });
-
-  test('non-branching choice applies effectStr normally', () => {
-    const choice: EventChoice = {
-      id: 'accept',
-      label: 'Accept',
-      successEffect: 'lifetimeDignitas+5',
-      failureEffect: '',
-    };
-    const result = resolveEventChoice(choice, makeState() as any);
-    expect(result.nextEventId).toBeUndefined();
-    expect(result.effectStr).toBe('lifetimeDignitas+5');
-    expect(result.succeeded).toBe(true);
+    });
+    expect(getEffectiveSkill(4, 'intrigus', makeState() as any)).toBe(4);
+    expect(getEffectiveSkill(4, 'intrigus', state as any)).toBe(7);
   });
 });
 

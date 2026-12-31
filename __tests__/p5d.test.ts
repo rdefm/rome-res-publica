@@ -5,7 +5,7 @@
 //   - gameStore.burnSecret (player-initiated burn)
 //   - turnSequencer.ts's NPC self-destructive burn loop, via processSeason
 //   - gameStore.enterEndlessMode (endlessMode -> flags mirror)
-// All three feed P5-D's new events.ts content (evt-aft-burn-*, evt-end-*).
+// All three feed P5-D's new event content (evt-aft-burn-*, evt-end-*).
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')

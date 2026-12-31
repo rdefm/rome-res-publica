@@ -10,10 +10,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] No old event definitions or code paths remain
-- [ ] An existing save with a pending or queued old event loads and resolves
-- [ ] `SITEMAP.md` updated
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] No old event definitions or code paths remain
+- [x] An existing save with a pending or queued old event loads and resolves
+- [x] `SITEMAP.md` updated
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 ## Notes from ticket 06
 

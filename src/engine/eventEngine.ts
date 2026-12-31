@@ -1,6 +1,6 @@
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
-import type { EventCondition, ConditionOperator, EventDef, EventChoice, EventInstance } from '../models/event';
+import type { EventCondition, ConditionOperator, EventInstance } from '../models/event';
 import type { ClientType } from '../models/client';
 import type { Character } from '../models/character';
 import type { EventPackage } from '../models/eventPackage';
@@ -130,9 +130,8 @@ export function evalCondition(cond: EventCondition, state: GameState): boolean {
 
 // ─── Full event eligibility check ────────────────────────────────────────────
 
-/** What the season draw needs to know; EventDefs and season packages both fit. */
-export type Schedulable = Pick<EventDef, 'id' | 'conditions' | 'weight' | 'seasons'>
-  & Pick<EventPackage, 'cast'>;
+/** What the season draw needs to know. */
+export type Schedulable = Pick<EventPackage, 'id' | 'conditions' | 'weight' | 'seasons' | 'cast'>;
 
 export function isEventEligible(def: Schedulable, state: GameState): boolean {
   // weight: 0 events fire only via injection — never through random selection.
@@ -213,17 +212,9 @@ export function scheduleSeasonEvents<T extends Schedulable>(
   return chosen;
 }
 
-// ─── Choice resolution ────────────────────────────────────────────────────────
-
-export interface ResolveChoiceResult {
-  effectStr: string;
-  succeeded: boolean;
-  nextEventId?: string;
-}
-
 // ─── Office events ───────────────────────────────────────────────────────────
 
-type Conditioned = Pick<EventDef, 'conditions'>;
+type Conditioned = Pick<EventPackage, 'conditions'>;
 
 const officeOf = (def: Conditioned): string | undefined =>
   def.conditions.flatMap(c => (c.type === 'office' ? [c.held] : []))[0];
@@ -246,46 +237,7 @@ export function officeEventMan(
   return officeOf(def) ? family.find(c => c.id === instance.targetCharacterId) : undefined;
 }
 
-/** `rollerId` is the man whose skill is tested; the paterfamilias otherwise. */
-export function resolveEventChoice(
-  choice: EventChoice,
-  state: GameState,
-  rollerId?: string,
-): ResolveChoiceResult {
-  // Determine if skill check succeeded
-  let succeeded = true;
-  if (choice.skillCheck) {
-    const roller = state.family.find(c => c.id === rollerId) ?? state.family.find(c => c.isPlayer);
-    const baseSkill = roller?.skills[choice.skillCheck.skill] ?? 0;
-    const skillVal = getEffectiveSkill(baseSkill, choice.skillCheck.skill, state);
-    succeeded = skillVal >= choice.skillCheck.difficulty;
-  }
-
-  // Branching — any nextEventId field takes priority over applying effects
-  if (choice.nextEventId) {
-    return { effectStr: '', succeeded, nextEventId: choice.nextEventId };
-  }
-  if (choice.nextEventIdOnSuccess && succeeded) {
-    return { effectStr: '', succeeded, nextEventId: choice.nextEventIdOnSuccess };
-  }
-  if (choice.nextEventIdOnFailure && !succeeded) {
-    return { effectStr: '', succeeded, nextEventId: choice.nextEventIdOnFailure };
-  }
-
-  const effectStr = succeeded ? choice.successEffect : choice.failureEffect;
-  return { effectStr, succeeded };
-}
-
 export function getEventPackage(id: string): EventPackage | undefined {
   const { EVENT_PACKAGES } = require('../data/packages');
   return (EVENT_PACKAGES as EventPackage[]).find(p => p.id === id);
-}
-
-// ─── P1-G: Event definition lookup ───────────────────────────────────────────
-// The events still written as EventDefs; the rest are packages (above).
-
-export function getEventDef(defId: string): EventDef | undefined {
-  // Lazy-require to avoid circular dependency and keep HMR working in Expo.
-  const { EVENT_DEFS } = require('../data/events');
-  return (EVENT_DEFS as EventDef[]).find(d => d.id === defId);
 }

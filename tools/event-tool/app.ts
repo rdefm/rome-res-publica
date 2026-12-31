@@ -849,7 +849,8 @@ function phone(pkg: EventPackage, view: CardView, state: GameState, take?: (choi
     && DAY_BLOCKS.find(b => dayCondition?.type === 'dayChoice' && b.id === dayCondition.block);
   return el('div', { className: 'phone' }, el('div', { className: 'card' },
     block && el('div', { className: 'block' }, block.label),
-    el('img', { src: imageUrl(view.card.image), alt: view.card.image }),
+    // As on the phone, a card whose picture does not exist yet shows none.
+    imageUrl(view.card.image) && el('img', { src: imageUrl(view.card.image), alt: view.card.image }),
     el('div', { className: 'title' }, text(view.card.title)),
     el('div', { className: 'body' }, text(view.card.body)),
     view.choices.map(choice => {

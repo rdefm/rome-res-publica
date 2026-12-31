@@ -5,7 +5,6 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { useGameStore } from '../src/state/gameStore';
-import { getEventDef, getEventPackage } from '../src/engine/eventEngine';
 import { processSeason } from '../src/engine/turnSequencer';
 import { EVENT_PACKAGES } from '../src/data/packages';
 

@@ -8,8 +8,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
-import { getEventDef, getEventPackage } from '../../engine/eventEngine';
-import EventCard from './EventCard';
+import { getEventPackage } from '../../engine/eventEngine';
 import PackageCard from './PackageCard';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from './ScrollModal';
@@ -24,8 +23,7 @@ export default function EventModal() {
   if (!activeEvent) return null;
 
   const pkg = getEventPackage(activeEvent.defId);
-  const def = pkg ? undefined : getEventDef(activeEvent.defId);
-  if (!pkg && !def) return null;
+  if (!pkg) return null;
 
   return (
     <ScrollModal
@@ -34,23 +32,13 @@ export default function EventModal() {
       title="AN EVENT UNFOLDS"
       animationType="fade"
     >
-      {pkg ? (
-        <PackageCard
-          // A new card starts fresh, with no result text or client name carried over.
-          key={`${activeEvent.defId}:${activeEvent.cardId}:${activeEvent.firedAtTurn}`}
-          pkg={pkg}
-          instance={activeEvent}
-          onChoiceMade={resolveEvent}
-        />
-      ) : (
-        <EventCard
-          def={def!}
-          instance={activeEvent}
-          onChoiceMade={(choiceId, previewClientName) => {
-            resolveEvent(choiceId, previewClientName);
-          }}
-        />
-      )}
+      <PackageCard
+        // A new card starts fresh, with no result text or client name carried over.
+        key={`${activeEvent.defId}:${activeEvent.cardId}:${activeEvent.firedAtTurn}`}
+        pkg={pkg}
+        instance={activeEvent}
+        onChoiceMade={resolveEvent}
+      />
       <TouchableOpacity style={styles.skipBtn} onPress={dismissEvent}>
         <Text style={styles.skipTxt}>Dismiss</Text>
       </TouchableOpacity>

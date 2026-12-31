@@ -19,8 +19,8 @@
 //            exists), 'bribe_discovered_jurors' / 'bribe_discovered_praetor'
 //            (forced once per bribe the session-start discovery roll catches).
 //
-// Every response's `kind: 'stat'` reuses eventEngine.resolveEventChoice's
-// exact threshold idiom (skillVal >= difficulty, no roll) — design invariant
+// Every response's `kind: 'stat'` uses a fixed
+// threshold (skillVal >= difficulty, no roll) — design invariant
 // 2's "the verdict itself is a deterministic threshold" applies one level
 // down to every beat response too, not just the final verdict math.
 // `kind: 'plain'` responses always succeed (no check) — swing.failure is set

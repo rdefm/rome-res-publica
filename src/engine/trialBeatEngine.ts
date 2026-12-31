@@ -15,7 +15,7 @@ import { BALANCE } from '../data/balance';
 // ─── Response evaluation (design invariant 2 — deterministic, no roll) ───────
 
 /**
- * kind: 'stat' reuses eventEngine.resolveEventChoice's exact threshold idiom
+ * kind: 'stat' is a fixed threshold
  * (skillVal >= difficulty) — the same "no second RNG idiom" as every other
  * skill check in this codebase. kind: 'prep' checks an already-bought
  * Basilica artifact. kind: 'plain' always succeeds.

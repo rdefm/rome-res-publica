@@ -741,7 +741,7 @@ describe('resolveTrialOutcome', () => {
 });
 
 // ─── Phase 5, Chunk P5-D — generic verdict-consumption flags ────────────────
-// Feeds evt-aft-* aftermath content (src/data/events.ts). Covers all four
+// Feeds evt-aft-* aftermath content (src/data/packages/aft-*.json). Covers all four
 // seat/outcome combinations resolveTrialOutcome can produce, since only
 // three of them get a flag (a losing prosecution is the pre-existing
 // calumnia path, not a new aftermath beat).

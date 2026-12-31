@@ -11,7 +11,6 @@ import {
   Modal,
 } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
-import { EVENT_DEFS } from '../../data/events';
 import { BALANCE } from '../../data/balance';
 import { DIFFICULTY_DEFINITIONS } from '../../data/startDefinitions';
 import { computeAllStagePace, type ActionEconomyStage, type StagePaceSummary } from '../../engine/actionEconomyEngine';
@@ -219,11 +218,9 @@ function CharacterSection() {
 function EventsSection() {
   const [search, setSearch] = useState('');
 
-  const listed: Array<{ id: string; title: string; weight: number }> = [
-    ...EVENT_DEFS,
-    // City events need a city, so cannot be forced from here.
-    ...EVENT_PACKAGES.filter(p => !isCityEvent(p)).map(p => ({ id: p.id, title: p.cards[0].title, weight: p.weight })),
-  ];
+  // City events need a city, so cannot be forced from here.
+  const listed = EVENT_PACKAGES.filter(p => !isCityEvent(p))
+    .map(p => ({ id: p.id, title: p.cards[0].title, weight: p.weight }));
   const filtered = listed.filter(e =>
     e.title.toLowerCase().includes(search.toLowerCase()) ||
     e.id.toLowerCase().includes(search.toLowerCase())

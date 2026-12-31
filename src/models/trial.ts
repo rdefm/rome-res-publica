@@ -155,8 +155,8 @@ export interface BeatResponse {
   id: string;
   label: string;
   kind: BeatResponseKind;
-  /** kind: 'stat' only — reuses eventEngine.resolveEventChoice's exact
-   *  threshold idiom (skillVal >= difficulty, no roll — design invariant 2:
+  /** kind: 'stat' only — a fixed
+   *  threshold (skillVal >= difficulty, no roll — design invariant 2:
    *  "the verdict itself is a deterministic threshold," and per this
    *  codebase's own skill-check convention, so is every beat response). */
   skill?: 'rhetoric' | 'intrigus';

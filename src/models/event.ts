@@ -37,37 +37,6 @@ export interface SkillCheck {
 
 export type SkillName = 'rhetoric' | 'martial' | 'intrigus';
 
-// ─── Event choice ─────────────────────────────────────────────────────────────
-
-export interface EventChoice {
-  id: string;
-  label: string;
-  skillCheck?: SkillCheck;
-  successEffect: string;
-  failureEffect: string;
-  requiresClient?: ClientType;
-  nextEventId?: string;
-  nextEventIdOnSuccess?: string;
-  nextEventIdOnFailure?: string;
-  // Post-choice narrative feedback — names match rome-event-writing-guide.md §2.2.
-  // Required on every terminal choice (quality checklist §9).
-  successText?: string;
-  failureText?: string;
-}
-
-// ─── Event definition ────────────────────────────────────────────────────────
-
-export interface EventDef {
-  id: string;
-  title: string;
-  bodyText: string;
-  imageKey: string;
-  conditions: EventCondition[];
-  weight: number;
-  choices: EventChoice[];
-  seasons?: number[];   // 0=Spring 1=Summer 2=Autumn 3=Winter; absent = season-neutral
-}
-
 // ─── Cast and follow-ups (v2) ────────────────────────────────────────────────
 
 /** A real person filling a package role. The name is kept so a card can still

@@ -4,7 +4,6 @@
 //
 // A new content source of effect strings must be added here to be linted.
 
-import { ALL_EVENT_POOLS } from '../src/data/eventPools';
 import {
   BILL_TEMPLATES,
   AUTO_BILL_TEMPLATES,
@@ -76,16 +75,6 @@ function engineBuiltBills(): EffectSource[] {
 
 export function collectEffectSources(): EffectSource[] {
   const out: EffectSource[] = [];
-
-  for (const pool of ALL_EVENT_POOLS) {
-    for (const def of pool.defs) {
-      for (const choice of def.choices) {
-        for (const field of ['successEffect', 'failureEffect'] as const) {
-          out.push({ where: `${pool.file} › ${def.id} › ${choice.id}.${field}`, effect: choice[field] });
-        }
-      }
-    }
-  }
 
   const billFile = 'src/data/billTemplates.ts';
   for (const bill of [...BILL_TEMPLATES, ...AUTO_BILL_TEMPLATES, ...HISTORICAL_BILL_TEMPLATES, ...STARTING_BILLS]) {

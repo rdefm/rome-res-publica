@@ -290,8 +290,7 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
     delete flags[flag];
     patch.flags = flags;
   }),
-  // Queues a follow-up event. Exists because EventChoice.nextEventId discards
-  // the choice's effect string; this applies effects AND chains.
+  // Queues another event: a choice can apply effects and chain to it.
   nextEvent: colon([text('eventId', 'event')], ({ state, patch, instance, rng }, [defId]) => {
     // A client lost earlier in this effect string is not yet out of the list.
     const clients = state.clients.filter(c => c.id !== patch._removeClient);

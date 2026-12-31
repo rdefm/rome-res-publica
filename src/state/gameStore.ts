@@ -6,7 +6,7 @@ import { migrateLawIds } from '../engine/lawEngine';
 import type { Clan } from '../models/clan';
 import type { OfficeId, ElectionRival } from '../models/office';
 import type { Client, ClientType } from '../models/client';
-import type { EventInstance, EventChoice, ScheduledFollowUp, OpenCase, CaseWork } from '../models/event';
+import type { EventInstance, ScheduledFollowUp, OpenCase, CaseWork } from '../models/event';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
 import type { OwnedHouse, BusinessType, HonouredDead } from '../models/house';
@@ -2007,7 +2007,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   finishVoteCount: () => set({ voteCountPending: false }),
 
   runIdleSeasons: (n) => {
-    const { getEventDef, getEventPackage } = require('../engine/eventEngine');
+    const { getEventPackage } = require('../engine/eventEngine') as typeof import('../engine/eventEngine');
     const { viewCard, runContext } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
     const { caseStateOf } = require('../engine/caseState') as typeof import('../engine/caseState');
     const notes: string[] = [];
@@ -2020,10 +2020,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       seasonsCompleted++;
 
       // Drain any chain of events (a resolved choice can queue a follow-up
-      // via nextEventId/nextEvent:) with the first guaranteed choice —
+      // via a next card or nextEvent:) with the first guaranteed choice —
       // deterministic, matching P5-A's spec exactly. Falls back to the
       // first choice if every choice on a given event rolls a skill check.
-      // The guard exists only to keep a malformed def (a branching cycle)
+      // The guard exists only to keep a malformed event (a branching cycle)
       // from hanging the whole run — it should never actually trip.
       let guard = 0;
       // A hub comes back round, so prefer what has not been tried yet.
@@ -2032,34 +2032,23 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         guard++;
         const active = get().activeEvent!;
         const pkg = getEventPackage(active.defId);
-        if (pkg) {
-          const card = viewCard(pkg, active.cardId, get(), active.cast, caseStateOf(pkg, active, get().rngSeed),
-            runContext(pkg, active, get().family));
-          const open = card?.choices.filter((c: ChoiceView) => !c.locked) ?? [];
-          const key = (c: ChoiceView) => `${active.defId}:${active.cardId}:${c.id}`;
-          const fresh = open.filter((c: ChoiceView) => !taken.has(key(c)));
-          const from = fresh.length ? fresh : open;
-          const pick = from.find((c: ChoiceView) => c.odds === undefined) ?? from[0];
-          if (pick) taken.add(key(pick));
-          if (!pick) {
-            set({ activeEvent: null });
-            break;
-          }
-          get().resolveEvent(pick.id);
-          continue;
-        }
-        const def = getEventDef(active.defId);
-        if (!def || def.choices.length === 0) {
+        const card = pkg && viewCard(pkg, active.cardId, get(), active.cast, caseStateOf(pkg, active, get().rngSeed),
+          runContext(pkg, active, get().family));
+        const open = card?.choices.filter((c: ChoiceView) => !c.locked) ?? [];
+        const key = (c: ChoiceView) => `${active.defId}:${active.cardId}:${c.id}`;
+        const fresh = open.filter((c: ChoiceView) => !taken.has(key(c)));
+        const from = fresh.length ? fresh : open;
+        const pick = from.find((c: ChoiceView) => c.odds === undefined) ?? from[0];
+        if (!pick) {
           set({ activeEvent: null });
           break;
         }
-        const guaranteed = def.choices.find((c: EventChoice) => !c.skillCheck);
-        const choice = guaranteed ?? def.choices[0];
-        get().resolveEvent(choice.id);
+        taken.add(key(pick));
+        get().resolveEvent(pick.id);
       }
       if (guard >= 20) notes.push(`season ${i + 1}: an event chain didn't terminate within ${guard} steps — check for a branching cycle`);
 
-      // Trial beats aren't EventChoices — a trial that entered 'in_session'
+      // Trial beats aren't event choices — a trial that entered 'in_session'
       // this season needs its own driver.
       for (const trial of get().trials) {
         if (trial.status === 'in_session') get().fastResolveTrialSession(trial.id);
@@ -2071,7 +2060,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
       // Campaign Map plan, Chunk C7 — a pending engagement (EngagementInterstitial's
       // full-screen Modal in the real app) needs its own driver here too, same
-      // reasoning as the trial-session loop above: it isn't an EventChoice and
+      // reasoning as the trial-session loop above: it isn't an event choice and
       // would otherwise leave this runner stuck. Resolves via the same
       // abstract-battle stub the interstitial's one button calls.
       let guardEngagements = 0;
@@ -3571,84 +3560,16 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const pkg = (require('../engine/eventEngine') as typeof import('../engine/eventEngine'))
       .getEventPackage(s.activeEvent.defId);
-    if (pkg) {
-      const { stepPackage } = require('../engine/packageStep') as typeof import('../engine/packageStep');
-      const step = stepPackage(pkg, s.activeEvent, choiceId, s,
-        () => actionRng(`event:${pkg.id}`), previewClientName);
-      if (!step) return; // locked
-      applyPackageStep(step, set, get);
-      applyCodeConsequences(pkg.id, choiceId);
-      return;
-    }
-
-    const { applyEffectString }   = require('../engine/resourceEngine');
-    const { resolveEventChoice, officeEventMan, getEventDef } = require('../engine/eventEngine');
-
-    const def = getEventDef(s.activeEvent.defId);
-    if (!def) {
+    if (!pkg) {
       set({ activeEvent: null });
       return;
     }
-
-    const choice = def.choices.find((c: any) => c.id === choiceId);
-    if (!choice) {
-      set({ activeEvent: null });
-      return;
-    }
-
-    const actorId: string | undefined = officeEventMan(def, s.activeEvent!, s.family)?.id;
-    const result = resolveEventChoice(choice, s, actorId);
-
-    // Branching path — push follow-up event rather than applying effects
-    if (result.nextEventId) {
-      const { castFor } = require('../engine/castEngine') as typeof import('../engine/castEngine');
-      const cast = castFor(result.nextEventId, s, actionRng(`cast:${result.nextEventId}`));
-      if (cast === null) { // nobody to play the parts
-        set({ activeEvent: s.pendingEvents[0] ?? null, pendingEvents: s.pendingEvents.slice(1) });
-        return;
-      }
-      const followUp = {
-        cast,
-        defId: result.nextEventId,
-        firedAtTurn: s.turnNumber,
-        targetCharacterId: s.activeEvent?.targetCharacterId ?? 'pc-1',
-      };
-      const remainingPending = s.pendingEvents.filter(e => e.defId !== result.nextEventId);
-      set({
-        activeEvent: followUp,
-        pendingEvents: remainingPending,
-      });
-      return;
-    }
-
-    const effectStr = result.effectStr;
-
-    const patch = effectStr
-      ? applyEffectString(effectStr, s, {
-          rng: actionRng(`event:${s.activeEvent.defId}`),
-          previewClientName,
-          instance: s.activeEvent,
-          actorId,
-        })
-      : {};
-
-    const { _addClient, _removeClient, ...statePatch } = patch as any;
-
-    // Effect tokens that queue an event return the whole queue with it
-    // appended, so a patched queue replaces the old one. When the queue was
-    // empty, the new event is promoted straight to activeEvent.
-    const queue = statePatch.pendingEvents ?? s.pendingEvents;
-    const nextEvent = queue[0] ?? null;
-    const remainingPending = queue.slice(1);
-
-    set({ ...statePatch, activeEvent: nextEvent, pendingEvents: remainingPending });
-
-    applyCodeConsequences(s.activeEvent.defId, choiceId);
-
-    if (_addClient) {
-      set((s2) => ({ clients: [...s2.clients, _addClient] }));
-    }
-    if (_removeClient) get().removeClient(_removeClient);
+    const { stepPackage } = require('../engine/packageStep') as typeof import('../engine/packageStep');
+    const step = stepPackage(pkg, s.activeEvent, choiceId, s,
+      () => actionRng(`event:${pkg.id}`), previewClientName);
+    if (!step) return; // locked
+    applyPackageStep(step, set, get);
+    applyCodeConsequences(pkg.id, choiceId);
   },
 
   dismissEvent: () => {

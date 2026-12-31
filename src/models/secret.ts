@@ -71,7 +71,7 @@ export interface Secret {
 /**
  * The GameState side-channel carrying an NPC demand's dynamic context — same
  * shape/purpose as the pre-existing pendingCanvassLeaderId/Roll/Threshold
- * fields (gameStore.ts): EventDef is static content, so per-instance data
+ * fields (gameStore.ts): an event package is static content, so per-instance data
  * (which leader, which Secret, which bill) can't live on the injected event
  * itself. Set when the demand notice is injected (turnSequencer step 9b),
  * read + cleared by secretEngine.resolveSecretDemand via gameStore's

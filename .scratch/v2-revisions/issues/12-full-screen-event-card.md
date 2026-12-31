@@ -20,3 +20,7 @@
 ## Notes from ticket 10
 
 - `CityEventModal` shows no art. The city event packages carry the placeholder `portrait-paterfamilias`, so they need the themed panel, not that portrait.
+
+## Notes from ticket 09
+
+- 38 season events name art that does not exist. Their keys are in `src/data/pendingEventImages.ts`; their cards (and the tool preview) show no picture, and need the themed panel.

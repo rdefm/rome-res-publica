@@ -9,20 +9,18 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { collectEffectSources } from '../scripts/contentEffects';
 import type { EffectSource } from '../scripts/contentEffects';
-import { ALL_EVENT_POOLS } from '../src/data/eventPools';
 import { lintEffectString, lintPackage } from '../src/engine/packageLint';
 import type { LintRefs } from '../src/engine/packageLint';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import { EVENT_IMAGES } from '../src/data/eventImages';
 import { PENDING_IMAGES } from '../src/data/pendingEventImages';
 import { applyEffectString } from '../src/engine/resourceEngine';
-import { EVENT_DEF_IDS, gameEffectRefs } from '../src/engine/lintRefs';
+import { gameEffectRefs } from '../src/engine/lintRefs';
 import { INITIAL_STATE } from '../src/state/gameStore';
 
 const ROOT = path.join(__dirname, '..');
 
-const DEF_IDS = EVENT_DEF_IDS;
-const EVENT_IDS = new Set([...DEF_IDS, ...EVENT_PACKAGES.map(p => p.id)]);
+const EVENT_IDS = new Set(EVENT_PACKAGES.map(p => p.id));
 const KNOWN_REFS = gameEffectRefs(EVENT_PACKAGES.map(p => p.id));
 
 function lintEffects(sources: EffectSource[]): string[] {
@@ -45,7 +43,7 @@ describe('content lint — effect strings', () => {
   });
 
   test('a mistyped token or reference is reported with where it is', () => {
-    const where = 'src/data/events.ts › evt-x › pay.successEffect';
+    const where = 'src/data/billTemplates.ts › bill-x › passEffect';
     expect(lintEffects([{ where, effect: 'fides+1|denari-15' }]))
       .toEqual([`${where}: unknown effect token 'denari-15'`]);
     expect(lintEffects([{ where, effect: 'nextEvent:evt-gone' }]))
@@ -56,22 +54,6 @@ describe('content lint — effect strings', () => {
 });
 
 describe('content lint — event references', () => {
-  test('every EventDef array in src/data is in ALL_EVENT_POOLS', () => {
-    const declared = sourceFiles('src/data').flatMap(file =>
-      [...read(file).matchAll(/export const (\w+): EventDef\[\]/g)].map(m => m[1])
-    );
-    expect(declared.sort()).toEqual(ALL_EVENT_POOLS.map(p => p.name).sort());
-  });
-
-  test('every nextEventId points at an event', () => {
-    const problems = ALL_EVENT_POOLS.flatMap(pool => pool.defs.flatMap(def => def.choices.flatMap(choice =>
-      (['nextEventId', 'nextEventIdOnSuccess', 'nextEventIdOnFailure'] as const)
-        .filter(field => choice[field] !== undefined && !EVENT_IDS.has(choice[field]!))
-        .map(field => `${pool.file} › ${def.id} › ${choice.id}.${field}: no such event '${choice[field]}'`)
-    )));
-    expect(problems).toEqual([]);
-  });
-
   test('every event id force-injected from code exists', () => {
     const dirs = ['src/engine', 'src/state', 'src/components', 'src/screens', 'src/utils'];
     const problems = dirs.flatMap(sourceFiles).flatMap(file =>
@@ -106,8 +88,7 @@ describe('content lint — event packages', () => {
     const files = fs.readdirSync(path.join(ROOT, 'src/data/packages')).filter(f => f.endsWith('.json'));
     const listed = files.map(f => JSON.parse(read(`src/data/packages/${f}`)).id);
     expect(listed.sort()).toEqual(EVENT_PACKAGES.map(p => p.id).sort());
-    const all = [...DEF_IDS, ...EVENT_PACKAGES.map(p => p.id)];
-    expect(all.length).toBe(EVENT_IDS.size);
+    expect(EVENT_PACKAGES.length).toBe(EVENT_IDS.size);
   });
 
   const card = (id: string, next?: string, extra: object = {}) => ({

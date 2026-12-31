@@ -4,35 +4,23 @@
 //
 // Counting rule (per the phase 5 plan's P5-A instruction): "the 80–120
 // target counts the random-draw pool only." The random-draw pool is exactly
-// what turnSequencer.ts step 12 spreads into eventEngine.pickRandomEvent:
-// [...EVENT_DEFS, ...season packages]. Packages are not counted here.
-// Within EVENT_DEFS, only weight > 0 entries are ever actually
-// eligible to be picked (eventEngine.isEventEligible short-circuits weight
-// 0 to false) — weight-0 entries in those same files are follow-up/notice
-// scenes reached only via nextEventId or force-injection, not the random
-// draw. Scripted/queued-only pools (succession, secret, Claudius arc) never
-// enter pickRandomEvent at all and are reported separately for completeness,
-// not folded into the 80–120 count.
+// what turnSequencer.ts step 12 hands to eventEngine.scheduleSeasonEvents: the
+// packages with trigger 'season', of which only weight > 0 can ever be picked
+// (eventEngine.isEventEligible). Packages with other triggers are queued by
+// code, offered as favours or drawn for a city, and are listed by size only.
 
-import {
-  RANDOM_EVENT_POOLS as RANDOM_POOLS,
-  SCRIPTED_EVENT_POOLS as SCRIPTED_POOLS,
-} from '../src/data/eventPools';
-import type { EventDef, EventCondition, EventChoice } from '../src/models/event';
+import { EVENT_PACKAGES } from '../src/data/packages';
+import type { EventPackage, PackageChoice } from '../src/models/eventPackage';
+import type { EventCondition } from '../src/models/event';
 
-// An event is "in the random draw" iff it's in one of RANDOM_POOLS AND has
-// weight > 0 (mirrors eventEngine.isEventEligible).
-function isRandomDrawEligible(def: EventDef): boolean {
-  return def.weight > 0;
-}
-
-const randomPoolDefs = RANDOM_POOLS.flatMap(p => p.defs.filter(isRandomDrawEligible));
+const seasonPackages = EVENT_PACKAGES.filter(p => p.trigger === 'season');
+const randomPool = seasonPackages.filter(p => p.weight > 0);
 
 // ─── Season breakdown ────────────────────────────────────────────────────────
 
 const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
 
-function hasHardSeasonCondition(def: EventDef): number[] {
+function hasHardSeasonCondition(def: EventPackage): number[] {
   return def.conditions
     .filter((c): c is Extract<EventCondition, { type: 'season' }> => c.type === 'season')
     .map(c => c.index);
@@ -40,9 +28,9 @@ function hasHardSeasonCondition(def: EventDef): number[] {
 
 // ─── Condition-family tally ──────────────────────────────────────────────────
 
-function tallyConditionFamilies(defs: EventDef[]): Record<string, number> {
+function tallyConditionFamilies(packages: EventPackage[]): Record<string, number> {
   const tally: Record<string, number> = {};
-  for (const def of defs) {
+  for (const def of packages) {
     for (const cond of def.conditions) {
       tally[cond.type] = (tally[cond.type] ?? 0) + 1;
     }
@@ -77,14 +65,13 @@ function histogram(values: string[]): Record<string, number> {
 // tracked — colon-tokens (setFlag, addClient, etc.) aren't resource
 // magnitudes and are out of scope for this fingerprint.
 //
-// "Success-weighted where a skill check exists": a skill-checked choice's
-// deterministic pass/fail depends on a stat vs. difficulty comparison, not
-// a stored probability — there's no real % to weight by. As a crude proxy,
-// a skill-checked choice contributes HALF of its successEffect's magnitudes
-// and HALF of its failureEffect's (a rough stand-in for "sometimes you
-// succeed, sometimes you don't"); a guaranteed (no skill check) choice
-// contributes its full successEffect. This is intentionally approximate —
-// good enough to catch an outlier event, not a precise EV calculator.
+// "Success-weighted where a check exists": a fixed check is decided by a stat
+// and a percentage one moves with the state, so there is no one real % to
+// weight by. As a crude proxy, a checked choice contributes HALF of its success
+// effects' magnitudes and HALF of its failure effects'; a choice with no check
+// contributes its full success effects. Every card's choices are counted.
+// Intentionally approximate — good enough to catch an outlier event, not a
+// precise EV calculator.
 
 const NUMERIC_TOKEN_RE = /^(fides|lifetimeDignitas|denarii|gold|crisisLevel|crisis|stability|plebs|treasury|corruption|popularesRel|optimatesRel|imperium|rhetoric|martial|intrigus|martialBonus|cadetStanding)([+-]\d+)$/;
 const CRISIS_TRACK_RE = /^crisis-(war|unrest|constitution|economy)([+-]\d+)$/;
@@ -107,10 +94,10 @@ function extractTokenDeltas(effectStr: string): { token: string; delta: number }
   return out;
 }
 
-function choiceContribution(choice: EventChoice): { token: string; delta: number }[] {
-  const successDeltas = extractTokenDeltas(choice.successEffect);
-  if (!choice.skillCheck) return successDeltas;
-  const failureDeltas = extractTokenDeltas(choice.failureEffect);
+function choiceContribution(choice: PackageChoice): { token: string; delta: number }[] {
+  const successDeltas = extractTokenDeltas(choice.success.effects ?? '');
+  if (!choice.check) return successDeltas;
+  const failureDeltas = extractTokenDeltas(choice.failure?.effects ?? '');
   const half = (d: { token: string; delta: number }[]) => d.map(x => ({ token: x.token, delta: x.delta * 0.5 }));
   return [...half(successDeltas), ...half(failureDeltas)];
 }
@@ -120,10 +107,10 @@ interface TokenStats {
   count: number;
 }
 
-function magnitudeFingerprint(defs: EventDef[]): Record<string, TokenStats> {
+function magnitudeFingerprint(packages: EventPackage[]): Record<string, TokenStats> {
   const stats: Record<string, TokenStats> = {};
-  for (const def of defs) {
-    for (const choice of def.choices) {
+  for (const def of packages) {
+    for (const choice of def.cards.flatMap(c => c.choices)) {
       for (const { token, delta } of choiceContribution(choice)) {
         if (!stats[token]) stats[token] = { sum: 0, count: 0 };
         stats[token].sum += delta;
@@ -139,23 +126,19 @@ function magnitudeFingerprint(defs: EventDef[]): Record<string, TokenStats> {
 function printReport() {
   console.log('═══ Event Audit — Phase 5, Chunk P5-A ═══\n');
 
-  console.log('── Pool sizes (raw array length) ──');
-  for (const pool of [...RANDOM_POOLS, ...SCRIPTED_POOLS]) {
-    console.log(`  ${pool.name}: ${pool.defs.length}`);
+  console.log('── Packages by trigger ──');
+  for (const [trigger, count] of Object.entries(histogram(EVENT_PACKAGES.map(p => p.trigger)))) {
+    console.log(`  ${trigger}: ${count}`);
   }
 
   console.log('\n── Random-draw pool (the 80–120 target) ──');
-  console.log(`  Total random-draw-eligible events: ${randomPoolDefs.length}`);
-  for (const pool of RANDOM_POOLS) {
-    const eligible = pool.defs.filter(isRandomDrawEligible).length;
-    console.log(`    from ${pool.name}: ${eligible} (of ${pool.defs.length} total in file)`);
-  }
+  console.log(`  Total random-draw-eligible events: ${randomPool.length} (of ${seasonPackages.length} season packages)`);
 
   console.log('\n── By season (random-draw pool only) ──');
   const hardGated: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0 };
   let softWeighted = 0;
   let neutral = 0;
-  for (const def of randomPoolDefs) {
+  for (const def of randomPool) {
     const hard = hasHardSeasonCondition(def);
     if (hard.length > 0) {
       for (const idx of hard) hardGated[idx]++;
@@ -170,7 +153,7 @@ function printReport() {
   console.log(`  Season-neutral (unconditioned by season): ${neutral}`);
 
   console.log('\n── By office gate ──');
-  const officeGated = randomPoolDefs.filter(d => d.conditions.some(c => c.type === 'office'));
+  const officeGated = randomPool.filter(d => d.conditions.some(c => c.type === 'office'));
   console.log(`  Office-gated: ${officeGated.length}`);
   for (const def of officeGated) {
     const held = def.conditions.find((c): c is Extract<EventCondition, { type: 'office' }> => c.type === 'office')!.held;
@@ -178,22 +161,22 @@ function printReport() {
   }
 
   console.log('\n── By condition family (random-draw pool) ──');
-  const familyTally = tallyConditionFamilies(randomPoolDefs);
+  const familyTally = tallyConditionFamilies(randomPool);
   for (const [family, count] of Object.entries(familyTally).sort((a, b) => b[1] - a[1])) {
     console.log(`  ${family}: ${count}`);
   }
 
   console.log('\n── By weight band (random-draw pool) ──');
-  const weightHist = histogram(randomPoolDefs.map(d => weightBand(d.weight)));
+  const weightHist = histogram(randomPool.map(d => weightBand(d.weight)));
   for (const [band, count] of Object.entries(weightHist).sort()) {
     console.log(`  ${band}: ${count}`);
   }
-  const weights = randomPoolDefs.map(d => d.weight).sort((a, b) => a - b);
+  const weights = randomPool.map(d => d.weight).sort((a, b) => a - b);
   const median = weights.length > 0 ? weights[Math.floor(weights.length / 2)] : 0;
   console.log(`  Median weight: ${median}`);
 
   console.log('\n── Effect magnitude fingerprint (random-draw pool, success-weighted) ──');
-  const fingerprint = magnitudeFingerprint(randomPoolDefs);
+  const fingerprint = magnitudeFingerprint(randomPool);
   for (const [token, { sum, count }] of Object.entries(fingerprint).sort((a, b) => b[1].count - a[1].count)) {
     const mean = count > 0 ? sum / count : 0;
     console.log(`  ${token}: sum=${sum.toFixed(1)} mean=${mean.toFixed(2)} (n=${count})`);
