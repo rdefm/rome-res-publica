@@ -44,9 +44,15 @@ describe('describeActionImpact', () => {
     ]);
   });
 
-  test('legacy effect-function actions with no successEffect/consequences produce no lines', () => {
-    // quaestor/divert-treasury: legacy `effect` closure, no successEffect, no consequences.
+  test('states both effects of Divert Treasury Access', () => {
     const action = findAction('quaestor', 'divert-treasury');
+    expect(describeActionImpact(action)).toEqual(['+25 Asses', '+4 Corruption']);
+    expect(action.desc).toContain('+25 Asses, +4 Corruption. Once per season.');
+  });
+
+  test('legacy effect-function actions with no successEffect/consequences produce no lines', () => {
+    // quaestor/audit-rival: legacy `effect` closure, no successEffect, no consequences.
+    const action = findAction('quaestor', 'audit-rival');
     expect(describeActionImpact(action)).toEqual([]);
   });
 

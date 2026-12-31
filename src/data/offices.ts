@@ -82,11 +82,9 @@ export const OFFICES: Office[] = [
         cost: 'Free',
         costVal: 0,
         resource: null,
-        desc: 'Redirect minor administrative funds through friendly accounts.',
-        effect: (state) => ({
-          fides: state.fides + 4,
-          logMsg: 'You divert treasury access, gaining 4 Fides.',
-        }),
+        desc: 'Redirect minor administrative funds through friendly accounts. +25 Asses, +4 Corruption. Once per season.',
+        successEffect: 'gold+25|corruption+4',
+        oncePerSeason: true,
       },
       {
         id: 'audit-rival',
