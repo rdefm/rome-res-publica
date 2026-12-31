@@ -10,6 +10,7 @@ import { TEXT_PLACEHOLDERS } from '../utils/eventText';
 import type { CastRole, EventPackage, Outcome, PackageCard, PackageChoice } from '../models/eventPackage';
 import { lintReachableStates, lintStateRefs } from './packageStateLint';
 import { modifiersOf } from './caseState';
+import { CITY_EVENT_TOKEN, isCityEvent, splitCityEffect } from './cityEventTokens';
 import { CODE_EVENTS } from '../data/codeEvents';
 import type { CodeEvent } from '../data/codeEvents';
 import { DAY_OPTION_IDS } from '../data/dayBlocks';
@@ -146,7 +147,7 @@ const choice = obj({
   id: z.string().min(1),
   label: z.string().min(1),
   detail: z.string().optional(),
-  cost: obj({ denarii: z.number().int().positive().optional(), fides: z.number().int().positive().optional(), favour: z.string().min(1).optional() }).optional(),
+  cost: obj({ denarii: z.number().int().positive().optional(), fides: z.number().int().positive().optional(), imperium: z.number().int().positive().optional(), favour: z.string().min(1).optional() }).optional(),
   shownIf: z.array(packageCondition).optional(),
   requires: z.array(obj({ condition: packageCondition, reason: z.string().min(1) })).optional(),
   check: check.optional(),
@@ -160,7 +161,12 @@ const choice = obj({
 
 export const EventPackageSchema = obj({
   id: z.string().min(1),
-  trigger: z.enum(['season', 'queued', 'favour']),
+  trigger: z.enum(['season', 'queued', 'favour', 'governor', 'ambassador']),
+  city: obj({
+    region: z.string().min(1).optional(),
+    minRelationship: z.number().optional(),
+    minLocalSupport: z.number().optional(),
+  }).optional(),
   favour: obj({ label: z.string().min(1), gains: z.string().min(1), base: z.number().optional() }).optional(),
   conditions: z.array(condition),
   weight: z.number().min(0),
@@ -308,6 +314,41 @@ function lintCodeEvent(pkg: EventPackage, code: CodeEvent): string[] {
   ];
 }
 
+/** A city event is answered on one card, for one city, and nothing of it is
+ *  kept afterwards. */
+function lintCityEvent(pkg: EventPackage, cities: Set<string>): string[] {
+  if (!isCityEvent(pkg)) return pkg.city ? [`${pkg.id}: city limits need a governor or ambassador trigger`] : [];
+  const problems: string[] = [];
+  const unused = (['seasons', 'cast', 'state', 'caseFile'] as const).filter(field => pkg[field] !== undefined);
+  for (const field of unused) problems.push(`${pkg.id}: a city event cannot have '${field}'`);
+  if (pkg.conditions.length) problems.push(`${pkg.id}: a city event is limited by city, not by conditions`);
+  const region = pkg.city?.region;
+  if (region !== undefined && !cities.has(region)) problems.push(`${pkg.id}: no such city '${region}'`);
+  if (pkg.cards.length > 1) problems.push(`${pkg.id}: a city event is a single card`);
+
+  for (const card of pkg.cards) {
+    for (const c of card.choices) {
+      const where = `${pkg.id} › ${card.id} › ${c.id}`;
+      if (c.cost?.favour) problems.push(`${where}: a city event cannot cost a favour`);
+      if (c.lead) problems.push(`${where}: a city event has no leads`);
+      // A percentage chance reads the paterfamilias, not the man at the post.
+      if (c.check && !('atLeast' in c.check)) {
+        problems.push(`${where}: a city event's check must be a skill meeting a number`);
+      }
+      for (const key of ['success', 'failure'] as const) {
+        const out = c[key];
+        if (out?.next !== undefined || out?.followUp || out?.changes) {
+          problems.push(`${where}.${key}: a city event ends on its first card`);
+        }
+        for (const segment of splitCityEffect(out?.effects ?? '')) {
+          if (!CITY_EVENT_TOKEN.test(segment)) problems.push(`${where}.${key}: unknown city effect '${segment}'`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 /** Every problem in one package, each naming the package and where it is. */
 export function lintPackage(raw: unknown, refs: LintRefs): string[] {
   const name = (raw as { id?: string } | null)?.id ?? '(no id)';
@@ -353,6 +394,7 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
   }
 
   problems.push(...lintCaseFile(pkg));
+  problems.push(...lintCityEvent(pkg, refs.effects.city));
 
   for (const card of pkg.cards) {
     const at = `${name} › ${card.id}`;
@@ -383,7 +425,7 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
             problems.push(`${where}.${key}: broken link: no card '${id}'`);
           }
         }
-        if (out?.effects) {
+        if (out?.effects && !isCityEvent(pkg)) {
           problems.push(...lintEffectString(out.effects, refs.effects, `${where}.${key}`, roles));
           if (splitEffect(out.effects).includes(`nextEvent:${pkg.id}`)) {
             problems.push(`${where}.${key}: loop: the event queues itself`);

@@ -1720,7 +1720,7 @@ export const BALANCE = {
     },
   },
 
-  /** July 2026 fixes, Chunk D — cityEvents.ts's CITY_EVENTS pool (6 governor
+  /** July 2026 fixes, Chunk D — the city event pool (6 governor
    *  + 2 ambassador cards) was fully authored but never fired: no season
    *  tick ever rolled for it, and the ambassador half's only trigger
    *  (cultural_exchange) was a dead stub. This is the season-tick chance,
@@ -1849,11 +1849,7 @@ export const BALANCE = {
 //     content, not registry tunables).
 //   - assetDefinitions.ts / cityAssets.ts: asset costs and bonuses
 //     (content).
-//   - canvassingEvents.ts, cityEvents.ts: content, not balance-registry
-//     tunables. (trialActions.ts and campaignEvents.ts, formerly also
+//   - canvassingEvents.ts, the city event packages: content, not
+//     balance-registry tunables. (trialActions.ts and campaignEvents.ts, formerly also
 //     listed here, are both deleted — Phase 4 P4-D and QA Audit Fix Plan
-//     Chunk D respectively, both confirmed dead before removal.) Note:
-//     cityEvents.ts's CITY_EVENTS array is currently unwired to any
-//     resolver (dead content, confirmed during P2-A) — its costs/effects
-//     were still corrected to valid resource names for consistency, but
-//     wiring it up is out of Phase 2's scope.
+//     Chunk D respectively, both confirmed dead before removal.)

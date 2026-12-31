@@ -32,7 +32,9 @@ import type { WarState } from '../models/war';
 import { getCityDefinition } from '../data/cityDefinitions';
 import { getAssetDefinition } from '../data/cityAssets';
 import type { AssetBonus } from '../models/asset';
-import { getEventsForContext } from '../data/cityEvents';
+import { EVENT_PACKAGES } from '../data/packages';
+import { CITY_EVENT_TOKEN, splitCityEffect } from './cityEventTokens';
+import type { EventPackage } from '../models/eventPackage';
 import { BALANCE } from '../data/balance';
 import { resetAmbassadorCooldowns, calcRapportDecay } from './ambassadorEngine';
 
@@ -701,13 +703,27 @@ export function resolveAmbassadorAction(
 }
 
 // ─── City events — governor/ambassador random situations (July 2026 fixes, Chunk D) ─
-// data/cityEvents.ts's CITY_EVENTS pool (6 governor + 2 ambassador cards) was
-// fully authored but never fired — no season tick rolled for it, and
-// cultural_exchange's "a region-specific event has been queued" was a dead
-// stub. These two pure functions are the whole mechanism: a per-season roll
-// (rollCityEventTick, called from tickAllCities below) for the passive fire,
-// and an effect-string resolver (resolveCityEventEffect) shared by both the
-// passive tick and cultural_exchange's guaranteed fire.
+// Packages with a 'governor' or 'ambassador' trigger (data/packages/). A
+// per-season roll (rollCityEventTick, called from tickAllCities) raises them
+// passively, cultural_exchange raises one for certain, and
+// resolveCityEventEffect applies a choice's effects.
+
+/** The city events that can arise in this city for this post. */
+export function getEventsForContext(
+  trigger: 'governor' | 'ambassador',
+  city: CityState,
+): EventPackage[] {
+  return EVENT_PACKAGES.filter(p => p.trigger === trigger && p.weight > 0
+    && (!p.city?.region || p.city.region === city.id)
+    && city.relationshipScore >= (p.city?.minRelationship ?? 0)
+    && city.localSupport >= (p.city?.minLocalSupport ?? 0));
+}
+
+/** One of the pool by weight; `roll` is in [0, 1). Null for an empty pool. */
+export function pickCityEvent(pool: EventPackage[], roll: number): EventPackage | null {
+  let left = roll * pool.reduce((sum, p) => sum + p.weight, 0);
+  return pool.find(p => (left -= p.weight) < 0) ?? null;
+}
 
 export interface CityEventEffectResult {
   cityPatch: Partial<CityState>;
@@ -722,12 +738,10 @@ export interface CityEventEffectResult {
   };
 }
 
-export const CITY_EVENT_TOKEN = /^(rel|corruption|gold|infra|localSupport|lifetimeDignitas|fides|imperium):([+-]\d+)$/;
-
 /**
- * Resolves a CityEventOption's comma-separated 'key:±N' effect string
- * (cityEvents.ts's own grammar — distinct from resourceEngine's pipe-
- * delimited applyEffectString tokens) against a specific city.
+ * Resolves a city event's comma-separated 'key:±N' effect string (distinct
+ * from resourceEngine's pipe-delimited applyEffectString tokens) against a
+ * specific city.
  */
 export function resolveCityEventEffect(
   effectStr: string,
@@ -737,8 +751,7 @@ export function resolveCityEventEffect(
   const resourcePatch: CityEventEffectResult['resourcePatch'] = {};
   let corruptionDelta = 0;
 
-  const segments = effectStr.split(',').map(s => s.trim()).filter(Boolean);
-  for (const segment of segments) {
+  for (const segment of splitCityEffect(effectStr)) {
     const match = segment.match(CITY_EVENT_TOKEN);
     if (!match) continue;
     const key = match[1];
@@ -795,17 +808,15 @@ export function rollCityEventTick(
 
   for (const city of cities) {
     if (city.playerGovernor && rng() < BALANCE.cityEvents.tickChance) {
-      const pool = getEventsForContext('governor', city.id);
+      const pool = getEventsForContext('governor', city);
       if (pool.length > 0) {
-        const pick = pool[Math.floor(rng() * pool.length)];
-        return { cityId: city.id, defId: pick.id };
+        return { cityId: city.id, defId: pickCityEvent(pool, rng())!.id };
       }
     }
     if (city.playerAmbassador && rng() < BALANCE.cityEvents.tickChance) {
-      const pool = getEventsForContext('ambassador', city.id);
+      const pool = getEventsForContext('ambassador', city);
       if (pool.length > 0) {
-        const pick = pool[Math.floor(rng() * pool.length)];
-        return { cityId: city.id, defId: pick.id };
+        return { cityId: city.id, defId: pickCityEvent(pool, rng())!.id };
       }
     }
   }

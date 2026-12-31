@@ -32,6 +32,7 @@ import { assignCarthaginianOrders, assignNpcRomanOrders } from '../../engine/cam
 import { simulateWar, type RomanPolicy, type WarSimAggregate } from '../../engine/campaignSim';
 import { MONEY } from '../../data/terms';
 import { EVENT_PACKAGES } from '../../data/packages';
+import { isCityEvent } from '../../engine/cityEventTokens';
 import { castFor } from '../../engine/castEngine';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -220,7 +221,8 @@ function EventsSection() {
 
   const listed: Array<{ id: string; title: string; weight: number }> = [
     ...EVENT_DEFS,
-    ...EVENT_PACKAGES.map(p => ({ id: p.id, title: p.cards[0].title, weight: p.weight })),
+    // City events need a city, so cannot be forced from here.
+    ...EVENT_PACKAGES.filter(p => !isCityEvent(p)).map(p => ({ id: p.id, title: p.cards[0].title, weight: p.weight })),
   ];
   const filtered = listed.filter(e =>
     e.title.toLowerCase().includes(search.toLowerCase()) ||

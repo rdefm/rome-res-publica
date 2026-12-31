@@ -9,6 +9,9 @@ import { DAY_BLOCKS, DAY_OPTION_TITLES } from '../../src/data/dayBlocks';
 import { HOUSE_FURNISHINGS } from '../../src/data/houseFurnishings';
 import { runContext, viewCard } from '../../src/engine/cardRunner';
 import { CODE_EVENTS } from '../../src/data/codeEvents';
+import { ALL_CITIES } from '../../src/data/cityDefinitions';
+import { isCityEvent } from '../../src/engine/cityEventTokens';
+import type { CityLimits } from '../../src/models/eventPackage';
 import type { CardView } from '../../src/engine/cardRunner';
 import { fillCast } from '../../src/engine/castEngine';
 import { splitEffect } from '../../src/engine/effectTokens';
@@ -103,6 +106,7 @@ const CRISES: Array<[string, string]> = CRISIS_TRACKS.map(t => [t, t]);
 const OFFICE_OPTIONS: Array<[string, string]> = [...OFFICES, TRIBUNE_OFFICE].map(o => [o.id, o.name]);
 const ASSET_OPTIONS: Array<[string, string]> = ALL_ASSET_DEFINITIONS.map(a => [a.id, a.name]);
 const FURNISHING_OPTIONS: Array<[string, string]> = HOUSE_FURNISHINGS.map(f => [f.id, f.name]);
+const CITY_OPTIONS: Array<[string, string]> = ALL_CITIES.map(c => [c.id, c.name]);
 const BLOCK_OPTIONS: Array<[string, string]> = DAY_BLOCKS.map(b => [b.id, b.label]);
 const DAY_OPTIONS: Array<[string, string]> = Object.entries(DAY_OPTION_TITLES)
   .map(([id, title]) => [id, title.replace('{son}', 'a son').replace(/\{guests\}/, 'guests')]);
@@ -488,6 +492,12 @@ function stateChanges(key: string, out: Outcome): Child[] {
 
 function outcomeEditor(key: string, title: string, out: Outcome) {
   const pkg = open!.pkg;
+  if (isCityEvent(pkg)) {
+    return group(title,
+      field('What the player reads afterwards', area(`${key}.text`, out.text, v => put(out, 'text', v))),
+      field('Effects, e.g. rel:+8,corruption:-5 (rel, localSupport, infra, corruption, gold, fides, imperium, lifetimeDignitas)',
+        input(`${key}.city`, out.effects, v => put(out, 'effects', v))));
+  }
   const later = out.followUp;
   let other = '';
   return group(title,
@@ -529,7 +539,7 @@ function choiceEditor(
 ) {
   const key = `c${i}`;
   const cost = choice.cost ?? {};
-  const setCost = (part: 'denarii' | 'fides' | 'favour', value: unknown) => {
+  const setCost = (part: 'denarii' | 'fides' | 'imperium' | 'favour', value: unknown) => {
     const next: any = { ...cost, [part]: value };
     if (!value) delete next[part];
     put(choice, 'cost', Object.keys(next).length ? next : undefined);
@@ -542,6 +552,7 @@ function choiceEditor(
     el('div', { className: 'row' },
       field('Costs denarii', input(`${key}.den`, cost.denarii, v => setCost('denarii', Number(v)), 'number')),
       field('Costs Fides', input(`${key}.fid`, cost.fides, v => setCost('fides', Number(v)), 'number')),
+      field('Costs Imperium', input(`${key}.imp`, cost.imperium, v => setCost('imperium', Number(v)), 'number')),
       field('Costs a favour from', personSelect(`${key}.fav`, cost.favour ?? '', 'nobody', v => setCost('favour', v)))),
     group('Left off the card unless',
       (choice.shownIf ?? []).map((condition, j) => el('div', { className: 'row' },
@@ -743,6 +754,22 @@ function stateVarEditor(pkg: EventPackage, v: StateVar, i: number) {
 
 // ─── Event editor ────────────────────────────────────────────────────────────
 
+function cityLimits(pkg: EventPackage) {
+  const limits = pkg.city ?? {};
+  const limit = (part: keyof CityLimits, value: unknown) => {
+    const next: any = { ...limits, [part]: value };
+    if (value === undefined || value === '') delete next[part];
+    put(pkg, 'city', Object.keys(next).length ? next : undefined);
+  };
+  const atLeast = (label: string, part: 'minRelationship' | 'minLocalSupport') =>
+    field(label, input(`city.${part}`, limits[part], v => limit(part, v === '' ? undefined : Number(v)), 'number'));
+  return group('Which cities (empty means any)',
+    field('Only this city', select('city.region', limits.region ?? '', [['', 'any'], ...CITY_OPTIONS],
+      v => limit('region', v))),
+    el('div', { className: 'row' },
+      atLeast('Relationship at least', 'minRelationship'), atLeast('Local support at least', 'minLocalSupport')));
+}
+
 function eventEditor(pkg: EventPackage) {
   const offer = pkg.favour;
   const cast = pkg.cast ?? [];
@@ -755,10 +782,14 @@ function eventEditor(pkg: EventPackage) {
       ['season', 'Drawn at the end of a season'],
       ['queued', 'Only when another event calls it'],
       ['favour', 'Offered as a favour to ask at dinner'],
+      ['governor', 'Arises in a city you govern'],
+      ['ambassador', 'Arises in a city you are ambassador to'],
     ], v => change(() => {
       setDinnerFavour(pkg, v === 'favour');
       if (v !== 'favour') pkg.trigger = v as EventPackage['trigger'];
+      if (!isCityEvent(pkg)) delete pkg.city;
     }))),
+    isCityEvent(pkg) && cityLimits(pkg),
     offer && group('Favour at dinner',
       field('Listed as (may use {guest})', input('fav.label', offer.label, v => change(() => { offer.label = v; }))),
       field('What you stand to get', input('fav.gains', offer.gains, v => change(() => { offer.gains = v; }))),
@@ -777,7 +808,7 @@ function eventEditor(pkg: EventPackage) {
         conditionEditor(`ev.cond${i}`, condition, v => change(() => { pkg.conditions[i] = v; })),
         button('×', () => change(() => { pkg.conditions.splice(i, 1); }), { className: 'small' }))),
       button('Add a condition', () => change(() => { pkg.conditions.push(newCondition('season')); }), { className: 'small' })),
-    ...Object.entries(bothOdds(pkg, pkg.start)).map(([family, odds]) => el('div', { className: 'odds' },
+    ...Object.entries(isCityEvent(pkg) ? {} : bothOdds(pkg, pkg.start)).map(([family, odds]) => el('div', { className: 'odds' },
       odds.barred.length
         ? `A new ${FAMILIES[family as FamilyId]} family would not see this: ${odds.barred.join('; ')}.`
         : `A new ${FAMILIES[family as FamilyId]} family can see this.`)),
@@ -859,7 +890,8 @@ function basics() {
         v => set({ season: Number(v) })))),
     el('div', { className: 'row' },
       startNumber('Denarii', 'st.den', setup.denarii, own.denarii, denarii => set({ denarii })),
-      startNumber('Fides', 'st.fid', setup.fides, own.fides, fides => set({ fides }))),
+      startNumber('Fides', 'st.fid', setup.fides, own.fides, fides => set({ fides })),
+      startNumber('Imperium', 'st.imp', setup.imperium, own.imperium, imperium => set({ imperium }))),
   ];
 }
 

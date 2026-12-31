@@ -1,0 +1,43 @@
+{
+  "id": "bandit_raids",
+  "trigger": "governor",
+  "conditions": [],
+  "weight": 1,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Bandits on the Via",
+      "body": "Armed robbers have been preying on travellers and merchants along the main road. Your garrison commander asks for orders.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "dispatch_troops",
+          "label": "Dispatch troops",
+          "cost": { "imperium": 5 },
+          "success": {
+            "text": "Your soldiers root out the bandits. The merchants are grateful.",
+            "effects": "rel:+8,gold:+5"
+          }
+        },
+        {
+          "id": "offer_bounty",
+          "label": "Post a bounty (30 Asses)",
+          "cost": { "denarii": 30 },
+          "success": {
+            "text": "The bounty works. Locals deal with the problem themselves.",
+            "effects": "rel:+5"
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "Ignore — not your concern",
+          "success": {
+            "text": "The raids continue unchecked. Your reputation for neglect grows.",
+            "effects": "rel:-6"
+          }
+        }
+      ]
+    }
+  ]
+}

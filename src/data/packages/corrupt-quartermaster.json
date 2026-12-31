@@ -1,0 +1,46 @@
+{
+  "id": "corrupt_quartermaster",
+  "trigger": "governor",
+  "conditions": [],
+  "weight": 1,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Dishonest Quartermaster",
+      "body": "Your quartermaster has been skimming from the military supply chain. The legions are grumbling and a local merchant has noticed.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "punish",
+          "label": "Punish publicly",
+          "success": {
+            "text": "The public dismissal sends a clear message. The city notices.",
+            "effects": "rel:+8,corruption:-5"
+          }
+        },
+        {
+          "id": "cover_up",
+          "label": "Cover it up",
+          "success": {
+            "text": "The matter is quietly buried. The asses disappear into the accounts.",
+            "effects": "corruption:+10,gold:+15"
+          }
+        },
+        {
+          "id": "investigate",
+          "label": "Investigate quietly",
+          "check": { "skill": "intrigus", "atLeast": 5 },
+          "success": {
+            "text": "Your investigation uncovers the full extent — and a way to quietly restore the funds.",
+            "effects": "corruption:-8,rel:+3"
+          },
+          "failure": {
+            "text": "The investigation goes nowhere. The quartermaster covers his tracks.",
+            "effects": "corruption:+6"
+          }
+        }
+      ]
+    }
+  ]
+}

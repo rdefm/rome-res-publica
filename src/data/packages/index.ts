@@ -67,6 +67,14 @@ import rivalsAgentIgnored from './rivals-agent-ignored.json';
 import gracchanMoment from './gracchan-moment.json';
 import senateCannotAct from './senate-cannot-act.json';
 import republicTrembles from './republic-trembles.json';
+import corruptQuartermaster from './corrupt-quartermaster.json';
+import infrastructurePetition from './infrastructure-petition.json';
+import banditRaids from './bandit-raids.json';
+import wealthyLocalFeast from './wealthy-local-feast.json';
+import grainSurplus from './grain-surplus.json';
+import soldiersUnrest from './soldiers-unrest.json';
+import rivalEnvoyArrives from './rival-envoy-arrives.json';
+import localFestival from './local-festival.json';
 
 // JSON imports widen string unions, so the cast goes through unknown;
 // __tests__/contentLint.test.ts validates every file against the schema.
@@ -79,4 +87,6 @@ export const EVENT_PACKAGES = [
   dictatorNamed, commandLapsed, commandLapsedDeath, electionContested, sacrosanctityDeclared, conspiracyAgainstDictator,
   assassinationAttempt, autumnRepayment, borrowedNameFollowup, legionDesertersReported, legionDesertersCovered, rivalsAgentTurned,
   rivalsAgentFailed, rivalsAgentIgnored, gracchanMoment, senateCannotAct, republicTrembles,
+  // City events, in the order they are drawn in.
+  corruptQuartermaster, infrastructurePetition, banditRaids, wealthyLocalFeast, grainSurplus, soldiersUnrest, rivalEnvoyArrives, localFestival,
 ] as unknown as EventPackage[];

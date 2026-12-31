@@ -29,6 +29,7 @@ export interface SampleOptions {
   season?: number;
   denarii?: number;
   fides?: number;
+  imperium?: number;
   lifetimeDignitas?: number;
   crisisLevel?: number;
   rome?: Partial<Record<'stability' | 'plebs' | 'treasury', number>>;
@@ -55,6 +56,7 @@ export interface SampleOptions {
 const NEW_GAME = {
   denarii: 200,
   fides: 30,
+  imperium: 0,
   lifetimeDignitas: 0,
   crisisLevel: 15,
   rome: { stability: 70, plebs: 60, treasury: 50 },
@@ -101,6 +103,7 @@ export function sampleState(options: SampleOptions = {}): GameState {
     clients: clientsFor(base.clients, options.clients),
     denarii: options.denarii ?? base.denarii,
     fides: options.fides ?? base.fides,
+    imperium: options.imperium ?? base.imperium,
     lifetimeDignitas: options.lifetimeDignitas ?? base.lifetimeDignitas,
     crisisLevel: options.crisisLevel ?? base.crisisLevel,
     rome: { ...NEW_GAME.rome, ...options.rome },

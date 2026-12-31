@@ -1,0 +1,47 @@
+{
+  "id": "local_festival",
+  "trigger": "ambassador",
+  "conditions": [],
+  "weight": 1,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Local Festival",
+      "body": "The city holds its annual festival. As Roman Ambassador you are invited to participate. How do you represent Rome?",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "sponsor_games",
+          "label": "Sponsor the games (40 Asses)",
+          "cost": { "denarii": 40 },
+          "success": {
+            "text": "The crowd cheers the Roman eagle. An investment that pays in goodwill.",
+            "effects": "rel:+8,localSupport:+10"
+          }
+        },
+        {
+          "id": "enter_competition",
+          "label": "Enter a family member",
+          "check": { "skill": "martial", "atLeast": 5 },
+          "success": {
+            "text": "Your man competes well. Rome's prestige rises on the field.",
+            "effects": "lifetimeDignitas:+10,localSupport:+8"
+          },
+          "failure": {
+            "text": "A respectable showing, but not a victory. Still, participation is noted.",
+            "effects": "lifetimeDignitas:-3,localSupport:+2"
+          }
+        },
+        {
+          "id": "attend_only",
+          "label": "Attend as observer",
+          "success": {
+            "text": "A quiet presence. Unambitious, but without cost.",
+            "effects": "rel:+2"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "infrastructure_petition",
+  "trigger": "governor",
+  "conditions": [],
+  "weight": 1,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Petition for Roads",
+      "body": "A delegation of local merchants presents a petition: they request funds for road repairs. The trade benefits could be substantial.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "fund_fully",
+          "label": "Fund it fully (40 Asses)",
+          "cost": { "denarii": 40 },
+          "success": {
+            "text": "The roads are built. Trade flows; loyalty deepens.",
+            "effects": "rel:+10,infra:+8"
+          }
+        },
+        {
+          "id": "fund_partially",
+          "label": "Partial funding (15 Asses)",
+          "cost": { "denarii": 15 },
+          "success": {
+            "text": "A modest contribution. Better than nothing.",
+            "effects": "rel:+4,infra:+3"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Refuse the petition",
+          "success": {
+            "text": "The delegation departs disappointed. Word spreads.",
+            "effects": "rel:-4"
+          }
+        }
+      ]
+    }
+  ]
+}

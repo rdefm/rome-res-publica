@@ -196,28 +196,6 @@ export interface CityClientDefinition {
   specialAbility?: string;
 }
 
-export interface CityEventOption {
-  id: string;
-  label: string;
-  cost?: { resource: string; amount: number };
-  skillCheck?: { skill: string; difficulty: number };
-  successEffect: string;
-  failureEffect?: string;
-  successText: string;
-  failureText?: string;
-}
-
-export interface CityEventDefinition {
-  id: string;
-  title: string;
-  description: string;
-  triggerCondition: 'governor' | 'ambassador' | 'any';
-  minRelationship?: number;
-  minLocalSupport?: number;
-  region?: string;
-  options: CityEventOption[];
-}
-
 export interface CityDefinition {
   id: string;
   name: string;

@@ -121,13 +121,14 @@ import {
   getForeignWarTargetEnemyId,
   buildAmbassadorPostingBill,
   resolveCityEventEffect,
+  getEventsForContext,
+  pickCityEvent,
 } from '../engine/cityEngine';
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getFurnishingDefinition } from '../data/houseFurnishings';
 import { getAncestorArgumentBonus, getClientLimit, awardSpoils, earnsSpoils, putAway, bringOut, dismiss, lacksMask } from '../engine/houseEngine';
 import { isWaitingOnHouse } from '../engine/clientEngine';
 import { getCityClientDef } from '../data/cityClients';
-import { getEventsForContext, getCityEventDef } from '../data/cityEvents';
 import { BALANCE } from '../data/balance';
 import { calcTrainingCost } from '../engine/resourceEngine';
 import type { SeasonStats } from '../models/telemetry';
@@ -139,7 +140,8 @@ import {
   getMunificenceEffects,
 } from '../engine/munificenceEngine';
 import { applyTrackDelta } from '../engine/crisisEngine';
-import { injectNoticeEvent, getEffectiveSkill } from '../engine/eventEngine';
+import { isCityEvent } from '../engine/cityEventTokens';
+import { injectNoticeEvent } from '../engine/eventEngine';
 // Military Overhaul M4 — battle bridge
 import type { BattleState, BattleSide, BattleOutcome } from '../models/battle';
 import {
@@ -469,10 +471,10 @@ export interface GameState {
   /** Blocks of this season spent on them. */
   caseWork: CaseWork[];
 
-  // July 2026 fixes, Chunk D — governor/ambassador city event (data/cityEvents.ts's
-  // CITY_EVENTS pool). Kept separate from pendingEvents/activeEvent above since
-  // CityEventDefinition is a distinct shape (city-scoped effects, not player-resource
-  // ones) with its own resolution path — see cityEngine.rollCityEventTick /
+  // July 2026 fixes, Chunk D — governor/ambassador city event (a package with
+  // that trigger in data/packages/). Kept separate from pendingEvents/activeEvent above since
+  // its effects are a distinct grammar (city-scoped, not player-resource
+  // ones) with their own resolution path — see cityEngine.rollCityEventTick /
   // resolveCityEventEffect and CityEventModal.tsx. Single slot, not a queue: only
   // one can be active at a time (rollCityEventTick no-ops while this is set).
   activeCityEvent: { defId: string; cityId: string } | null;
@@ -4065,10 +4067,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // deliberate, paid action, so it should never buy nothing. Only fires if
     // no city event is already active (mirrors rollCityEventTick's own guard).
     const queuedEvent = actionId === 'cultural_exchange' && !s.activeCityEvent
-      ? getEventsForContext('ambassador', provinceId)
+      ? getEventsForContext('ambassador', city)
       : [];
     const newActiveCityEvent = queuedEvent.length > 0
-      ? { defId: queuedEvent[Math.floor(actionRng(`ambassador:${provinceId}`)() * queuedEvent.length)].id, cityId: provinceId }
+      ? { defId: pickCityEvent(queuedEvent, actionRng(`ambassador:${provinceId}`)())!.id, cityId: provinceId }
       : s.activeCityEvent;
 
     // July 2026 fixes, Chunk D — corrupt_dealing's resourcePatch.corruption
@@ -4119,7 +4121,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   // July 2026 fixes, Chunk D — resolves state.activeCityEvent (fired by
   // cityEngine.rollCityEventTick's passive season tick, or cultural_exchange's
   // guaranteed fire above). Mirrors resolveEvent's shape but scoped to a
-  // specific city and its own CityEventOption effect grammar — doesn't count
+  // specific city and the city effect grammar — doesn't count
   // against the season action budget (bumpActions/bumpSpend), same as
   // resolveEvent itself: responding to an event that already fired isn't a
   // new player-initiated action.
@@ -4127,40 +4129,31 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const s = get();
     if (!s.activeCityEvent) return;
 
-    const def = getCityEventDef(s.activeCityEvent.defId);
+    const { getEventPackage } = require('../engine/eventEngine') as typeof import('../engine/eventEngine');
+    const { resolveChoice } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
+    const pkg = getEventPackage(s.activeCityEvent.defId);
     const city = s.cities.find(p => p.id === s.activeCityEvent!.cityId);
-    if (!def || !city) {
+    const choice = pkg && isCityEvent(pkg) ? pkg.cards[0].choices.find(c => c.id === optionId) : undefined;
+    if (!pkg || !city || !choice) {
       set({ activeCityEvent: null });
       return;
     }
 
-    const option = def.options.find(o => o.id === optionId);
-    if (!option) {
-      set({ activeCityEvent: null });
-      return;
-    }
-
-    const actingCharacterId = def.triggerCondition === 'governor'
+    const actingCharacterId = pkg.trigger === 'governor'
       ? city.playerGovernor?.characterId
       : city.playerAmbassador?.characterId;
     const actingCharacter = s.family.find(c => c.id === actingCharacterId);
 
-    let costDenarii = 0, costFides = 0, costImperium = 0;
-    if (option.cost) {
-      if (option.cost.resource === 'denarii') costDenarii = option.cost.amount;
-      else if (option.cost.resource === 'fides') costFides = option.cost.amount;
-      else if (option.cost.resource === 'imperium') costImperium = option.cost.amount;
-    }
+    // Null when the choice is locked; the card stays up.
+    const result = resolveChoice(
+      pkg, undefined, optionId, s, lazyActionRng(`cityEvent:${pkg.id}`), undefined, undefined,
+      { rollerId: actingCharacterId },
+    );
+    if (!result) return;
 
-    let succeeded = true;
-    if (option.skillCheck) {
-      const baseSkill = (actingCharacter?.skills as any)?.[option.skillCheck.skill] ?? 0;
-      const skillVal = getEffectiveSkill(baseSkill, option.skillCheck.skill as any, s);
-      succeeded = skillVal >= option.skillCheck.difficulty;
-    }
-
-    const effectStr = (succeeded ? option.successEffect : option.failureEffect) ?? '';
-    const resultText = (succeeded ? option.successText : option.failureText) ?? option.successText;
+    const { denarii: costDenarii = 0, fides: costFides = 0, imperium: costImperium = 0 } = choice.cost ?? {};
+    const effectStr = (result.succeeded ? choice.success : choice.failure)?.effects ?? '';
+    const resultText = result.text ?? choice.success.text ?? choice.label;
 
     const { cityPatch, corruptionDelta, resourcePatch } = resolveCityEventEffect(effectStr, city);
     const label = turnLabel(s);

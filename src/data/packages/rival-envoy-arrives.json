@@ -1,0 +1,47 @@
+{
+  "id": "rival_envoy_arrives",
+  "trigger": "ambassador",
+  "conditions": [],
+  "weight": 1,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Rival Envoy",
+      "body": "A competitor from a rival Roman family has arrived in the city, seeking to undermine your diplomatic position.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "outmanoeuvre",
+          "label": "Outmanoeuvre them",
+          "cost": { "fides": 15 },
+          "check": { "skill": "intrigus", "atLeast": 5 },
+          "success": {
+            "text": "You expose their weak credentials to the local authority. They depart humiliated.",
+            "effects": "localSupport:+10,rel:+5"
+          },
+          "failure": {
+            "text": "They are more skilled than you expected. Your position is weakened.",
+            "effects": "localSupport:-8,rel:-5"
+          }
+        },
+        {
+          "id": "accommodate",
+          "label": "Accommodate and cooperate",
+          "success": {
+            "text": "A gracious gesture. Rome presents a united face — at a small personal cost.",
+            "effects": "rel:+3,fides:-5"
+          }
+        },
+        {
+          "id": "report_to_senate",
+          "label": "Report interference to the Senate",
+          "success": {
+            "text": "The Senate takes note. Whether they act is another matter.",
+            "effects": "fides:+5"
+          }
+        }
+      ]
+    }
+  ]
+}

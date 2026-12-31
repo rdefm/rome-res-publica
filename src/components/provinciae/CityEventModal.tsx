@@ -1,45 +1,41 @@
 // ─── City Event Modal (July 2026 fixes, Chunk D) ─────────────────────────────
 // Presents state.activeCityEvent — a governor or ambassador situational card
-// from data/cityEvents.ts's CITY_EVENTS pool, fired either by cityEngine's
-// passive per-season roll (rollCityEventTick) or by the Ambassador's
-// "Arrange Cultural Exchange" action's guaranteed fire. Deliberately its own
-// modal rather than reusing EventModal/EventCard: CityEventDefinition is a
-// distinct shape (city-scoped rel/localSupport/infra/corruption effects, not
-// player-resource ones) with its own resolver (cityEngine.resolveCityEventEffect).
+// (a package with that trigger), fired either by cityEngine's passive
+// per-season roll (rollCityEventTick) or by the Ambassador's "Arrange Cultural
+// Exchange" action's guaranteed fire. Its own modal rather than EventModal:
+// the effects act on a city, with their own resolver.
 
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
-import { getCityEventDef } from '../../data/cityEvents';
-import type { CityEventOption } from '../../models/city';
+import { getEventPackage } from '../../engine/eventEngine';
+import { viewCard } from '../../engine/cardRunner';
+import { fillEventText } from '../../utils/eventText';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
-import { MONEY } from '../../data/terms';
 
 export default function CityEventModal() {
   const activeCityEvent = useGameStore(s => s.activeCityEvent);
   const cities = useGameStore(s => s.cities);
-  const fides = useGameStore(s => s.fides);
-  const denarii = useGameStore(s => s.denarii);
-  const imperium = useGameStore(s => s.imperium);
+  // What a card's locks read: subscribed so the card redraws when they change.
+  useGameStore(s => s.fides);
+  useGameStore(s => s.denarii);
+  useGameStore(s => s.imperium);
+  const gensName = useGameStore(s => s.gensName);
+  const gensSurname = useGameStore(s => s.gensSurname);
+  const gensPlural = useGameStore(s => s.gensPlural);
   const resolveCityEventChoice = useGameStore(s => s.resolveCityEventChoice);
   const dismissCityEvent = useGameStore(s => s.dismissCityEvent);
 
   if (!activeCityEvent) return null;
 
-  const def = getCityEventDef(activeCityEvent.defId);
+  const pkg = getEventPackage(activeCityEvent.defId);
   const city = cities.find(c => c.id === activeCityEvent.cityId);
-  if (!def || !city) return null;
+  const view = pkg && viewCard(pkg, undefined, useGameStore.getState());
+  if (!pkg || !city || !view) return null;
 
-  const roleLabel = def.triggerCondition === 'governor' ? "GOVERNOR'S DESK" : "AMBASSADOR'S DESK";
-
-  function canAfford(option: CityEventOption): boolean {
-    if (!option.cost) return true;
-    if (option.cost.resource === 'denarii') return denarii >= option.cost.amount;
-    if (option.cost.resource === 'fides')   return fides   >= option.cost.amount;
-    if (option.cost.resource === 'imperium') return imperium >= option.cost.amount;
-    return true;
-  }
+  const roleLabel = pkg.trigger === 'governor' ? "GOVERNOR'S DESK" : "AMBASSADOR'S DESK";
+  const filled = (text: string) => fillEventText(text, { gensName, gensSurname, gensPlural });
 
   return (
     <ScrollModal
@@ -50,31 +46,26 @@ export default function CityEventModal() {
       animationType="fade"
     >
       <View style={styles.card}>
-        <Text style={styles.title}>{def.title}</Text>
-        <Text style={styles.body}>{def.description}</Text>
+        <Text style={styles.title}>{filled(view.card.title)}</Text>
+        <Text style={styles.body}>{filled(view.card.body)}</Text>
 
         <View style={styles.choicesContainer}>
-          {def.options.map(option => {
-            const affordable = canAfford(option);
+          {view.choices.map(choice => {
+            const check = view.card.choices.find(c => c.id === choice.id)!.check;
             return (
               <TouchableOpacity
-                key={option.id}
-                style={[styles.choiceBtn, !affordable && styles.choiceBtnDisabled]}
-                onPress={() => affordable && resolveCityEventChoice(option.id)}
-                disabled={!affordable}
+                key={choice.id}
+                style={[styles.choiceBtn, !!choice.locked && styles.choiceBtnDisabled]}
+                onPress={() => resolveCityEventChoice(choice.id)}
+                disabled={!!choice.locked}
                 activeOpacity={0.75}
               >
-                <Text style={styles.choiceLabel}>{option.label}</Text>
-                {option.skillCheck && (
-                  <Text style={styles.hint}>
-                    {option.skillCheck.skill} ≥ {option.skillCheck.difficulty}
-                  </Text>
+                <Text style={styles.choiceLabel}>{filled(choice.label)}</Text>
+                {!!choice.detail && <Text style={styles.detail}>{filled(choice.detail)}</Text>}
+                {check && 'atLeast' in check && (
+                  <Text style={styles.hint}>{check.skill} ≥ {check.atLeast}</Text>
                 )}
-                {!affordable && option.cost && (
-                  <Text style={styles.hint}>
-                    Requires {option.cost.amount} {option.cost.resource === 'denarii' ? MONEY.title : option.cost.resource === 'fides' ? 'Fides' : 'Imperium'}
-                  </Text>
-                )}
+                {!!choice.locked && <Text style={styles.hint}>{choice.locked}</Text>}
               </TouchableOpacity>
             );
           })}
@@ -133,6 +124,12 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.display,
     fontSize: 14,
     fontWeight: '600',
+  },
+  detail: {
+    color: COLORS.dust,
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    marginTop: 2,
   },
   hint: {
     color: COLORS.dust,

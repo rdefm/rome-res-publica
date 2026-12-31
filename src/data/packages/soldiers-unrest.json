@@ -1,0 +1,45 @@
+{
+  "id": "soldiers_unrest",
+  "trigger": "governor",
+  "conditions": [],
+  "weight": 1,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Restless Legions",
+      "body": "Your garrison soldiers have gone unpaid for a season. Grumbling has turned to open complaint. The centurions warn you.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "pay_them",
+          "label": "Pay them in full (30 Asses)",
+          "cost": { "denarii": 30 },
+          "success": { "text": "Order restored. Loyalty bought.", "effects": "imperium:+3,rel:+4" }
+        },
+        {
+          "id": "rally_rhetoric",
+          "label": "Rally with a speech",
+          "cost": { "fides": 10 },
+          "check": { "skill": "rhetoric", "atLeast": 6 },
+          "success": {
+            "text": "Your words move them. Pride, not pay, steadies the ranks.",
+            "effects": "rel:+5,imperium:+2"
+          },
+          "failure": {
+            "text": "They jeer. The speech falls flat and your weakness is exposed.",
+            "effects": "corruption:+5,rel:-4"
+          }
+        },
+        {
+          "id": "let_them_loot",
+          "label": "Allow limited requisitioning",
+          "success": {
+            "text": "The soldiers are placated. The locals are not.",
+            "effects": "imperium:+2,rel:-8,localSupport:-5"
+          }
+        }
+      ]
+    }
+  ]
+}

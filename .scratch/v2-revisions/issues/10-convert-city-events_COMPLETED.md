@@ -10,10 +10,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] Every city event opens in the tool
-- [ ] Relationship, infrastructure, corruption and cost effects are unchanged
-- [ ] Saves with a pending city event still load
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Every city event opens in the tool
+- [x] Relationship, infrastructure, corruption and cost effects are unchanged
+- [x] Saves with a pending city event still load
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 ## Notes from ticket 06
 

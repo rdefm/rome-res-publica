@@ -10,13 +10,11 @@ import * as path from 'path';
 import { collectEffectSources } from '../scripts/contentEffects';
 import type { EffectSource } from '../scripts/contentEffects';
 import { ALL_EVENT_POOLS } from '../src/data/eventPools';
-import { CITY_EVENTS } from '../src/data/cityEvents';
 import { lintEffectString, lintPackage } from '../src/engine/packageLint';
 import type { LintRefs } from '../src/engine/packageLint';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import { EVENT_IMAGES } from '../src/data/eventImages';
 import { applyEffectString } from '../src/engine/resourceEngine';
-import { CITY_EVENT_TOKEN } from '../src/engine/cityEngine';
 import { EVENT_DEF_IDS, gameEffectRefs } from '../src/engine/lintRefs';
 import { INITIAL_STATE } from '../src/state/gameStore';
 
@@ -53,17 +51,6 @@ describe('content lint — effect strings', () => {
       .toEqual([`${where}: 'nextEvent:evt-gone': no such event 'evt-gone'`]);
     expect(lintEffects([{ where, effect: 'addClient:publicSuport' }]))
       .toEqual([`${where}: 'addClient:publicSuport': bad type`]);
-  });
-
-  test('every city event effect matches the city grammar', () => {
-    const problems = CITY_EVENTS.flatMap(event => event.options.flatMap(option =>
-      (['successEffect', 'failureEffect'] as const).flatMap(field =>
-        (option[field] ?? '').split(',').map(s => s.trim()).filter(Boolean)
-          .filter(segment => !CITY_EVENT_TOKEN.test(segment))
-          .map(segment => `src/data/cityEvents.ts › ${event.id} › ${option.id}.${field}: '${segment}'`)
-      )
-    ));
-    expect(problems).toEqual([]);
   });
 });
 

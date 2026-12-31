@@ -6,6 +6,10 @@ import { fillCast, dueFollowUps, fillRoles } from '../../src/engine/castEngine';
 import { stepPackage } from '../../src/engine/packageStep';
 import { caseInstance, stepCase } from '../../src/engine/caseEngine';
 import { caseStateOf } from '../../src/engine/caseState';
+import { resolveChoice, runContext } from '../../src/engine/cardRunner';
+import { isCityEvent } from '../../src/engine/cityEventTokens';
+import { resolveCityEventEffect } from '../../src/engine/cityEngine';
+import type { CityState } from '../../src/models/city';
 import { deriveRng } from '../../src/utils/seededRng';
 import type { GameState } from '../../src/state/gameStore';
 import type { EventPackage } from '../../src/models/eventPackage';
@@ -60,9 +64,45 @@ export function awaitHearing(pkg: EventPackage, play: Play): Play {
   };
 }
 
+/** A city event ends on its one card. There is no city here, so only what its
+ *  effects do to the house is kept; the paterfamilias stands for the post. */
+function chooseCity(pkg: EventPackage, play: Play, choiceId: string): Play {
+  const { state, instance } = play;
+  const result = resolveChoice(
+    pkg, pkg.start, choiceId, state, deriveRng(state.rngSeed, state.turnNumber, `action:cityEvent:${pkg.id}:0`),
+    undefined, undefined, runContext(pkg, instance!, state.family),
+  );
+  if (!result) return play;
+  const choice = pkg.cards[0].choices.find(c => c.id === choiceId)!;
+  const effects = (result.succeeded ? choice.success : choice.failure)?.effects ?? '';
+  const nowhere = { relationshipScore: 50, localSupport: 50, infrastructureRating: 50 } as CityState;
+  const { resourcePatch } = resolveCityEventEffect(effects, nowhere);
+  const after = (key: 'denarii' | 'fides' | 'imperium' | 'lifetimeDignitas') =>
+    state[key] - (key === 'lifetimeDignitas' ? 0 : choice.cost?.[key] ?? 0) + (resourcePatch[key] ?? 0);
+  const paid = Object.entries(choice.cost ?? {}).map(([what, amount]) => `${amount} ${what}`);
+  return {
+    ...play,
+    instance: undefined,
+    state: {
+      ...state,
+      denarii: Math.max(0, after('denarii')), fides: Math.max(0, after('fides')),
+      imperium: after('imperium'), lifetimeDignitas: after('lifetimeDignitas'),
+    },
+    log: [
+      ...play.log,
+      `${choice.label}${choice.check ? (result.succeeded ? ': success' : ': failure') : ''}`,
+      ...(result.text ? [result.text] : []),
+      ...(paid.length ? [`Paid: ${paid.join(', ')}`] : []),
+      ...(effects ? [`Effects: ${effects}`] : []),
+      'The event ends.',
+    ],
+  };
+}
+
 /** The play after taking a choice; unchanged if it is locked. */
 export function choose(pkg: EventPackage, play: Play, choiceId: string): Play {
   if (!play.instance) return play;
+  if (isCityEvent(pkg)) return chooseCity(pkg, play, choiceId);
   const draws = { ...play.draws };
   const key = `event:${pkg.id}`;
   const effectRng = () => {

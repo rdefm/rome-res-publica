@@ -1,6 +1,6 @@
 // Every effect string in the game that reaches resourceEngine.applyEffectString,
-// labelled with where it came from. Used by the content lint tests. City event
-// effects have their own grammar (cityEngine.CITY_EVENT_TOKEN) and are not here.
+// labelled with where it came from. Used by the content lint tests. Packages are
+// not here: packageLint checks them, city events' own grammar included.
 //
 // A new content source of effect strings must be added here to be linted.
 

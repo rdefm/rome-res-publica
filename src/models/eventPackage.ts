@@ -67,7 +67,8 @@ export interface Requirement {
 export interface Outcome {
   /** What the player reads after choosing, before moving on. */
   text?: string;
-  /** Effect string; see engine/effectRegistry.ts. */
+  /** Effect string; see engine/effectRegistry.ts. City events use their own
+   *  grammar instead ('rel:+8,corruption:-5'; engine/cityEventTokens.ts). */
   effects?: string;
   /** Changes to the event's state, made before the next card. */
   changes?: StateChange[];
@@ -93,7 +94,7 @@ export interface PackageChoice {
   /** Paid on choosing, whatever the result. */
   /** `favour` spends one favour owed to you by that person: a leader id, or
    *  {role} for a leader role. */
-  cost?: { denarii?: number; fides?: number; favour?: string };
+  cost?: { denarii?: number; fides?: number; imperium?: number; favour?: string };
   /** The choice is left off the card unless all of these hold. */
   shownIf?: PackageCondition[];
   /** The choice is shown locked, with the reason, unless all of these hold. */
@@ -168,13 +169,25 @@ export interface CaseFileDef {
   client?: { name: string; type: ClientType };
 }
 
+/** Which cities a city event can arise in; every part given must hold. */
+export interface CityLimits {
+  /** A city id. */
+  region?: string;
+  minRelationship?: number;
+  minLocalSupport?: number;
+}
+
 export interface EventPackage {
   id: string;
   /** 'season': enters the season-end draw. 'queued': only reached by a
    *  nextEvent: effect or code (turnSequencer step 5a raises one with a
    *  multiCrisis condition by itself). 'favour': offered as a favour to ask a dinner
-   *  guest, and shown if he agrees. */
-  trigger: 'season' | 'queued' | 'favour';
+   *  guest, and shown if he agrees. 'governor' and 'ambassador': a city event,
+   *  drawn by weight for a city where the family holds that post. It is one
+   *  card, and its effects act on the city (see Outcome.effects). */
+  trigger: 'season' | 'queued' | 'favour' | 'governor' | 'ambassador';
+  /** City events only. */
+  city?: CityLimits;
   /** Present exactly when trigger is 'favour'. The cast must hold a leader
    *  role called 'guest', filled with the man asked. */
   favour?: FavourOffer;

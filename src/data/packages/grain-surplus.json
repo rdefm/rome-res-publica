@@ -1,0 +1,41 @@
+{
+  "id": "grain_surplus",
+  "trigger": "governor",
+  "conditions": [],
+  "weight": 1,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Exceptional Harvest",
+      "body": "This season's grain harvest has exceeded all projections. How do you report the surplus to Rome?",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "report_fully",
+          "label": "Report fully to Rome",
+          "success": {
+            "text": "Your honest accounting earns respect in the Senate.",
+            "effects": "lifetimeDignitas:+8,fides:+5"
+          }
+        },
+        {
+          "id": "skim_surplus",
+          "label": "Skim the surplus",
+          "success": {
+            "text": "The extra grain disappears quietly into your accounts.",
+            "effects": "gold:+40,corruption:+6"
+          }
+        },
+        {
+          "id": "redirect_allies",
+          "label": "Redirect to allied clans",
+          "success": {
+            "text": "You know who to thank. Debts incurred, favours stored.",
+            "effects": "fides:+20"
+          }
+        }
+      ]
+    }
+  ]
+}

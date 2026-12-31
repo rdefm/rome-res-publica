@@ -1,0 +1,39 @@
+{
+  "id": "wealthy_local_feast",
+  "trigger": "governor",
+  "conditions": [],
+  "weight": 1,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Invitation to a Feast",
+      "body": "A wealthy local family invites you to an elaborate banquet. Attending costs nothing but time — and may yield connections.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "attend_charm",
+          "label": "Attend and charm",
+          "cost": { "fides": 10 },
+          "success": {
+            "text": "An excellent evening. Connections made, friendships warmed.",
+            "effects": "localSupport:+8,rel:+3"
+          }
+        },
+        {
+          "id": "attend_observe",
+          "label": "Attend and observe",
+          "success": {
+            "text": "You learn more than you reveal. Useful intelligence stored away.",
+            "effects": "localSupport:+4"
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline — too busy",
+          "success": { "text": "A minor slight, but noted.", "effects": "rel:-2" }
+        }
+      ]
+    }
+  ]
+}

@@ -163,6 +163,7 @@ function costText(cost: PackageChoice['cost'], state: GameState, cast?: EventCas
   if (favour) parts.push(`A favour from ${favour.name}`);
   if (cost?.denarii) parts.push(`${cost.denarii} ${MONEY.many}`);
   if (cost?.fides) parts.push(`${cost.fides} Fides`);
+  if (cost?.imperium) parts.push(`${cost.imperium} Imperium`);
   return parts.length ? parts.join(', ') : undefined;
 }
 
@@ -178,6 +179,7 @@ function lockReason(
   if (favour && !openObligation(state.obligations, favour.id, 'theyOwe')) return `${favour.name} owes you no favour.`;
   if ((choice.cost?.denarii ?? 0) > state.denarii) return `You do not have ${choice.cost!.denarii} ${MONEY.many}.`;
   if ((choice.cost?.fides ?? 0) > state.fides) return `You do not have ${choice.cost!.fides} Fides.`;
+  if ((choice.cost?.imperium ?? 0) > state.imperium) return `You do not have ${choice.cost!.imperium} Imperium.`;
   return undefined;
 }
 
