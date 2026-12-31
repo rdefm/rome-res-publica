@@ -10,9 +10,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Every bill shows "If it passes" and "If it fails"
-- [ ] Ongoing per-season effects and duration are included
-- [ ] No raw effect strings are shown to the player
-- [ ] The wording comes from one shared describer that event cards can reuse (ticket 13)
-- [ ] Player-proposed and repeal bills are covered
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Every bill shows "If it passes" and "If it fails"
+- [x] Ongoing per-season effects and duration are included
+- [x] No raw effect strings are shown to the player
+- [x] The wording comes from one shared describer that event cards can reuse (ticket 13)
+- [x] Player-proposed and repeal bills are covered
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors

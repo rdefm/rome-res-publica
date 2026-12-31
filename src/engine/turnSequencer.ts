@@ -93,7 +93,7 @@ import { assemblyOf, contestOf, failedThisYear, senateAdvice, settleQuestion, ve
 import { buildMamertineQuestion } from './effectRegistry';
 import { npcVeto } from './vetoEngine';
 import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
-import { AUTO_BILL_TEMPLATES, BILL_TEMPLATES, HISTORICAL_BILL_TEMPLATES } from '../data/billTemplates';
+import { AUTO_BILL_TEMPLATES, HISTORICAL_BILL_TEMPLATES, ALL_TEMPLATES } from '../data/billTemplates';
 import { getCityDefinition } from '../data/cityDefinitions';
 import { REGIONS } from '../data/theatreMap';
 import type { RegionId } from '../models/theatre';
@@ -699,8 +699,7 @@ export function processSeason(state: GameState): {
         events.push(flavour);
 
         if (law.renewable) {
-          const allTemplates = [...BILL_TEMPLATES, ...AUTO_BILL_TEMPLATES, ...HISTORICAL_BILL_TEMPLATES];
-          const template = allTemplates.find(t => t.id === law.billId);
+          const template = ALL_TEMPLATES.find(t => t.id === law.billId);
           if (template && !s.bills.some(b => b.name === template.name) && !failedThisYear(s, template.name)) {
             renewalBills.push({ ...template, id: nextBillId() });
             events.push(`New bill introduced: ${template.name}.`);
@@ -1759,9 +1758,9 @@ export function processSeason(state: GameState): {
     const economyTier = getTierFromLevel(s.crisis.economy.level);
     const needsVectigalis = s.rome.treasury <= 9 || economyTier >= 2;
     if (needsVectigalis) {
-      const vectigalisActive = s.bills.some(b => b.name === 'Lex de Vectigalibus') ||
-        (s.activeLaws ?? []).some(l => l.billId === 'lex-de-vectigalibus');
-      if (!vectigalisActive && !failedThisYear(s, 'Lex de Vectigalibus')) {
+      // A levy already passed does not count: the Senate may raise it again.
+      const vectigalisQueued = s.bills.some(b => b.name === 'Lex de Vectigalibus');
+      if (!vectigalisQueued && !failedThisYear(s, 'Lex de Vectigalibus')) {
         const template = HISTORICAL_BILL_TEMPLATES.find(t => t.id === 'lex-de-vectigalibus');
         if (template) {
           s = { ...s, bills: [...s.bills, { ...template, id: nextBillId() }] };

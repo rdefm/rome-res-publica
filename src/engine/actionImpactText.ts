@@ -137,7 +137,7 @@ export interface BillImpact {
   fail: string[];
 }
 
-export type BillImpactState = ImpactNames & Partial<Pick<GameState, 'wars' | 'activeLaws' | 'commands'>>;
+export type BillImpactState = ImpactNames & Partial<Pick<GameState, 'wars' | 'activeLaws'>>;
 
 /** How long the bill would stand as a law, when that means anything. */
 function lifetimeLine(bill: Bill, hasOngoing: boolean): string | null {
@@ -151,12 +151,17 @@ function lifetimeLine(bill: Bill, hasOngoing: boolean): string | null {
 /** "If it passes" and "If it fails": the effect strings, plus what the engine
  *  does on seeing the bill passed. */
 export function describeBill(bill: Bill, state: BillImpactState = {}): BillImpact {
-  const pass = describeEffects(bill.passEffect, state);
+  // The `imperium` token writes to a field nothing reads, so no bill promises it.
+  const pass = describeEffects(bill.passEffect, state).filter(line => !line.endsWith(' Imperium'));
   const fail = describeEffects(bill.failEffect, state);
 
   const eachSeason = describeLawEachSeason({ billId: lawIdOf(bill), ongoingEffect: bill.ongoingEffect }, state);
   const lifetime = lifetimeLine(bill, eachSeason.length > 0);
   pass.push(...eachSeason, ...(lifetime ? [lifetime] : []));
+
+  if (bill.passEffect.includes('incorporateCity:')) {
+    pass.push('Each season: the province pays into the Treasury, according to its taxes');
+  }
 
   if (bill.type === 'repeal') {
     const law = state.activeLaws?.find(l => l.billId === bill.repeals);
@@ -170,9 +175,14 @@ export function describeBill(bill: Bill, state: BillImpactState = {}): BillImpac
     bill.id.startsWith(`treaty-${w.id}-`)
     || bill.id.startsWith(`war-funding-${w.id}-`)
     || bill.id.startsWith(`sue-for-peace-${w.id}-`));
+  const majorEnd = war?.scale === 'major' ? ', and this chapter of Rome is judged (epilogue)' : '';
+  // warEngine holds these two until no treaty stands in the way.
+  if (war?.treaty && (bill.id.startsWith('war-funding-') || bill.id.startsWith('sue-for-peace-'))) {
+    pass.push('Takes effect only once the treaty business is settled');
+  }
   if (bill.id.startsWith('treaty-')) {
     const enemy = war ? capitalize(war.enemyId) : 'the enemy';
-    pass.push(`The war with ${enemy} ends`);
+    pass.push(`The war with ${enemy} ends${majorEnd}`);
     for (const id of war?.treaty?.termIds ?? []) {
       const term = getTreatyTerm(id);
       if (term) pass.push(`Treaty term: ${term.label}`);
@@ -184,7 +194,7 @@ export function describeBill(bill: Bill, state: BillImpactState = {}): BillImpac
   } else if (bill.id.startsWith('war-funding-')) {
     pass.push('Your side gains momentum in the war');
   } else if (bill.id.startsWith('sue-for-peace-')) {
-    pass.push(`The war${war ? ` with ${capitalize(war.enemyId)}` : ''} ends, on terms set by how it stands`);
+    pass.push(`The war${war ? ` with ${capitalize(war.enemyId)}` : ''} ends, judged by how it stands${majorEnd}`);
     fail.push('The war goes on');
   } else if (bill.id.startsWith(EXTENSION_BILL_PREFIX)) {
     fail.push('The command ends with the consular year');

@@ -4,17 +4,14 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
 import { useGameStore } from '../../state/gameStore';
-import { ALL_BILL_TEMPLATES } from '../../data/billTemplates';
+import { ALL_TEMPLATES } from '../../data/billTemplates';
 import { describeEffects, describeLawEachSeason } from '../../engine/actionImpactText';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import type { ActiveLaw } from '../../models/bill';
 
 export default function LawDetailModal({ law, visible, onClose }: { law: ActiveLaw; visible: boolean; onClose: () => void }) {
   const turnNumber = useGameStore(s => s.turnNumber);
-  // law.billId is the bill's runtime instance id (re-assigned on every injection/
-  // submission via nextBillId()/Date.now()), not the template's static id — so the
-  // only reliable way back to the template is by name, which stays stable per bill type.
-  const template = ALL_BILL_TEMPLATES.find(t => t.name === law.name);
+  const template = ALL_TEMPLATES.find(t => t.id === law.billId);
   const seasonsLeft = law.expiresOnTurn !== undefined ? law.expiresOnTurn - turnNumber : null;
   const enactedEffects = describeEffects(template?.passEffect);
   const ongoingEffects = describeLawEachSeason(law);
