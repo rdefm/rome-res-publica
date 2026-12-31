@@ -129,7 +129,7 @@ describe('saveVersion stamping', () => {
     const stateWithUi = {
       ...useGameStore.getState(),
       agendaVisible: true,
-      uiNavRequest: { tab: 'Domus' }, sectionRequest: 'family',
+      uiNavRequest: { tab: 'Domus' }, sectionRequest: 'family', sheetRequest: { kind: 'tree' },
       // Curia Tab Redesign, Chunk C2 — same transient pattern as
       // selectedTrialId/basilicaReturnTab, which this test didn't
       // previously cover either; added here alongside the new field.
@@ -141,6 +141,8 @@ describe('saveVersion stamping', () => {
     const parsed = JSON.parse(raw as string);
     expect(parsed.agendaVisible).toBeUndefined();
     expect(parsed.uiNavRequest).toBeUndefined();
+    expect(parsed.sectionRequest).toBeUndefined();
+    expect(parsed.sheetRequest).toBeUndefined();
     expect(parsed.curiaSubTabRequest).toBeUndefined();
     expect(parsed.curiaBillTargetRequest).toBeUndefined();
   });

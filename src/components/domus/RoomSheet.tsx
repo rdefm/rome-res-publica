@@ -19,8 +19,8 @@ import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 /** Where each room leads. Rooms with nothing to do yet have no entry. */
 const ROOM_LINKS: Partial<Record<RoomId, { label: string; target: AgendaTarget }[]>> = {
-  door: [{ label: 'See your clients', target: { tab: 'Familia', section: 'clients' } }],
-  atrium: [{ label: 'See the family', target: { tab: 'Familia', section: 'family' } }],
+  door: [{ label: 'See your clients', target: { tab: 'Domus', section: 'clients' } }],
+  atrium: [{ label: 'See the family', target: { tab: 'Domus', section: 'family' } }],
   tablinum: [
     { label: 'Your lands and holdings', target: { tab: 'Orbis' } },
     { label: 'Business in the Senate', target: { tab: 'Roma', section: 'senate' } },
@@ -273,7 +273,7 @@ export default function RoomSheet({ room, onClose, onPickPerson }: RoomSheetProp
           key={item.id}
           style={[styles.row, styles.alertRow]}
           // Something that is dealt with here in the house has nowhere to lead.
-          disabled={!item.target || item.target.tab === 'Domus'}
+          disabled={!item.target || (item.target.tab === 'Domus' && (item.target.section ?? 'house') === 'house')}
           onPress={() => item.target && go(item.target)}
         >
           <Text style={styles.rowTitle}>❗ {item.title}</Text>

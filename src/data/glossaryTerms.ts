@@ -1,4 +1,4 @@
-import type { TabName, TabSection } from '../models/agenda';
+import type { SheetRef, TabName, TabSection } from '../models/agenda';
 import { ALLIANCES, MONEY } from './terms';
 
 // ─── Glossary term ────────────────────────────────────────────────────────────
@@ -10,6 +10,8 @@ export interface GlossaryTerm {
   definition: string;
   relatedTab?: TabName;
   relatedSection?: TabSection;
+  /** The sheet in that section which shows the thing. */
+  relatedSheet?: SheetRef;
 }
 
 // ─── Term list ────────────────────────────────────────────────────────────────
@@ -28,7 +30,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'ambition',
     term: 'Ambitions',
     definition: 'Medium-term goals for your family (Family scope) or a specific character (Character scope), each with a time limit. Meet the condition to earn a reward; fail and consequences apply.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'family',
   },
   {
@@ -56,36 +58,42 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'The Judge\'s Leaning',
     definition: 'A private suit is decided by one citizen judge. Each thing said at the hearing can move him. Where he leans when both sides have finished decides the sentence, and law and the right form of words move him more than pity does.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'sacramentum',
     term: 'Sacramentum',
     definition: 'An old way of bringing a suit, as a wager. Each side swore to its claim and staked a sum, fifty asses where less than a thousand was in dispute. The loser forfeited the stake to the treasury, not to the winner.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'adjournment',
     term: 'Adjournment',
     definition: 'A hearing could be put off when something stood against it, such as an ill omen. In a case of yours it gives one more season to look into things, and can be tried once.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'case-file',
     term: 'Case File',
     definition: 'A law case you have taken up stays open on your home screen until its hearing. Each lead you follow there spends a block of your day, so you cannot look into everything.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'asses',
     term: MONEY.title,
     definition: `Bronze coins, Rome's money, used for buying assets, diplomatic dinners, provincial development, and raising troops. Income comes from owned assets and provincial output each season.`,
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'season-plan',
     term: 'Season plan',
     definition: 'How the paterfamilias spends the morning, midday, afternoon and evening of a season, one choice each. Last season\'s choices are filled in until you change them.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'attend-senate',
@@ -99,30 +107,35 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Dinner',
     definition: `The evening's guests. Dine with up to three men to build a tie, or ask one of them a favour: he may refuse, and if he agrees you owe him one.`,
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'camp-day',
     term: 'The day away from Rome',
     definition: 'While the paterfamilias commands or serves away from Rome the day is spent on camp routine, and a letter home at midday and another in the evening each do a thing he would have done in person. Clients left unwritten drift away, but more slowly. A captive has no day of his own.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'speaking-order',
     term: 'Speaking Order',
     definition: 'The Senate advises; it does not make law or declare war. A magistrate puts a question and senators are asked their opinion by rank, the foremost first. A junior senator is rarely asked: he gives his view by crossing the floor to stand by a man who has spoken, or asks to speak and risks being heard badly. He may also say nothing.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'summons',
     term: 'Summons',
     definition: 'A call on one part of the day that replaces what you had planned for it. Some can be refused, at a stated cost; your usual choice returns the next season.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'strain',
     term: 'Strain',
     definition: 'The toll of a busy season on the paterfamilias. Rest and empty blocks ease it. Worn down, he judges worse, and may fall ill or die.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'check',
@@ -147,7 +160,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'cadet-branch',
     term: 'Cadet Branch',
     definition: 'A distant relative of your gens, tracked quietly from the start of the run. If your direct line ever dies out entirely, the cadet branch offers a one-time continuation — the name endures, but the run\'s Legacy is halved. A second extinction is final.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'family',
   },
   {
@@ -168,7 +181,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'client',
     term: 'Clients',
     definition: 'Dependants in your network who provide passive bonuses each season. Muscle aids trials; Public Support raises Fides income; Voting Sway clients, like any client, count at elections in their own class and tribe. Receive them in the morning to keep them: a client neglected for too long warns you and then leaves. Provincial clients never drift.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'clients',
   },
   {
@@ -256,6 +269,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Endless Mode',
     definition: "Unlocked by a Victory epilogue. Resumes the same save past 241 BC: the war with Carthage is retired for good, and the four crisis tracks keep running with no further terminal endings from the war or the Republic. Your family's story can still end in Endless Mode — the line dying out still offers its one-time cadet-branch continuation.",
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'election',
@@ -323,108 +337,127 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Furnishing',
     definition: 'Something a room of your house is fitted with, such as benches by the door for waiting clients. It is bought once, shows on the floorplan, and passes to your heir with the house.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'roof-leak',
     term: 'Leaking roof',
     definition: 'Now and then the roof around the opening over the rain basin fails. Mend it from the atrium. Every season it is left unmended, your house loses Dignitas.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'lessons-at-home',
     term: 'Lessons at home',
     definition: 'A Roman son of this time was mostly taught at home, often by his own father. A corner of the sons\u2019 bedchamber set aside for it makes each lesson more likely to take.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'grain-jars',
     term: 'Grain jars',
     definition: 'Great earthenware jars in the stores. In some seasons grain is dear and the house pays to feed itself, much less if the jars still hold some. A measure can be given to a client who is waiting on you, which meets their need and earns Fides. The harvest fills the jars each autumn.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'household-shrine',
     term: 'Household shrine',
     definition: 'The shrine of the Lar, the guardian spirit of the house, who received offerings from the family. A finer one earns a little Fides each season and softens the Fides lost to an ill omen or a death.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'loom',
     term: 'Loom',
     definition: 'Working wool was the mark of a good Roman matron. A great loom earns Fides each season while a wife or grown daughter is at home to work it.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'display-censure',
     term: 'Display and censure',
     definition: 'Romans of this age were expected to live plainly: in 275 BC the censors struck a former consul from the Senate for owning ten pounds of silver plate. Silver, fine couches and a cook all help at dinner, but enough of them together make a heavy show, which each new year may earn censure and cost Dignitas. You may put the silver away or dismiss the cook, but talk lingers: what was shown during the year still counts when it ends.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'household-cook',
     term: 'Household cook',
     definition: 'In this age the cook was among the cheapest of household slaves; only much later was cooking prized as an art. One still feeds guests better than none. His keep is paid at each new year, and he adds to the show your house makes.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'war-spoils',
     term: 'War spoils',
     definition: 'Arms taken from a beaten enemy and fixed up at the victor’s house for every caller to see, an honour Romans remembered. A clear or crushing victory with a family member in command brings them home. They add Dignitas when won, then Fides each season and votes at elections, which fade over about ten years to a small lasting share. They cannot be bought, and they pass to your heir with the house.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'atrium',
     term: 'Atrium',
     definition: 'The central hall of a Roman house, roofed around an opening over a rain basin. The household shrine and the loom stood here, and visitors were received in it.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'cubiculum',
     term: 'Cubiculum',
     definition: 'A small bedchamber opening off the atrium.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'ala',
     term: 'Ala',
     definition: 'One of the two open alcoves at the sides of the atrium.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'imagines',
     term: 'Imagines',
     definition: 'Wax masks of ancestors, kept in the house and worn in funeral processions. Only men who had held a curule office (aedile, praetor, consul, censor or dictator) were given one.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
+    relatedSheet: { kind: 'room', id: 'ala-left' },
   },
   {
     id: 'tablinum',
     term: 'Tablinum',
     definition: 'The room at the back of the atrium, facing the door, where the head of the house kept records and did business.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'stemmata',
     term: 'Stemmata',
     definition: 'The family tree painted in the alae: lines running between the ancestor masks, so visitors could read who descended from whom. A house that can show its ancestry counts for more with voters and in court.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'commentarii',
     term: 'Commentarii',
     definition: 'Private notebooks and memoranda. Noble families kept the records of their magistracies and business in the tablinum, where a later head of the house could consult them.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'hortus',
     term: 'Hortus',
     definition: 'The walled garden at the back of the house, used to grow vegetables and herbs. With a bench and herb beds, resting there eases strain more and illness from strain is less likely.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'family-house',
     term: 'Family House',
     definition: `Your household's home, a house built around an atrium. Its rooms keep fixed places; each shows who is in it and marks what needs attention. Where it stands gives a passive bonus (e.g. the Palatine grants Dignitas and favor with leaders of the ${ALLIANCES.optimates}; humbler neighborhoods favor the ${ALLIANCES.populares} and have shopfronts to rent). A family does not move house lightly.`,
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'governor-policy',
@@ -442,7 +475,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'intrigus',
     term: 'Intrigus',
     definition: 'A character skill (0–10) providing corruption resistance, intelligence gathering effectiveness, and trial defense capability. Used in skill checks for covert actions and events.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'family',
   },
   {
@@ -454,8 +487,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'legatum',
     term: 'Legatum',
     definition: 'Four permanent legacy objectives tracking long-term achievements across generations. Reaching milestone thresholds unlocks permanent income bonuses and traits that persist between characters.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'family',
+    relatedSheet: { kind: 'legacy' },
   },
   {
     id: 'leges-in-vigore',
@@ -474,8 +508,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'lifetime-dignitas',
     term: 'Lifetime Dignitas',
     definition: 'A permanent, never-spent prestige score that gates your Patron Tier. Unlike other resources it only rises — certain catastrophic events can reduce it, but normal resource spending cannot.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'clients',
+    relatedSheet: { kind: 'patron' },
   },
   {
     id: 'local-support',
@@ -500,7 +535,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'martial',
     term: 'Martial',
     definition: 'A character skill (0–10) determining officer performance in campaigns, governor Imperium yield, and the outcome of Martial-checked events and office actions.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'family',
   },
   {
@@ -521,15 +556,17 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'patron-actions',
     term: 'Patron Actions',
     definition: 'Actions unlocked at each Patron Tier for leveraging your client network — from Sponsor Client (Tier 1) to Dictate Alliance (Tier 5). Higher-tier actions affect increasingly powerful targets.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'clients',
+    relatedSheet: { kind: 'patron' },
   },
   {
     id: 'patron-tier',
     term: 'Patron Tier',
     definition: 'Your family\'s social standing in six tiers, from Client Family (Tier 0) to Prince of the Republic (Tier 5), gated by Lifetime Dignitas alone — spending Fides can never cost you a tier. Higher tiers multiply Fides income, expand client slots, and unlock diplomatic patron actions.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'clients',
+    relatedSheet: { kind: 'patron' },
   },
   {
     id: 'pathos',
@@ -577,7 +614,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'regency',
     term: 'Regency',
     definition: 'If a confirmed heir is under 18, a regent — the spouse, or the eldest adult relative — governs in their name until they come of age. Fides income is reduced while a regency is active.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'family',
   },
   {
@@ -598,7 +635,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'rhetoric',
     term: 'Rhetoric',
     definition: 'A character skill (0–10) that drives your paterfamilias\'s Fides income formula and determines speech success chance in the Senate. The single most impactful early-game stat to train.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'family',
   },
   {
@@ -643,12 +680,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Taberna',
     definition: 'A shop room opening onto the street, beside the front door. Rent it to a business (Tavern, Bakery, Fuller\'s Shop, Moneylender) for a recurring bonus; vacate it any time. A rented shop can be improved to earn more, at some risk of fire. Houses on the Palatine have none.',
     relatedTab: 'Domus',
+    relatedSection: 'house',
   },
   {
     id: 'succession',
     term: 'Succession',
     definition: 'When the paterfamilias dies — of age or in battle — the family does not simply lose a member. A funeral is chosen, and an heir confirmed: the eldest eligible child by default, or another at the cost of family trust. The house, ancestors, clan friendships and feuds and favours pass to the heir. What was personal passes weakened: each leader\'s regard fades toward neutral, old favours show as fading, and some clients need winning over. A son owns nothing while his father lives. The new paterfamilias\'s own skills then drive Fides income.',
-    relatedTab: 'Familia',
+    relatedTab: 'Domus',
     relatedSection: 'family',
   },
   {

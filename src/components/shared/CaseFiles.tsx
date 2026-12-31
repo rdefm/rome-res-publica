@@ -14,6 +14,7 @@ import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import ScrollModal, { PARCHMENT } from './ScrollModal';
 import PackageCard from './PackageCard';
 import InfoTap from './InfoTap';
+import SummaryRow, { SummaryHeading } from './SummaryRow';
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
@@ -34,14 +35,24 @@ export default function CaseFiles() {
 
   return (
     <>
-      {cases.map(c => (
-        <TouchableOpacity key={c.defId} style={styles.entry} onPress={() => setOpenId(c.defId)}>
-          <Text style={styles.entryLabel}>CASE FILE</Text>
-          <Text style={styles.entryTitle}>{titleOf(c)}</Text>
-        </TouchableOpacity>
-      ))}
+      {cases.length > 0 && <SummaryHeading label="OPEN CASES" />}
+      {cases.map(c => <CaseRow key={c.defId} open={c} onPress={() => setOpenId(c.defId)} />)}
       {open && <CaseFile open={open} onClose={() => setOpenId(null)} />}
     </>
+  );
+}
+
+function CaseRow({ open, onPress }: { open: OpenCase; onPress: () => void }) {
+  const time = useGameStore(s => JSON.stringify(caseTimeLeft(s, open)));
+  const { now, total, seasons } = JSON.parse(time) as ReturnType<typeof caseTimeLeft>;
+
+  return (
+    <SummaryRow
+      title={titleOf(open)}
+      summary={`Hearing in ${count(seasons, 'season')} · ${count(total, 'lead')} left`}
+      hot={now > 0}
+      onPress={onPress}
+    />
   );
 }
 
@@ -93,25 +104,6 @@ function CaseFile({ open, onClose }: { open: OpenCase; onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  entry: {
-    backgroundColor: PARCHMENT.pill,
-    borderWidth: 2,
-    borderColor: PARCHMENT.border,
-    borderRadius: RADIUS.sm,
-    padding: SPACING.sm,
-    marginBottom: SPACING.sm,
-    minHeight: 44,
-  },
-  entryLabel: {
-    fontFamily: FONTS.display,
-    fontSize: 11,
-    color: PARCHMENT.body,
-  },
-  entryTitle: {
-    fontFamily: FONTS.display,
-    fontSize: 15,
-    color: PARCHMENT.heading,
-  },
   summary: {
     marginBottom: SPACING.sm,
     gap: SPACING.xs,

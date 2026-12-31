@@ -421,6 +421,7 @@ export class LocalSaveProvider implements SaveProvider {
       curiaSubTabRequest: _cstr,
       officesCharacterRequest: _ocr,
       sectionRequest: _sr,
+      sheetRequest: _shr,
       curiaBillTargetRequest: _cbtr,
       voteCountPending: _vcp,
       ...persistedState

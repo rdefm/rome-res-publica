@@ -1,24 +1,14 @@
-import React, { useState } from 'react';
-import {
-  View, Text, TouchableOpacity, StyleSheet, Modal,
-  ScrollView, Dimensions,
-} from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { LEGACY_DEFINITIONS } from '../../data/legacyDefinitions';
 import { getNextMilestone } from '../../engine/legacyEngine';
-import type { LegacyObjective } from '../../models/legacyObjective';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
-import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
+import { PARCHMENT } from '../shared/ScrollModal';
 import InfoTap from '../shared/InfoTap';
 import { MONEY } from '../../data/terms';
 
-const { height } = Dimensions.get('window');
-
 // ─── Bonus description helper ─────────────────────────────────────────────────
-
-function describeBonuses(bonus: LegacyObjective['milestonesReached'] extends any ? any : never): string {
-  return ''; // handled inline below
-}
 
 function bonusLines(bonus: {
   flatBonus?: Record<string, number>;
@@ -45,24 +35,16 @@ function bonusLines(bonus: {
   return lines;
 }
 
-// ─── Full detail modal ────────────────────────────────────────────────────────
+// ─── Full detail ──────────────────────────────────────────────────────────────
 
-function LegatumModal({
-  visible,
-  onClose,
-}: {
-  visible: boolean;
-  onClose: () => void;
-}) {
-  const { legacyObjectives } = useGameStore();
+export default function LegatumDetail() {
+  const legacyObjectives = useGameStore(s => s.legacyObjectives);
 
   return (
-    <ScrollModal
-      visible={visible}
-      onClose={onClose}
-      title="LEGATUM — DYNASTIC LEGACY"
-      subtitle="Permanent achievements that persist across generations."
-    >
+    <>
+      <InfoTap termId="legatum">
+        <Text style={modal.sub}>Permanent achievements that persist across generations.</Text>
+      </InfoTap>
           {LEGACY_DEFINITIONS.map(def => {
             const obj = legacyObjectives.find(o => o.definitionId === def.id);
             if (!obj) return null;
@@ -141,40 +123,11 @@ function LegatumModal({
               </View>
             );
           })}
-    </ScrollModal>
+    </>
   );
 }
 
 const modal = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-  },
-  sheet: {
-    backgroundColor: 'transparent',
-    borderTopColor: COLORS.border,
-    borderTopWidth: 1,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    padding: SPACING.md,
-    paddingBottom: SPACING.xl,
-    maxHeight: height * 0.85,
-  },
-  handle: {
-    width: 40, height: 4,
-    backgroundColor: COLORS.border,
-    borderRadius: 2,
-    alignSelf: 'center',
-    marginBottom: SPACING.md,
-  },
-  heading: {
-    color: PARCHMENT.gold,
-    fontFamily: FONTS.display,
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginBottom: 2,
-  },
   sub: {
     color: PARCHMENT.muted,
     fontFamily: FONTS.body,
@@ -295,171 +248,5 @@ const modal = StyleSheet.create({
     fontStyle: 'italic',
     fontSize: 11,
     marginTop: SPACING.xs,
-  },
-});
-
-// ─── Condensed inline panel ───────────────────────────────────────────────────
-
-export default function LegatumPanel() {
-  const { legacyObjectives } = useGameStore();
-  const [modalVisible, setModalVisible] = useState(false);
-
-  return (
-    <>
-      <TouchableOpacity
-        style={styles.container}
-        onPress={() => setModalVisible(true)}
-        activeOpacity={0.8}
-      >
-        <View style={styles.headerRow}>
-          <InfoTap termId="legatum">
-            <Text style={styles.heading}>LEGATUM</Text>
-          </InfoTap>
-          <Text style={styles.tapHint}>tap for detail ›</Text>
-        </View>
-
-        {LEGACY_DEFINITIONS.map(def => {
-          const obj = legacyObjectives.find(o => o.definitionId === def.id);
-          if (!obj) return null;
-          const next = getNextMilestone(obj);
-          const maxThreshold = def.milestones[def.milestones.length - 1].threshold;
-          const pct = Math.min(1, obj.currentValue / maxThreshold);
-          const allDone = !next;
-
-          return (
-            <View key={def.id} style={styles.row}>
-              {/* Title + value */}
-              <View style={styles.rowLeft}>
-                <Text style={styles.objName} numberOfLines={1}>{def.title}</Text>
-                {next ? (
-                  <Text style={styles.nextLabel} numberOfLines={1}>
-                    Next: {next.label} ({(next.threshold - obj.currentValue).toLocaleString()} more)
-                  </Text>
-                ) : (
-                  <Text style={[styles.nextLabel, { color: COLORS.gold }]}>Complete ✦</Text>
-                )}
-              </View>
-
-              {/* Mini progress bar */}
-              <View style={styles.miniTrackWrap}>
-                <View style={styles.miniTrack}>
-                  <View style={[styles.miniTrackFill, {
-                    width: `${pct * 100}%`,
-                    backgroundColor: allDone ? COLORS.gold : COLORS.laurel,
-                  }]} />
-                  {def.milestones.map(ms => {
-                    const markerPct = ms.threshold / maxThreshold;
-                    const reached = obj.milestonesReached.includes(ms.threshold);
-                    return (
-                      <View
-                        key={ms.threshold}
-                        style={[
-                          styles.miniMarker,
-                          { left: `${markerPct * 100}%` },
-                          reached && styles.miniMarkerReached,
-                        ]}
-                      />
-                    );
-                  })}
-                </View>
-                <Text style={styles.miniValue}>{obj.currentValue.toLocaleString()}</Text>
-              </View>
-            </View>
-          );
-        })}
-      </TouchableOpacity>
-
-      <LegatumModal visible={modalVisible} onClose={() => setModalVisible(false)} />
-    </>
-  );
-}
-
-// ─── Styles ──────────────────────────────────────────────────────────────────
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: PARCHMENT.border,
-    borderRadius: RADIUS.md,
-    padding: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.sm,
-  },
-  heading: {
-    color: PARCHMENT.gold,
-    fontFamily: FONTS.ui,
-    fontSize: 10,
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-  },
-  tapHint: {
-    color: PARCHMENT.gold,
-    fontFamily: FONTS.ui,
-    fontSize: 10,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: SPACING.xs,
-    gap: SPACING.sm,
-  },
-  rowLeft: {
-    width: 130,
-  },
-  objName: {
-    color: PARCHMENT.heading,
-    fontFamily: FONTS.display,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  nextLabel: {
-    color: PARCHMENT.muted,
-    fontFamily: FONTS.ui,
-    fontSize: 9,
-    marginTop: 1,
-  },
-  miniTrackWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  miniTrack: {
-    flex: 1,
-    height: 5,
-    backgroundColor: COLORS.bg,
-    borderRadius: 2,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: PARCHMENT.border,
-    position: 'relative',
-  },
-  miniTrackFill: {
-    height: '100%',
-    borderRadius: 2,
-  },
-  miniMarker: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 1,
-    backgroundColor: COLORS.border,
-    marginLeft: -0.5,
-  },
-  miniMarkerReached: {
-    backgroundColor: COLORS.gold,
-  },
-  miniValue: {
-    color: PARCHMENT.muted,
-    fontFamily: FONTS.ui,
-    fontSize: 9,
-    minWidth: 28,
-    textAlign: 'right',
   },
 });

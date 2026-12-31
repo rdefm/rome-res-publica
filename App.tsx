@@ -6,7 +6,6 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { Text, StyleSheet, View, AppState } from 'react-native';
 
 import DomusScreen from './src/screens/DomusScreen';
-import FamiliaScreen from './src/screens/FamiliaScreen';
 import RomaScreen from './src/screens/RomaScreen';
 import ProvinciaeScreen from './src/screens/ProvinciaeScreen';
 import SeasonOverlay from './src/components/shared/SeasonOverlay';
@@ -99,7 +98,6 @@ function AppNavigator() {
       })}
     >
       <Tab.Screen name="Domus"      component={DomusScreen} />
-      <Tab.Screen name="Familia"    component={FamiliaScreen} />
       <Tab.Screen name="Roma"       component={RomaScreen} />
       <Tab.Screen name="Orbis"      component={ProvinciaeScreen} />
     </Tab.Navigator>
@@ -166,6 +164,7 @@ function GameRoot() {
   const requestOfficesCharacter = useGameStore(s => s.requestOfficesCharacter);
   const requestCuriaBillTarget = useGameStore(s => s.requestCuriaBillTarget);
   const requestSection = useGameStore(s => s.requestSection);
+  const requestSheet = useGameStore(s => s.requestSheet);
 
   useEffect(() => {
     if (!uiNavRequest) return;
@@ -174,6 +173,7 @@ function GameRoot() {
     // Navigate to the target tab
     navRef.navigate(uiNavRequest.tab as never);
     if (uiNavRequest.section) requestSection(uiNavRequest.section);
+    if (uiNavRequest.sheet) requestSheet(uiNavRequest.sheet);
 
     // Apply payload — selectedCharacterId and trialId (Phase 4, P4-D) are the
     // only confirmed store fields so far. provinceId: tab landing only per

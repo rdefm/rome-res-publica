@@ -10,9 +10,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Bottom bar shows Domus, Roma, Orbis
-- [ ] Everything previously in Familia and Domus is reachable in Domus
-- [ ] Summary row and sheet are shared components for tickets 15 and 16
-- [ ] Sections and rows that need the player show a gold dot or border
-- [ ] Agenda items and navigation requests land on the right tab, section and sheet
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Bottom bar shows Domus, Roma, Orbis
+- [x] Everything previously in Familia and Domus is reachable in Domus
+- [x] Summary row and sheet are shared components for tickets 15 and 16
+- [x] Sections and rows that need the player show a gold dot or border
+- [x] Agenda items and navigation requests land on the right tab, section and sheet
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors

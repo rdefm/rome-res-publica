@@ -2,7 +2,6 @@ import React from 'react';
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Image,
 } from 'react-native';
@@ -12,7 +11,6 @@ import { getCityClientDef } from '../../data/cityClients';
 import { getCityDefinition } from '../../data/cityDefinitions';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { MONEY } from '../../data/terms';
-import InfoTap from '../shared/InfoTap';
 import { BALANCE } from '../../data/balance';
 import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
 import type { AssemblyId, VoteBlockId } from '../../models/vote';
@@ -32,21 +30,11 @@ const PORTRAIT_ASSETS: Record<ClientType, ReturnType<typeof require> | null> = {
   })(),
 };
 
-// ─── Type configuration ───────────────────────────────────────────────────────
-
-const TYPE_CONFIG: Record<ClientType, {
-  emoji: string;
-  label: string;
-  borderColor: string;
-}> = {
-  muscle:        { emoji: '🛡️', label: 'MUSCLE',         borderColor: COLORS.crimson },
-  publicSupport: { emoji: '📣', label: 'PUBLIC SUPPORT',  borderColor: COLORS.laurel },
-  votingSway:    { emoji: '🗳️', label: 'VOTING SWAY',     borderColor: COLORS.gold },
+const TYPE_COLORS: Record<ClientType, string> = {
+  muscle: COLORS.crimson,
+  publicSupport: COLORS.laurel,
+  votingSway: COLORS.gold,
 };
-
-const CLIENT_TYPE_ORDER: ClientType[] = ['muscle', 'publicSupport', 'votingSway'];
-
-const PROVINCIAL_CONFIG = { emoji: '🏛️', label: 'PROVINCIAL', borderColor: COLORS.denariiColor };
 
 /** Resolves the province name a provincial client was recruited from, for display. */
 function getProvincialClientProvinceName(client: Client): string | null {
@@ -142,132 +130,25 @@ function ClientDetailCard({ client, borderColor, subtitle }: { client: Client; b
   );
 }
 
-// ─── Tracker row ──────────────────────────────────────────────────────────────
+// ─── One client ──────────────────────────────────────────────────────────────
 
-function TrackerRow({ type, clients }: { type: ClientType; clients: Client[] }) {
-  const config = TYPE_CONFIG[type];
-  const typeClients = clients.filter(c => c.type === type);
-  const count = typeClients.length;
-
-  return (
-    <View style={styles.trackerRow}>
-      <View style={styles.rowHeader}>
-        <Text style={styles.rowLabel}>{config.emoji} {config.label}</Text>
-        <Text style={styles.rowCount}>[{count}]</Text>
-      </View>
-
-      {count === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>None yet</Text>
-        </View>
-      ) : (
-        typeClients.map(client => (
-          <ClientDetailCard
-            key={client.id}
-            client={client}
-            borderColor={config.borderColor}
-          />
-        ))
-      )}
-    </View>
-  );
-}
-
-// ─── Provincial clients row ────────────────────────────────────────────────────
-// Provincial clients (recruited from the Provinciae tab) carry a different bonus
-// shape than the three household categories above, so they get their own row
-// rather than being forced into MUSCLE/PUBLIC SUPPORT/VOTING SWAY.
-
-function ProvincialClientsRow({ clients }: { clients: Client[] }) {
-  const provincialClients = clients.filter(c => c.isProvincialClient);
-  const count = provincialClients.length;
+export default function ClientPanel({ clientId }: { clientId: string }) {
+  const client = useGameStore(s => s.clients.find(c => c.id === clientId));
+  if (!client) return null;
+  const provincial = client.isProvincialClient;
 
   return (
-    <View style={styles.trackerRow}>
-      <View style={styles.rowHeader}>
-        <Text style={styles.rowLabel}>{PROVINCIAL_CONFIG.emoji} {PROVINCIAL_CONFIG.label}</Text>
-        <Text style={styles.rowCount}>[{count}]</Text>
-      </View>
-
-      {count === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyText}>None yet</Text>
-        </View>
-      ) : (
-        provincialClients.map(client => (
-          <ClientDetailCard
-            key={client.id}
-            client={client}
-            borderColor={PROVINCIAL_CONFIG.borderColor}
-            subtitle={getProvincialClientProvinceName(client) ?? undefined}
-          />
-        ))
-      )}
-    </View>
-  );
-}
-
-// ─── Main panel ──────────────────────────────────────────────────────────────
-
-export default function ClientelaPanel() {
-  const clients = useGameStore(s => s.clients);
-
-  return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}
-    >
-      <InfoTap termId="client">
-        <Text style={styles.panelHeader}>CLIENTELA — YOUR NETWORK</Text>
-      </InfoTap>
-
-      {CLIENT_TYPE_ORDER.map(type => (
-        <TrackerRow key={type} type={type} clients={clients} />
-      ))}
-      <ProvincialClientsRow clients={clients} />
-    </ScrollView>
+    <ClientDetailCard
+      client={client}
+      borderColor={provincial ? COLORS.denariiColor : TYPE_COLORS[client.type]}
+      subtitle={(provincial && getProvincialClientProvinceName(client)) || undefined}
+    />
   );
 }
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  scrollContent: {
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.lg,
-  },
-  panelHeader: {
-    color: COLORS.goldDim,
-    fontFamily: FONTS.ui,
-    fontSize: 10,
-    letterSpacing: 10,
-    textTransform: 'uppercase',
-    marginBottom: SPACING.lg,
-  },
-
-  // ── Tracker row ────────────────────────────────────────────────────────────
-  trackerRow: {
-    marginBottom: SPACING.lg,
-  },
-  rowHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.sm,
-  },
-  rowLabel: {
-    fontFamily: FONTS.display,
-    fontSize: 14,
-    color: COLORS.marble,
-  },
-  rowCount: {
-    fontFamily: FONTS.ui,
-    fontSize: 12,
-    color: COLORS.gold,
-  },
 
   // ── Client detail card ────────────────────────────────────────────────────
   clientDetailCard: {
@@ -348,22 +229,5 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.ui,
     fontSize: 10,
     color: COLORS.marble,
-  },
-
-  // ── Empty state ────────────────────────────────────────────────────────────
-  emptyCard: {
-    height: 56,
-    backgroundColor: COLORS.panelElevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderStyle: 'dashed',
-    borderRadius: RADIUS.sm,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontFamily: FONTS.ui,
-    fontSize: 10,
-    color: COLORS.dust,
   },
 });

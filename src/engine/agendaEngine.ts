@@ -10,7 +10,7 @@ import { freePater, paterAtHome } from './dayEngine';
 import type { GameState } from '../state/gameStore';
 import { reduceHouseLoss } from './houseEngine';
 import { computeExtortionDrain } from './secretEngine';
-import type { AgendaItem, AgendaSeverity } from '../models/agenda';
+import type { AgendaItem, AgendaSeverity, SheetRef } from '../models/agenda';
 import type { CrisisTrackId } from '../models/crisis';
 import { SEVERITY_ORDER } from '../models/agenda';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
@@ -298,7 +298,7 @@ function genCorruptionExposure(state: GameState): AgendaItem[] {
       severity,
       title: `${member.name} is exposed`,
       detail: `Corruption ${score}. A hostile clan could bring charges.`,
-      target: { tab: 'Familia' as const, section: 'family' as const, selectedCharacterId: member.id },
+      target: { tab: 'Domus' as const, section: 'family' as const, selectedCharacterId: member.id, sheet: { kind: 'character' as const, id: member.id } },
       sortWeight: score > CORRUPTION_TRIAL_THRESHOLD ? 0 : 10,
     });
   }
@@ -349,7 +349,7 @@ function genComingOfAge(state: GameState): AgendaItem[] {
       severity: 'opportunity',
       title: `${member.name} comes of age this year`,
       detail: `New offices open at ${newAge}. Consider their path on the Cursus.`,
-      target: { tab: 'Familia' as const, section: 'family' as const, selectedCharacterId: member.id },
+      target: { tab: 'Domus' as const, section: 'family' as const, selectedCharacterId: member.id, sheet: { kind: 'character' as const, id: member.id } },
       sortWeight: 20,
     });
   }
@@ -361,6 +361,14 @@ function genComingOfAge(state: GameState): AgendaItem[] {
 // Note: getAmbitionDefinition from ambitionEngine is NOT imported here because
 // gameStore lazy-requires ambitionEngine to break a circular dependency.
 // We use the definitionId directly for the title — readable enough for the tablet.
+
+/** Where an ambition is read and changed: the man's own sheet, or the house's. */
+function ambitionSheet(state: GameState, a: GameState['ambitions'][number]): SheetRef {
+  const man = state.family.find(c => c.id === a.assignedCharacterId);
+  return a.scope === 'character' && man && !man.isPlayer
+    ? { kind: 'character', id: man.id }
+    : { kind: 'legacy' };
+}
 
 function genAmbitionsExpiring(state: GameState): AgendaItem[] {
   return (state.ambitions ?? [])
@@ -375,7 +383,7 @@ function genAmbitionsExpiring(state: GameState): AgendaItem[] {
       severity: 'warning' as const,
       title: `Ambition at risk: ${a.definitionId.replace(/-/g, ' ')}`,
       detail: `${plural(a.turnsRemaining!, 'season')} left. Failure carries consequences.`,
-      target: { tab: 'Familia' as const, section: 'family' as const },
+      target: { tab: 'Domus' as const, section: 'family' as const, sheet: ambitionSheet(state, a) },
       sortWeight: a.turnsRemaining! <= 1 ? 0 : 10,
     }));
 }
@@ -495,7 +503,7 @@ function genHousekeeping(state: GameState): AgendaItem[] {
       severity: 'info',
       title: 'Household matters await',
       detail: 'A birth to name.',
-      target: { tab: 'Familia' as const, section: 'family' as const },
+      target: { tab: 'Domus' as const, section: 'family' as const },
       sortWeight: 10,
     });
   }
@@ -507,7 +515,7 @@ function genHousekeeping(state: GameState): AgendaItem[] {
       severity: 'info',
       title: 'Household matters await',
       detail: 'A new ambition to choose.',
-      target: { tab: 'Familia' as const, section: 'family' as const },
+      target: { tab: 'Domus' as const, section: 'family' as const, sheet: { kind: 'legacy' as const } },
       sortWeight: 10,
     });
   }
@@ -534,7 +542,7 @@ function genPatronTierProximity(state: GameState): AgendaItem[] {
     severity: 'opportunity',
     title: 'The next rung is close',
     detail: `${remaining} Lifetime Dignitas to ${nextTierDef.label}. Laudationes, munificence, and legacy milestones close the gap.`,
-    target: { tab: 'Familia' as const, section: 'clients' as const },
+    target: { tab: 'Domus' as const, section: 'clients' as const, sheet: { kind: 'patron' as const } },
     sortWeight: 20,
   }];
 }
@@ -557,7 +565,7 @@ function genNeglectedClients(state: GameState): AgendaItem[] {
       severity: 'warning' as const,
       title: `${c.name} may leave you`,
       detail,
-      target: { tab: 'Familia' as const, section: 'clients' as const },
+      target: { tab: 'Domus' as const, section: 'clients' as const, sheet: { kind: 'client' as const, id: c.id } },
       // Leaving this season sorts first.
       sortWeight: clientStanding(c).attention > wear ? 10 : 0,
     }));
@@ -728,7 +736,7 @@ function genRegencyInEffect(state: GameState): AgendaItem[] {
     severity: 'warning',
     title: `${regent ? regent.name : 'A regent'} governs in ${heir.name}'s name`,
     detail: `Income is reduced until ${heir.name} comes of age in ${untilLabel} BC.`,
-    target: { tab: 'Familia' as const, section: 'family' as const },
+    target: { tab: 'Domus' as const, section: 'family' as const, sheet: { kind: 'character' as const, id: heir.id } },
     sortWeight: 30,
   }];
 }
@@ -924,7 +932,7 @@ function genRoofLeaking(state: GameState): AgendaItem[] {
     severity: 'warning',
     title: 'The roof leaks',
     detail: `The rain basin's roof needs mending: -${BALANCE.house.roofDignitasPerSeason} Dignitas each season it is left.`,
-    target: { tab: 'Domus' },
+    target: { tab: 'Domus', section: 'house', sheet: { kind: 'room', id: 'atrium' } },
     sortWeight: 0,
   }];
 }
@@ -944,7 +952,7 @@ function genSummonses(state: GameState): AgendaItem[] {
       detail: !refusal ? reason
         : called.forced ? `${reason} Staying away: ${refusalText(refusal)}.`
         : `You mean to stay away: ${refusalText(refusal)}.`,
-      target: { tab: 'Domus' as const },
+      target: { tab: 'Domus' as const, section: 'house' as const },
       sortWeight: 0,
     }];
   });
@@ -967,7 +975,7 @@ function genStrain(state: GameState): AgendaItem[] {
     detail: harm
       ? `Strain ${before} → ${after}: you may fall ill or die this season. Rest.`
       : `Strain ${before} → ${after}. ${dangerText()} Rest.`,
-    target: { tab: 'Domus' },
+    target: { tab: 'Domus', section: 'house' },
     sortWeight: 0,
   }];
 }

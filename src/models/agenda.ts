@@ -1,3 +1,5 @@
+import type { RoomId } from './house';
+
 // ─── Agenda severity ──────────────────────────────────────────────────────────
 
 export type AgendaSeverity = 'critical' | 'warning' | 'opportunity' | 'info';
@@ -22,16 +24,26 @@ export type AgendaCategory =
  * Tab names match the navigator screen names in App.tsx exactly.
  * Verified against Tab.Screen name props — do not rename without updating App.tsx.
  */
-export type TabName = 'Domus' | 'Familia' | 'Roma' | 'Orbis';
+export type TabName = 'Domus' | 'Roma' | 'Orbis';
 
-/** Sections inside a tab: Familia has family/clients; Roma has the rest. */
-export type FamiliaSection = 'family' | 'clients';
+/** Sections inside a tab: Domus has house/family/clients; Roma has the rest. */
+export type DomusSection = 'house' | 'family' | 'clients';
 export type RomaSection = 'people' | 'senate' | 'offices' | 'voters';
-export type TabSection = FamiliaSection | RomaSection;
+export type TabSection = DomusSection | RomaSection;
+
+/** A sheet a summary row opens. Only Domus has them so far. */
+export type SheetRef =
+  | { kind: 'room'; id: RoomId }
+  | { kind: 'shop'; slot: number }
+  | { kind: 'character'; id: string }
+  | { kind: 'client'; id: string }
+  | { kind: 'tree' | 'directives' | 'legacy' | 'patron' };
 
 export interface AgendaTarget {
   tab: TabName;
   section?: TabSection;
+  /** The sheet to open once there. */
+  sheet?: SheetRef;
   // Optional payload fields — mirror existing gameStore UI-helper fields so
   // the navigator can set them with a direct store spread (P1-C).
   selectedCharacterId?: string;

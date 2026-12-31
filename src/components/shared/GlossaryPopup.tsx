@@ -23,7 +23,7 @@ export default function GlossaryPopup({ termId, visible, onClose }: Props) {
 
   function handleDeepLink() {
     if (!term?.relatedTab) return;
-    requestNavigation({ tab: term.relatedTab, section: term.relatedSection });
+    requestNavigation({ tab: term.relatedTab, section: term.relatedSection, sheet: term.relatedSheet });
     dismissAgenda();
     onClose();
   }

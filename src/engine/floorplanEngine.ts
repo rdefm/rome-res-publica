@@ -44,8 +44,9 @@ function alertRoom(item: AgendaItem, roomOf: Map<string, RoomId>): RoomId | null
   // answered in Roma. A stalemate ('info') asks nothing of the player.
   if (item.id.startsWith('agenda-secret-') && item.severity !== 'info') return 'tablinum';
   const target = item.target;
-  if (target?.tab !== 'Familia') return null;
+  if (target?.tab !== 'Domus') return null;
   if (target.section === 'clients') return 'door';
+  if (target.section !== 'family') return null;
   const subject = target.selectedCharacterId;
   if (subject) return roomOf.get(subject) ?? 'atrium';
   return item.id === 'agenda-warning-regency' ? 'atrium' : 'tablinum';

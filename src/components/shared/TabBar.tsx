@@ -2,10 +2,9 @@ import React from 'react';
 import { View, Text, Image, StyleSheet, useWindowDimensions } from 'react-native';
 import { COLORS, FONTS } from '../../utils/theme';
 
-// Familia and Roma reuse v1 art until they get their own.
+// Roma reuses v1 art until it gets its own.
 const TAB_ICONS: Record<string, ReturnType<typeof require>> = {
   Domus:   require('../../assets/images/icon-tab-domus.png'),
-  Familia: require('../../assets/images/icon-tab-forum.png'),
   Roma:    require('../../assets/images/icon-tab-curia.png'),
   Orbis:   require('../../assets/images/icon-tab-provinciae.png'),
 };

@@ -30,10 +30,13 @@ export default function SectionTabs<K extends TabSection>({
   sections,
   active,
   onChange,
+  hot,
 }: {
   sections: SectionDef<K>[];
   active: K;
   onChange: (key: K) => void;
+  /** Sections that need the player: each gets a gold dot. */
+  hot?: Partial<Record<K, boolean>>;
 }) {
   return (
     <View style={styles.bar}>
@@ -47,6 +50,7 @@ export default function SectionTabs<K extends TabSection>({
             activeOpacity={0.75}
           >
             <Text style={[styles.label, isActive && styles.labelActive]}>{label}</Text>
+            {hot?.[key] && <View style={styles.dot} />}
           </TouchableOpacity>
         );
       })}
@@ -68,8 +72,12 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     backgroundColor: COLORS.panelSurface,
     paddingVertical: 10,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
+    gap: SPACING.xs,
   },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.gold },
   tabActive: {
     backgroundColor: COLORS.panelElevated,
     borderColor: COLORS.gold,

@@ -1,13 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { describeHouse, type FloorplanRoom } from '../../engine/floorplanEngine';
 import { getHouseLocationDefinition } from '../../data/houseLocations';
 import { getHouseBusinessDefinition } from '../../data/houseBusinesses';
 import type { Character } from '../../models/character';
-import type { RoomId } from '../../models/house';
-import RoomSheet, { TabernaSheet } from './RoomSheet';
-import CharacterActionModal from './CharacterActionModal';
+import type { SheetRef } from '../../models/agenda';
 import InfoTap from '../shared/InfoTap';
 import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import { BIAS_LABELS } from '../../data/terms';
@@ -55,7 +53,7 @@ function tabernaBox(index: number, count: number, door: FloorplanRoom) {
   return box(col, door.row, width, door.rowSpan);
 }
 
-export default function Floorplan() {
+export default function Floorplan({ onOpen }: { onOpen: (sheet: SheetRef) => void }) {
   // The plan reads most of the state (through the agenda), so subscribe to
   // what would be drawn and rebuild only when that changes.
   const drawn = useGameStore(s => JSON.stringify(describeHouse(s).map(r => [
@@ -65,17 +63,11 @@ export default function Floorplan() {
     r.furnishings.map(f => f.id),
   ])));
   const rooms = useMemo(() => describeHouse(useGameStore.getState()), [drawn]);
-  const family = useGameStore(s => s.family);
   const locationId = useGameStore(s => s.house.locationId);
   const shops = useGameStore(s => s.house.shops);
-  const [openRoom, setOpenRoom] = useState<RoomId | null>(null);
-  const [openShop, setOpenShop] = useState<number | null>(null);
-  const [person, setPerson] = useState<string | null>(null);
 
   const location = getHouseLocationDefinition(locationId);
   const door = rooms.find(r => r.id === 'door')!;
-  const room = rooms.find(r => r.id === openRoom) ?? null;
-  const personObj = family.find(c => c.id === person) ?? null;
 
   return (
     <View>
@@ -94,7 +86,7 @@ export default function Floorplan() {
           <TouchableOpacity
             key={`taberna-${i}`}
             style={[styles.cell, tabernaBox(i, shops.length, door)]}
-            onPress={() => setOpenShop(i)}
+            onPress={() => onOpen({ kind: 'shop', slot: i })}
             activeOpacity={0.75}
           >
             <View style={styles.room}>
@@ -110,7 +102,7 @@ export default function Floorplan() {
           <TouchableOpacity
             key={r.id}
             style={[styles.cell, box(r.col, r.row, r.colSpan, r.rowSpan)]}
-            onPress={() => setOpenRoom(r.id)}
+            onPress={() => onOpen({ kind: 'room', id: r.id })}
             activeOpacity={0.75}
           >
             <View style={[styles.room, r.alerts.length > 0 && styles.roomAlert]}>
@@ -131,20 +123,6 @@ export default function Floorplan() {
           </TouchableOpacity>
         ))}
       </View>
-
-      {room && (
-        <RoomSheet
-          room={room}
-          onClose={() => setOpenRoom(null)}
-          onPickPerson={(id) => { setOpenRoom(null); setPerson(id); }}
-        />
-      )}
-      {openShop !== null && (
-        <TabernaSheet slot={openShop} onClose={() => setOpenShop(null)} />
-      )}
-      {personObj && (
-        <CharacterActionModal character={personObj} visible onClose={() => setPerson(null)} />
-      )}
     </View>
   );
 }

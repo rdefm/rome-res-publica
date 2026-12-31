@@ -76,9 +76,8 @@ describe('deep links', () => {
 
   test('every glossary link names a tab, with a section where the tab has them', () => {
     const sections: Record<string, (string | undefined)[]> = {
-      Domus: [undefined],
+      Domus: ['house', 'family', 'clients'],
       Orbis: [undefined],
-      Familia: ['family', 'clients'],
       Roma: ['people', 'senate', 'offices', 'voters'],
     };
     for (const term of GLOSSARY_TERMS.filter(t => t.relatedTab)) {

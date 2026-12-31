@@ -25,8 +25,9 @@ const SKILL_LABELS: Record<string, string> = {
 
 // ─── Ambition tracker (player) ────────────────────────────────────────────────
 
-function PlayerAmbitionTracker({ characterId }: { characterId: string }) {
-  const { ambitions, requestAmbitionChange } = useGameStore();
+export function PlayerAmbitionTracker({ characterId }: { characterId: string }) {
+  const ambitions = useGameStore(s => s.ambitions);
+  const requestAmbitionChange = useGameStore(s => s.requestAmbitionChange);
   const familyAmbition    = ambitions.find(a => a.status === 'active' && a.scope === 'family');
   const characterAmbition = ambitions.find(a => a.status === 'active' && a.scope === 'character' && a.assignedCharacterId === characterId);
   const completed = ambitions.filter(a => a.status === 'completed');
@@ -121,7 +122,7 @@ const at = StyleSheet.create({
 // ─── NPC ambition display ─────────────────────────────────────────────────────
 
 function NpcAmbitionDisplay({ character }: { character: Character }) {
-  const { ambitions } = useGameStore();
+  const ambitions = useGameStore(s => s.ambitions);
   const charAmbitions = ambitions.filter(a => a.assignedCharacterId === character.id && a.status === 'active');
   if (charAmbitions.length === 0 && character.ambitionIds.length === 0) return null;
   return (

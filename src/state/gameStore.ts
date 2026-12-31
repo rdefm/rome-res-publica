@@ -23,7 +23,7 @@ import type { CrisisState, CrisisTrackId } from '../models/crisis';
 import type { OfficeActionTargetContext } from '../engine/officeActionEngine';
 // ── Phase 1 (P1-A) ────────────────────────────────────────────────────────────
 import type { StartId, GensId, FamilyRank, DifficultyId } from '../models/gameStart';
-import type { AgendaTarget, TabSection } from '../models/agenda';
+import type { AgendaTarget, SheetRef, TabSection } from '../models/agenda';
 import type { CuriaSubTab } from '../models/curia';
 import type { SeasonLedger } from '../models/ledger';
 import type { SenateMove, SenateMoveChoice, SenateSeat } from '../models/senate';
@@ -442,9 +442,11 @@ export interface GameState {
   /** Transient deep-link: the man whose offices to show. Set by App.tsx from an
    *  agenda item; CursusScreen selects him, then clears it. Not persisted. */
   officesCharacterRequest: string | null;
-  /** Transient deep-link: which section of Familia or Roma to open. Read and
+  /** Transient deep-link: which section of Domus or Roma to open. Read and
    *  cleared by that screen. */
   sectionRequest: TabSection | null;
+  /** Transient deep-link: which Domus sheet to open. Same pattern. */
+  sheetRequest: SheetRef | null;
   /** Curia Tab Redesign, Chunk C2 — the "close the gap" half of the billId
    *  deep-link: carries the specific bill to scroll to and highlight once
    *  landed on LEGES. Set by App.tsx's uiNavRequest effect alongside
@@ -884,6 +886,7 @@ export interface GameActions {
   requestCuriaSubTab: (tab: CuriaSubTab | null) => void;
   requestOfficesCharacter: (characterId: string | null) => void;
   requestSection: (section: TabSection | null) => void;
+  requestSheet: (sheet: SheetRef | null) => void;
   /** Curia Tab Redesign, Chunk C2 — see curiaBillTargetRequest's field comment. */
   requestCuriaBillTarget: (billId: string | null) => void;
   // Trial day — Phase 4, Chunk P4-E
@@ -1325,6 +1328,7 @@ export const INITIAL_STATE: GameState = {
   curiaSubTabRequest: null,
   officesCharacterRequest: null,
   sectionRequest: null,
+  sheetRequest: null,
   curiaBillTargetRequest: null,
   trainedThisSeason: [],
   seasonPlan: EMPTY_SEASON_PLAN,
@@ -3440,6 +3444,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   requestCuriaSubTab: (tab) => set({ curiaSubTabRequest: tab }),
   requestOfficesCharacter: (characterId) => set({ officesCharacterRequest: characterId }),
   requestSection: (section) => set({ sectionRequest: section }),
+  requestSheet: (sheet) => set({ sheetRequest: sheet }),
   requestCuriaBillTarget: (billId) => set({ curiaBillTargetRequest: billId }),
 
   // ─── Trial day: the beat engine (Phase 4, Chunk P4-E) ──────────────────────
@@ -3906,6 +3911,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     officesCharacterRequest: null,
     curiaBillTargetRequest: null,
     sectionRequest: null,
+    sheetRequest: null,
     // The open event survives a reload, so it shows the same card again.
     activeEvent:   savedState.activeEvent ? toCurrentEvent(savedState.activeEvent) : null,
     pendingEvents: (savedState.pendingEvents ?? []).map(toCurrentEvent),
