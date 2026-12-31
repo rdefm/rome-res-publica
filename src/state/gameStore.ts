@@ -2,6 +2,7 @@ import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
 import { create } from 'zustand';
 import type { Character, PendingSuccession, Regency, CadetBranch } from '../models/character';
 import type { Bill, ActiveLaw } from '../models/bill';
+import { migrateLawIds } from '../engine/lawEngine';
 import type { Clan } from '../models/clan';
 import type { OfficeId, ElectionRival } from '../models/office';
 import type { Client, ClientType } from '../models/client';
@@ -3848,6 +3849,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({
     ...INITIAL_STATE,
     ...savedState,
+    ...migrateLawIds(savedState.activeLaws ?? [], savedState.bills ?? INITIAL_STATE.bills),
     // v2 ticket 45 — the dictatorship is no longer elected; a race for it has
     // no assembly to count it.
     campaigning: savedState.campaigning === 'dictator' ? null : savedState.campaigning,

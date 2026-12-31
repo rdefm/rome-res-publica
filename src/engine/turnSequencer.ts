@@ -20,6 +20,7 @@ import {
   checkMilitaryBillPressure,
 } from './crisisEngine';
 import { getTierFromLevel } from '../models/crisis';
+import { enactLaws } from './lawEngine';
 import { tickNpcCareers, resolveElection, describeDefeat, dignitasAfterDefeat } from './electionEngine';
 import { clearEffort, takeCount, effortOf, withEffort } from './campaignMovesEngine';
 import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventDef, officeHolderFor } from './eventEngine';
@@ -513,23 +514,6 @@ export function processSeason(state: GameState): {
       }
     }
 
-    const newActiveLaws = passedBills
-      .filter(b => b.id && !s.activeLaws?.some(l => l.billId === b.id))
-      .map(b => ({
-        billId: b.id,
-        name: b.name,
-        passedOnTurn: s.turnNumber,
-        expiresOnTurn: b.duration !== undefined ? s.turnNumber + b.duration : undefined,
-        ongoingEffect: b.ongoingEffect,
-        repealable: b.repealable ?? false,
-        renewable: b.renewable ?? false,
-        renewalFlavour: b.renewalFlavour,
-      }));
-
-    const repealedLawIds = passedBills
-      .filter(b => b.type === 'repeal' && b.repeals)
-      .map(b => b.repeals!);
-
     s = {
       ...s,
       bills: remainingBills,
@@ -537,10 +521,7 @@ export function processSeason(state: GameState): {
         ...(s.passedBills ?? []),
         ...passedBills.filter(b => b.type !== 'repeal').map(b => ({ id: b.id, name: b.name, passedOnTurn: s.turnNumber })),
       ],
-      activeLaws: [
-        ...(s.activeLaws ?? []).filter(l => !repealedLawIds.includes(l.billId)),
-        ...newActiveLaws,
-      ],
+      activeLaws: enactLaws(s.activeLaws ?? [], passedBills, s.turnNumber),
       pendingEvents: [...s.pendingEvents, ...billOutcomeNotices],
     };
     events.push(...resolvedLogs);
@@ -720,7 +701,7 @@ export function processSeason(state: GameState): {
         if (law.renewable) {
           const allTemplates = [...BILL_TEMPLATES, ...AUTO_BILL_TEMPLATES, ...HISTORICAL_BILL_TEMPLATES];
           const template = allTemplates.find(t => t.id === law.billId);
-          if (template && !failedThisYear(s, template.name)) {
+          if (template && !s.bills.some(b => b.name === template.name) && !failedThisYear(s, template.name)) {
             renewalBills.push({ ...template, id: nextBillId() });
             events.push(`New bill introduced: ${template.name}.`);
           }
@@ -1144,7 +1125,7 @@ export function processSeason(state: GameState): {
         const provCount = nonHeartlandCities.length;
 
         if (provCount > 0) {
-          const treasuryCost = provCount * 3;
+          const treasuryCost = provCount * BALANCE.laws.roadUpkeepPerCity;
 
           s = {
             ...s,

@@ -30,6 +30,11 @@ import {
 import type { UnitClass, Veterancy, FormationId, TerrainMod } from '../models/battle';
 
 export const BALANCE = {
+  laws: {
+    /** Treasury spent each season, per city, while Lex de Viis stands. */
+    roadUpkeepPerCity: 3,
+    ambassadorTermSeasons: 8,
+  },
   favours: {
     /** Seasons before a favour shows as fading. Placeholder. */
     fadeAfterSeasons: 8,

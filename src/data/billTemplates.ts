@@ -39,8 +39,7 @@ export function calcRomeStatVoteModifier(
 // ─── Repeal bill factory ──────────────────────────────────────────────────────
 
 export function buildRepealBill(law: ActiveLaw): Bill {
-  const template = [...BILL_TEMPLATES, ...AUTO_BILL_TEMPLATES, ...HISTORICAL_BILL_TEMPLATES]
-    .find(t => t.id === law.billId);
+  const template = ALL_TEMPLATES.find(t => t.id === law.billId);
 
   const REVERSIBLE_KEYS = new Set(['stability', 'plebs', 'treasury', 'fides', 'lifetimeDignitas']);
   const originalEffects = parseEffect(template?.passEffect ?? '');
@@ -381,6 +380,9 @@ export const HISTORICAL_BILL_TEMPLATES: (Omit<Bill, 'playerVote' | 'playerSubmit
     repealable: false,
   },
 ];
+
+/** Every template a bill can be issued from. */
+export const ALL_TEMPLATES = [...BILL_TEMPLATES, ...AUTO_BILL_TEMPLATES, ...HISTORICAL_BILL_TEMPLATES];
 
 // ─── All templates combined (for submit modal filtering) ─────────────────────
 

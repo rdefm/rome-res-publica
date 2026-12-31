@@ -177,10 +177,10 @@ function tickPlayerAmbassador(
     turnsServed: updated.turnsServed + 1,
   };
 
-  if (updated.turnsServed >= 7) {
+  if (updated.turnsServed >= BALANCE.laws.ambassadorTermSeasons - 1) {
     events.push(`✦ ${cityName}: your ambassador's term ends this season. A new posting bill may be tabled after.`);
   }
-  if (updated.turnsServed >= 8) {
+  if (updated.turnsServed >= BALANCE.laws.ambassadorTermSeasons) {
     events.push(`Ambassador term concluded in ${cityName}.`);
     return { ambassador: null, events };
   }
