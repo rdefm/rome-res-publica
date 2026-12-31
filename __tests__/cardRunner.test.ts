@@ -49,7 +49,7 @@ describe('the card before choosing', () => {
   test('a choice the player cannot pay for is locked', () => {
     openEvent();
     useGameStore.setState({ denarii: 10 });
-    expect(choice('pay').locked).toBe('You do not have 60 asses.');
+    expect(choice('pay').locked).toBe('You have 10 asses.');
   });
 });
 

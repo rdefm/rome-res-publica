@@ -124,7 +124,7 @@ describe('a choice that spends a favour', () => {
     openEvent();
     run(`createObligation:${WHO}:theyOwe:You dined him`);
     expect(view().locked).toBeUndefined();
-    expect(view().costText).toMatch(/^A favour from /);
+    expect(view().costText).toMatch(/^Spends a favour .+ owes you$/);
     const fides = store().fides;
     store().resolveEvent('call-in');
     expect(store().fides).toBe(fides + 5);

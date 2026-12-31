@@ -20,6 +20,9 @@ import { openObligation } from './relationshipEngine';
 import { splitEffect } from './effectTokens';
 import { freeCaseBlocks } from './dayEngine';
 import { MONEY } from '../data/terms';
+import { choiceLines, fillEffects, impliedPayment } from './cardImpact';
+import type { Payment } from './cardImpact';
+import type { EffectLine } from './actionImpactText';
 
 export interface OddsFactor {
   label: string;
@@ -31,6 +34,12 @@ export interface ChoiceView {
   label: string;
   detail?: string;
   costText?: string;
+  /** What success and failure do, in the player's words. `failure` is present
+   *  only when there is a check. */
+  success: EffectLine[];
+  failure?: EffectLine[];
+  /** A chance check's odds before its factors. */
+  base?: number;
   /** Why the choice cannot be taken; absent when it can. */
   locked?: string;
   /** Chance of success in percent; absent when there is no check. */
@@ -140,15 +149,6 @@ function assessChance(check: ChanceCheck, state: GameState, caseState: CaseState
   return { odds: Math.round(Math.min(100, Math.max(0, total))), factors };
 }
 
-/** Effects name their cast by id, except a favour's reason, which the player reads. */
-function fillEffects(effects: string, cast: EventCast | undefined): string {
-  return splitEffect(effects).map(segment => {
-    const parts = segment.split(':');
-    const readFrom = parts[0] === 'createObligation' ? 3 : parts.length;
-    return parts.map((part, i) => fillRoles(part, cast, i < readFrom ? 'id' : 'name')).join(':');
-  }).join('|');
-}
-
 /** The person whose favour a cost spends, with {role} filled. */
 function favourFrom(cost: PackageChoice['cost'], state: GameState, cast?: EventCast) {
   if (!cost?.favour) return undefined;
@@ -157,18 +157,27 @@ function favourFrom(cost: PackageChoice['cost'], state: GameState, cast?: EventC
   return { id, name: leader?.name ?? fillRoles(cost.favour, cast, 'name') };
 }
 
-function costText(cost: PackageChoice['cost'], state: GameState, cast?: EventCast): string | undefined {
-  const parts: string[] = [];
+function costText(
+  cost: PackageChoice['cost'], paid: Payment, state: GameState, cast?: EventCast,
+): string | undefined {
   const favour = favourFrom(cost, state, cast);
-  if (favour) parts.push(`A favour from ${favour.name}`);
-  if (cost?.denarii) parts.push(`${cost.denarii} ${MONEY.many}`);
-  if (cost?.fides) parts.push(`${cost.fides} Fides`);
-  if (cost?.imperium) parts.push(`${cost.imperium} Imperium`);
-  return parts.length ? parts.join(', ') : undefined;
+  const denarii = (cost?.denarii ?? 0) + paid.denarii;
+  const fides = (cost?.fides ?? 0) + paid.fides;
+  const amounts: string[] = [];
+  if (denarii) amounts.push(`${denarii} ${MONEY.many}`);
+  if (fides) amounts.push(`${fides} Fides`);
+  if (cost?.imperium) amounts.push(`${cost.imperium} Imperium`);
+  const parts = [
+    favour && `Spends a favour ${favour.name} owes you`,
+    amounts.length && `Costs ${amounts.join(', ')}`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : undefined;
 }
 
+/** `paid` is what the choice pays through its effects (cardImpact). */
 function lockReason(
-  pkg: EventPackage, choice: PackageChoice, state: GameState, caseState: CaseState, cast?: EventCast,
+  pkg: EventPackage, choice: PackageChoice, paid: Payment, state: GameState, caseState: CaseState,
+  cast?: EventCast,
 ): string | undefined {
   if (choice.lead && pkg.caseFile && !freeCaseBlocks(state, pkg.caseFile.blocks).length) {
     return 'No time is left for it this season.';
@@ -177,10 +186,27 @@ function lockReason(
   if (unmet) return unmet.reason;
   const favour = favourFrom(choice.cost, state, cast);
   if (favour && !openObligation(state.obligations, favour.id, 'theyOwe')) return `${favour.name} owes you no favour.`;
-  if ((choice.cost?.denarii ?? 0) > state.denarii) return `You do not have ${choice.cost!.denarii} ${MONEY.many}.`;
-  if ((choice.cost?.fides ?? 0) > state.fides) return `You do not have ${choice.cost!.fides} Fides.`;
-  if ((choice.cost?.imperium ?? 0) > state.imperium) return `You do not have ${choice.cost!.imperium} Imperium.`;
+  if ((choice.cost?.denarii ?? 0) + paid.denarii > state.denarii) return `You have ${state.denarii} ${MONEY.many}.`;
+  if ((choice.cost?.fides ?? 0) + paid.fides > state.fides) return `You have ${state.fides} Fides.`;
+  if ((choice.cost?.imperium ?? 0) > state.imperium) return `You have ${state.imperium} Imperium.`;
   return undefined;
+}
+
+/** What each shown choice of a card pays, and why it is locked. A payment made
+ *  through effects never locks every choice: the card must keep a way out. */
+function choiceTerms(
+  pkg: EventPackage, card: PackageCard, state: GameState, caseState: CaseState, cast?: EventCast,
+) {
+  const terms = card.choices.filter(c => shown(c, state, caseState)).map(choice => {
+    const paid = impliedPayment(pkg, card, choice);
+    return { choice, paid, locked: lockReason(pkg, choice, paid, state, caseState, cast) };
+  });
+  if (terms.every(t => t.locked)) {
+    for (const t of terms) {
+      t.locked = lockReason(pkg, t.choice, { denarii: 0, fides: 0 }, state, caseState, cast);
+    }
+  }
+  return terms;
 }
 
 function meterView(pkg: EventPackage, card: PackageCard, caseState: CaseState): MeterView | undefined {
@@ -206,14 +232,16 @@ export function viewCard(
   return {
     meter: meterView(pkg, card, caseState),
     card: { ...card, title: named(card.title), body: named(body) },
-    choices: card.choices.filter(c => shown(c, state, caseState)).map(choice => {
+    choices: choiceTerms(pkg, card, state, caseState, cast).map(({ choice, paid, locked }) => {
       const assessed = choice.check ? assess(choice.check, state, caseState, rollerId) : undefined;
       return {
         id: choice.id,
         label: named(choice.label),
         detail: optional(choice.detail),
-        costText: costText(choice.cost, state, cast),
-        locked: optional(lockReason(pkg, choice, state, caseState, cast)),
+        costText: costText(choice.cost, paid, state, cast),
+        locked: optional(locked),
+        ...choiceLines(pkg, card, choice, state, cast),
+        base: choice.check && 'base' in choice.check ? choice.check.base : undefined,
         odds: assessed?.odds,
         threshold: assessed?.threshold,
         factors: (assessed?.factors ?? []).map(f => ({ ...f, label: named(f.label) })),
@@ -234,8 +262,10 @@ export function resolveChoice(
   caseState: CaseState = startState(pkg),
   { rollerId, values }: RunContext = {},
 ): CardResult | null {
-  const choice = findCard(pkg, cardId)?.choices.find(c => c.id === choiceId);
-  if (!choice || !shown(choice, state, caseState) || lockReason(pkg, choice, state, caseState, cast)) return null;
+  const card = findCard(pkg, cardId);
+  const terms = card && choiceTerms(pkg, card, state, caseState, cast).find(t => t.choice.id === choiceId);
+  if (!terms || terms.locked) return null;
+  const { choice } = terms;
 
   const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState, rollerId).odds;
   const outcome = succeeded ? choice.success : choice.failure ?? {};

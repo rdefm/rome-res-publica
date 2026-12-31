@@ -855,7 +855,11 @@ function phone(pkg: EventPackage, view: CardView, state: GameState, take?: (choi
     el('div', { className: 'body' }, text(view.card.body)),
     view.choices.map(choice => {
       const factors = choice.factors.map(f => `${f.label} (${f.bonus >= 0 ? '+' : '−'}${Math.abs(f.bonus)})`);
-      const notes = [choice.costText, choice.threshold, ...factors, choice.detail].filter(Boolean).join(' · ');
+      const why = choice.threshold ? [choice.threshold]
+        : choice.base === undefined ? [] : [`Base ${choice.base}`, ...factors];
+      const notes = [choice.costText, ...why, choice.detail].filter(Boolean).join(' · ');
+      const effects = (heading: string, lines: typeof choice.success) => lines.length > 0 && el('div', { className: 'effects' },
+        el('b', {}, heading), ...lines.map(l => el('span', { className: l.tone }, l.text)));
       const chance = choice.threshold ? (choice.odds ? 'Will succeed' : 'Will fail') : `${choice.odds}%`;
       const open = take && !choice.locked;
       return el('div', {
@@ -865,7 +869,9 @@ function phone(pkg: EventPackage, view: CardView, state: GameState, take?: (choi
         el('div', { className: 'label' }, el('span', {}, choice.label),
           choice.odds !== undefined && el('span', {}, chance)),
         notes && el('div', { className: 'notes' }, notes),
-        choice.locked && el('div', { className: 'why' }, choice.locked));
+        choice.locked && el('div', { className: 'why' }, choice.locked),
+        effects(choice.failure ? 'Success' : 'Effect', choice.success),
+        choice.failure && effects('Failure', choice.failure));
     })));
 }
 

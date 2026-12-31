@@ -108,8 +108,8 @@ describe('converted city events', () => {
     const pkg = CITY_PACKAGES.find(p => p.id === 'bandit_raids')!;
     const dispatch = (imperium: number) =>
       viewCard(pkg, undefined, sampleState({ imperium }))!.choices.find(c => c.id === 'dispatch_troops')!;
-    expect(dispatch(4).locked).toBe('You do not have 5 Imperium.');
-    expect(dispatch(5)).toMatchObject({ costText: '5 Imperium', locked: undefined });
+    expect(dispatch(4).locked).toBe('You have 4 Imperium.');
+    expect(dispatch(5)).toMatchObject({ costText: 'Costs 5 Imperium', locked: undefined });
   });
 });
 

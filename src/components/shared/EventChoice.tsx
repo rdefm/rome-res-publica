@@ -1,22 +1,28 @@
-// One choice on an event card. Tapping it only selects it: the card's confirm
-// button commits.
+// One choice on an event card: its odds, cost, why it is locked and what it
+// does. Tapping it only selects it: the card's confirm button commits.
 
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import type { ChoiceView } from '../../engine/cardRunner';
+import type { EffectLine } from '../../engine/actionImpactText';
 import { COLORS, FONTS, SPACING, RADIUS, eventChoiceSelected } from '../../utils/theme';
+import EffectChips from './EffectChips';
 
 interface EventChoiceProps {
-  label: string;
-  /** Shown beside the label: the odds of a check. */
-  chance?: string;
-  notes?: string;
-  /** Why the choice cannot be taken. */
-  locked?: string;
+  choice: ChoiceView;
   selected: boolean;
   onPress: () => void;
 }
 
-export default function EventChoice({ label, chance, notes, locked, selected, onPress }: EventChoiceProps) {
+const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+
+export default function EventChoice({ choice, selected, onPress }: EventChoiceProps) {
+  const { label, locked, odds, threshold, base, factors, costText, detail, success, failure } = choice;
+  const chance = threshold ? (odds ? 'Will succeed' : 'Will fail') : `${odds}%`;
+  const why = threshold ?? (base === undefined ? '' : [
+    `Base ${base}`, ...factors.map(f => `${f.label} ${signed(f.bonus)}`),
+  ].join(' · '));
+
   return (
     <TouchableOpacity
       style={[styles.choice, selected && styles.selected, !!locked && styles.locked]}
@@ -27,11 +33,25 @@ export default function EventChoice({ label, chance, notes, locked, selected, on
     >
       <View style={styles.row}>
         <Text style={styles.label}>{label}</Text>
-        {!!chance && <Text style={styles.chance}>{chance}</Text>}
+        {odds !== undefined && <Text style={styles.chance}>{chance}</Text>}
       </View>
-      {!!notes && <Text style={styles.notes}>{notes}</Text>}
+      {!!costText && <Text style={styles.cost}>{costText}</Text>}
       {!!locked && <Text style={styles.lockReason}>{locked}</Text>}
+      {!!why && <Text style={styles.notes}>{why}</Text>}
+      {!!detail && <Text style={styles.notes}>{detail}</Text>}
+      <Effects heading={failure ? 'Success' : 'Effect'} lines={success} />
+      {!!failure && <Effects heading="Failure" lines={failure} />}
     </TouchableOpacity>
+  );
+}
+
+function Effects({ heading, lines }: { heading: string; lines: EffectLine[] }) {
+  if (!lines.length) return null;
+  return (
+    <View style={styles.effects}>
+      <Text style={styles.heading}>{heading.toUpperCase()}</Text>
+      <View style={styles.effectChips}><EffectChips lines={lines} /></View>
+    </View>
   );
 }
 
@@ -71,6 +91,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
+  cost: {
+    alignSelf: 'flex-start',
+    color: COLORS.marble,
+    backgroundColor: COLORS.crimsonDeep,
+    borderRadius: RADIUS.sm,
+    overflow: 'hidden',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 3,
+    marginTop: SPACING.xs,
+    fontFamily: FONTS.ui,
+    fontSize: 12,
+    fontWeight: '700',
+  },
   notes: {
     color: COLORS.parchmentDark,
     fontFamily: FONTS.ui,
@@ -82,7 +115,23 @@ const styles = StyleSheet.create({
     color: COLORS.parchmentText,
     fontFamily: FONTS.ui,
     fontSize: 13,
-    fontStyle: 'italic',
+    fontWeight: '700',
     marginTop: SPACING.xs,
+  },
+  effects: {
+    flexDirection: 'row',
+    gap: SPACING.xs,
+    marginTop: SPACING.xs,
+  },
+  heading: {
+    width: 64,
+    paddingTop: SPACING.xs,
+    color: COLORS.parchmentMid,
+    fontFamily: FONTS.ui,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  effectChips: {
+    flex: 1,
   },
 });

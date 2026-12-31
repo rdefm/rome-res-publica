@@ -53,10 +53,52 @@ export type ImpactNames = Partial<Pick<GameState, 'clans' | 'family' | 'clients'
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Whether a change helps the house or hurts it. */
+export type Tone = 'good' | 'bad' | 'neutral';
+
+export interface EffectLine {
+  text: string;
+  tone: Tone;
+}
+
+/** Deltas where going up is the bad news. */
+const BAD_WHEN_UP = new Set([
+  'corruption', 'crisis', 'crisisLevel', 'crisis-war', 'crisis-unrest', 'crisis-constitution', 'crisis-economy',
+]);
+
+export const toneOf = (amount: number, badWhenUp = false): Tone =>
+  amount === 0 ? 'neutral' : (amount > 0) !== badWhenUp ? 'good' : 'bad';
+
+function toneOfToken({ form, name, args }: EffectToken): Tone {
+  if (form === 'delta') return toneOf(parseInt(args[0], 10), BAD_WHEN_UP.has(name));
+  const [a, b] = args;
+  switch (name) {
+    case 'addClient':
+    case 'blackmail':
+    case 'grantGroundwork':
+    case 'bribeVotes':
+      return 'good';
+    case 'removeClient':
+    case 'loseClient':
+    case 'createLatentSecret':
+      return 'bad';
+    case 'familyTrust':
+    case 'leaderRel':
+    case 'warScoreDelta':
+      return toneOf(parseInt(b, 10));
+    case 'createObligation': return b === 'theyOwe' ? 'good' : 'bad';
+    case 'spendObligation': return b === 'theyOwe' ? 'bad' : 'good';
+    case 'cancelObligation': return b === 'theyOwe' ? 'bad' : 'good';
+    case 'setFlag':
+      return a.startsWith('triumph-granted-') ? 'good' : a.startsWith('triumph-denied-') ? 'bad' : 'neutral';
+    default: return 'neutral';
+  }
+}
+
 /** An effect string as the player reads it, one line per visible change.
  *  Bookkeeping tokens say nothing; no token is ever shown as written. Shared by
- *  bills, laws and (ticket 13) event cards. */
-export function describeEffects(effectStr: string | undefined, names: ImpactNames = {}): string[] {
+ *  bills, laws and event cards. */
+export function describeEffectLines(effectStr: string | undefined, names: ImpactNames = {}): EffectLine[] {
   const leader = (id: string) =>
     names.clans?.flatMap(c => c.leaders).find(l => l.id === id)?.name ?? 'a clan leader';
   const person = (id: string) => names.family?.find(c => c.id === id)?.name ?? 'your kinsman';
@@ -98,7 +140,9 @@ export function describeEffects(effectStr: string | undefined, names: ImpactName
       case 'createLatentSecret': return 'This could be used against you later';
       case 'startWar': return `War with ${capitalize(a)}`;
       case 'warScoreDelta': return `${signed(parseInt(b, 10))} momentum in the war with ${capitalize(a)}`;
-      case 'raiseMamertineQuestion': return 'The question of Messana goes before the centuries';
+      case 'raiseMamertineQuestion':
+        return a === 'yes' ? 'You back sending aid to Messana' : 'You back refusing aid to Messana';
+      case 'setPendingEpilogue': return 'This chapter of the house is judged';
       case 'incorporateCity':
         return `${city(a)} becomes a province under a governor, and any ambassador there comes home`;
       case 'assignAmbassador':
@@ -107,10 +151,15 @@ export function describeEffects(effectStr: string | undefined, names: ImpactName
     }
   };
 
-  return splitEffect(effectStr ?? '')
-    .map(tokenizeSegment)
-    .map(describe)
-    .filter((line): line is string => line !== null);
+  return splitEffect(effectStr ?? '').flatMap(segment => {
+    const token = tokenizeSegment(segment);
+    const text = describe(token);
+    return text === null ? [] : [{ text, tone: toneOfToken(token) }];
+  });
+}
+
+export function describeEffects(effectStr: string | undefined, names: ImpactNames = {}): string[] {
+  return describeEffectLines(effectStr, names).map(line => line.text);
 }
 
 // ─── Laws and bills ──────────────────────────────────────────────────────────

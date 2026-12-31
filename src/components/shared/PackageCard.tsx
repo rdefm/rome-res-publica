@@ -1,18 +1,19 @@
-// One card of an event package: art, text, and choices with their odds, what
-// moves them, and why a locked one is locked. Rules live in engine/cardRunner.
+// One card of an event package: art, text, choices with their cost, odds and
+// effects, and then what changed. Rules live in engine/cardRunner.
 
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { viewCard, runContext } from '../../engine/cardRunner';
-import { outcomeOf } from '../../engine/packageStep';
+import { changesOf, outcomeOf } from '../../engine/packageStep';
+import type { EffectLine } from '../../engine/actionImpactText';
 import { officeEventMan } from '../../engine/eventEngine';
 import { generateClientName } from '../../engine/clientEngine';
 import { splitEffect } from '../../engine/effectTokens';
 import { deriveRng } from '../../utils/seededRng';
 import type { ClientType } from '../../models/client';
 import { caseStateOf } from '../../engine/caseState';
-import type { CardView, ChoiceView, MeterView } from '../../engine/cardRunner';
+import type { CardView, MeterView } from '../../engine/cardRunner';
 import type { EventPackage } from '../../models/eventPackage';
 import type { EventInstance } from '../../models/event';
 import { DAY_BLOCKS } from '../../data/dayBlocks';
@@ -22,6 +23,7 @@ import { COLORS, FONTS, SPACING, EVENT_TEXT } from '../../utils/theme';
 import InfoTap from './InfoTap';
 import EventScreen from './EventScreen';
 import EventChoice from './EventChoice';
+import ResultSummary from './ResultSummary';
 
 interface PackageCardProps {
   pkg: EventPackage;
@@ -45,8 +47,10 @@ export default function PackageCard({ pkg, instance, onChoiceMade, onDismiss, in
   });
   /** The choice tapped, not yet confirmed. */
   const [tappedId, setTappedId] = useState<string>();
-  /** The choice taken, while its result text is read. */
-  const [taken, setTaken] = useState<{ choiceId: string; text: string } | null>(null);
+  /** The choice taken, while its result is read. */
+  const [taken, setTaken] = useState<
+    { choiceId: string; text?: string; succeeded?: boolean; changes: EffectLine[] } | null
+  >(null);
 
   // A client the card may bring is named before he is taken on, so the text can
   // use the name the player will get.
@@ -92,9 +96,17 @@ export default function PackageCard({ pkg, instance, onChoiceMade, onDismiss, in
   const commit = () => {
     if (!selected) return;
     setTappedId(undefined);
-    const result = outcomeOf(pkg, instance, selected.id, useGameStore.getState())?.text;
-    if (result) setTaken({ choiceId: selected.id, text: result });
-    else onChoiceMade(selected.id, previewClientName);
+    const state = useGameStore.getState();
+    const result = outcomeOf(pkg, instance, selected.id, state);
+    const changes = changesOf(pkg, instance, selected.id, state, previewClientName);
+    if (result?.text || changes.length) {
+      setTaken({
+        choiceId: selected.id,
+        text: result?.text,
+        succeeded: selected.odds === undefined ? undefined : result?.succeeded,
+        changes,
+      });
+    } else onChoiceMade(selected.id, previewClientName);
   };
   const action = taken
     ? { label: 'Continue', onPress: () => { setTaken(null); onChoiceMade(taken.choiceId, previewClientName); } }
@@ -108,7 +120,8 @@ export default function PackageCard({ pkg, instance, onChoiceMade, onDismiss, in
       title={text(title)}
       image={view.card.image}
       action={action}
-      onDismiss={onDismiss}
+      // Dismissing drops the choice, so it is not offered under what it changed.
+      onDismiss={taken ? undefined : onDismiss}
     >
       {officeMan && (
         <Text style={styles.officeMan}>This falls to {officeMan}'s office. His skill decides any test.</Text>
@@ -129,19 +142,23 @@ export default function PackageCard({ pkg, instance, onChoiceMade, onDismiss, in
           <Text style={styles.termLink}>{GLOSSARY_TERMS.find(t => t.id === view.card.term)?.term}</Text>
         </InfoTap>
       )}
-      {view.choices.some(c => c.odds !== undefined) && (
+      {!taken && view.choices.some(c => c.odds !== undefined) && (
         <InfoTap termId="check">
           <Text style={styles.oddsKey}>A check shows its odds, or whether it will succeed</Text>
         </InfoTap>
       )}
       {taken ? (
-        <Text style={styles.resultText}>{text(taken.text)}</Text>
+        <ResultSummary
+          succeeded={taken.succeeded}
+          text={taken.text === undefined ? undefined : text(taken.text)}
+          changes={taken.changes}
+        />
       ) : (
         <View style={styles.choices}>
           {view.choices.map(choice => (
-            <Choice
+            <EventChoice
               key={choice.id}
-              choice={choice}
+              choice={{ ...choice, label: text(choice.label), detail: choice.detail && text(choice.detail) }}
               selected={selected?.id === choice.id}
               onPress={() => setTappedId(choice.id)}
             />
@@ -156,35 +173,11 @@ function MeterText({ meter }: { meter: MeterView }) {
   return <Text style={styles.meterText}>{meter.label} {meter.band} ({meter.value} of {meter.max})</Text>;
 }
 
-function Choice({ choice, selected, onPress }: { choice: ChoiceView; selected: boolean; onPress: () => void }) {
-  const factors = choice.factors
-    .map(f => `${f.label} (${f.bonus >= 0 ? '+' : '−'}${Math.abs(f.bonus)})`);
-  const notes = [choice.costText, choice.threshold, ...factors, choice.detail].filter(Boolean).join(' · ');
-  const chance = choice.threshold ? (choice.odds ? 'Will succeed' : 'Will fail') : `${choice.odds}%`;
-
-  return (
-    <EventChoice
-      label={choice.label}
-      chance={choice.odds !== undefined ? chance : undefined}
-      notes={notes}
-      locked={choice.locked}
-      selected={selected}
-      onPress={onPress}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   officeMan: {
     color: COLORS.dust,
     fontFamily: FONTS.ui,
     fontSize: 12,
-  },
-  resultText: {
-    color: COLORS.marble,
-    fontFamily: FONTS.body,
-    ...EVENT_TEXT,
-    fontStyle: 'italic',
   },
   body: {
     color: COLORS.marble,

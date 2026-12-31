@@ -13,6 +13,14 @@ import { caseStateOf } from './caseState';
 import type { CardResult } from './cardRunner';
 import { applyEffectString } from './resourceEngine';
 import type { EffectPatch } from './effectRegistry';
+import type { CityState } from '../models/city';
+import { describeEffectLines, toneOf } from './actionImpactText';
+import type { EffectLine } from './actionImpactText';
+import { codeLines, followUpLines, meterLines } from './cardImpact';
+import { resolveCityEventEffect } from './cityEngine';
+import { tokenizeSegment, splitEffect } from './effectTokens';
+import { getCityDefinition } from '../data/cityDefinitions';
+import { MONEY } from '../data/terms';
 
 export interface PackageStep {
   result: CardResult;
@@ -100,4 +108,115 @@ export function stepPackage(
         : state.scheduledFollowUps,
     },
   };
+}
+
+// ─── What changed ────────────────────────────────────────────────────────────
+
+/** Resources the result screen lists as before → after. */
+const TOTALS = [
+  ['fides', 'Fides'], ['denarii', MONEY.title], ['lifetimeDignitas', 'Dignitas'], ['imperium', 'Imperium'],
+] as const;
+/** Effect tokens those totals already account for. */
+const TOTALLED = new Set(['fides', 'misfortuneFides', 'denarii', 'gold', 'lifetimeDignitas', 'imperium']);
+
+function totalLines(state: GameState, patch: Partial<GameState>): EffectLine[] {
+  return TOTALS.flatMap(([key, label]) => {
+    const after = patch[key];
+    if (after === undefined || after === state[key]) return [];
+    return [{ text: `${label} ${state[key]} → ${after}`, tone: toneOf(after - state[key]) }];
+  });
+}
+
+/** What a choice is about to change, for the result screen. Nothing is applied:
+ *  the effects run on the side. */
+export function changesOf(
+  pkg: EventPackage, instance: EventInstance, choiceId: string, state: GameState,
+  previewClientName?: string,
+): EffectLine[] {
+  const result = outcomeOf(pkg, instance, choiceId, state);
+  const cardId = instance.cardId ?? pkg.start;
+  const choice = pkg.cards.find(c => c.id === cardId)?.choices.find(c => c.id === choiceId);
+  if (!result || !choice) return [];
+  const { _addClient, _removeClient, ...patch } = result.effects
+    ? applyEffectString(result.effects, state, {
+        // Only rolls nothing here shows, such as a new client's id.
+        rng: deriveRng(state.rngSeed, state.turnNumber, `action:preview:${pkg.id}`), previewClientName, instance,
+        actorId: runContext(pkg, instance, state.family).rollerId,
+      })
+    : {} as EffectPatch;
+
+  const rest = splitEffect(result.effects).filter(segment => {
+    const { name } = tokenizeSegment(segment);
+    return !TOTALLED.has(name) && !(name === 'addClient' && _addClient);
+  });
+  const outcome = result.succeeded ? choice.success : choice.failure ?? {};
+  const lines = [...totalLines(state, patch), ...describeEffectLines(rest.join('|'), state)];
+  if (_addClient) lines.push({ text: `New client: ${_addClient.name}`, tone: 'good' });
+  lines.push(...meterLines(pkg, outcome), ...followUpLines(outcome, lines), ...codeLines(pkg.id, choiceId, state));
+  return lines;
+}
+
+// ─── City events ─────────────────────────────────────────────────────────────
+
+/** The governor or ambassador a city event falls to. */
+export const cityRollerId = (pkg: EventPackage, city: CityState) =>
+  (pkg.trigger === 'governor' ? city.playerGovernor : city.playerAmbassador)?.characterId;
+
+export interface CityStep {
+  result: CardResult;
+  patch: Partial<GameState>;
+  changes: EffectLine[];
+}
+
+/** A choice on the active city event, without applying it. The store and the
+ *  result screen both go through this. Null when the choice is locked. */
+export function stepCity(pkg: EventPackage, choiceId: string, state: GameState): CityStep | null {
+  const active = state.activeCityEvent;
+  const city = state.cities.find(c => c.id === active?.cityId);
+  const choice = pkg.cards[0].choices.find(c => c.id === choiceId);
+  if (!city || !choice) return null;
+  const rollerId = cityRollerId(pkg, city);
+  const result = resolveChoice(pkg, undefined, choiceId, state,
+    deriveRng(state.rngSeed, state.turnNumber, `action:check:${pkg.id}:${city.id}:${choiceId}`),
+    undefined, undefined, { rollerId });
+  if (!result) return null;
+
+  // The effects as paid: the cost tokens resolveChoice writes use the plain
+  // grammar, so the amounts are read off the choice itself.
+  const { denarii: costDenarii = 0, fides: costFides = 0, imperium: costImperium = 0 } = choice.cost ?? {};
+  const outcome = result.succeeded ? choice.success : choice.failure;
+  const { cityPatch, corruptionDelta, resourcePatch } = resolveCityEventEffect(outcome?.effects ?? '', city);
+  const roller = state.family.find(c => c.id === rollerId);
+  const corruption = roller && corruptionDelta
+    ? Math.max(0, Math.min(100, roller.corruptionScore + corruptionDelta)) : undefined;
+
+  const patch: Partial<GameState> = {
+    fides: Math.max(0, state.fides - costFides + (resourcePatch.fides ?? 0)),
+    denarii: Math.max(0, state.denarii - costDenarii + (resourcePatch.denarii ?? 0)),
+    imperium: state.imperium - costImperium + (resourcePatch.imperium ?? 0),
+    lifetimeDignitas: state.lifetimeDignitas + (resourcePatch.lifetimeDignitas ?? 0),
+    family: corruption === undefined ? state.family
+      : state.family.map(c => (c.id === rollerId ? { ...c, corruptionScore: corruption } : c)),
+    cities: state.cities.map(c => (c.id === city.id ? { ...c, ...cityPatch } : c)),
+  };
+
+  const cityName = getCityDefinition(city.id)?.name ?? 'the city';
+  const changes = totalLines(state, patch);
+  const stats = [
+    ['relationshipScore', `Relations with ${cityName}`],
+    ['localSupport', `Local Support in ${cityName}`],
+    ['infrastructureRating', `Infrastructure in ${cityName}`],
+  ] as const;
+  for (const [key, label] of stats) {
+    const after = cityPatch[key];
+    if (after === undefined || after === city[key]) continue;
+    changes.push({ text: `${label} ${city[key]} → ${after}`, tone: toneOf(after - city[key]) });
+  }
+  if (corruption !== undefined && corruption !== roller!.corruptionScore) {
+    changes.push({
+      text: `${roller!.name}: Corruption ${roller!.corruptionScore} → ${corruption}`,
+      tone: toneOf(corruption - roller!.corruptionScore, true),
+    });
+  }
+  return { result, patch, changes };
 }

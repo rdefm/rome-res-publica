@@ -122,7 +122,7 @@ describe('favours', () => {
     const pkg = fresh();
     pkg.cards[0].choices[0].cost = { favour: 'cornelius-rufus' };
     const without = viewCard(pkg, 'start', sampleState({ owed: [] }), sampleCast(pkg))!.choices[0];
-    expect(without.costText).toBe('A favour from Cn. Cornelius Rufus');
+    expect(without.costText).toBe('Spends a favour Cn. Cornelius Rufus owes you');
     expect(without.locked).toBe('Cn. Cornelius Rufus owes you no favour.');
     const state = sampleState({ owed: ['cornelius-rufus'] });
     expect(viewCard(pkg, 'start', state, sampleCast(pkg))!.choices[0].locked).toBeUndefined();

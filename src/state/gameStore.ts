@@ -4051,49 +4051,22 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!s.activeCityEvent) return;
 
     const { getEventPackage } = require('../engine/eventEngine') as typeof import('../engine/eventEngine');
-    const { resolveChoice } = require('../engine/cardRunner') as typeof import('../engine/cardRunner');
+    const { stepCity } = require('../engine/packageStep') as typeof import('../engine/packageStep');
     const pkg = getEventPackage(s.activeCityEvent.defId);
-    const city = s.cities.find(p => p.id === s.activeCityEvent!.cityId);
     const choice = pkg && isCityEvent(pkg) ? pkg.cards[0].choices.find(c => c.id === optionId) : undefined;
-    if (!pkg || !city || !choice) {
+    if (!pkg || !choice || !s.cities.some(c => c.id === s.activeCityEvent!.cityId)) {
       set({ activeCityEvent: null });
       return;
     }
 
-    const actingCharacterId = pkg.trigger === 'governor'
-      ? city.playerGovernor?.characterId
-      : city.playerAmbassador?.characterId;
-    const actingCharacter = s.family.find(c => c.id === actingCharacterId);
-
     // Null when the choice is locked; the card stays up.
-    const result = resolveChoice(
-      pkg, undefined, optionId, s, lazyActionRng(`cityEvent:${pkg.id}`), undefined, undefined,
-      { rollerId: actingCharacterId },
-    );
-    if (!result) return;
-
-    const { denarii: costDenarii = 0, fides: costFides = 0, imperium: costImperium = 0 } = choice.cost ?? {};
-    const effectStr = (result.succeeded ? choice.success : choice.failure)?.effects ?? '';
-    const resultText = result.text ?? choice.success.text ?? choice.label;
-
-    const { cityPatch, corruptionDelta, resourcePatch } = resolveCityEventEffect(effectStr, city);
-    const label = turnLabel(s);
-
+    const step = stepCity(pkg, optionId, s);
+    if (!step) return;
+    const resultText = step.result.text ?? choice.success.text ?? choice.label;
     set({
-      fides:   Math.max(0, s.fides   - costFides   + (resourcePatch.fides   ?? 0)),
-      denarii: Math.max(0, s.denarii - costDenarii + (resourcePatch.denarii ?? 0)),
-      imperium: s.imperium - costImperium + (resourcePatch.imperium ?? 0),
-      lifetimeDignitas: s.lifetimeDignitas + (resourcePatch.lifetimeDignitas ?? 0),
-      family: (corruptionDelta !== 0 && actingCharacter)
-        ? s.family.map(c =>
-            c.id === actingCharacter.id
-              ? { ...c, corruptionScore: Math.max(0, Math.min(100, c.corruptionScore + corruptionDelta)) }
-              : c
-          )
-        : s.family,
-      cities: s.cities.map(p => (p.id === city.id ? { ...p, ...cityPatch } : p)),
+      ...step.patch,
       activeCityEvent: null,
-      log: [...s.log, mkLog(label, resultText, 'neutral')],
+      log: [...s.log, mkLog(turnLabel(s), resultText, 'neutral')],
     });
   },
 
