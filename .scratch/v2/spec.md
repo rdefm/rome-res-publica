@@ -87,6 +87,8 @@ The player starts as the Gens Sergia (patrician, old name, faded fortunes) or th
 33. As a player, I want a summary of what my choices led to, so that cause and effect are clear.
 34. As a *pater* on campaign, I want camp blocks in place of city blocks, so that war changes my day.
 35. As a *pater* on campaign, I want someone else to run the house and to hear what they did, so that home goes on without me.
+
+The campaign day, the played day and event tags are specified in [`campaign-spec.md`](campaign-spec.md) (ticket 36).
 36. As a Tribune, I want not to be offered anything that means sleeping outside the city, so that the office constrains me.
 37. As a Tribune, I want the same morning moment with different visitors, so that the office changes who comes to me.
 
@@ -278,7 +280,7 @@ Decided in ticket 35. Research: `plans/v2/roman-assemblies-research.md`.
 - No minimum age bars a candidate; youth is a penalty.
 - The consuls command in war. There is no separate command vote, and extending a command is a Senate question.
 - Consuls choose officers, on petition or as a favour. Martial skill, regard, family, service and favours count.
-- An officer plays camp and field events and is sometimes given part of the army with orders (ticket 36).
+- An officer plays camp and field events and is sometimes given part of the army with orders ([`campaign-spec.md`](campaign-spec.md)).
 
 ### Keeping later chapters possible
 
@@ -341,7 +343,7 @@ These need the design lead. Work that depends on one is **not** ready for an age
 
 | # | Question | Blocks |
 |---|---|---|
-| 1 | What does the day look like on campaign, and who runs the house? | Stories 34–35 |
+| 1 | ~~What does the day look like on campaign, and who runs the house?~~ Closed 31 Dec 2026: see [`campaign-spec.md`](campaign-spec.md) | Stories 34–35 |
 | 2 | How does holding an office change the blocks? | Office play, Tribune path |
 | 4 | Which Familia sub-tabs exist beyond Family? | Familia layout |
 | 5 | Balance numbers: strain, odds, costs, client upkeep, event frequency | Tuning; engines can be built with constants marked as placeholders |

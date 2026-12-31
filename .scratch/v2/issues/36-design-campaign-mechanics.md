@@ -8,9 +8,9 @@
 
 **Status:** needs-triage
 
-- [ ] The open questions below are answered
+- [x] The open questions below are answered
 - [ ] Historical claims the design rests on are checked
-- [ ] The spec is updated and open decision 1 closed
+- [x] The spec is updated and open decision 1 closed
 - [ ] Build tickets exist
 
 ## Already settled (ticket 34)
@@ -55,3 +55,11 @@
 ## Notes from ticket 43 (law and war votes)
 
 - A *pater* in camp can still pick a side on a question, call favours, bribe or name omens; he cannot speak. Decide with the canvassing question above.
+
+## Comments
+
+Design agreed 31 Dec 2026 and written up in [`../campaign-spec.md`](../campaign-spec.md). Still to do:
+
+- Historical claims: five cases were read in the source; Rhegium (Valerius Maximus 2.7.15) and the Africa crossing (Florus 1.18) rest on summaries only.
+- Build tickets, including the build order.
+- Confirm the points under "Filled in while writing" and the canvassing gap.
