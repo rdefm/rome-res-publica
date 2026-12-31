@@ -17,7 +17,7 @@ import { curiaAssets } from '../../utils/curiaAssets';
 import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import GildedPanel from '../shared/GildedPanel';
 import { useGameStore } from '../../state/gameStore';
-import { formatEffectString } from '../../utils/billEffectText';
+import { describeLawEachSeason } from '../../engine/actionImpactText';
 import LawDetailModal from './LawDetailModal';
 import type { ActiveLaw } from '../../models/bill';
 
@@ -30,7 +30,7 @@ export default function LawCard({ law }: { law: ActiveLaw }) {
   const repealAlreadyActive = bills.some(b => b.type === 'repeal' && b.repeals === law.billId);
   const canRepeal = law.repealable && !repealAlreadyActive && fides >= 10;
   const seasonsLeft = law.expiresOnTurn !== undefined ? law.expiresOnTurn - turnNumber : null;
-  const ongoingEffects = formatEffectString(law.ongoingEffect);
+  const ongoingEffects = describeLawEachSeason(law);
   const [detailVisible, setDetailVisible] = useState(false);
   const tile = curiaAssets.bronzeTile;
 

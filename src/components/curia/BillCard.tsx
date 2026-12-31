@@ -15,6 +15,7 @@ import QuestionPanel from './QuestionPanel';
 import { assemblyOf, playerIsTribune } from '../../engine/assemblyEngine';
 import { npcVeto, vetoReaction } from '../../engine/vetoEngine';
 import BillDetailModal from './BillDetailModal';
+import BillOutcomes from './BillOutcomes';
 import type { Bill } from '../../models/bill';
 import { BILL_TYPE_LABELS } from '../../data/terms';
 import InfoTap from '../shared/InfoTap';
@@ -61,7 +62,7 @@ export default function BillCard({ bill }: { bill: Bill }) {
         </View>
 
         <Text style={styles.desc}>{bill.desc}</Text>
-        {bill.ongoingEffect && <Text style={styles.ongoing}>Ongoing: {bill.ongoingEffect} per season</Text>}
+        <BillOutcomes bill={bill} />
 
         <View style={styles.row}>
           <Text style={styles.meta}>
@@ -121,7 +122,6 @@ const styles = StyleSheet.create({
   badge: { borderWidth: 1, borderColor: COLORS.goldDim, borderRadius: 2, paddingHorizontal: 4 },
   badgeText: { color: COLORS.goldDim, fontFamily: FONTS.ui, fontSize: 8, textTransform: 'uppercase' },
   desc: { color: COLORS.dust, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, marginTop: 4 },
-  ongoing: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 10, marginTop: 3 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 6 },
   veto: {
     alignSelf: 'flex-start', marginTop: SPACING.sm, borderWidth: 1, borderColor: COLORS.crimson,

@@ -5,7 +5,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING } from '../../utils/theme';
 import { useGameStore } from '../../state/gameStore';
 import { ALL_BILL_TEMPLATES } from '../../data/billTemplates';
-import { formatEffectString } from '../../utils/billEffectText';
+import { describeEffects, describeLawEachSeason } from '../../engine/actionImpactText';
 import ScrollModal, { PARCHMENT } from '../shared/ScrollModal';
 import type { ActiveLaw } from '../../models/bill';
 
@@ -16,8 +16,8 @@ export default function LawDetailModal({ law, visible, onClose }: { law: ActiveL
   // only reliable way back to the template is by name, which stays stable per bill type.
   const template = ALL_BILL_TEMPLATES.find(t => t.name === law.name);
   const seasonsLeft = law.expiresOnTurn !== undefined ? law.expiresOnTurn - turnNumber : null;
-  const enactedEffects = formatEffectString(template?.passEffect);
-  const ongoingEffects = formatEffectString(law.ongoingEffect);
+  const enactedEffects = describeEffects(template?.passEffect);
+  const ongoingEffects = describeLawEachSeason(law);
 
   return (
     <ScrollModal visible={visible} onClose={onClose} title={law.name} subtitle="ACTIVE LAW">

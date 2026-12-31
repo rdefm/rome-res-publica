@@ -1,5 +1,8 @@
-import { describeActionImpact } from '../src/engine/actionImpactText';
+import { describeActionImpact, describeBill, describeEffects } from '../src/engine/actionImpactText';
 import { OFFICES } from '../src/data/offices';
+import { ALL_TEMPLATES, STARTING_BILLS } from '../src/data/billTemplates';
+import { EFFECT_TOKENS } from '../src/engine/effectRegistry';
+import type { Bill } from '../src/models/bill';
 import type { OfficeAction } from '../src/models/office';
 
 function findAction(officeId: string, actionId: string): OfficeAction {
@@ -67,5 +70,62 @@ describe('describeActionImpact', () => {
       successEffect: 'unknownResource+5|fides+3',
     };
     expect(describeActionImpact(action)).toEqual(['+3 Fides']);
+  });
+});
+
+describe('describeEffects', () => {
+  const sample = (name: string) => {
+    const spec = EFFECT_TOKENS[name];
+    if (spec.form === 'delta') return `${name}+2`;
+    if (spec.form === 'bare') return name;
+    return [name, ...spec.params.map(p => (p.accepts('x-1') ? 'x-1' : '1'))].join(':');
+  };
+
+  test('never shows any registry token as written', () => {
+    for (const name of Object.keys(EFFECT_TOKENS)) {
+      for (const line of describeEffects(sample(name))) {
+        expect(line).not.toMatch(/[:|]x|x-1:|undefined|NaN/);
+        expect(line).not.toBe(sample(name));
+      }
+    }
+  });
+
+  test('every delta token has a line', () => {
+    for (const [name, spec] of Object.entries(EFFECT_TOKENS)) {
+      if (spec.form === 'delta') expect(describeEffects(`${name}+2`)).toHaveLength(1);
+    }
+  });
+});
+
+describe('describeBill', () => {
+  const bill = (templateId: string): Bill => ({ ...ALL_TEMPLATES.find(t => t.id === templateId)!, id: 'player-bill-1' });
+
+  test('every template and starting bill says something for both outcomes', () => {
+    for (const b of [...ALL_TEMPLATES, ...STARTING_BILLS]) {
+      const impact = describeBill(b as Bill);
+      expect(impact.pass.length).toBeGreaterThan(0);
+      expect(impact.fail.length).toBeGreaterThan(0);
+    }
+  });
+
+  test('includes the per-season effect and how long it stands', () => {
+    expect(describeBill(bill('lex-sempronia-frumentaria')).pass)
+      .toEqual(['+15 Plebs Mood', '+3 Stability', 'Each season: -3 Treasury', 'Stands until repealed']);
+    expect(describeBill(bill('lex-de-viis')).pass).toEqual(expect.arrayContaining([
+      'Each season: -3 Treasury for each of those cities',
+      'Stands for 16 seasons, then comes back to the Senate for renewal',
+    ]));
+  });
+
+  test('a repeal names the law it strikes down', () => {
+    const law = { billId: 'lex-oppia', name: 'Lex Oppia', passedOnTurn: 1, repealable: true, renewable: false };
+    const repeal: Bill = {
+      id: 'repeal-1', name: 'Abrogatio: Lex Oppia', desc: '', type: 'repeal', repeals: 'lex-oppia',
+      support: 0, turnsLeft: 3, passEffect: 'stability+3', failEffect: 'stability-3',
+    };
+    expect(describeBill(repeal, { activeLaws: [law] })).toEqual({
+      pass: ['Lex Oppia is struck down', '+3 Stability'],
+      fail: ['Lex Oppia stays in force', '-3 Stability'],
+    });
   });
 });

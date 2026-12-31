@@ -1,33 +1,201 @@
 // ─── Action Impact Text ──────────────────────────────────────────────────────
-// Chunk C4 of cursus-visual-redesign-plan.md — pure formatter turning an
-// OfficeAction's internal successEffect token string into a short list of
-// human-readable delta lines for OfficeActionsModal's read-only preview rows
-// (e.g. "+15 Gold", "+2 Corruption"). Scoped to the resource-key vocabulary
-// actually used by data/offices.ts's successEffect strings (verified by grep
-// against every `[a-zA-Z]+[+-]\d+` token in that file) — NOT a general
-// parser for every effect-string dialect in the codebase (bills/events use a
-// much larger vocabulary elsewhere; out of scope for this presentational
-// chunk). setFlag:/crisis-/other colon- or hyphen-delimited special tokens
-// are intentionally skipped — they're state plumbing, not player-facing
-// deltas, and the action's own `desc` + `consequences[].description`
-// already narrate the meaningful outcome.
+// Pure formatters turning effect strings into the lines the player reads:
+// describeEffects (any token in effectRegistry.ts), describeBill, and
+// describeActionImpact for an office action's preview row, which lists only
+// its resource deltas and consequence descriptions.
 
 import type { OfficeAction } from '../models/office';
-import { MONEY } from '../data/terms';
+import type { Bill } from '../models/bill';
+import type { GameState } from '../state/gameStore';
+import { ALLIANCES, MONEY } from '../data/terms';
+import { BALANCE } from '../data/balance';
+import { getCityDefinition } from '../data/cityDefinitions';
+import { getTreatyTerm } from '../data/treatyTerms';
+import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
+import { EXTENSION_BILL_PREFIX } from './commandEngine';
+import { lawIdOf } from './lawEngine';
+import { splitEffect, tokenizeSegment } from './effectTokens';
+import type { EffectToken } from './effectTokens';
 
-const RESOURCE_LABELS: Record<string, string> = {
-  gold: MONEY.title,
-  corruption: 'Corruption',
+const ACTION_KEYS = new Set([
+  'gold', 'corruption', 'fides', 'plebs', 'martialBonus', 'treasury', 'stability', 'lifetimeDignitas', 'imperium',
+]);
+
+const DELTA_LABELS: Record<string, string> = {
   fides: 'Fides',
-  plebs: 'Plebs',
-  martialBonus: 'Martial',
-  treasury: 'Treasury',
-  stability: 'Stability',
+  misfortuneFides: 'Fides',
   lifetimeDignitas: 'Dignitas',
+  denarii: MONEY.title,
+  gold: MONEY.title,
+  crisis: 'Crisis',
+  crisisLevel: 'Crisis',
+  'crisis-war': 'War Crisis',
+  'crisis-unrest': 'Unrest',
+  'crisis-constitution': 'Constitution Crisis',
+  'crisis-economy': 'Economy Crisis',
+  popularesRel: `${ALLIANCES.populares} Standing`,
+  optimatesRel: `${ALLIANCES.optimates} Standing`,
+  stability: 'Stability',
+  plebs: 'Plebs Mood',
+  treasury: 'Treasury',
+  corruption: 'Corruption',
   imperium: 'Imperium',
+  rhetoric: 'Rhetoric',
+  martial: 'Martial',
+  martialBonus: 'Martial',
+  intrigus: 'Intrigue',
+  cadetStanding: 'Cadet Branch Standing',
 };
 
-const TOKEN_RE = /^([a-zA-Z]+)([+-]\d+)$/;
+/** Whatever of the save the describer needs to put names to ids. */
+export type ImpactNames = Partial<Pick<GameState, 'clans' | 'family' | 'clients'>>;
+
+const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** An effect string as the player reads it, one line per visible change.
+ *  Bookkeeping tokens say nothing; no token is ever shown as written. Shared by
+ *  bills, laws and (ticket 13) event cards. */
+export function describeEffects(effectStr: string | undefined, names: ImpactNames = {}): string[] {
+  const leader = (id: string) =>
+    names.clans?.flatMap(c => c.leaders).find(l => l.id === id)?.name ?? 'a clan leader';
+  const person = (id: string) => names.family?.find(c => c.id === id)?.name ?? 'your kinsman';
+  const client = (id: string) => names.clients?.find(c => c.id === id)?.name ?? 'a client';
+  const city = (id: string) => getCityDefinition(id)?.name ?? 'the city';
+
+  const describe = ({ form, name, args }: EffectToken): string | null => {
+    if (form === 'delta') {
+      const label = DELTA_LABELS[name];
+      return label ? `${signed(parseInt(args[0], 10))} ${label}` : null;
+    }
+    const [a, b] = args;
+    switch (name) {
+      case 'setFlag':
+        if (b === 'false') return null;
+        if (a === 'messanaJoinsRome') return 'Messana joins Rome';
+        if (a.startsWith('triumph-granted-')) return `${capitalize(person(a.slice('triumph-granted-'.length)))} is granted a Triumph`;
+        if (a.startsWith('triumph-denied-')) return `${capitalize(person(a.slice('triumph-denied-'.length)))} is refused a Triumph`;
+        if (a.startsWith('command-extended-')) return 'The command is extended for another year';
+        return null;
+      case 'nextEvent': return 'Something may follow from this';
+      case 'continueAsCadet': return 'The cadet branch takes up the headship of the house';
+      case 'succeedPaterfamilias': return 'A new paterfamilias takes over the house';
+      case 'addClient': return args.length > 1 ? `Gain a client: ${args[2]}` : 'Gain a client';
+      case 'removeClient': return 'Lose a client';
+      case 'loseClient': return `Lose ${client(a)} as a client`;
+      case 'familyTrust': return `${signed(parseInt(b, 10))} trust from ${person(a)}`;
+      case 'blackmail': return `You gain a hold over ${leader(a)}`;
+      case 'leaderRel': return `${signed(parseInt(b, 10))} regard with ${leader(a)}`;
+      case 'grantGroundwork': return `A head start on intelligence against ${leader(a)}`;
+      case 'createObligation':
+        return b === 'theyOwe' ? `${capitalize(leader(a))} owes you a favour` : `You owe ${leader(a)} a favour`;
+      case 'spendObligation':
+      case 'cancelObligation':
+        return b === 'theyOwe'
+          ? `The favour ${leader(a)} owes you is ${name === 'spendObligation' ? 'used up' : 'lost'}`
+          : `Your debt to ${leader(a)} is ${name === 'spendObligation' ? 'repaid' : 'forgiven'}`;
+      case 'bribeVotes': return `Up to ${a} more leaders pledge you their votes`;
+      case 'createLatentSecret': return 'This could be used against you later';
+      case 'startWar': return `War with ${capitalize(a)}`;
+      case 'warScoreDelta': return `${signed(parseInt(b, 10))} momentum in the war with ${capitalize(a)}`;
+      case 'raiseMamertineQuestion': return 'The question of Messana goes before the centuries';
+      case 'incorporateCity':
+        return `${city(a)} becomes a province under a governor, and any ambassador there comes home`;
+      case 'assignAmbassador':
+        return `${capitalize(person(b))} serves as ambassador to ${city(a)} for ${BALANCE.laws.ambassadorTermSeasons} seasons`;
+      default: return null; // clearFlag, cadetVisited, epilogues, no-ops
+    }
+  };
+
+  return splitEffect(effectStr ?? '')
+    .map(tokenizeSegment)
+    .map(describe)
+    .filter((line): line is string => line !== null);
+}
+
+// ─── Laws and bills ──────────────────────────────────────────────────────────
+
+/** What a law does each season it stands, by its template id. */
+export function describeLawEachSeason(
+  law: { billId: string; ongoingEffect?: string }, names: ImpactNames = {},
+): string[] {
+  const lines = describeEffects(law.ongoingEffect, names).map(line => `Each season: ${line}`);
+  if (law.billId === 'lex-de-viis') {
+    lines.push(
+      'Each season: +1 infrastructure in every city Rome holds outside the heartland',
+      `Each season: -${BALANCE.laws.roadUpkeepPerCity} Treasury for each of those cities`,
+    );
+  }
+  if (law.billId === 'lex-de-provinciarum-cultura') {
+    lines.push('Each season: your governors who exploit or neglect a province are made to maintain it');
+  }
+  return lines;
+}
+
+export interface BillImpact {
+  pass: string[];
+  fail: string[];
+}
+
+export type BillImpactState = ImpactNames & Partial<Pick<GameState, 'wars' | 'activeLaws' | 'commands'>>;
+
+/** How long the bill would stand as a law, when that means anything. */
+function lifetimeLine(bill: Bill, hasOngoing: boolean): string | null {
+  if (bill.duration !== undefined) {
+    return `Stands for ${bill.duration} seasons, then ${bill.renewable ? 'comes back to the Senate for renewal' : 'lapses'}`;
+  }
+  if (!hasOngoing) return null;
+  return bill.repealable ? 'Stands until repealed' : 'Stands for good';
+}
+
+/** "If it passes" and "If it fails": the effect strings, plus what the engine
+ *  does on seeing the bill passed. */
+export function describeBill(bill: Bill, state: BillImpactState = {}): BillImpact {
+  const pass = describeEffects(bill.passEffect, state);
+  const fail = describeEffects(bill.failEffect, state);
+
+  const eachSeason = describeLawEachSeason({ billId: lawIdOf(bill), ongoingEffect: bill.ongoingEffect }, state);
+  const lifetime = lifetimeLine(bill, eachSeason.length > 0);
+  pass.push(...eachSeason, ...(lifetime ? [lifetime] : []));
+
+  if (bill.type === 'repeal') {
+    const law = state.activeLaws?.find(l => l.billId === bill.repeals);
+    const name = law?.name ?? 'the law';
+    pass.unshift(`${capitalize(name)} is struck down`);
+    if (law && describeLawEachSeason(law, state).length > 0) pass.push('Its effects each season end');
+    fail.unshift(`${capitalize(name)} stays in force`);
+  }
+
+  const war = state.wars?.find(w =>
+    bill.id.startsWith(`treaty-${w.id}-`)
+    || bill.id.startsWith(`war-funding-${w.id}-`)
+    || bill.id.startsWith(`sue-for-peace-${w.id}-`));
+  if (bill.id.startsWith('treaty-')) {
+    const enemy = war ? capitalize(war.enemyId) : 'the enemy';
+    pass.push(`The war with ${enemy} ends`);
+    for (const id of war?.treaty?.termIds ?? []) {
+      const term = getTreatyTerm(id);
+      if (term) pass.push(`Treaty term: ${term.label}`);
+    }
+    fail.push(
+      `The war goes on and ${enemy} takes heart`,
+      `No new treaty for ${BALANCE.war.treaty.retableLockoutTurns} seasons`,
+    );
+  } else if (bill.id.startsWith('war-funding-')) {
+    pass.push('Your side gains momentum in the war');
+  } else if (bill.id.startsWith('sue-for-peace-')) {
+    pass.push(`The war${war ? ` with ${capitalize(war.enemyId)}` : ''} ends, on terms set by how it stands`);
+    fail.push('The war goes on');
+  } else if (bill.id.startsWith(EXTENSION_BILL_PREFIX)) {
+    fail.push('The command ends with the consular year');
+  } else if (bill.id.startsWith(MAMERTINE_QUESTION_ID)) {
+    fail.push('Rome sends no aid to Messana');
+  }
+
+  if (pass.length === 0) pass.push('Nothing changes');
+  if (fail.length === 0) fail.push('Nothing changes');
+  return { pass, fail };
+}
 
 /** One line per recognised successEffect token, in the string's own order,
  *  followed by each consequences[] entry's existing human-readable
@@ -37,14 +205,10 @@ export function describeActionImpact(action: OfficeAction): string[] {
   const lines: string[] = [];
 
   if (action.successEffect) {
-    for (const segment of action.successEffect.split('|').map(s => s.trim()).filter(Boolean)) {
-      const match = segment.match(TOKEN_RE);
-      if (!match) continue; // setFlag:*, crisis-*, etc. — not a player-facing delta
-      const [, key, deltaStr] = match;
-      const label = RESOURCE_LABELS[key];
-      if (!label) continue;
-      const delta = parseInt(deltaStr, 10);
-      lines.push(`${delta > 0 ? '+' : ''}${delta} ${label}`);
+    for (const segment of splitEffect(action.successEffect)) {
+      // setFlag:*, crisis-*, etc. are not listed on an action's preview.
+      if (!ACTION_KEYS.has(tokenizeSegment(segment).name)) continue;
+      lines.push(...describeEffects(segment));
     }
   }
 
