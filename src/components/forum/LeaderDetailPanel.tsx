@@ -1,7 +1,10 @@
 import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView } from 'react-native';
-import type { ClanLeader } from '../../models/clan';
+import type { Clan, ClanLeader } from '../../models/clan';
+import { useShallow } from 'zustand/react/shallow';
+import { leavesTheHouse, marriageCandidates, noMarriageReason, proposedPartner } from '../../engine/marriageEngine';
+import { getTrait } from '../../engine/traitEngine';
 import { useGameStore } from '../../state/gameStore';
 import { getUnlockedReputationActions, computeReputationDelta } from '../../engine/reputationEngine';
 import { gatherChance, isDeterred } from '../../engine/secretEngine';
@@ -125,6 +128,72 @@ const ip = StyleSheet.create({
   rowChance: { color: COLORS.gold, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },
 });
 
+// ─── Marriage picker (characters ticket 15) ──────────────────────────────────
+// Each relative free to marry, who the clan would offer them, and the chance
+// they agree.
+
+function MarriagePickerModal({
+  visible,
+  leader,
+  clan,
+  onClose,
+}: {
+  visible: boolean;
+  leader: ClanLeader;
+  clan: Clan;
+  onClose: () => void;
+}) {
+  useGameStore(useShallow(s => [
+    s.family, s.cities, s.armies, s.regency, s.rngSeed, s.turnNumber,
+  ]));
+  const state = useGameStore.getState();
+  const arrangeMarriageForum = state.arrangeMarriageForum;
+  const { replyTo, setReply } = useReply();
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity style={ip.overlay} activeOpacity={1} onPress={onClose}>
+        <View style={ip.modal}>
+          <Text style={ip.title}>WHO WILL MARRY?</Text>
+          <ScrollView>
+          {marriageCandidates(state).map(c => {
+            const partner = proposedPartner(state, clan, leader.id, c);
+            const traits = partner.traits.map(t => getTrait(t.id)?.name).join(', ');
+            return (
+              <View key={c.id}>
+                <TouchableOpacity
+                  style={ip.row}
+                  onPress={() => {
+                    const reply = arrangeMarriageForum(leader.id, c.id);
+                    setReply(c.id, reply);
+                    if (!reply) onClose();
+                  }}
+                >
+                  <View style={ip.rowInner}>
+                    <Text style={ip.rowName}>{c.name}</Text>
+                    <Text style={ip.rowSub}>
+                      Would marry {partner.name}, {partner.age} · {traits}
+                    </Text>
+                    <Text style={ip.rowSub}>
+                      {leavesTheHouse(c) ? 'Leaves your house for theirs.' : 'Brings a wife into your house.'}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+                <AgreementNote
+                  dark
+                  agreement={agreementOdds(c, { kind: 'marriage', partnerTraits: partner.traits })}
+                  reply={replyTo(c.id)}
+                />
+              </View>
+            );
+          })}
+          </ScrollView>
+        </View>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
 // ─── LeaderDetailPanel ────────────────────────────────────────────────────────
 
 function LeaderDetailPanel({ leader, clanId, onClose }: {
@@ -141,9 +210,10 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
   const commands = useGameStore(s => s.commands);
   const buyInfluence = useGameStore(s => s.buyInfluence);
   const forgeAlliance = useGameStore(s => s.forgeAlliance);
-  const arrangeMarriageForum = useGameStore(s => s.arrangeMarriageForum);
+  const noOneToMarry = useGameStore(s => noMarriageReason(s));
   const gatherIntelligence = useGameStore(s => s.gatherIntelligence);
   const [intelPickerOpen, setIntelPickerOpen] = useState(false);
+  const [marriagePickerOpen, setMarriagePickerOpen] = useState(false);
   const [prosecutionPickerOpen, setProsecutionPickerOpen] = useState(false);
 
   const repScore = familyReputations[clanId] ?? 0;
@@ -228,9 +298,9 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
           title={`${allianceMarriageLocked ? '🔒 ' : ''}Arrange Marriage`}
           cost="20 Fides"
           detail={allianceMarriageLocked ? allianceMarriageLockReason
-            : `Needs regard 20. Standing improves. Reputation +${repFor(20)}.`}
-          disabled={allianceMarriageLocked || fides < 20 || leader.relationship < 20}
-          onPress={() => arrangeMarriageForum(leader.id)}
+            : noOneToMarry ?? `Needs regard 20. Standing improves. Reputation +${repFor(20)}.`}
+          disabled={allianceMarriageLocked || noOneToMarry !== null || fides < 20 || leader.relationship < 20}
+          onPress={() => setMarriagePickerOpen(true)}
         />
         <ActionRow
           title={leader.blackmail ? 'Counter Blackmail' : 'Gather Intelligence'}
@@ -265,6 +335,14 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
         onClose={() => setIntelPickerOpen(false)}
         onPick={(agentId) => gatherIntelligence(leader.id, agentId)}
       />
+      {clan && marriagePickerOpen && (
+        <MarriagePickerModal
+          visible
+          leader={leader}
+          clan={clan}
+          onClose={() => setMarriagePickerOpen(false)}
+        />
+      )}
       <FileProsecutionPickerModal
         visible={prosecutionPickerOpen}
         leaderId={leader.id}

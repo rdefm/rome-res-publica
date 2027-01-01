@@ -143,7 +143,7 @@ export function describeDomus(state: GameState): DomusView {
   const masks = state.honouredDead.length;
   const tree = row({ kind: 'tree' }, 'Family tree and ancestors',
     masks ? `${masks} ancestor mask${masks === 1 ? '' : 's'}` : 'No masks yet');
-  const directives = row({ kind: 'directives' }, 'Domestic directives', 'Eulogy · adoption · marriage');
+  const directives = row({ kind: 'directives' }, 'Domestic directives', 'Eulogy · adoption');
   const legacy = row({ kind: 'legacy' }, 'Legacy and ambition', legacySummary(state));
   const patron = row({ kind: 'patron' }, 'Your patron ladder', patronSummary(state));
 

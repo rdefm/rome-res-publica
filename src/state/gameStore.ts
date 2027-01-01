@@ -5,6 +5,7 @@ import { effectiveSkill } from '../engine/skillEngine';
 import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
 import { refusalOf } from '../engine/requestEngine';
+import { leavesTheHouse, marriageCandidates, marry, proposedPartner } from '../engine/marriageEngine';
 import { create } from 'zustand';
 import type { Character, PendingSuccession, Regency, CadetBranch } from '../models/character';
 import type { Request } from '../models/request';
@@ -798,7 +799,6 @@ export interface GameActions {
   makeSenateMove: (choice: SenateMoveChoice) => void;
   commissionLaudatio: () => void;
   performAdrogatio: () => void;
-  arrangeMarriageDomus: () => void;
 
   // Curia
   expandBill: (billId: string, type: 'vote' | 'speech' | 'filibuster') => void;
@@ -817,7 +817,8 @@ export interface GameActions {
   selectLeader: (leaderId: string | null) => void;
   buyInfluence: (leaderId: string) => void;
   forgeAlliance: (leaderId: string) => void;
-  arrangeMarriageForum: (leaderId: string) => void;
+  /** The reply if the relative refuses, or null. */
+  arrangeMarriageForum: (leaderId: string, relativeId: string) => string | null;
   /** The reply if the relative refuses, or null. */
   gatherIntelligence: (leaderId: string, agentId: string) => string | null;
 
@@ -2289,18 +2290,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     });
   },
 
-  arrangeMarriageDomus: () => {
-    const s = get();
-    if (s.fides < 15) return;
-    const label = turnLabel(s);
-    set({
-      fides: s.fides - 15,
-      log: [...s.log, mkLog(label, 'Marriage arranged within the family.', 'neutral')],
-      ...bumpActions(s),
-      ...bumpSpend(s, { fides: 15 }),
-    });
-  },
-
   // ─── Curia ───────────────────────────────────────────────────────────────────
 
   expandBill: (billId, type) => set({ _expandedBill: billId, _expandedType: type }),
@@ -2589,11 +2578,21 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     get().adjustClanReputation(found.clan.id, repDelta, found.clan.name);
   },
 
-  arrangeMarriageForum: (leaderId) => {
+  arrangeMarriageForum: (leaderId, relativeId) => {
     const s = get();
-    if (s.fides < BALANCE.diplomacy.arrangeMarriageFidesCost) return;
+    if (s.fides < BALANCE.diplomacy.arrangeMarriageFidesCost) return null;
     const found = findClanAndLeader(s.clans, leaderId);
-    if (!found) return;
+    const relative = marriageCandidates(s).find(c => c.id === relativeId);
+    if (!found || !relative) return null;
+    const rawPartner = proposedPartner(s, found.clan, leaderId, relative);
+    const refused = refusalFrom(s, relativeId, { kind: 'marriage', partnerTraits: rawPartner.traits });
+    if (refused) return refused;
+    // Only a wife who joins the house needs a portrait.
+    const leaving = leavesTheHouse(relative);
+    const portrait = leaving
+      ? null
+      : portraitAssets.assignVariant('house', 'f', s.portraitVariantCycles, actionRng(`marriage:portrait:${relativeId}`));
+    const partner = portrait ? { ...rawPartner, portraitVariant: portrait.variant } : rawPartner;
     const label = turnLabel(s);
     const relationshipDelta = BALANCE.diplomacy.arrangeMarriageRelationshipGain;
     const clanTotalVotes = found.clan.leaders.reduce((sum, l) => sum + l.votes, 0);
@@ -2606,11 +2605,20 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
           l.id === leaderId ? { ...changeRegard(l, relationshipDelta, 'A marriage between your houses', s.turnNumber), married: true } : l
         ),
       })),
-      log: [...s.log, mkLog(label, 'Marriage alliance arranged with a clan family.', 'good')],
+      family: marry(actedFor(s.family, relativeId, 'marriage', s.turnNumber), relative, partner, found.clan.id),
+      portraitVariantCycles: portrait?.cycles ?? s.portraitVariantCycles,
+      log: [...s.log, mkLog(
+        label,
+        leaving
+          ? `${relative.name} marries ${partner.name} and leaves for the house of ${found.clan.name}.`
+          : `${relative.name} marries ${partner.name} of ${found.clan.name}, who joins the household.`,
+        'good',
+      )],
       ...bumpActions(s),
       ...bumpSpend(s, { fides: BALANCE.diplomacy.arrangeMarriageFidesCost }),
     });
     get().adjustClanReputation(found.clan.id, repDelta, found.clan.name);
+    return null;
   },
 
   // Phase 4, Chunk P4-A — rewired onto secretEngine.attemptGather. Cost is

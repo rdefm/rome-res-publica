@@ -150,7 +150,7 @@ const role = z.string().regex(/^\w+$/);
 const castRole = z.discriminatedUnion('from', [
   obj({
     role, from: z.literal('family'),
-    relation: z.array(z.enum(['paterfamilias', 'spouse', 'son', 'daughter', 'brother', 'sister'])).optional(),
+    relation: z.array(z.enum(['paterfamilias', 'spouse', 'son', 'daughter', 'brother', 'sister', 'wife'])).optional(),
     minAge: z.number().optional(), maxAge: z.number().optional(),
     trait: traitId.optional(), withoutTrait: traitId.optional(),
   }),

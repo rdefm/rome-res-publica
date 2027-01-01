@@ -81,7 +81,7 @@ export function getAncestorArgumentBonus(house: OwnedHouse | null | undefined): 
 /** Whether there is a loom, and a wife or grown daughter at home to work it. */
 export function hasWeaver(state: GameState): boolean {
   return furnishingTotal(state.house, 'weavingFides') > 0 && state.family.some(c =>
-    (c.role === 'spouse' || (c.role === 'daughter' && c.age >= BALANCE.house.weaverMinAge)) && isAtHome(state, c));
+    (c.role === 'spouse' || c.role === 'wife' || (c.role === 'daughter' && c.age >= BALANCE.house.weaverMinAge)) && isAtHome(state, c));
 }
 
 // ─── The table ────────────────────────────────────────────────────────────────

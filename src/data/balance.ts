@@ -1866,9 +1866,20 @@ export const BALANCE = {
       },
       cautious: { 'train-martial': -20, office: -20, service: -20, post: -20, command: -20, embassy: -20 },
     } as Record<string, Partial<Record<RequestType, number>>>,
+    /** Marriage only: for each trait shared with the proposed partner, and for
+     *  each opposed to one of theirs. */
+    partner: { shared: 15, opposed: -20 },
     minChance: 5,
     /** The most a Defiant or Estranged one can reach. */
     maxRefusableChance: 95,
+  },
+
+  // ─── Clan marriages (engine/marriageEngine.ts) ───────────────────────────
+  // ALL PLACEHOLDERS.
+  marriage: {
+    /** The youngest a relative can be married. */
+    minAge: 18,
+    partnerAge: { min: 18, max: 30 },
   },
 
   // ─── Strain ─────────────────────────────────────────────────────────────────

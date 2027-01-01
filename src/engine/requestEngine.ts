@@ -1,24 +1,24 @@
 // ─── Requests a relative can refuse (characters ticket 13) ───────────────────
 // A relative asked to train, stand for office, serve, take a post, command or
-// act in intrigue, or go as ambassador may say no. The chance comes
+// act in intrigue, go as ambassador or marry into a clan may say no. The chance comes
 // from their loyalty stage, their traits and what the request does to their
 // ambition. The roll hangs on the run, the person, the request and the season,
 // so asking again gets the same answer unless the chance has changed. Pure.
 
-import type { Character } from '../models/character';
+import type { Character, HeldTrait } from '../models/character';
 import type { Agreement, Request, RequestType } from '../models/request';
 import type { AmbitionAct } from '../models/ambition';
 import { BALANCE } from '../data/balance';
 import { deriveRng } from '../utils/seededRng';
 import { LOYALTY_STAGE_NAMES, loyaltyStage } from './loyaltyEngine';
 import { getPersonalAmbition } from './personalAmbitionEngine';
-import { getTrait, traitIds } from './traitEngine';
+import { getTrait, traitIds, traitsExclude } from './traitEngine';
 
 const requestType = (r: Request): RequestType => (r.kind === 'train' ? `train-${r.skill}` : r.kind);
 
 const AMBITION_ACT: Record<Request['kind'], AmbitionAct> = {
   train: 'training', office: 'office', service: 'service', post: 'service',
-  command: 'command', intrigue: 'intrigue', embassy: 'embassy',
+  command: 'command', intrigue: 'intrigue', embassy: 'embassy', marriage: 'marriage',
 };
 
 /** What the roll hangs on besides the person and season. Command, intrigue and
@@ -47,6 +47,17 @@ function ambitionFactor(person: Character, act: AmbitionAct): Agreement['factors
   };
 }
 
+/** What they share with, and what sets them against, a proposed partner. */
+function partnerFactors(person: Character, partnerTraits: HeldTrait[]): Agreement['factors'] {
+  const theirs = partnerTraits.map(t => t.id);
+  const { shared, opposed } = BALANCE.requests.partner;
+  return traitIds(person).flatMap(id => [
+    ...(theirs.includes(id) ? [{ label: `Both ${getTrait(id)!.name}`, bonus: shared }] : []),
+    ...theirs.filter(other => traitsExclude(id, other))
+      .map(other => ({ label: `${getTrait(id)!.name} against ${getTrait(other)!.name}`, bonus: opposed })),
+  ]);
+}
+
 /** Null for the pater, who is never asked. */
 export function agreementOdds(person: Character, request: Request): Agreement | null {
   if (person.isPlayer) return null;
@@ -57,6 +68,7 @@ export function agreementOdds(person: Character, request: Request): Agreement | 
     const bonus = BALANCE.requests.traits[id]?.[type];
     return bonus ? [{ label: getTrait(id)!.name, bonus }] : [];
   });
+  if (request.kind === 'marriage') factors.push(...partnerFactors(person, request.partnerTraits));
   const ambition = ambitionFactor(person, AMBITION_ACT[request.kind]);
   if (ambition) factors.push(ambition);
   const total = factors.reduce((sum, f) => sum + f.bonus, base);

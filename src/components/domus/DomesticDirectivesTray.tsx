@@ -9,7 +9,6 @@ export default function DomesticDirectivesTray() {
   const fides = useGameStore(s => s.fides);
   const commissionLaudatio = useGameStore(s => s.commissionLaudatio);
   const performAdrogatio = useGameStore(s => s.performAdrogatio);
-  const arrangeMarriageDomus = useGameStore(s => s.arrangeMarriageDomus);
 
   return (
     <View style={styles.container}>
@@ -29,14 +28,6 @@ export default function DomesticDirectivesTray() {
         desc="Adopt a high-skill commoner."
         disabled={fides < 0} // cost is denarii — guard handled in store; never disabled by fides
         onPress={performAdrogatio}
-      />
-
-      <DirectiveButton
-        label="Arrange Marriage"
-        cost="15 Fides"
-        desc="Strengthen family bonds through a strategic match. Relationship +15."
-        disabled={fides < 15}
-        onPress={arrangeMarriageDomus}
       />
     </View>
   );

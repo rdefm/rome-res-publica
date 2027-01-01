@@ -367,8 +367,15 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
   const passedOver = isAlternative
     ? state.pendingSuccession?.eligibleHeirIds[0] ?? getHeirOrder(state.family, '')[0]?.id
     : undefined;
-  const named = state.family.map(c =>
-    (c.id === heirId ? { ...c, isPlayer: true, role: 'paterfamilias' as const } : c));
+  // An heir already married keeps his wife: she takes the pater's wife's place,
+  // and any widow stays on as one of the house.
+  const wifeId = state.family.find(c => c.id === heir.marriage?.partnerId)?.id;
+  const named = state.family.map(c => {
+    if (c.id === heirId) return { ...c, isPlayer: true, role: 'paterfamilias' as const };
+    if (!wifeId) return c;
+    if (c.id === wifeId) return { ...c, role: 'spouse' as const };
+    return c.role === 'spouse' ? { ...c, role: 'wife' as const } : c;
+  });
   const family = actedFor(changeLoyaltyOf(
     named, passedOver, r.passedOverHeirLoyalty, 'Another heir was named', state.turnNumber,
   ), passedOver, 'passed-over', state.turnNumber);
@@ -397,7 +404,8 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
     const remaining = family.filter(c => c.id !== heirId);
     const spouse = remaining.find(c => c.role === 'spouse' && c.age >= 18);
     const eldestAdultKin = [...remaining]
-      .filter(c => c.age >= 18)
+      // Blood kin only: a woman married into the house does not rule it.
+      .filter(c => c.age >= 18 && c.role !== 'wife')
       .sort((a, b) => b.age - a.age)[0];
     const regent = spouse ?? eldestAdultKin ?? null;
     const regency: Regency = {

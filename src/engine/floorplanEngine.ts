@@ -28,6 +28,7 @@ function homeRoom(c: Character): RoomId {
   if (c.isPlayer) return 'tablinum';
   switch (c.role) {
     case 'spouse':
+    case 'wife':
     case 'daughter': return 'atrium';
     case 'son': return 'cubiculum-sons';
     case 'paterfamilias': return 'cubiculum-master';

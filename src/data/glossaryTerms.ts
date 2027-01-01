@@ -156,7 +156,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'agreement',
     term: 'Agreement',
-    definition: 'A member of your house asked to train, stand for office, serve in the legions, take an officer post, command an army or a wing in battle, go as ambassador or act as your agent in intrigue may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses.',
+    definition: 'A member of your house asked to train, stand for office, serve in the legions, take an officer post, command an army or a wing in battle, go as ambassador, act as your agent in intrigue or marry into a clan may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses.',
+    relatedTab: 'Domus',
+    relatedSection: 'house',
+  },
+  {
+    id: 'clan-marriage',
+    term: 'Marriage',
+    definition: 'A son, daughter, brother or sister of 18 or more can marry into a clan. The clan offers a partner, and your relative is likelier to agree to one who shares their traits and less likely to one with opposite traits. A son or brother brings his wife into your house; a daughter or sister leaves it. A marriage lasts until one of the two dies. A son who becomes paterfamilias keeps his wife.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

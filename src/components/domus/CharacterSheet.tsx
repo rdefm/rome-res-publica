@@ -1,6 +1,7 @@
 // A relative's character view: their ambition and what can be done with them.
 
 import React, { useState } from 'react';
+import { Text, StyleSheet } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
 import type { Character } from '../../models/character';
@@ -19,6 +20,9 @@ import { agreementOdds } from '../../engine/requestEngine';
 import PersonAmbition from '../person/PersonAmbition';
 import PlayerAmbitionTracker from './PlayerAmbitionTracker';
 import { hasComeOfAge } from '../../engine/personalAmbitionEngine';
+import { marriageLine } from '../../engine/marriageEngine';
+import InfoTap from '../shared/InfoTap';
+import { COLORS, FONTS } from '../../utils/theme';
 
 const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -88,6 +92,7 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
   const state = useViewState();
   const character = state.family.find(c => c.id === characterId);
   if (!character) return null;
+  const marriageText = marriageLine(state, character);
 
   return (
     <PersonSheet onClose={onClose}>
@@ -98,6 +103,11 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
         lines={[
           `${character.isPlayer ? 'You · ' : ''}${capitalise(character.role)} · Age ${character.age} · Gens ${state.gensName}`,
           officeLine(state, character),
+          ...(marriageText ? [
+            <InfoTap termId="clan-marriage">
+              <Text style={styles.marriage}>{marriageText}</Text>
+            </InfoTap>,
+          ] : []),
         ]}
         status={characterStatus(state, character)}
         person={character}
@@ -123,3 +133,7 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
     </PersonSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  marriage: { color: COLORS.parchmentMid, fontFamily: FONTS.ui, fontSize: 11 },
+});

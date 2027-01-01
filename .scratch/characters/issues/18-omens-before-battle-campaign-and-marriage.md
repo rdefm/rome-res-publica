@@ -22,3 +22,5 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+- From ticket 15: a marriage is now made by `arrangeMarriageForum(leaderId, relativeId)` from the picker in `LeaderDetailPanel`, and the clan's partner comes from `marriageEngine.proposedPartner`. The couple are the relative and that partner; a daughter or sister leaves the house at once.

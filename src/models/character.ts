@@ -61,7 +61,9 @@ export interface Character {
   // filtering-out known roles, so a sibling is correctly never heir-eligible
   // without any extra guard needed. No exhaustive switch on `.role` exists
   // anywhere in the codebase (verified), so this is a safe additive change.
-  role: 'paterfamilias' | 'spouse' | 'son' | 'daughter' | 'brother' | 'sister';
+  // 'wife' — a woman married into the house who is not the pater's wife: a
+  // son's or brother's wife, or a widow of a former pater. Never an heir.
+  role: 'paterfamilias' | 'spouse' | 'son' | 'daughter' | 'brother' | 'sister' | 'wife';
   isPlayer: boolean;
   age: number;
   skills: CharacterSkills;
@@ -72,6 +74,9 @@ export interface Character {
    *  pater's: his are the ones the player chooses. */
   personalAmbition?: PersonalAmbition | null;
   ambitionLapsed?: LapsedAmbition;
+  /** A clan marriage (engine/marriageEngine.ts). It holds while the partner is
+   *  one of the family. */
+  marriage?: { clanId: string; partnerId: string };
   /** 0–100, to the pater. His own is not used: he has none. */
   loyalty: number;
   /** What has lately moved it, newest first. */

@@ -67,7 +67,7 @@ describe('actionsThisSeason — counted actions', () => {
   test('multiple counted actions in a season accumulate', () => {
     useGameStore.getState().commissionLaudatio();
     useGameStore.getState().performAdrogatio();
-    useGameStore.getState().arrangeMarriageDomus();
+    useGameStore.getState().commissionLaudatio();
     expect(useGameStore.getState().actionsThisSeason).toBe(3);
   });
 
@@ -97,10 +97,10 @@ describe('fidesSpentThisSeason / denariiSpentThisSeason (P2-A counters, wired in
 
   test('spend accumulates across multiple actions in a season', () => {
     useGameStore.getState().performAdrogatio(); // 50 Denarii
-    useGameStore.getState().arrangeMarriageDomus(); // 15 Fides
+    useGameStore.getState().commissionLaudatio(); // 10 Fides
     const after = useGameStore.getState();
     expect(after.denariiSpentThisSeason).toBe(50);
-    expect(after.fidesSpentThisSeason).toBe(15);
+    expect(after.fidesSpentThisSeason).toBe(10);
   });
 });
 

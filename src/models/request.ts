@@ -1,6 +1,6 @@
 // ─── Requests a relative can refuse ──────────────────────────────────────────
 
-import type { CharacterSkills } from './character';
+import type { CharacterSkills, HeldTrait } from './character';
 import type { OfficeId } from './office';
 import type { OfficerPostKind } from './command';
 
@@ -13,6 +13,9 @@ export type Request =
   /** Commanding an army, a campaign or a wing in battle. */
   | { kind: 'command' }
   | { kind: 'embassy' }
+  /** Marrying into a clan. The chance moves with the traits shared with, and
+   *  opposed to, the proposed partner's. */
+  | { kind: 'marriage'; partnerTraits: HeldTrait[] }
   /** Acting as the agent in intrigue. */
   | { kind: 'intrigue' };
 

@@ -97,7 +97,7 @@ export function revealAdvice(closeness: Closeness, canStudy = true): string {
  *  up until eighteen; the starting families' grown sons have no childhood. */
 export const hasComeOfAge = (person: Character): boolean =>
   !isGrowingUp(person) && person.age >= BALANCE.behaviour.adultAge;
-const WOMEN: ReadonlyArray<Character['role']> = ['spouse', 'daughter', 'sister'];
+const WOMEN: ReadonlyArray<Character['role']> = ['spouse', 'daughter', 'sister', 'wife'];
 
 const poolFor = (holder: Holder): PersonalAmbitionDefinition[] => PERSONAL_AMBITIONS.filter(a =>
   ('leader' in holder
