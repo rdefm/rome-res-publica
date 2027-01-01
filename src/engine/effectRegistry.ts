@@ -4,6 +4,7 @@
 // else, so adding a token means adding one entry here. An entry marked `noop`
 // is accepted and deliberately changes nothing.
 
+import { getCityDefinition } from '../data/cityDefinitions';
 import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
 import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
 import { debateTally } from './senateDebateEngine';
@@ -557,14 +558,22 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   ),
   // Fired by a passed ambassador-posting bill; cityEngine.tickPlayerAmbassador
   // ends the posting at the term limit.
-  assignAmbassador: colon([text('cityId', 'city'), text('characterId')], (ctx, [cityId, characterId]) =>
+  assignAmbassador: colon([text('cityId', 'city'), text('characterId')], (ctx, [cityId, characterId]) => {
     updateCity(ctx, cityId, c => ({
       ...c,
       playerAmbassador: {
         characterId, personalRapport: 0, turnsServed: 0, actionsUsedThisTurn: [], intelRevealed: 0,
       },
-    }))
-  ),
+    }));
+    const { state, patch } = ctx;
+    const family = patch.family ?? state.family;
+    // The pater has no loyalty to raise.
+    if (!family.some(c => c.id === characterId && !c.isPlayer)) return;
+    patch.family = changeLoyaltyOf(
+      family, characterId, BALANCE.loyalty.office,
+      `Made ambassador to ${getCityDefinition(cityId)?.name ?? cityId}`, state.turnNumber,
+    );
+  }),
 };
 
 /** The Senate's weight on it is how the debate divided the house. */

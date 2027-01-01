@@ -21,4 +21,4 @@
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
 
-- From ticket 09, needs the design lead: an office won or an officer post granted raises loyalty by `BALANCE.loyalty.office`. Being made governor or ambassador, serving in the ranks and being given an army raise nothing, and could be farmed if they did without a limit. Decide which of them count as a post.
+- From ticket 09: an office, officer post, embassy or army command raises loyalty by `BALANCE.loyalty.office`. Nothing in the game appoints a governor yet; whatever does so later should raise it too. An army commander can be removed and named again for the bonus each time: the design lead has been asked whether to limit that.

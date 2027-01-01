@@ -145,6 +145,27 @@ describe('what moves loyalty', () => {
     expect(petition.patch.family!.find(c => c.id === man.id)!.loyalty).toBe(60 + L.office);
   });
 
+  it('an embassy raises the man sent', () => {
+    const others = loyalties();
+    const city = store().cities.find(c => c.status === 'foreign')!;
+    const result = applyEffectString(`assignAmbassador:${city.id}:${son().id}`, store(), { rng: () => 0.5 });
+    useGameStore.setState({ family: result.family! });
+    expect(loyalties()).toEqual({ ...others, [son().id]: 60 + L.office });
+  });
+
+  it('an army raises the man given it, once while they keep it', () => {
+    const man = son();
+    const others = loyalties();
+    store().spawnArmy({
+      id: 'army-test', name: 'Legio Test', owner: 'player', commanderId: null, location: 'latium',
+      stationedCityId: 'latium', units: [], stance: 'avoid_battle', ordersThisSeason: null,
+      fatigued: false, unpaidSeasons: 0,
+    } as never);
+    store().assignArmyCommander('army-test', man.id);
+    store().assignArmyCommander('army-test', man.id);
+    expect(loyalties()).toEqual({ ...others, [man.id]: 60 + L.office });
+  });
+
   it('naming another heir costs only the one passed over', () => {
     const [first, second] = store().family.filter(c => !c.isPlayer);
     useGameStore.setState({

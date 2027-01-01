@@ -1,4 +1,4 @@
-import { changeRegard, convertFamilyLoyalty } from '../engine/loyaltyEngine';
+import { changeLoyaltyOf, changeRegard, convertFamilyLoyalty } from '../engine/loyaltyEngine';
 import { effectiveSkill } from '../engine/skillEngine';
 import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
@@ -1144,6 +1144,10 @@ export interface GameActions {
   /** Stamp lastActiveAt = Date.now(). Called on foreground/background by App.tsx. */
   tickLastActive: () => void;
 }
+
+/** The house once one of its own is given an army to command. */
+const givenArmy = (s: GameState, characterId: string, armyName: string) =>
+  changeLoyaltyOf(s.family, characterId, BALANCE.loyalty.office, `Given command of ${armyName}`, s.turnNumber);
 
 let _logId = 0;
 function mkLog(turn: string, text: string, type: LogEntry['type'] = 'neutral'): LogEntry {
@@ -4160,6 +4164,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const label = turnLabel(s);
     set({
+      family: newCommanderId ? givenArmy(s, newCommanderId, split.name) : s.family,
       armies: [...s.armies.filter(ar => ar.id !== armyId), remaining, split],
       log: [...s.log, mkLog(label, `${army.name} divides — ${split.units.length} unit(s) form ${split.name}.`, 'neutral')],
     });
@@ -4168,7 +4173,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   assignArmyCommander: (armyId, characterId) => {
     const s = get();
     if (characterId && !s.family.some(c => c.id === characterId)) return; // must be alive (i.e. in family)
+    const army = s.armies.find(ar => ar.id === armyId);
+    if (!army || army.commanderId === characterId) return;
     set({
+      family: characterId ? givenArmy(s, characterId, army.name) : s.family,
       armies: s.armies.map(ar => ar.id === armyId ? { ...ar, commanderId: characterId } : ar),
     });
   },

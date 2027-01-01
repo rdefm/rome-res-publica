@@ -1828,7 +1828,7 @@ export const BALANCE = {
     skillPenalty: { loyal: 0, wavering: 1, defiant: 1, estranged: 1 },
     /** A son given a lesson, whether or not it takes. */
     lesson: 4,
-    /** An office won or a post granted. */
+    /** An office won, or a post, embassy or army given. */
     office: 8,
     /** Every other member of the house, when one is executed after a trial. */
     execution: -20,

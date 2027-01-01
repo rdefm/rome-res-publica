@@ -142,7 +142,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'loyalty',
     term: 'Loyalty',
-    definition: 'How far a member of your house stands by its head, from 0 to 100; the paterfamilias has none. It falls through four stages: Loyal, Wavering, Defiant and Estranged. From Wavering down every skill is reduced. A lesson from their father and an office or post raise it; an heir passed over loses some, and so does everyone when one of the house is executed.',
+    definition: 'How far a member of your house stands by its head, from 0 to 100; the paterfamilias has none. It falls through four stages: Loyal, Wavering, Defiant and Estranged. From Wavering down every skill is reduced. A lesson from their father, an office, a post, an embassy or command of an army raise it; an heir passed over loses some, and so does everyone when one of the house is executed.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },
