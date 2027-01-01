@@ -12,14 +12,14 @@
 
 The warning must leave the player a season to respond. Nobody leaves without one.
 
-- [ ] The forecast warns when the coming wages cannot all be paid
-- [ ] An unpaid person loses loyalty, with the cause shown in the character view; a paid one does not
-- [ ] Someone about to leave is named in the season report and the agenda, and the Household row has a gold mark
-- [ ] Paying them in time can keep them; otherwise they may leave, and the report says so
-- [ ] The order in which people are paid is the same every time, and the player can see it
-- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
-- [ ] A save made before this ticket still loads; new save fields are in the schema
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] The forecast warns when the coming wages cannot all be paid
+- [x] An unpaid person loses loyalty, with the cause shown in the character view; a paid one does not
+- [x] Someone about to leave is named in the season report and the agenda, and the Household row has a gold mark
+- [x] Paying them in time can keep them; otherwise they may leave, and the report says so
+- [x] The order in which people are paid is the same every time, and the player can see it
+- [x] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [x] A save made before this ticket still loads; new save fields are in the schema
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 **Settled with the mockup** (`plans/v2/mockups/15-household.html`, approved 2027-01-01):
 

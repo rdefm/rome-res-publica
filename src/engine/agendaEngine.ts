@@ -593,6 +593,20 @@ function genNeglectedClients(state: GameState): AgendaItem[] {
     }));
 }
 
+// ─── Staff about to leave ────────────────────────────────────────────────────
+
+function genStaffLeaving(state: GameState): AgendaItem[] {
+  return (state.staff ?? []).filter(p => p.wageState === 'leaving').map(p => ({
+    id: `agenda-warning-staff-${p.id}`,
+    category: 'family' as const,
+    severity: 'warning' as const,
+    title: `${p.name} is about to leave`,
+    detail: `Their wage of ${p.wage} must be paid at this season’s end.`,
+    target: { tab: 'Domus' as const, section: 'family' as const, sheet: { kind: 'household' as const } },
+    sortWeight: 0,
+  }));
+}
+
 // ─── Generator 16 — Aging bonded leader (P2-D) ───────────────────────────────
 // Fires for any marriage- or alliance-anchored leader aged >= 70: a successor
 // does not inherit the bond, so it's worth cultivating a second friendship in
@@ -1035,6 +1049,7 @@ export function generateAgenda(state: GameState): AgendaItem[] {
     ...genPatronTierProximity(state),
     ...genAgingBondedLeader(state),
     ...genNeglectedClients(state),
+    ...genStaffLeaving(state),
     ...genMunificenceGamesOpportunity(state),
     ...genWarPeaceThreshold(state),
     ...genWarStatus(state),

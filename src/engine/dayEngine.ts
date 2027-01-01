@@ -513,6 +513,23 @@ function study(state: GameState, pater: Character, targetId: string, rng: RngFn)
 
 /** Carry out the season's plan. `carriedOut` is what the pater actually did of
  *  it: less whatever could not be done, or a summons took the place of. */
+/** The Asses the season's plan, as it stands, will bring in when it is played:
+ *  the accounts and the camp's supplies. */
+export function plannedAsses(state: GameState): number {
+  const pater = freePater(state);
+  if (!pater) return 0;
+  let total = 0;
+  for (const { id } of DAY_BLOCKS) {
+    const choice = state.seasonPlan?.[id];
+    if (!choice || summonsFor(state, id)?.forced || caseWorkOn(state, id) || !findOption(state, id, choice)) continue;
+    if (choice.option === 'accounts' || choice.option === 'letter-accounts') {
+      total += accountsBonus(expectedSeasonAsses(state), accountsShare(pater));
+    }
+    if (choice.option === 'supplies') total += BALANCE.day.camp.suppliesAsses;
+  }
+  return total;
+}
+
 export function resolveSeasonPlan(
   state: GameState, rng: RngFn,
 ): { state: GameState; results: BlockResult[]; carriedOut: SeasonPlan } {

@@ -114,7 +114,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'wage',
     term: 'Wage',
-    definition: 'The Asses a member of your household staff asks for, paid when each season ends. Better skilled people ask more.',
+    definition: 'The Asses a member of your household staff asks for, paid when each season ends. Better skilled people ask more. If your purse cannot pay everyone, those longest in your service are paid first, stopping at the first wage you cannot meet. The unpaid lose loyalty. One who falls to Estranged says they will go, and does unless paid at the next season’s end. Missed wages are not owed later.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },

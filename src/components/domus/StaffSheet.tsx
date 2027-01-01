@@ -33,7 +33,9 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
             <Text style={styles.line}>{staffServes(person)} · wage {person.wage} a season</Text>
           </InfoTap>,
         ]}
-        status={{ label: 'At home · free', alert: false }}
+        status={person.wageState
+          ? { label: person.wageState === 'leaving' ? 'About to leave · stays if paid' : 'Went unpaid', alert: true }
+          : { label: 'At home · free', alert: false }}
         person={person}
         ofHouse={false}
         loyalty={person.loyalty}

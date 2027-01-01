@@ -6,6 +6,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
 import { calcHouseholdIncome } from '../../engine/resourceEngine';
+import { shortfallText, wageShortfall } from '../../engine/staffEngine';
 import { MONEY } from '../../data/terms';
 import SummarySheet from './SummarySheet';
 import InfoTap from './InfoTap';
@@ -20,6 +21,10 @@ export default function ForecastSheet({ onClose }: { onClose: () => void }) {
       income.steward?.name, income.steward?.gain ?? 0, income.wages, s.staff.length,
     ] as const;
   }));
+  const warning = useGameStore(s => {
+    const short = wageShortfall(s);
+    return short && shortfallText(short);
+  });
 
   return (
     <SummarySheet title="Next season" onClose={onClose}>
@@ -35,6 +40,9 @@ export default function ForecastSheet({ onClose }: { onClose: () => void }) {
           <InfoTap termId="asses"><Line label={MONEY.title} value={property + gain - wages} /></InfoTap>
         </View>
       </View>
+      {warning && (
+        <InfoTap termId="wage"><Text style={styles.warn}>⚠ {warning}</Text></InfoTap>
+      )}
       <Text style={styles.note}>Provinces are paid apart.</Text>
     </SummarySheet>
   );
@@ -59,5 +67,6 @@ const styles = StyleSheet.create({
   value: { color: PARCHMENT.heading, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },
   good: { color: COLORS.laurel },
   bad: { color: COLORS.crimson },
+  warn: { color: COLORS.crimson, fontFamily: FONTS.ui, fontSize: 12, marginTop: SPACING.sm },
   note: { color: PARCHMENT.body, fontFamily: FONTS.ui, fontSize: 11, marginTop: SPACING.xs },
 });

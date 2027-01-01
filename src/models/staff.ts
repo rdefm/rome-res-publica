@@ -20,6 +20,9 @@ export interface Staff {
   loyaltyCauses?: StandingCause[];
   /** Asses a season. */
   wage: number;
+  /** Set when the last wage was not paid. `leaving`: they have said they will
+   *  go unless paid at this season's end. */
+  wageState?: 'unpaid' | 'leaving';
 }
 
 /** The candidates a search turned up. They leave at the season's end. */

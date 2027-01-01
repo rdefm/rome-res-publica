@@ -93,6 +93,7 @@ const StaffSchema = z.object({
   loyalty: z.number(),
   loyaltyCauses: z.array(z.object({ text: z.string(), amount: z.number(), turn: z.number() })).optional(),
   wage: z.number(),
+  wageState: z.enum(['unpaid', 'leaving']).optional(),
 });
 
 const EventInstanceSchema = z.object({

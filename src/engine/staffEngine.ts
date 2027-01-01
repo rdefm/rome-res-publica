@@ -10,11 +10,30 @@ import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
 import { STAFF_ROLES, STAFF_TRAITS, type StaffRoleDef } from '../data/staffRoles';
 import { rngInt, type RngFn } from '../utils/seededRng';
-import { caseWorkOn, freeCaseBlocks, freePater, middayHeld, paterAtHome, paterAway } from './dayEngine';
+import { caseWorkOn, freeCaseBlocks, freePater, middayHeld, paterAtHome, paterAway, plannedAsses } from './dayEngine';
 import { traitsExclude } from './traitEngine';
-import { stewardGain, wagesDue } from './staffPay';
+import { listNames, paySplit, stewardGain, wagesDue } from './staffPay';
+import { calcHouseholdIncome } from './resourceEngine';
+import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 
 export { wagesDue };
+
+/** When the coming wages cannot all be paid: what is due, what the purse is
+ *  looked to hold after upkeep and income, and who the money reaches. */
+export function wageShortfall(state: GameState) {
+  if (!state.staff.length) return null;
+  // What the plan brings in comes first, then the armies are paid.
+  const planned = { ...state, denarii: state.denarii + plannedAsses(state) };
+  const afterUpkeep = upkeepFalls(state) ? settleArmyUpkeep(planned).denarii : planned.denarii;
+  const purse = afterUpkeep + calcHouseholdIncome(state).denarii;
+  const split = paySplit(state.staff, purse);
+  return split.unpaid.length ? { ...split, due: wagesDue(state.staff), purse: Math.max(0, purse) } : null;
+}
+
+export function shortfallText({ due, purse, paid, unpaid }: NonNullable<ReturnType<typeof wageShortfall>>): string {
+  const reached = paid.length ? `Paid: ${listNames(paid)}. ` : '';
+  return `Wages of ${due} are due at season’s end and you look to have ${purse}. ${reached}Unpaid: ${listNames(unpaid)}.`;
+}
 
 /** The blocks a search can be made in, the first preferred. */
 export const SEARCH_BLOCKS: BlockId[] = ['afternoon', 'morning', 'midday'];
@@ -138,13 +157,24 @@ export function hireStaff(
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
-/** The Household row of Domus. Hot while candidates wait. */
+/** The Household row of Domus. Hot while candidates wait, or someone is unpaid
+ *  or about to leave. */
 export function describeHousehold(state: Pick<GameState, 'staff' | 'staffSearches'>): { summary: string; hot: boolean } {
+  const { staff } = state;
   const [waiting] = state.staffSearches;
+  const leaving = staff.filter(s => s.wageState === 'leaving');
+  const unpaid = staff.filter(s => s.wageState === 'unpaid');
+  if (leaving.length || unpaid.length) {
+    const parts = [
+      ...(leaving.length ? [`${listNames(leaving)} ${leaving.length === 1 ? 'is' : 'are'} about to leave`] : []),
+      ...(unpaid.length ? [`${unpaid.length} unpaid`] : []),
+      ...(waiting ? ['candidates waiting'] : []),
+    ];
+    return { summary: parts.join(' · '), hot: true };
+  }
   if (waiting) {
     return { summary: `${count(waiting.candidates.length, roleNoun(waiting.role))} waiting · gone at season’s end`, hot: true };
   }
-  const { staff } = state;
   if (!staff.length) return { summary: 'No staff', hot: false };
   const total = STAFF_ROLES.length;
   return {

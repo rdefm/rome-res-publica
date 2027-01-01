@@ -35,8 +35,13 @@ function noted(causes: StandingCause[] | undefined, text: string, amount: number
     .slice(0, BALANCE.loyalty.causesKept);
 }
 
-/** Moves a relative's loyalty. The pater has none, so nothing moves him. */
-export function changeLoyalty(person: Character, delta: number, text: string, turn: number): Character {
+/** Who has loyalty: a relative or a member of the household staff. */
+type LoyaltyHolder = Pick<Character, 'loyalty' | 'loyaltyCauses'>
+  & Partial<Pick<Character, 'isPlayer' | 'personalAmbition'>>;
+
+/** Moves the loyalty of a relative or of one of the staff. The pater has none,
+ *  so nothing moves him. */
+export function changeLoyalty<T extends LoyaltyHolder>(person: T, delta: number, text: string, turn: number): T {
   if (person.isPlayer) return person;
   const after = Math.max(0, Math.min(100, person.loyalty + delta));
   const before = person.loyalty;

@@ -7,9 +7,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
-import { searchBarrier, searchBlock } from '../src/engine/staffEngine';
+import { searchBarrier, searchBlock, wageShortfall } from '../src/engine/staffEngine';
+import { generateAgenda } from '../src/engine/agendaEngine';
+import type { Staff } from '../src/models/staff';
 import { describeDomus } from '../src/engine/domusSummaryEngine';
-import { listBlockOptions, senateClosed, strainForecast } from '../src/engine/dayEngine';
+import { listBlockOptions, senateClosed, plannedAsses, strainForecast } from '../src/engine/dayEngine';
 import { calcHouseholdIncome } from '../src/engine/resourceEngine';
 import { effectiveSkill } from '../src/engine/skillEngine';
 import { loyaltyStage } from '../src/engine/loyaltyEngine';
@@ -259,16 +261,6 @@ describe('the steward\'s gain and the wages', () => {
     expect(forecast()).toMatchObject({ denarii: bare, wages: 0, steward: undefined });
   });
 
-  it('pays no more than the purse holds', () => {
-    const person = hire();
-    useGameStore.setState({
-      denarii: 0, staff: [{ ...person, wage: 10_000 }],
-    });
-    const income = forecast().denarii;
-    store().endSeason();
-    expect(store().lastSeasonLedger!.staffPay!.wagesPaid).toBe(Math.max(0, income));
-  });
-
   it('names the steward in the letter home', () => {
     const paterId = store().family.find(c => c.isPlayer)!.id;
     const [first, ...rest] = store().cities;
@@ -285,5 +277,102 @@ describe('the steward\'s gain and the wages', () => {
     expect(title()).toBe('Instruct your steward');
     const person = hire();
     expect(title()).toBe(`Instruct ${person.name}`);
+  });
+});
+
+// Ticket 04 — unpaid staff leave.
+describe('when not everyone can be paid', () => {
+  const member = (id: string, wage: number): Staff => ({
+    id, name: id, age: 30, role: 'tutor', origin: 'Tarentum',
+    skills: { rhetoric: 5, martial: 5, intrigus: 5 }, traits: [], loyalty: S.startLoyalty, wage,
+  });
+  const seat = (...staff: Staff[]) => useGameStore.setState({ staff });
+  /** Ends the season with this much in the purse once income is in. */
+  const endWith = (purse: number) => {
+    useGameStore.setState({ denarii: purse - calcHouseholdIncome(store()).denarii });
+    store().endSeason();
+  };
+  const notices = () => store().seasonOverlayEvents.join('\n');
+
+  it('pays longest in service first and stops at the first who cannot be paid', () => {
+    seat(member('Ajax', 5), member('Brutus', 20), member('Cato', 1));
+    useGameStore.setState({ denarii: 10 - calcHouseholdIncome(store()).denarii });
+    const short = wageShortfall(store())!;
+    expect(short.paid.map(p => p.name)).toEqual(['Ajax']);
+    expect(short.unpaid.map(p => p.name)).toEqual(['Brutus', 'Cato']);
+    expect(short.due).toBe(26);
+
+    store().endSeason();
+    expect(store().lastSeasonLedger!.staffPay!.wagesPaid).toBe(5);
+    const [ajax, brutus, cato] = store().staff;
+    expect(ajax).toMatchObject({ loyalty: S.startLoyalty });
+    expect(ajax.wageState).toBeUndefined();
+    for (const p of [brutus, cato]) {
+      expect(p.loyalty).toBe(S.startLoyalty - S.unpaidLoyalty);
+      expect(p.loyaltyCauses![0].text).toBe('Wages unpaid');
+      expect(p.wageState).toBe('unpaid');
+    }
+    expect(notices()).toContain('Brutus and Cato went unpaid');
+    expect(describeDomus(store()).household).toMatchObject({ hot: true, summary: '2 unpaid' });
+  });
+
+  it('warns of nothing when all can be paid', () => {
+    seat(member('Ajax', 5));
+    useGameStore.setState({ denarii: 500 });
+    expect(wageShortfall(store())).toBeNull();
+  });
+
+  it('counts the Asses the season\'s plan will bring', () => {
+    // A steward, so that there is income for the accounts to add to.
+    seat({ ...member('Ajax', 5), role: 'steward' });
+    useGameStore.setState({
+      denarii: 4 - calcHouseholdIncome(store()).denarii,
+      seasonPlan: { morning: null, midday: null, afternoon: { option: 'accounts' }, evening: null },
+    });
+    expect(plannedAsses(store())).toBeGreaterThan(0);
+    expect(wageShortfall(store())).toBeNull();
+    store().endSeason();
+    expect(store().staff[0].wageState).toBeUndefined();
+  });
+
+  /** One unpaid season short of warning. */
+  const onTheBrink = () => {
+    seat({ ...member('Ajax', 10_000), loyalty: BALANCE.loyalty.defiantAt });
+    endWith(0);
+  };
+
+  it('warns before anyone goes, in the report, the agenda and the Household row', () => {
+    onTheBrink();
+    expect(store().staff[0].wageState).toBe('leaving');
+    expect(notices()).toContain('Ajax says they will go');
+    expect(generateAgenda(store()).map(i => i.title)).toContain('Ajax is about to leave');
+    const view = describeDomus(store());
+    expect(view.household).toMatchObject({ hot: true, summary: 'Ajax is about to leave' });
+    expect(view.hot.family).toBe(true);
+  });
+
+  it('keeps one who is paid in time', () => {
+    onTheBrink();
+    useGameStore.setState({ staff: [{ ...store().staff[0], wage: 5 }] });
+    endWith(100);
+    expect(store().staff).toHaveLength(1);
+    expect(store().staff[0].wageState).toBeUndefined();
+    expect(generateAgenda(store()).map(i => i.title)).not.toContain('Ajax is about to leave');
+  });
+
+  it('loses one who is not, and says so', () => {
+    onTheBrink();
+    endWith(0);
+    expect(store().staff).toEqual([]);
+    expect(notices()).toContain('Ajax has gone');
+  });
+
+  it('keeps the warning through a save and reload', async () => {
+    onTheBrink();
+    const staff = store().staff;
+    await saveProvider.save(store());
+    seat();
+    store().loadGame((await saveProvider.load())!);
+    expect(store().staff).toEqual(staff);
   });
 });

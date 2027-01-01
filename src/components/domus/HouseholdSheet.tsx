@@ -12,7 +12,8 @@ import { STAFF_ROLES, type StaffRoleDef } from '../../data/staffRoles';
 import { BALANCE } from '../../data/balance';
 import { MONEY } from '../../data/terms';
 import {
-  findCandidate, roleHolder, roleNoun, searchBarrier, searchBlock, staffRole, staffServes, wagesDue,
+  findCandidate, roleHolder, roleNoun, searchBarrier, searchBlock, shortfallText, staffRole, staffServes,
+  wageShortfall, wagesDue,
 } from '../../engine/staffEngine';
 import { stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
@@ -37,6 +38,7 @@ interface Props {
 export default function HouseholdSheet({ onOpen, onClose }: Props) {
   // Redrawn when anything the sheet reads changes.
   useGameStore(useShallow(s => [
+    s.turnNumber, s.theatre, s.legacyObjectives, s.endlessMode,
     s.staff, s.staffSearches, s.denarii, s.caseWork, s.seasonPlan, s.summonses, s.senateActed, s.family, s.armies, s.cities, s.commands,
   ]));
   const state = useGameStore.getState();
@@ -56,9 +58,10 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
   }
 
   function filled(role: StaffRoleDef, person: Staff) {
+    const wageState = person.wageState;
     return (
       <TouchableOpacity
-        style={styles.card}
+        style={[styles.card, wageState === 'unpaid' && styles.cardUnpaid, wageState === 'leaving' && styles.cardLeaving]}
         onPress={() => onOpen({ kind: 'staff', id: person.id })}
         accessibilityRole="button"
       >
@@ -67,8 +70,16 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           <Text style={styles.small}>{role.name.toUpperCase()}</Text>
           <Text style={styles.name}>{person.name}</Text>
           <Text style={styles.small}>{staffServes(person)}</Text>
+          {wageState && (
+            <Text style={[styles.tag, wageState === 'leaving' ? styles.tagLeaving : styles.tagUnpaid]}>
+              {wageState === 'leaving' ? 'ABOUT TO LEAVE · stays if paid' : 'UNPAID · loyalty fell'}
+            </Text>
+          )}
         </View>
-        <Text style={styles.small}>{person.wage} a season</Text>
+        <View style={styles.pay}>
+          <Text style={styles.small}>{person.wage} a season</Text>
+          <Text style={styles.small}>paid {ordinal(state.staff.indexOf(person) + 1)}</Text>
+        </View>
       </TouchableOpacity>
     );
   }
@@ -204,8 +215,13 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
     }
   }
 
+  const short = wageShortfall(state);
+
   return sheet('Household', (
     <>
+      {short && (
+        <InfoTap termId="wage"><Text style={styles.warn}>⚠ {shortfallText(short)}</Text></InfoTap>
+      )}
       <InfoTap termId="household-staff">
         <Text style={styles.small}>
           Wages {wagesDue(state.staff)} {MONEY.title} a season · a search costs a block and {BALANCE.staff.searchCost} {MONEY.title}
@@ -229,6 +245,8 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
     </>
   ));
 }
+
+const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n < 4 ? n : 0]}`;
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
@@ -256,7 +274,16 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: PARCHMENT.border, borderRadius: RADIUS.md, backgroundColor: PARCHMENT.pill,
   },
   cardEmpty: { borderStyle: 'dashed', backgroundColor: 'transparent' },
+  cardUnpaid: { borderLeftWidth: 5, borderLeftColor: COLORS.gold },
+  cardLeaving: { borderWidth: 2, borderColor: COLORS.crimson },
   cardText: { flex: 1 },
+  pay: { alignItems: 'flex-end' },
+  tag: {
+    alignSelf: 'flex-start', marginTop: SPACING.xs, paddingHorizontal: SPACING.xs, borderRadius: RADIUS.lg,
+    overflow: 'hidden', fontFamily: FONTS.ui, fontSize: 10, fontWeight: '700',
+  },
+  tagUnpaid: { backgroundColor: COLORS.gold, color: PARCHMENT.heading },
+  tagLeaving: { backgroundColor: COLORS.crimson, color: COLORS.marble },
   face: { fontSize: 22 },
   faded: { opacity: 0.35 },
   name: { color: PARCHMENT.heading, fontFamily: FONTS.bodyRegular, fontSize: 13, fontWeight: '700' },

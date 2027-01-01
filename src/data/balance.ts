@@ -1981,6 +1981,8 @@ export const BALANCE = {
     wage: { offset: -5, min: 3 },
     /** Asses a season a steward adds for each point of his Intrigus. */
     stewardGainPerIntrigus: 2,
+    /** Loyalty lost for each season's wage not paid. */
+    unpaidLoyalty: 20,
   },
 
   // ─── The season's events ────────────────────────────────────────────────────

@@ -99,11 +99,12 @@ import { AUTO_BILL_TEMPLATES, HISTORICAL_BILL_TEMPLATES, ALL_TEMPLATES } from '.
 import { getCityDefinition } from '../data/cityDefinitions';
 import { REGIONS } from '../data/theatreMap';
 import type { RegionId } from '../models/theatre';
-import { rollMusteredUnit, settleUpkeep } from './musterEngine';
+import { rollMusteredUnit } from './musterEngine';
 import { getRegionRelationship } from './theatreEngine';
-import { upkeepFor } from './armyEngine';
+import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
+import { settleWages } from './staffPay';
 import type { Army } from '../models/army';
-import { tickCommands, spendWarChest, houseChest } from './commandEngine';
+import { tickCommands } from './commandEngine';
 import {
   assignCarthaginianOrders,
   assignNpcRomanOrders,
@@ -769,7 +770,7 @@ export function processSeason(state: GameState): {
   // calls for the campaign step to be a permanent no-op from that point on
   // ("zeroes the campaign step... freezes controllers as-won") rather than
   // just naturally idling because there are no armies left to move.
-  if (!s.endlessMode && s.armies && s.theatre?.controllers) {
+  if (upkeepFalls(s)) {
     const resolution = resolveCampaignSeason({
       armies: s.armies,
       theatre: s.theatre,
@@ -800,69 +801,32 @@ export function processSeason(state: GameState): {
     };
     events.push(...resolution.headlines);
 
-    // Upkeep settlement (finalizes C2's declaration / C3's settleUpkeep,
-    // wired here per that function's own "C7's job" comment). Only
-    // 'player' and 'rome_state' armies draw on tracked denarii/war-chest —
-    // no NPC economy exists for 'rome_rival'/'carthage' armies yet (same
-    // scope musterEngine.settleUpkeep's header comment already notes), so
-    // their unpaidSeasons is left untouched rather than guessing a source.
-    // 'player' mirrors raiseTroops' existing war-chest-first-then-personal
-    // pattern when the player holds the command; 'rome_state' ALWAYS draws
-    // the war chest only, never personal denarii (Command.warChest's own
-    // "never mixed into personal denarii" invariant).
-    let commands = s.commands;
-    let denariiAfterUpkeep = s.denarii;
-    const settledArmies: Army[] = [];
-    for (const army of s.armies) {
-      if (army.owner !== 'player' && army.owner !== 'rome_state') {
-        settledArmies.push(army);
-        continue;
-      }
-      const cost = upkeepFor(army, s.theatre, s.cities);
-      let paid: boolean;
-      if (army.owner === 'rome_state') {
-        // State money only: his own command's chest, or for a legion left
-        // without a commander, one the house holds.
-        const chest = commands.find(c => c.holderId === army.commanderId) ?? houseChest(commands, cost);
-        paid = !!chest && chest.warChest >= cost;
-        if (paid) commands = spendWarChest(commands, chest!.id, cost).commands;
-      } else {
-        const spend = spendWarChest(commands, houseChest(commands)?.id, cost);
-        paid = denariiAfterUpkeep >= cost - spend.spent;
-        if (paid) {
-          commands = spend.commands;
-          denariiAfterUpkeep -= cost - spend.spent;
-        }
-      }
-      const settlement = settleUpkeep(army, paid);
-      if (settlement.disbanded) {
-        events.push(`${army.name} disbands, unpaid and mutinous.`);
-      } else if (settlement.army) {
-        settledArmies.push(settlement.army);
-      }
-    }
+    const upkeep = settleArmyUpkeep(s);
+    events.push(...upkeep.notices);
     s = {
       ...s,
-      armies: settledArmies,
-      denarii: denariiAfterUpkeep,
-      commands,
+      armies: upkeep.armies,
+      denarii: upkeep.denarii,
+      commands: upkeep.commands,
     };
   }
 
   // 7. Resource income
   const {
-    fides: finalFides, denarii: finalDenarii, plebsDelta, traits, steward, wages,
+    fides: finalFides, denarii: finalDenarii, plebsDelta, traits, steward,
   } = calcHouseholdIncome(s);
-  // Then the staff's wages, as far as the purse reaches.
-  const wagesPaid = Math.min(wages, Math.max(0, s.denarii + finalDenarii));
+  // Then the staff's wages, one by one as far as the purse reaches. Any loyalty
+  // lost comes after the steward's gain, which is as forecast.
+  const pay = settleWages(s.staff ?? [], s.denarii + finalDenarii, s.turnNumber);
   const staffPay = s.staff?.length
-    ? { income: finalDenarii - (steward?.gain ?? 0), steward, wagesPaid }
+    ? { income: finalDenarii - (steward?.gain ?? 0), steward, wagesPaid: pay.wagesPaid }
     : undefined;
 
   s = {
     ...s,
     fides:   s.fides   + finalFides,
-    denarii: s.denarii + finalDenarii - wagesPaid,
+    denarii: s.denarii + finalDenarii - pay.wagesPaid,
+    staff: pay.staff,
     imperium: s.imperium + traits.imperium,
     lifetimeDignitas: s.lifetimeDignitas + traits.lifetimeDignitas,
   };
@@ -2395,5 +2359,7 @@ export function processSeason(state: GameState): {
   // Traits changed by event choices during the season are told first.
   const traitNews = [...(s.pendingTraitReports ?? []), ...traitReports];
   s = { ...s, pendingTraitReports: [] };
+  // Unpaid staff are told first, so that no long season buries it.
+  events.unshift(...pay.notices);
   return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitNews, staffPay };
 }
