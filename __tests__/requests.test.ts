@@ -9,6 +9,7 @@ import { agreementOdds } from '../src/engine/requestEngine';
 import { saveProvider } from '../src/state/saveLoad';
 import type { Character, HeldTrait } from '../src/models/character';
 import type { PersonalAmbition } from '../src/models/ambition';
+import type { Army } from '../src/models/army';
 import * as seededRng from '../src/utils/seededRng';
 import { BALANCE } from '../src/data/balance';
 
@@ -124,6 +125,10 @@ describe('asking', () => {
     fresh({ loyalty: defiant });
     // Over enough seasons both answers come up.
     const answers = new Set<boolean>();
+    // Loading gives him an ambition if he has none, which moves the chance: load first.
+    useGameStore.setState({ rngSeed: 1 });
+    await saveProvider.save(state());
+    state().loadGame((await saveProvider.load())!);
     for (let turn = 1; turn <= 20; turn++) {
       useGameStore.setState({ turnNumber: turn, campaigning: null, campaigningCharacterId: null });
       await saveProvider.save(state());
@@ -133,5 +138,83 @@ describe('asking', () => {
       answers.add(first === null);
     }
     expect(answers.size).toBe(2);
+  });
+});
+
+// ─── Service, command and intrigue (characters ticket 14) ────────────────────
+
+const newAsks = [
+  { kind: 'service' },
+  { kind: 'post', post: 'legate' },
+  { kind: 'command' },
+  { kind: 'intrigue' },
+] as const;
+
+describe('service, command and intrigue', () => {
+  test.each(newAsks)('$kind: nothing is certain of a Defiant one, and traits tell', request => {
+    fresh({ loyalty: defiant });
+    const plain = agreementOdds(son(), request)!.chance;
+    expect(plain).toBe(BALANCE.requests.baseByStage.defiant);
+    change(son().id, { traits: [trait('content')] });
+    expect(agreementOdds(son(), request)!.chance).toBeLessThan(plain);
+    expect(agreementOdds(pater(), request)).toBeNull();
+  });
+
+  const army = (commanderId: string | null): Army => ({
+    id: 'a1', name: 'Legio I', owner: 'player', commanderId, location: 'latium', stationedCityId: 'latium',
+    units: [1, 2].map(n => ({
+      id: `u${n}`, unitClass: 'heavy_infantry', strength: 100, loyalty: 60, veterancy: 'raw',
+    })) as unknown as Army['units'],
+    stance: 'avoid_battle', ordersThisSeason: null, fatigued: false, unpaidSeasons: 0,
+  });
+
+  test('a refused army command leaves the army as it was', () => {
+    fresh({ loyalty: defiant });
+    useGameStore.setState({ armies: [army(null)] });
+    pinRoll(0.999);
+    const { armies, family, log } = state();
+    expect(state().assignArmyCommander('a1', son().id)).toMatch(/refuses/);
+    expect(state().divideArmy('a1', ['u1'], son().id)).toMatch(/refuses/);
+    expect(state()).toMatchObject({ armies, family, log });
+  });
+
+  test('a refused service or campaign spends nothing', () => {
+    fresh({ loyalty: defiant, age: 20, warService: [] });
+    useGameStore.setState(s => ({
+      wars: [{ ...s.wars[0], enemyId: 'carthage', active: true } as never],
+    }));
+    pinRoll(0.999);
+    const { family, cities, actionsThisSeason, log } = state();
+    expect(state().serveInRanks(son().id)).toMatch(/refuses/);
+    expect(state().startCampaign(cities[0].id, 'suppression', son().id)).toMatch(/refuses/);
+    expect(state()).toMatchObject({ family, cities, actionsThisSeason, log });
+  });
+
+  test('a refused post is neither asked of the consul nor filled', () => {
+    fresh({ loyalty: defiant, heldOffices: ['quaestor'] });
+    const leader = state().clans[0].leaders[0];
+    const command = (id: string, holderId: string, holderOwner: 'player' | 'rome_rival') => ({
+      id, holderId, holderOwner, warChest: 0, expiresSeason: 99, extended: false,
+      posts: [], petitions: [], refused: [],
+    });
+    useGameStore.setState({
+      commands: [
+        command('theirs', leader.id, 'rome_rival'), command('ours', pater().id, 'player'),
+      ] as never,
+    });
+    pinRoll(0.999);
+    const { commands, obligations, rngDraws, log } = state();
+    expect(state().petitionForPost('theirs', son().id, 'legate', true)).toMatch(/refuses/);
+    expect(state().appointOfficer('ours', son().id, 'legate')).toMatch(/refuses/);
+    expect(state()).toMatchObject({ commands, obligations, rngDraws, log });
+  });
+
+  test('a refused agent spends no Fides and draws nothing', () => {
+    fresh({ loyalty: defiant });
+    const leader = state().clans[0].leaders[0];
+    pinRoll(0.999);
+    const { fides, secrets, clans, rngDraws, log } = state();
+    expect(state().gatherIntelligence(leader.id, son().id)).toMatch(/refuses/);
+    expect(state()).toMatchObject({ fides, secrets, clans, rngDraws, log });
   });
 });

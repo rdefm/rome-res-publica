@@ -118,6 +118,18 @@ export interface PetitionResult {
   log: string;
 }
 
+/** The command, man and consul a petition would go to, or null when it cannot be made. */
+export function petitionOpen(
+  state: PostState, commandId: string, characterId: string, kind: OfficerPostKind,
+): { command: Command; character: Character; leader: ClanLeader } | null {
+  const command = state.commands.find(c => c.id === commandId);
+  const character = state.family.find(c => c.id === characterId);
+  if (!command || !character || command.holderOwner !== 'rome_rival') return null;
+  if (command.refused.includes(characterId) || postBarrier(state, command, character, kind)) return null;
+  const leader = findLeader(state.clans, command.holderId);
+  return leader ? { command, character, leader } : null;
+}
+
 /** Asks an NPC consul for a post. Asking as a favour calls in one he owes, or
  *  else leaves the house owing him once it is granted. Null when the petition
  *  cannot be made. */
@@ -125,12 +137,9 @@ export function petitionForPost(
   state: PostState, commandId: string, characterId: string, kind: OfficerPostKind,
   asFavour: boolean, rng: RngFn,
 ): PetitionResult | null {
-  const command = state.commands.find(c => c.id === commandId);
-  const character = state.family.find(c => c.id === characterId);
-  if (!command || !character || command.holderOwner !== 'rome_rival') return null;
-  if (command.refused.includes(characterId) || postBarrier(state, command, character, kind)) return null;
-  const leader = findLeader(state.clans, command.holderId);
-  if (!leader) return null;
+  const open = petitionOpen(state, commandId, characterId, kind);
+  if (!open) return null;
+  const { command, character, leader } = open;
 
   const title = OFFICER_POSTS[kind].name;
   if (rng() >= petitionOdds(state, command, character, kind, asFavour)) {

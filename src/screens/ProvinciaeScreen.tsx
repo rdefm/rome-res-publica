@@ -374,9 +374,9 @@ export default function ProvinciaeScreen() {
               onSeekPosting={(provinceId) => seekAmbassadorPosting(provinceId)}
               onProposeIncorporation={(provinceId) => proposeIncorporationBill(provinceId)}
               onProposeDeclareWar={(provinceId) => proposeDeclareWarBill(provinceId)}
-              onStartCampaign={(provinceId, type) => startCampaign(provinceId, type)}
+              onStartCampaign={startCampaign}
               onCommitCampaignSeason={commitCampaignSeason}
-              onVolunteerOfficer={(provinceId, charId) => volunteerOfficer(provinceId, charId)}
+              onVolunteerOfficer={volunteerOfficer}
               onResolveOfficerDecision={(provinceId, idx, risk) => resolveOfficerDecision(provinceId, idx, risk)}
             />
             ) : null}

@@ -96,6 +96,11 @@ describe('an officer on the house’s campaign', () => {
   const officer = () => store().family.find(c => !c.isPlayer && c.age >= 18)
     ?? store().family.find(c => !c.isPlayer)!;
 
+  // Nothing in him would make him refuse the duty.
+  beforeEach(() => useGameStore.setState({
+    family: store().family.map(c => (c.isPlayer ? c : { ...c, loyalty: 100, traits: [], personalAmbition: null })),
+  }));
+
   test('each successful decision adds progress', () => {
     store().volunteerOfficer(CITY, officer().id);
     for (let i = 0; i < 3; i++) store().resolveOfficerDecision(CITY, i, false);

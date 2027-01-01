@@ -11,6 +11,9 @@ import { OFFICER_POSTS, OFFICER_POST_KINDS } from '../../data/officerPosts';
 import { MONEY } from '../../data/terms';
 import type { Command } from '../../models/command';
 import InfoTap from '../shared/InfoTap';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 
 const percent = (odds: number) => `${Math.round(odds * 100)}%`;
 
@@ -36,6 +39,7 @@ function CommandCard({ command }: { command: Command }) {
   const petitionForPost = useGameStore(s => s.petitionForPost);
   const appointOfficer = useGameStore(s => s.appointOfficer);
   const answerPetition = useGameStore(s => s.answerPetition);
+  const { replyTo, setReply } = useReply();
 
   const state = { family, clans, obligations, commands, senate, tribuneHolder, lifetimeDignitas, year, turnNumber, seasonIndex };
   const ours = command.holderOwner === 'player';
@@ -81,21 +85,23 @@ function CommandCard({ command }: { command: Command }) {
             {open.map(kind => (
               <View key={kind} style={styles.buttons}>
                 {ours ? (
-                  <ActionButton label={`Name ${OFFICER_POSTS[kind].name}`} onPress={() => appointOfficer(command.id, man.id, kind)} />
+                  <ActionButton label={`Name ${OFFICER_POSTS[kind].name}`} onPress={() => setReply(man.id, appointOfficer(command.id, man.id, kind))} />
                 ) : (
                   <>
                     <ActionButton
                       label={`Petition for ${OFFICER_POSTS[kind].name} (${percent(petitionOdds(state, command, man, kind, false))})`}
-                      onPress={() => petitionForPost(command.id, man.id, kind, false)}
+                      onPress={() => setReply(man.id, petitionForPost(command.id, man.id, kind, false))}
                     />
                     <ActionButton
                       label={`As a favour (${percent(petitionOdds(state, command, man, kind, true))})`}
-                      onPress={() => petitionForPost(command.id, man.id, kind, true)}
+                      onPress={() => setReply(man.id, petitionForPost(command.id, man.id, kind, true))}
                     />
                   </>
                 )}
               </View>
             ))}
+            {/* The chance is the same for every post; each is still answered on its own. */}
+            <AgreementNote dark agreement={agreementOdds(man, { kind: 'post', post: open[0] })} reply={replyTo(man.id)} />
           </View>
         );
       })}
@@ -110,6 +116,7 @@ export default function CommandPanel() {
   const commands = useGameStore(s => s.commands);
   const serveInRanks = useGameStore(s => s.serveInRanks);
   const tribuneHolder = useGameStore(s => s.tribuneHolder);
+  const { replyTo, setReply } = useReply();
 
   const recruits = family.filter(c => canServeInRanks({ family, year, wars, tribuneHolder }, c));
   if (commands.length === 0 && !isAtWar({ wars })) return null;
@@ -130,11 +137,14 @@ export default function CommandPanel() {
           <InfoTap termId="war-service">
             <Text style={styles.rowSub}>A man who has never served cannot be tribune or prefect.</Text>
           </InfoTap>
-          <View style={styles.buttons}>
-            {recruits.map(c => (
-              <ActionButton key={c.id} label={`Send ${c.name} to the legions`} onPress={() => serveInRanks(c.id)} />
-            ))}
-          </View>
+          {recruits.map(c => (
+            <View key={c.id}>
+              <View style={styles.buttons}>
+                <ActionButton label={`Send ${c.name} to the legions`} onPress={() => setReply(c.id, serveInRanks(c.id))} />
+              </View>
+              <AgreementNote dark agreement={agreementOdds(c, { kind: 'service' })} reply={replyTo(c.id)} />
+            </View>
+          ))}
         </View>
       )}
     </View>

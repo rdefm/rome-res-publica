@@ -17,6 +17,9 @@ import { recentCauses } from '../../engine/strainEngine';
 import { leaderOfficeLine, leaderStatus } from '../../engine/characterViewEngine';
 import PersonAmbition from '../person/PersonAmbition';
 import InfoTap from '../shared/InfoTap';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 import PersonMemory from './PersonMemory';
 import { BIAS_LABELS } from '../../data/terms';
 
@@ -34,11 +37,13 @@ function IntelPickerModal({
   visible: boolean;
   leader: ClanLeader;
   onClose: () => void;
-  onPick: (agentId: string) => void;
+  /** The reply if the agent refuses, or null. */
+  onPick: (agentId: string) => string | null;
 }) {
   const family = useGameStore(s => s.family);
   const eligible = family.filter(c => c.age >= 18);
   const groundwork = leader.intelGroundwork ?? 0;
+  const { replyTo, setReply } = useReply();
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -48,22 +53,30 @@ function IntelPickerModal({
           {eligible.length === 0 && (
             <Text style={ip.empty}>No adult family member available to send.</Text>
           )}
+          <ScrollView>
           {eligible.map(c => {
             const chance = gatherChance(effectiveSkill(c, 'intrigus'), groundwork);
             return (
-              <TouchableOpacity
-                key={c.id}
-                style={ip.row}
-                onPress={() => { onPick(c.id); onClose(); }}
-              >
-                <View style={ip.rowInner}>
-                  <Text style={ip.rowName}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
-                  <Text style={ip.rowSub}>Intrigus {effectiveSkill(c, 'intrigus')}</Text>
-                </View>
-                <Text style={ip.rowChance}>{Math.round(chance * 100)}%</Text>
-              </TouchableOpacity>
+              <View key={c.id}>
+                <TouchableOpacity
+                  style={ip.row}
+                  onPress={() => {
+                    const reply = onPick(c.id);
+                    setReply(c.id, reply);
+                    if (!reply) onClose();
+                  }}
+                >
+                  <View style={ip.rowInner}>
+                    <Text style={ip.rowName}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
+                    <Text style={ip.rowSub}>Intrigus {effectiveSkill(c, 'intrigus')}</Text>
+                  </View>
+                  <Text style={ip.rowChance}>{Math.round(chance * 100)}%</Text>
+                </TouchableOpacity>
+                <AgreementNote dark agreement={agreementOdds(c, { kind: 'intrigue' })} reply={replyTo(c.id)} />
+              </View>
             );
           })}
+          </ScrollView>
         </View>
       </TouchableOpacity>
     </Modal>
@@ -83,6 +96,7 @@ const ip = StyleSheet.create({
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     padding: SPACING.md,
+    maxHeight: '80%',
   },
   title: {
     color: COLORS.goldDim,

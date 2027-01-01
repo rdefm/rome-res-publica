@@ -7,6 +7,7 @@ import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
 import { refusalOf } from '../engine/requestEngine';
 import { create } from 'zustand';
 import type { Character, PendingSuccession, Regency, CadetBranch } from '../models/character';
+import type { Request } from '../models/request';
 import type { Bill, ActiveLaw } from '../models/bill';
 import { migrateLawIds } from '../engine/lawEngine';
 import type { Clan } from '../models/clan';
@@ -76,7 +77,7 @@ import {
 import type { Command, OfficerPostKind } from '../models/command';
 import { spendWarChest, houseChest, recordService } from '../engine/commandEngine';
 import { nameDictator, sittingDictator, syncDictatorPower, syncRefusal } from '../engine/dictatorEngine';
-import { petitionForPost, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
+import { petitionForPost, petitionOpen, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
 import { trainingOptions } from '../engine/characterViewEngine';
 import { processSeason, buildTriumphBill } from '../engine/turnSequencer';
 import { grantMilestoneTraits, incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
@@ -817,7 +818,8 @@ export interface GameActions {
   buyInfluence: (leaderId: string) => void;
   forgeAlliance: (leaderId: string) => void;
   arrangeMarriageForum: (leaderId: string) => void;
-  gatherIntelligence: (leaderId: string, agentId: string) => void;
+  /** The reply if the relative refuses, or null. */
+  gatherIntelligence: (leaderId: string, agentId: string) => string | null;
 
   // Phase 4, Chunk P4-B — Secret verbs
   leverageSecretForBill: (secretId: string, billId: string, direction: 'for' | 'against') => void;
@@ -826,7 +828,8 @@ export interface GameActions {
   stopExtortion: (secretId: string) => void;
   burnSecret: (secretId: string) => void;
   payOffSecret: (secretId: string) => void;
-  discreditSecret: (secretId: string, agentId: string) => void;
+  /** The reply if the relative refuses, or null. */
+  discreditSecret: (secretId: string, agentId: string) => string | null;
 
   // Cursus
   declareCampaign: (officeId: OfficeId) => void;
@@ -877,7 +880,8 @@ export interface GameActions {
   setTrialSpeaker: (trialId: string, characterId: string) => void;
   // Trials — the Basilica's prep catalog (Phase 4, Chunk P4-D). Supersedes
   // takeTrialAction/TRIAL_ACTIONS (retired) — every verb, both seats.
-  gatherTrialEvidence: (trialId: string, agentId: string) => void;
+  /** The reply if the relative refuses, or null. */
+  gatherTrialEvidence: (trialId: string, agentId: string) => string | null;
   presentSecretAsEvidence: (trialId: string, secretId: string) => void;
   secureTrialWitness: (trialId: string) => void;
   prepareTrialOration: (trialId: string) => void;
@@ -935,12 +939,13 @@ export interface GameActions {
    *  the real muster flow. Spawns a fresh Army with the given shape. */
   spawnArmy: (army: Army) => void;
   combineArmies: (armyIdA: string, armyIdB: string) => void;
-  divideArmy: (armyId: string, unitIds: string[], newCommanderId?: string | null) => void;
+  /** The reply if the relative refuses, or null. */
+  divideArmy: (armyId: string, unitIds: string[], newCommanderId?: string | null) => string | null;
   /** Character must exist in `family` (i.e. be alive — this codebase has no
    *  other "is this character alive" signal); no location gate is enforced
    *  since Character has no location field at all today — the plan's own
-   *  fallback allowance for exactly this case. */
-  assignArmyCommander: (armyId: string, characterId: string | null) => void;
+   *  fallback allowance for exactly this case. Returns the reply if the relative refuses, or null. */
+  assignArmyCommander: (armyId: string, characterId: string | null) => string | null;
   setArmyStance: (armyId: string, stance: Army['stance']) => void;
   /** Campaign Map plan, Chunk C3 — raises one cohort in `regionId` at the
    *  given tier. `targetArmyId`, if given, must be a player-owned Army
@@ -950,14 +955,14 @@ export interface GameActions {
    *  — the panel is expected to disable the button first). */
   raiseTroops: (regionId: RegionId, tier: MusterTier, targetArmyId?: string | null) => void;
 
-  /** Asks an NPC consul for an officer's post, optionally as a favour. */
-  petitionForPost: (commandId: string, characterId: string, kind: OfficerPostKind, asFavour: boolean) => void;
-  /** A consul of the house names one of his own men. */
-  appointOfficer: (commandId: string, characterId: string, kind: OfficerPostKind) => void;
+  /** Asks an NPC consul for an officer's post, optionally as a favour. Returns the reply if the relative refuses, or null. */
+  petitionForPost: (commandId: string, characterId: string, kind: OfficerPostKind, asFavour: boolean) => string | null;
+  /** A consul of the house names one of his own men. Returns the reply if the relative refuses, or null. */
+  appointOfficer: (commandId: string, characterId: string, kind: OfficerPostKind) => string | null;
   /** A consul of the house grants or refuses a leader's petition. */
   answerPetition: (commandId: string, petitionId: string, accept: boolean) => void;
-  /** Sends a man of the house to serve in the ranks, which goes on his record. */
-  serveInRanks: (characterId: string) => void;
+  /** Sends a man of the house to serve in the ranks, which goes on his record. Returns the reply if the relative refuses, or null. */
+  serveInRanks: (characterId: string) => string | null;
 
   // ── Campaign Map plan, Chunk C5 — Movement ───────────────────────────────
   /** Issues (or replaces) `armyId`'s order for this season — the ONLY entry
@@ -1004,10 +1009,13 @@ export interface GameActions {
   /** Military Overhaul M8 — army-scope, once per year (see the action's own comment). */
   payDonative: (characterId: string) => void;
   updateLocalSupportForPlayer: (provinceId: string, delta: number) => void;
-  startCampaign: (provinceId: string, type: CampaignState['type']) => void;
+  /** `volunteerId` also sends that relative as its officer; if they refuse, no
+   *  campaign starts. Returns the reply if a relative refuses, or null. */
+  startCampaign: (provinceId: string, type: CampaignState['type'], volunteerId?: string) => string | null;
   /** The War Room: one allocation a season on a campaign the house commands. */
   commitCampaignSeason: (provinceId: string, allocation: CampaignAllocation) => void;
-  volunteerOfficer: (provinceId: string, characterId: string) => void;
+  /** The reply if the relative refuses, or null. */
+  volunteerOfficer: (provinceId: string, characterId: string) => string | null;
   resolveOfficerDecision: (provinceId: string, decisionIndex: number, tookRisk: boolean) => void;
 
   // ── Military Overhaul M4 — battle bridge ──────────────────────────────────
@@ -1122,8 +1130,8 @@ export interface GameActions {
   /**
    * Declare a family member as Tribune of the Plebs candidate.
    * Blocked if the character already holds another office, or if tribuneHolder is set.
+   * Returns the reply if the relative refuses, or null.
    */
-  /** The reply if the relative refuses, or null. */
   declareTribuneCandidate: (characterId: string) => string | null;
 
   /** Dismiss the office action result modal. */
@@ -1152,6 +1160,12 @@ export interface GameActions {
   /** Stamp lastActiveAt = Date.now(). Called on foreground/background by App.tsx. */
   tickLastActive: () => void;
 }
+
+/** The reply if this relative refuses what is asked, or null. */
+const refusalFrom = (s: GameState, characterId: string | null | undefined, request: Request): string | null => {
+  const person = s.family.find(c => c.id === characterId);
+  return person ? refusalOf(s, person, request) : null;
+};
 
 /** The house once one of its own is given an army to command. */
 const givenArmy = (s: GameState, characterId: string, armyName: string) =>
@@ -2602,7 +2616,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   // groundwork; failure raises groundwork toward a future attempt.
   gatherIntelligence: (leaderId, agentId) => {
     const s = get();
-    if (s.fides < BALANCE.secrets.gatherCostFides) return;
+    if (s.fides < BALANCE.secrets.gatherCostFides) return null;
+    const refused = refusalFrom(s, agentId, { kind: 'intrigue' });
+    if (refused) return refused;
     const label = turnLabel(s);
     const gatherRng = actionRng(`gather:${leaderId}`);
     const result = attemptGather(s, leaderId, agentId, gatherRng(), gatherRng);
@@ -2627,6 +2643,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       ...bumpActions(s),
       ...bumpSpend(s, { fides: BALANCE.secrets.gatherCostFides }),
     });
+    return null;
   },
 
   // ─── Phase 4, Chunk P4-B — Secret verbs ────────────────────────────────────
@@ -2770,11 +2787,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const secret = s.secrets.find(sec => sec.id === secretId);
     // See payOffSecret's comment — 'extorting' must remain counterable too.
     if (!secret || secret.holder === 'player' || secret.subject.kind !== 'family'
-      || (secret.status !== 'held' && secret.status !== 'extorting') || !secret.discovered) return;
-    if (s.fides < BALANCE.secrets.discreditCostFides) return;
+      || (secret.status !== 'held' && secret.status !== 'extorting') || !secret.discovered) return null;
+    if (s.fides < BALANCE.secrets.discreditCostFides) return null;
     const agent = s.family.find(c => c.id === agentId);
-    if (!agent) return;
+    if (!agent) return null;
 
+    const refused = refusalFrom(s, agentId, { kind: 'intrigue' });
+    if (refused) return refused;
     const result = attemptDiscredit(secret, effectiveSkill(agent, 'intrigus'), actionRng(`discredit:${secretId}`)());
     const label = turnLabel(s);
     set({
@@ -2793,6 +2812,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       ...bumpActions(s),
       ...bumpSpend(s, { fides: BALANCE.secrets.discreditCostFides }),
     });
+    return null;
   },
 
   // ─── Cursus ──────────────────────────────────────────────────────────────────
@@ -3266,14 +3286,16 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   gatherTrialEvidence: (trialId, agentId) => {
     const s = get();
     const trial = s.trials.find(t => t.id === trialId);
-    if (!trial || trial.status !== 'preparing' || s.turnNumber >= trial.startsSeason) return;
+    if (!trial || trial.status !== 'preparing' || s.turnNumber >= trial.startsSeason) return null;
     const usesSoFar = trial.playerPrep.actionsUsed.filter(a => a === 'gather_evidence').length;
-    if (usesSoFar >= BALANCE.trials.prep.gatherEvidenceMaxUses) return;
+    if (usesSoFar >= BALANCE.trials.prep.gatherEvidenceMaxUses) return null;
     const agent = s.family.find(c => c.id === agentId);
-    if (!agent) return;
+    if (!agent) return null;
     const cost = gatherEvidenceCost(usesSoFar);
-    if (s.fides < cost) return;
+    if (s.fides < cost) return null;
 
+    const refused = refusalFrom(s, agentId, { kind: 'intrigue' });
+    if (refused) return refused;
     const label = turnLabel(s);
     set({
       fides: s.fides - cost,
@@ -3285,6 +3307,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       ...bumpActions(s),
       ...bumpSpend(s, { fides: cost }),
     });
+    return null;
   },
 
   presentSecretAsEvidence: (trialId, secretId) => {
@@ -4181,29 +4204,35 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   divideArmy: (armyId, unitIds, newCommanderId = null) => {
     const s = get();
     const army = s.armies.find(ar => ar.id === armyId);
-    if (!army) return;
+    if (!army) return null;
 
     const result = engineDivideArmy(army, unitIds, `army-${Date.now()}`, newCommanderId);
-    if (!result) return;
+    if (!result) return null;
     const [remaining, split] = result;
 
+    const refused = refusalFrom(s, newCommanderId, { kind: 'command' });
+    if (refused) return refused;
     const label = turnLabel(s);
     set({
       family: newCommanderId ? givenArmy(s, newCommanderId, split.name) : s.family,
       armies: [...s.armies.filter(ar => ar.id !== armyId), remaining, split],
       log: [...s.log, mkLog(label, `${army.name} divides — ${split.units.length} unit(s) form ${split.name}.`, 'neutral')],
     });
+    return null;
   },
 
   assignArmyCommander: (armyId, characterId) => {
     const s = get();
-    if (characterId && !s.family.some(c => c.id === characterId)) return; // must be alive (i.e. in family)
+    if (characterId && !s.family.some(c => c.id === characterId)) return null; // must be alive (i.e. in family)
     const army = s.armies.find(ar => ar.id === armyId);
-    if (!army || army.commanderId === characterId) return;
+    if (!army || army.commanderId === characterId) return null;
+    const refused = refusalFrom(s, characterId, { kind: 'command' });
+    if (refused) return refused;
     set({
       family: characterId ? givenArmy(s, characterId, army.name) : s.family,
       armies: s.armies.map(ar => ar.id === armyId ? { ...ar, commanderId: characterId } : ar),
     });
+    return null;
   },
 
   setArmyStance: (armyId, stance) => {
@@ -4314,21 +4343,28 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   petitionForPost: (commandId, characterId, kind, asFavour) => {
     const s = get();
+    if (!petitionOpen(s, commandId, characterId, kind)) return null;
+    const refused = refusalFrom(s, characterId, { kind: 'post', post: kind });
+    if (refused) return refused;
     const result = petitionForPost(s, commandId, characterId, kind, asFavour,
       actionRng(`petition:${commandId}:${characterId}`));
-    if (!result) return;
+    if (!result) return null;
     set({
       ...result.patch,
       log: [...s.log, mkLog(turnLabel(s), result.log, result.granted ? 'good' : 'neutral')],
       ...bumpActions(s),
     });
+    return null;
   },
 
   appointOfficer: (commandId, characterId, kind) => {
     const s = get();
     const result = appointFamily(s, commandId, characterId, kind);
-    if (!result) return;
+    if (!result) return null;
+    const refused = refusalFrom(s, characterId, { kind: 'post', post: kind });
+    if (refused) return refused;
     set({ ...result.patch, log: [...s.log, mkLog(turnLabel(s), result.log, 'good')], ...bumpActions(s) });
+    return null;
   },
 
   answerPetition: (commandId, petitionId, accept) => {
@@ -4341,12 +4377,15 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   serveInRanks: (characterId) => {
     const s = get();
     const character = s.family.find(c => c.id === characterId);
-    if (!character || !canServeInRanks(s, character)) return;
+    if (!character || !canServeInRanks(s, character)) return null;
+    const refused = refusalFrom(s, characterId, { kind: 'service' });
+    if (refused) return refused;
     set({
       family: actedFor(recordService(s.family, [characterId], s.year), characterId, 'service', s.turnNumber),
       log: [...s.log, mkLog(turnLabel(s), `${character.name} goes to serve in the ranks.`, 'neutral')],
       ...bumpActions(s),
     });
+    return null;
   },
 
   // ── Campaign Map plan, Chunk C5 — Movement ───────────────────────────────
@@ -5176,16 +5215,20 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     }));
   },
 
-  startCampaign: (provinceId, type) => {
+  startCampaign: (provinceId, type, volunteerId) => {
     const s = get();
     const city = s.cities.find(p => p.id === provinceId);
-    if (!city || city.activeCampaign) return;
+    if (!city || city.activeCampaign) return null;
 
     // Commander: player family member who is currently governor, otherwise NPC (null)
     const governorCharId = city.playerGovernor?.characterId ?? null;
     const commanderCharacterId = (governorCharId && s.family.some(c => c.id === governorCharId))
       ? governorCharId
       : null;
+
+    const refused = refusalFrom(s, commanderCharacterId, { kind: 'command' })
+      ?? (volunteerId ? refusalFrom(s, volunteerId, { kind: 'service' }) : null);
+    if (refused) return refused;
 
     const newCampaign: CampaignState = {
       id:                `campaign-${Date.now()}`,
@@ -5213,6 +5256,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       )],
       ...bumpActions(s),
     });
+    if (volunteerId) get().volunteerOfficer(provinceId, volunteerId);
+    return null;
   },
 
   commitCampaignSeason: (provinceId, allocation) => {
@@ -5259,9 +5304,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   volunteerOfficer: (provinceId, characterId) => {
     const s = get();
     const city = s.cities.find(p => p.id === provinceId);
-    if (!city?.activeCampaign) return;
+    if (!city?.activeCampaign) return null;
     const character = s.family.find(c => c.id === characterId);
-    if (!character || characterId === city.activeCampaign.commanderCharacterId) return;
+    if (!character || characterId === city.activeCampaign.commanderCharacterId) return null;
+
+    // Naming the same man again is not a new duty.
+    const renamed = city.officerVolunteer?.characterId === characterId;
+    const refused = renamed ? null : refusalFrom(s, characterId, { kind: 'service' });
+    if (refused) return refused;
 
     const volunteer: OfficerVolunteerState = {
       campaignId:        city.activeCampaign.id,
@@ -5279,8 +5329,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       cities: s.cities.map(p =>
         p.id === provinceId ? { ...p, officerVolunteer: volunteer } : p
       ),
-      // Naming the same man again is not a new duty.
-      family: city.officerVolunteer?.characterId === characterId
+      family: renamed
         ? s.family
         : actedFor(recordService(s.family, [characterId], s.year), characterId, 'service', s.turnNumber),
       log: [...s.log, mkLog(
@@ -5290,6 +5339,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       )],
       ...bumpActions(s),
     });
+    return null;
   },
 
   resolveOfficerDecision: (provinceId, decisionIndex, tookRisk) => {

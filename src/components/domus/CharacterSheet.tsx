@@ -15,6 +15,7 @@ import PortraitRoundel from '../shared/PortraitRoundel';
 import ConfirmModal from '../shared/ConfirmModal';
 import AgreementNote from '../shared/AgreementNote';
 import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 import PersonAmbition from '../person/PersonAmbition';
 import PlayerAmbitionTracker from './PlayerAmbitionTracker';
 import { hasComeOfAge } from '../../engine/personalAmbitionEngine';
@@ -56,12 +57,18 @@ function Actions({ character }: { character: Character }) {
         </React.Fragment>
       ))}
       {offersService && (
-        <ActionRow
-          title="Send to the legions"
-          detail={barrier ?? 'A campaign season in the ranks. Only a man who has served can be tribune or prefect.'}
-          disabled={barrier !== null}
-          onPress={() => state.serveInRanks(character.id)}
-        />
+        <>
+          <ActionRow
+            title="Send to the legions"
+            detail={barrier ?? 'A campaign season in the ranks. Only a man who has served can be tribune or prefect.'}
+            disabled={barrier !== null}
+            onPress={() => setReply('service', state.serveInRanks(character.id))}
+          />
+          <AgreementNote
+            agreement={barrier === null ? agreementOdds(character, { kind: 'service' }) : null}
+            reply={replyTo('service')}
+          />
+        </>
       )}
       <ConfirmModal
         visible={confirmingRefusal}

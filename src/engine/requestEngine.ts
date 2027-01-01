@@ -1,5 +1,6 @@
 // ─── Requests a relative can refuse (characters ticket 13) ───────────────────
-// A relative asked to train or stand for office may say no. The chance comes
+// A relative asked to train, stand for office, serve, take a post, command or
+// act in intrigue may say no. The chance comes
 // from their loyalty stage, their traits and what the request does to their
 // ambition. The roll hangs on the run, the person, the request and the season,
 // so asking again gets the same answer unless the chance has changed. Pure.
@@ -13,9 +14,23 @@ import { LOYALTY_STAGE_NAMES, loyaltyStage } from './loyaltyEngine';
 import { getPersonalAmbition } from './personalAmbitionEngine';
 import { getTrait, traitIds } from './traitEngine';
 
-const requestType = (r: Request): RequestType => (r.kind === 'train' ? `train-${r.skill}` : 'office');
+const requestType = (r: Request): RequestType => (r.kind === 'train' ? `train-${r.skill}` : r.kind);
 
-const AMBITION_ACT: Record<Request['kind'], AmbitionAct> = { train: 'training', office: 'office' };
+const AMBITION_ACT: Record<Request['kind'], AmbitionAct> = {
+  train: 'training', office: 'office', service: 'service', post: 'service',
+  command: 'command', intrigue: 'intrigue',
+};
+
+/** What the roll hangs on besides the person and season. Command and intrigue
+ *  get one answer whatever the army or target, so neither can be shopped for. */
+function rollKey(r: Request): string {
+  switch (r.kind) {
+    case 'train': return `train:${r.skill}`;
+    case 'office': return `office:${r.officeId}`;
+    case 'post': return `post:${r.post}`;
+    default: return r.kind;
+  }
+}
 
 /** Names the ambition only once it is known. */
 function ambitionFactor(person: Character, act: AmbitionAct): Agreement['factors'][number] | null {
@@ -61,8 +76,7 @@ export function refusalOf(
 ): string | null {
   const odds = agreementOdds(person, request);
   if (!odds) return null;
-  const what = request.kind === 'train' ? `train:${request.skill}` : `office:${request.officeId}`;
-  const roll = deriveRng(run.rngSeed, run.turnNumber, `action:request:${person.id}:${what}`)();
+  const roll = deriveRng(run.rngSeed, run.turnNumber, `action:request:${person.id}:${rollKey(request)}`)();
   if (roll * 100 < odds.chance) return null;
   return `${person.name} refuses. Nothing has been spent, and the answer stands this season unless the chance changes.`;
 }

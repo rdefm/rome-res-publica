@@ -10,6 +10,9 @@
 
 import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useState } from 'react';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView, ViewStyle, TextStyle } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import type { Army, ArmyUnit } from '../../models/army';
@@ -55,7 +58,8 @@ interface ArmyCardProps {
   combineEligible: boolean;
   onCombinePress: () => void;
   onDivide: (unitIds: string[]) => void;
-  onAssignCommander: (characterId: string | null) => void;
+  /** The reply if the relative refuses, or null. */
+  onAssignCommander: (characterId: string | null) => string | null;
   onSetStance: (stance: Army['stance']) => void;
   /** Chunk C5 — the map itself owns order-mode UI (reachability highlights,
    *  destination taps), so this only signals "start ordering this army" up
@@ -81,6 +85,8 @@ export default function ArmyCard({
   const [dividePickerOpen, setDividePickerOpen] = useState(false);
   const [commanderPickerOpen, setCommanderPickerOpen] = useState(false);
   const [pickedUnitIds, setPickedUnitIds] = useState<string[]>([]);
+
+  const { replyTo, setReply } = useReply();
 
   const commander = army.commanderId ? family.find(c => c.id === army.commanderId) : null;
   const isLeaderless = !army.commanderId;
@@ -270,14 +276,25 @@ export default function ArmyCard({
                 <Text style={styles.pickRowText}>— Leave leaderless —</Text>
               </TouchableOpacity>
               {family.map(character => (
-                <TouchableOpacity
-                  key={character.id}
-                  style={styles.pickRow}
-                  onPress={() => { onAssignCommander(character.id); setCommanderPickerOpen(false); }}
-                  activeOpacity={0.75}
-                >
-                  <Text style={styles.pickRowText}>{character.name} · Martial {effectiveSkill(character, 'martial')}/10</Text>
-                </TouchableOpacity>
+                <View key={character.id}>
+                  <TouchableOpacity
+                    style={styles.pickRow}
+                    onPress={() => {
+                      const key = `${army.id}:${character.id}`;
+                      const reply = onAssignCommander(character.id);
+                      setReply(key, reply);
+                      if (!reply) setCommanderPickerOpen(false);
+                    }}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={styles.pickRowText}>{character.name} · Martial {effectiveSkill(character, 'martial')}/10</Text>
+                  </TouchableOpacity>
+                  <AgreementNote
+                    dark
+                    agreement={character.id === army.commanderId ? null : agreementOdds(character, { kind: 'command' })}
+                    reply={replyTo(`${army.id}:${character.id}`)}
+                  />
+                </View>
               ))}
             </ScrollView>
             <TouchableOpacity style={styles.modalBtnSecondary} onPress={() => setCommanderPickerOpen(false)} activeOpacity={0.75}>

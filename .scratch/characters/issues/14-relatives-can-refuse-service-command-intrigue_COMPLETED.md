@@ -13,16 +13,19 @@
 - Where the player picks from several relatives, show each one's chance in the list.
 - Clan leaders' kinsmen named to posts are not asked.
 
-- [ ] Each of these requests shows the chance and reasons, and can be refused
-- [ ] A refusal spends nothing and leaves the post, army or target as it was
-- [ ] Every route to the same request follows the rule
-- [ ] The commit message says what changes in play
-- [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
-- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Each of these requests shows the chance and reasons, and can be refused
+- [x] A refusal spends nothing and leaves the post, army or target as it was
+- [x] Every route to the same request follows the rule
+- [x] The commit message says what changes in play
+- [x] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
+- [x] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 - From ticket 09: an office, officer post, embassy or army command raises loyalty by `BALANCE.loyalty.office`. Nothing in the game appoints a governor yet; whatever does so later should raise it too. An army commander can be removed and named again for the bonus each time: the design lead has been asked whether to limit that.
 
 ## Comments
 
 - From ticket 13: add the new requests to `engine/requestEngine.ts` and `BALANCE.requests.traits`; the four traits' descriptions name only training and office so far. Open for the design lead: a lesson from the pater (`teach-son`, `letter-son` in `dayEngine`) raises a son's skill without asking, so a Defiant son cannot refuse it.
+- Built. Command and intrigue get one answer a season whatever the army or target; each officer post kind is answered on its own, as each office is. Numbers are placeholders in `BALANCE.requests`.
+- Open for the design lead: should these also ask? Battle wing captains (`BattleScreen`, `DeploymentBoard.setCaptain`) and an ambassador posting (`buildAmbassadorPostingBill`) name a relative without asking. A man who refuses one post kind can still be asked for another.
+- Seen, not fixed: the "Volunteer as Captain" list on a revolt (`MilitaryTab`) offers every member of the house, children and women included.

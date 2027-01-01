@@ -62,9 +62,9 @@ interface CitySheetProps {
   onSeekPosting: (provinceId: string) => void;
   onProposeIncorporation: (provinceId: string) => void;
   onProposeDeclareWar: (provinceId: string) => void;
-  onStartCampaign: (provinceId: string, type: CampaignState['type']) => void;
+  onStartCampaign: (provinceId: string, type: CampaignState['type'], volunteerId?: string) => string | null;
   onCommitCampaignSeason: (provinceId: string, allocation: CampaignAllocation) => void;
-  onVolunteerOfficer: (provinceId: string, characterId: string) => void;
+  onVolunteerOfficer: (provinceId: string, characterId: string) => string | null;
   onResolveOfficerDecision: (provinceId: string, decisionIndex: number, tookRisk: boolean) => void;
 }
 
@@ -273,9 +273,9 @@ export default function CitySheet({
                   playerDenarii={playerDenarii}
                   playerImperium={playerImperium}
                   officerVolunteer={officerVolunteer}
-                  onStartCampaign={(pid, type) => onStartCampaign(pid, type)}
+                  onStartCampaign={onStartCampaign}
                   onCommitCampaignSeason={(pid, alloc) => onCommitCampaignSeason(pid, alloc)}
-                  onVolunteerOfficer={(pid, charId) => onVolunteerOfficer(pid, charId)}
+                  onVolunteerOfficer={onVolunteerOfficer}
                   onResolveOfficerDecision={(pid, idx, risk) => onResolveOfficerDecision(pid, idx, risk)}                />
 
                 {showMilitarySection && militaryCharacter && (

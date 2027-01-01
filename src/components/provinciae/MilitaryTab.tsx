@@ -31,6 +31,9 @@ import { MONEY } from '../../data/terms';
 import { useGameStore } from '../../state/gameStore';
 import { BALANCE } from '../../data/balance';
 import InfoTap from '../shared/InfoTap';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 import ConfirmModal from '../shared/ConfirmModal';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -43,9 +46,9 @@ interface MilitaryTabProps {
   playerImperium: number;
   officerVolunteer: OfficerVolunteerState | null;
 
-  onStartCampaign: (provinceId: string, type: CampaignState['type']) => void;
+  onStartCampaign: (provinceId: string, type: CampaignState['type'], volunteerId?: string) => string | null;
   onCommitCampaignSeason: (provinceId: string, allocation: CampaignAllocation) => void;
-  onVolunteerOfficer: (provinceId: string, characterId: string) => void;
+  onVolunteerOfficer: (provinceId: string, characterId: string) => string | null;
   onResolveOfficerDecision: (provinceId: string, decisionIndex: number, tookRisk: boolean) => void;
 }
 
@@ -68,6 +71,7 @@ export default function MilitaryTab({
   const [strategy, setStrategy] = useState<CampaignAllocation['strategy']>('probe');
   const [morale, setMorale] = useState<CampaignAllocation['morale']>('pay');
   const [selectedVolunteerId, setSelectedVolunteerId] = useState<string | null>(null);
+  const { replyTo, setReply } = useReply();
 
   // Military Overhaul M8 — army roster (units stationed in THIS province).
   const flags = useGameStore(s => s.flags);
@@ -123,15 +127,22 @@ export default function MilitaryTab({
 
           {playerGovernorChar ? (
             // ── Path A: player family member is governor → lead as commander ──
-            <TouchableOpacity
-              style={styles.suppressionBtn}
-              onPress={() => onStartCampaign(province.id, 'suppression')}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.suppressionBtnText}>
-                ⚔ Lead Suppression — {playerGovernorChar.name} commands
-              </Text>
-            </TouchableOpacity>
+            <>
+              <TouchableOpacity
+                style={styles.suppressionBtn}
+                onPress={() => setReply(`lead:${province.id}`, onStartCampaign(province.id, 'suppression'))}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.suppressionBtnText}>
+                  ⚔ Lead Suppression — {playerGovernorChar.name} commands
+                </Text>
+              </TouchableOpacity>
+              <AgreementNote
+                dark
+                agreement={agreementOdds(playerGovernorChar, { kind: 'command' })}
+                reply={replyTo(`lead:${province.id}`)}
+              />
+            </>
           ) : (
             // ── Path B: no player governor → volunteer a family member as captain ──
             <>
@@ -140,32 +151,34 @@ export default function MilitaryTab({
                 under the Senate's appointed commander:
               </Text>
               {family.map(char => (
-                <TouchableOpacity
-                  key={char.id}
-                  style={[
-                    styles.volunteerCard,
-                    selectedVolunteerId === char.id && styles.volunteerCardSelected,
-                  ]}
-                  onPress={() => setSelectedVolunteerId(char.id)}
-                  activeOpacity={0.75}
-                >
-                  <View>
-                    <Text style={styles.volunteerName}>{char.name}</Text>
-                    <Text style={styles.volunteerStats}>
-                      Martial {effectiveSkill(char, 'martial')}/10 · Age {char.age}
-                    </Text>
-                  </View>
-                  {selectedVolunteerId === char.id && (
-                    <Text style={styles.volunteerTick}>✓</Text>
-                  )}
-                </TouchableOpacity>
+                <View key={char.id}>
+                  <TouchableOpacity
+                    style={[
+                      styles.volunteerCard,
+                      selectedVolunteerId === char.id && styles.volunteerCardSelected,
+                    ]}
+                    onPress={() => setSelectedVolunteerId(char.id)}
+                    activeOpacity={0.75}
+                  >
+                    <View>
+                      <Text style={styles.volunteerName}>{char.name}</Text>
+                      <Text style={styles.volunteerStats}>
+                        Martial {effectiveSkill(char, 'martial')}/10 · Age {char.age}
+                      </Text>
+                    </View>
+                    {selectedVolunteerId === char.id && (
+                      <Text style={styles.volunteerTick}>✓</Text>
+                    )}
+                  </TouchableOpacity>
+                  <AgreementNote dark agreement={agreementOdds(char, { kind: 'service' })} />
+                </View>
               ))}
               <TouchableOpacity
                 style={[styles.suppressionBtn, !selectedVolunteerId && styles.btnDisabled]}
                 onPress={() => {
                   if (selectedVolunteerId) {
-                    onStartCampaign(province.id, 'suppression');
-                    onVolunteerOfficer(province.id, selectedVolunteerId);
+                    setReply(`captain:${selectedVolunteerId}`,
+                      onStartCampaign(province.id, 'suppression', selectedVolunteerId));
                   }
                 }}
                 disabled={!selectedVolunteerId}
@@ -175,6 +188,7 @@ export default function MilitaryTab({
                   ⚔ Volunteer as Captain
                 </Text>
               </TouchableOpacity>
+              <AgreementNote dark reply={replyTo(`captain:${selectedVolunteerId}`)} />
             </>
           )}
         </View>
@@ -535,8 +549,11 @@ function VolunteerSection({
   onVolunteer,
 }: {
   candidates: Character[];
-  onVolunteer: (characterId: string) => void;
+  /** The reply if the relative refuses, or null. */
+  onVolunteer: (characterId: string) => string | null;
 }) {
+  const { replyTo, setReply } = useReply();
+
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>🛡 VOLUNTEER AS OFFICER</Text>
@@ -545,17 +562,19 @@ function VolunteerSection({
         3 decision points, and each success advances the campaign.
       </Text>
       {candidates.map(char => (
-        <TouchableOpacity
-          key={char.id}
-          style={styles.volunteerCard}
-          onPress={() => onVolunteer(char.id)}
-          activeOpacity={0.75}
-        >
-          <Text style={styles.volunteerName}>{char.name}</Text>
-          <Text style={styles.volunteerStats}>
-            Age {char.age} · Martial {effectiveSkill(char, 'martial')}/10
-          </Text>
-        </TouchableOpacity>
+        <View key={char.id}>
+          <TouchableOpacity
+            style={styles.volunteerCard}
+            onPress={() => setReply(char.id, onVolunteer(char.id))}
+            activeOpacity={0.75}
+          >
+            <Text style={styles.volunteerName}>{char.name}</Text>
+            <Text style={styles.volunteerStats}>
+              Age {char.age} · Martial {effectiveSkill(char, 'martial')}/10
+            </Text>
+          </TouchableOpacity>
+          <AgreementNote dark agreement={agreementOdds(char, { kind: 'service' })} reply={replyTo(char.id)} />
+        </View>
       ))}
       {candidates.length === 0 && (
         <Text style={styles.emptyDesc}>No eligible family members available.</Text>

@@ -156,7 +156,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'agreement',
     term: 'Agreement',
-    definition: 'A member of your house asked to train or stand for office may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses.',
+    definition: 'A member of your house asked to train, stand for office, serve in the legions, take an officer post, command an army or act as your agent in intrigue may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

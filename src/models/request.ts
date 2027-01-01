@@ -2,13 +2,21 @@
 
 import type { CharacterSkills } from './character';
 import type { OfficeId } from './office';
+import type { OfficerPostKind } from './command';
 
 export type Request =
   | { kind: 'train'; skill: keyof CharacterSkills }
-  | { kind: 'office'; officeId: OfficeId | 'tribune' };
+  | { kind: 'office'; officeId: OfficeId | 'tribune' }
+  /** Serving in the ranks, or volunteering as a campaign's officer. */
+  | { kind: 'service' }
+  | { kind: 'post'; post: OfficerPostKind }
+  /** Commanding an army or a campaign. */
+  | { kind: 'command' }
+  /** Acting as the agent in intrigue. */
+  | { kind: 'intrigue' };
 
 /** What a trait can make someone keen or unwilling to do. */
-export type RequestType = `train-${keyof CharacterSkills}` | 'office';
+export type RequestType = `train-${keyof CharacterSkills}` | Exclude<Request['kind'], 'train'>;
 
 /** The chance of agreement and what it is made of, as event choices show odds. */
 export interface Agreement {

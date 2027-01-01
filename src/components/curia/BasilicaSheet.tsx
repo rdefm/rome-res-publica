@@ -26,6 +26,9 @@ import { isTrialFrozen } from '../../engine/officeTerms';
 import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import InfoTap from '../shared/InfoTap';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 
 // ─── Small pickers ────────────────────────────────────────────────────────────
 
@@ -35,26 +38,36 @@ function AgentPickerModal({
   visible: boolean;
   title: string;
   onClose: () => void;
-  onPick: (agentId: string, intrigus: number) => void;
+  /** The reply if the agent refuses, or null. */
+  onPick: (agentId: string) => string | null;
 }) {
   const family = useGameStore(s => s.family);
   const eligible = family.filter(c => c.age >= 18);
+  const { replyTo, setReply } = useReply();
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={pk.overlay} activeOpacity={1} onPress={onClose}>
         <View style={pk.modal}>
           <Text style={pk.title}>{title}</Text>
-          {eligible.map(c => (
-            <TouchableOpacity
-              key={c.id}
-              style={pk.row}
-              onPress={() => { onPick(c.id, effectiveSkill(c, 'intrigus')); onClose(); }}
-            >
-              <Text style={pk.rowLabel}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
-              <Text style={pk.rowSub}>+{gatherEvidenceBonus(effectiveSkill(c, 'intrigus'))} · Intrigus {effectiveSkill(c, 'intrigus')}</Text>
-            </TouchableOpacity>
-          ))}
+          <ScrollView>
+            {eligible.map(c => (
+              <View key={c.id}>
+                <TouchableOpacity
+                  style={pk.row}
+                  onPress={() => {
+                    const reply = onPick(c.id);
+                    setReply(c.id, reply);
+                    if (!reply) onClose();
+                  }}
+                >
+                  <Text style={pk.rowLabel}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
+                  <Text style={pk.rowSub}>+{gatherEvidenceBonus(effectiveSkill(c, 'intrigus'))} · Intrigus {effectiveSkill(c, 'intrigus')}</Text>
+                </TouchableOpacity>
+                <AgreementNote dark agreement={agreementOdds(c, { kind: 'intrigue' })} reply={replyTo(c.id)} />
+              </View>
+            ))}
+          </ScrollView>
           <TouchableOpacity style={pk.cancelBtn} onPress={onClose}>
             <Text style={pk.cancelBtnText}>Cancel</Text>
           </TouchableOpacity>
@@ -103,7 +116,7 @@ function ClanBribePickerModal({
 
 const pk = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: SPACING.lg },
-  modal: { backgroundColor: COLORS.panelElevated, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, padding: SPACING.md },
+  modal: { backgroundColor: COLORS.panelElevated, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, padding: SPACING.md, maxHeight: '80%' },
   title: { color: COLORS.goldDim, fontFamily: FONTS.ui, fontSize: 10, letterSpacing: 2, marginBottom: SPACING.sm },
   empty: { color: COLORS.dust, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, paddingVertical: SPACING.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: SPACING.sm, borderBottomWidth: 1, borderBottomColor: COLORS.border },

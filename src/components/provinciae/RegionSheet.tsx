@@ -48,7 +48,7 @@ interface RegionSheetProps {
   onClose: () => void;
   onCombineArmies: (armyIdA: string, armyIdB: string) => void;
   onDivideArmy: (armyId: string, unitIds: string[]) => void;
-  onAssignCommander: (armyId: string, characterId: string | null) => void;
+  onAssignCommander: (armyId: string, characterId: string | null) => string | null;
   onSetStance: (armyId: string, stance: Army['stance']) => void;
   onRaiseTroops: (tier: MusterTier, targetArmyId: string | null) => void;
   /** Chunk C5 — signals the parent (ProvinciaeScreen) to close this sheet

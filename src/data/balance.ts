@@ -1849,10 +1849,19 @@ export const BALANCE = {
     ambitionHurts: -35,
     /** By trait id, then by what is asked. */
     traits: {
-      aggressive: { 'train-martial': 20, 'train-rhetoric': -20 },
-      content: { 'train-rhetoric': -10, 'train-martial': -10, 'train-intrigus': -10, office: -35 },
-      ambitious: { 'train-rhetoric': 10, 'train-martial': 10, 'train-intrigus': 10, office: 20 },
-      cautious: { 'train-martial': -20, office: -20 },
+      aggressive: {
+        'train-martial': 20, 'train-rhetoric': -20,
+        service: 20, post: 20, command: 20, intrigue: -20,
+      },
+      content: {
+        'train-rhetoric': -10, 'train-martial': -10, 'train-intrigus': -10, office: -35,
+        service: -10, post: -35, command: -35, intrigue: -10,
+      },
+      ambitious: {
+        'train-rhetoric': 10, 'train-martial': 10, 'train-intrigus': 10, office: 20,
+        service: 10, post: 20, command: 20, intrigue: 10,
+      },
+      cautious: { 'train-martial': -20, office: -20, service: -20, post: -20, command: -20 },
     } as Record<string, Partial<Record<RequestType, number>>>,
     minChance: 5,
     /** The most a Defiant or Estranged one can reach. */
