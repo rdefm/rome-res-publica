@@ -23,3 +23,7 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Comments
+
+Found while mocking up (ticket 01): the store has `payRansom`, `negotiateRansom` and `refuseRansom`, but no screen calls them, so a captive relative has no choices today. Needs a design lead decision on whether the character view should offer them.

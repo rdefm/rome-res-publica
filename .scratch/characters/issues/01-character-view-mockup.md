@@ -19,3 +19,5 @@ Starting layout: see "Character view" in the spec.
 - [ ] Shows an action with its chance of agreement and reasons, and a refusal
 - [ ] Every action available on a relative or leader today has a place
 - [ ] The design lead has approved it, recorded under `## Comments`
+
+2027-01-01: Mockup at `plans/v2/mockups/14-character-view.html`, **awaiting the design lead's approval** (the ticket stays open until then). The open questions are listed in the mockup under "Please decide".

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Character view</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f0d0b;color:#f0ebe0;font-family:Georgia,serif;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:16px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+#phone{width:390px;height:844px;background:#1a1714;border:2px solid #4a3f2f;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;flex:none;padding-top:40px}
+#sheet{flex:1;overflow-y:auto;background:#e8dcc8;color:#2a1f0e;border-top:3px solid #8B6914;border-radius:14px 14px 0 0;padding:10px 12px 20px}
+h1{font:700 17px Cinzel,Georgia,serif;margin:0}
+h3{font:700 11px Cinzel,Georgia,serif;letter-spacing:2px;color:#8B6914;margin:12px 0 5px}
+.sm{font:11px system-ui;color:#5a4a30;line-height:1.4}
+.it{font:italic 12px Georgia;color:#4a3a22;line-height:1.4}
+.bad{color:#8b1a1a}.good{color:#3d6b4f}
+.head{display:flex;gap:10px}
+.face{width:76px;height:76px;flex:none;border-radius:38px;border:3px solid #8B6914;background:#c8b890 center/cover;display:flex;align-items:center;justify-content:center;font-size:34px}
+.who{flex:1;min-width:0}
+.close{align-self:flex-start;font-size:22px;width:32px;height:32px;color:#5a4a30}
+.status{display:inline-block;font:700 11px system-ui;border-radius:10px;padding:2px 8px;margin-top:4px;background:#c8b890}
+.status.alert{background:#8b1a1a;color:#fff}
+.skills{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.skills button{border:1px solid #b8a070;border-radius:6px;padding:4px 0 5px;background:#f3ead8;min-height:48px}
+.skills button.on{border-color:#8b1a1a;box-shadow:0 0 0 1px #8b1a1a}
+.skills b{display:block;font:700 20px system-ui}
+.skills span{display:block;font:10px system-ui;color:#5a4a30;text-transform:uppercase;letter-spacing:1px}
+.box{border:1px solid #b8a070;border-radius:6px;padding:7px 9px;background:#f3ead8;margin-top:6px}
+.line{display:flex;justify-content:space-between;gap:8px;font:12px system-ui;line-height:1.6}
+.bar{margin-top:8px}
+.track{height:9px;background:#c8b890;border-radius:5px;overflow:hidden;margin:2px 0}
+.track i{display:block;height:100%}
+.bar.thin .track{height:5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{display:flex;align-items:center;gap:5px;border:1px solid #8B6914;border-radius:14px;padding:3px 4px 3px 9px;font:700 11px Georgia;background:#d9c9a8}
+.chip button{width:22px;height:22px;border-radius:11px;border:1px solid #5a4a30;font:italic 700 12px Georgia}
+.chip button.on{background:#2a1f0e;color:#e8dcc8}
+.warn{border:1px dashed #8b1a1a;border-radius:6px;padding:5px 8px;margin-top:6px;font:12px system-ui;color:#8b1a1a}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border-bottom:1px solid #b8a070;min-height:44px;padding:5px 2px}
+.row b{display:block;font:700 13px Georgia}
+.row.off{opacity:.5}
+.row .r{text-align:right;white-space:nowrap;font:700 12px system-ui}
+.row .r small{display:block;font:11px system-ui;color:#5a4a30}
+.ask{background:#6b1414;color:#f0ebe0;border:2px solid #c9a84c;border-radius:6px;width:100%;min-height:40px;margin-top:6px;font:700 12px Georgia}
+.reply{border-left:4px solid #8b1a1a;background:#f3ead8;padding:7px 9px;margin-top:6px}
+.reply.yes{border-color:#3d6b4f}
+aside{max-width:340px;font:13px/1.5 system-ui;color:#d8d0c0}
+aside h2{font:700 20px Georgia;color:#c9a84c;margin:0 0 8px}
+aside h4{margin:14px 0 6px;font:700 11px system-ui;letter-spacing:2px;color:#9c8e7e}
+aside button{display:inline-block;border:1px solid #4a3f2f;border-radius:6px;padding:7px 10px;margin:0 4px 6px 0}
+aside button.on{background:#c9a84c;color:#2a1f0e}
+aside li{margin-bottom:5px}
+</style>
+</head>
+<body>
+<div id="phone"><div id="sheet"></div></div>
+
+<aside>
+  <h2>Character view, for approval</h2>
+  <p>One layout for everyone. All names and numbers are samples. Skills, “i”, and action rows can be tapped.</p>
+  <h4>PERSON</h4><div id="pick"></div>
+  <h4>STATUS</h4><div id="stat"></div>
+  <h4>WHAT YOU KNOW OF THE AMBITION</h4><div id="know"></div>
+  <h4>SHOW ME</h4>
+  <button onclick="demo(0,{skill:1})">A skill breakdown</button>
+  <button onclick="demo(0,{trait:0})">A trait’s “i”</button>
+  <button onclick="demo(0,{act:'legion'})">Chance and reasons</button>
+  <button onclick="demo(0,{act:'legion',asked:true})">A refusal</button>
+  <h4>PLEASE DECIDE</h4>
+  <ol>
+    <li><b>“Send to the legions” on a relative.</b> Today it is only in the War panel. It is shown here as the example request; it could stay here as a shortcut or stay where it is.</li>
+    <li><b>Training and refusal.</b> Training can be refused, so each training row shows its chance. A Loyal person shows “will agree”.</li>
+    <li><b>The pater.</b> No loyalty bar. The house ambitions you choose sit where the personal ambition would.</li>
+    <li><b>Staff strain.</b> The spec gives strain to family and leaders only, so staff have none.</li>
+    <li><b>Away or ill.</b> Training stays possible, as today. Only sending them elsewhere is greyed. A captive can be asked nothing. Is that right?</li>
+    <li><b>Regard.</b> Today’s number and word are both kept, on one bar.</li>
+    <li><b>Order.</b> Actions come before “What is remembered” for a leader.</li>
+  </ol>
+  <p>Trait effects, stage thresholds, costs and odds are placeholders, not balance proposals. Trait icons are placeholders. Training that is locked (too young, at the limit, already trained, short of Fides) is a greyed row with the reason. Staff actions are samples from the staff spec.</p>
+</aside>
+
+<script>
+const ART='../../../src/assets/';
+const PEOPLE=[
+{tab:'Relative',name:'Lucius Sergius Silus',face:'images/npc-son.png',sub:'Son · Age 19 · Gens Sergia',sub2:'No office',status:0,
+ skills:[
+  {n:'Rhetoric',v:2,parts:[['Base',3],['Defiant',-1]]},
+  {n:'Martial',v:7,parts:[['Base',4],['Soldier Born',4],['Defiant',-1]]},
+  {n:'Intrigus',v:1,parts:[['Base',2],['Defiant',-1]]}],
+ bond:{label:'Loyalty',word:'Defiant',val:31,pct:31,col:'#8b1a1a',note:'Does worse at everything, and may refuse you.',
+  causes:[['Refused leave to marry',-10,'Autumn'],['You named Sergia your heir',-15,'last year'],['Lessons with Philon',4,'Summer']]},
+ strain:{v:68,word:'heavy',causes:'A winter posting · an ill omen'},
+ traits:[
+  ['🗡️','Aggressive','More willing to accept war service, less willing to accept study or a quiet post.','From birth'],
+  ['🛡️','Soldier Born','+4 Martial. More willing to serve in war. Cannot be held with Silver Tongue.','From birth'],
+  ['⚔️','Ambitious','More willing to stand for office. Takes being passed over hard.','Gained at an event, 263 BC']],
+ warn:'Heavy strain: he will become a Heavy Drinker in 2 seasons unless it eases.',
+ amb:{title:'A command of his own',hint:'Something to do with the army.',full:'He wants to lead men in the field, and not under your name.',
+  help:'Learn more: raise his loyalty, reach Intrigus 7 yourself, or spend a block talking with him.',lost:'You knew this once. He has grown hard to read since turning Defiant.'},
+ know:1},
+{tab:'Leader',name:'Ap. Claudius Pulcher',face:'portraits/Portrait-claudii-2-m-midage.png',sub:'Legal Mastermind · Patrician · Age 49 · Gens Claudia',sub2:'Legal Colleges · Leans optimate ⓘ · 14 votes',status:0,
+ bio:'Brilliant and cold. He looks on your house as upstarts.',
+ skills:[
+  {n:'Rhetoric',v:8,parts:[['Base',6],['Sharp Mind',2]]},
+  {n:'Martial',v:3,parts:[['Base',3]]},
+  {n:'Intrigus',v:9,parts:[['Base',6],['Sharp Mind',3]]}],
+ bond:{label:'Regard',word:'Cool',val:-30,pct:35,col:'#8B3A2A',note:'Regard runs from −100 to 100.',
+  causes:[['You opposed his bill',-8,'Autumn'],['You dined him',5,'Summer']]},
+ strain:{v:34,word:'some',causes:'Facing a rival for censor'},
+ traits:[
+  ['🐔','Impious','Scorns omens. Does not mind when they are ignored, and rarely puts off his own action.','From birth'],
+  ['🧠','Sharp Mind','+3 Intrigus, +2 Rhetoric.','From birth']],
+ amb:{title:'The censorship, and your name struck from the rolls',hint:'Something to do with who sits in the Senate.',full:'He wants to be censor, and to strike your house from the rolls.',
+  help:'Learn more: raise his regard, reach Intrigus 7 yourself, or spend a block asking about him.'},
+ know:0},
+{tab:'Staff',name:'Philon of Tarentum',face:'',emoji:'📜',sub:'Tutor · Age 54 · Your household',sub2:'Teaches Lucius · wage 8 Asses a season',status:0,
+ skills:[
+  {n:'Rhetoric',v:8,parts:[['Base',6],['Silver Tongue',4],['Heavy Drinker',-1],['Wavering',-1]]},
+  {n:'Martial',v:0,parts:[['Base',1],['Wavering',-1]]},
+  {n:'Intrigus',v:4,parts:[['Base',4],['Heavy Drinker',1],['Wavering',-1]]}],
+ bond:{label:'Loyalty',word:'Wavering',val:52,pct:52,col:'#d4a017',note:'Does worse at everything.',
+  causes:[['Wage paid late',-12,'Winter'],['Given a room of his own',6,'Spring']]},
+ traits:[
+  ['🗣️','Silver Tongue','+4 Rhetoric. Cannot be held with Soldier Born.','From birth'],
+  ['🍷','Heavy Drinker','−1 Rhetoric, +1 Intrigus. May cause trouble or fall into it. Can be cured.','Gained at an event, 262 BC'],
+  ['🕯️','Pious','Puts off his own action on an ill omen more often. Thinks less of those who ignore omens. Gains strain from an ill omen, or from acting against one.','From birth']],
+ amb:{title:'To buy back his brother',hint:'Something to do with family across the sea.',full:'His brother is a slave in Neapolis. He is saving to free him.',
+  help:'Learn more: raise his loyalty, reach Intrigus 7 yourself, or spend a block talking with him.'},
+ know:2},
+{tab:'Pater',name:'Marcus Sergius Silus',face:'images/portrait-paterfamilias.png',sub:'You · Paterfamilias · Age 44 · Gens Sergia',sub2:'Quaestor · 3 seasons left',status:0,
+ skills:[
+  {n:'Rhetoric',v:6,parts:[['Base',6]]},
+  {n:'Martial',v:3,parts:[['Base',3]]},
+  {n:'Intrigus',v:4,parts:[['Base',4]]}],
+ strain:{v:52,word:'watch it',causes:'A full day, two seasons running. At the top of the bar you fall ill.'},
+ traits:[['⚔️','Ambitious','More likely to meet omens before a candidacy.','From birth']],
+ know:2}];
+
+const STATUS=['At home','Away','Captive','Ill'];
+const STATUSTEXT=[null,
+ ['Away · with the legions in Sicily','Back in Autumn. Cannot be sent elsewhere.'],
+ ['Captive · held by Carthage','Ransom 120 Asses. Nothing can be asked of them.'],
+ ['Ill · 2 seasons','Cannot be sent anywhere until well.']];
+
+let p=0,open={},know;
+const $=i=>document.getElementById(i);
+const sign=n=>(n>0?'+':'−')+Math.abs(n);
+
+function bars(d){
+ let h='';
+ if(d.bond){const b=d.bond;h+=`<button class="bar" style="display:block;width:100%;text-align:left" onclick="tog('causes')" aria-label="${b.label} ${b.val}, ${b.word}. Show causes">
+  <div class="line"><span><b>${b.label}</b> · ${b.word}</span><b>${sign(b.val).replace('+','')}</b></div>
+  <div class="track"><i style="width:${b.pct}%;background:${b.col}"></i></div>
+  <div class="line sm"><span>${b.causes[0][0]} <b class="${b.causes[0][1]<0?'bad':'good'}">${sign(b.causes[0][1])}</b></span><span>${open.causes?'less ▴':'more ▾'}</span></div></button>`;
+  if(open.causes)h+=`<div class="box">${b.causes.map(c=>`<div class="line"><span>${c[0]} <b class="${c[1]<0?'bad':'good'}">${sign(c[1])}</b></span><span class="sm">${c[2]}</span></div>`).join('')}<div class="sm">${b.note}</div></div>`}
+ if(d.strain){const s=d.strain;h+=`<div class="bar thin"><div class="line"><span>Strain · ${s.word}</span><span>${s.v}</span></div><div class="track"><i style="width:${s.v}%;background:${s.v>60?'#8b1a1a':'#5a4a30'}"></i></div><div class="sm">${s.causes}</div></div>`}
+ return h}
+
+function ambition(d){
+ if(!d.amb)return `<h3>YOUR AMBITIONS</h3>
+  <button class="row"><span><b>🏛️ Consular Line</b><span class="sm">For the house · hold the consulship with three members · 1 of 3 · 12 seasons left</span></span><span class="r">Change ›</span></button>
+  <button class="row"><span><b>👤 No personal ambition set</b></span><span class="r">Choose ›</span></button>
+  <div class="sm" style="margin-top:4px">✓ The Golden House (completed) · ✗ Renewed Imperium (expired)</div>`;
+ const a=d.amb;
+ const body=know===0?`<b>Unknown</b><div class="sm">${a.help}</div>`
+  :know===1?`<span class="it">${a.hint}</span><div class="sm">${d.tab==='Relative'?a.lost+' ':''}${a.help}</div>`
+  :`<b style="font:700 13px Georgia">${a.title}</b><div class="it">${a.full}</div>`;
+ return `<h3>AMBITION${know===1?' · A HINT':''}</h3><div class="box">${body}</div>`}
+
+// One action row. `chance` absent = the person is not being asked anything.
+function row(id,title,sub,right,cost,extra,off){
+ return `<button class="row${off?' off':''}" aria-expanded="${!!open[id]}" onclick="tog('${id}')"><span><b>${title}</b><span class="sm">${sub}</span></span><span class="r">${right}<small>${cost}</small></span></button>`
+  +(open[id]&&extra?`<div class="box">${extra}</div>`:'')}
+
+function reasons(list,verb){return list.map(r=>`<div class="line"><span>${r[0]}</span><b class="${r[1]<0?'bad':'good'}">${sign(r[1])}%</b></div>`).join('')+`<button class="ask" onclick="event.stopPropagation();ask('${verb}')">${verb==='legion'?'ORDER HIM TO GO':'ASK HIM'}</button>`}
+
+function actions(d){
+ const st=d.status,busy=st?STATUSTEXT[st][0].split(' ·')[0]:null;
+ let h='<h3>WHAT YOU CAN DO</h3>';
+ const train=(sk,from,chance,why,cost)=>row('train'+sk,`Train ${sk}`,st===2?'Captive: not now':`${from} → ${from+1}, base skill`,chance,cost,
+   st===2?'':why?reasons(why,'train'+sk)+(open.asked?.['train'+sk]?'<div class="reply yes"><b>“As you wish, father.”</b><div class="sm">Fides spent. Skill raised.</div></div>':''):'',st===2);
+ if(d.tab==='Relative'){
+  const why=[['Base',80],['Defiant',-40]];
+  h+=train('Rhetoric',3,'35%',why.concat([['Aggressive: dislikes study',-5]]),'12 Fides');
+  h+=train('Martial',4,'65%',why.concat([['Aggressive: likes arms',10],['Helps his ambition',15]]),'15 Fides');
+  h+=train('Intrigus',2,'40%',why,'9 Fides');
+  const refused=open.asked?.legion;
+  h+=row('legion','Send to the legions',busy?busy+': not now':'A campaign season of service',refused?'<span class="bad">Refused</span>':'55%','free',
+    busy?'':refused?`<div class="reply"><b>“Find another man to carry your name to Sicily.”</b><div class="sm">Lucius refuses. Nothing was spent. The answer stands until next season unless the odds change.</div></div>`
+    :reasons([['Base',80],['Defiant',-40],['Aggressive: likes war',10],['Not the command he wants',-5],['Soldier Born',10]],'legion'),!!busy);
+  h+=row('inv','Find out what he wants',st===2?'Captive: not now':know===2?'You already know':'Talk with him','','a block','',know===2||st===2);
+ } else if(d.tab==='Leader'){
+  h+=row('buy','Buy Influence','Regard +5 · reputation +2','','10 Fides');
+  h+=row('ally','Forge Alliance','Needs regard 30 · 2 seasons · reputation +5','🔒','20 Fides','<span class="sm">Needs regard 30 or better. Now −30.</span>',true);
+  h+=row('marry','Arrange Marriage','Needs regard 20, “Cordial” standing · you name who marries · reputation +8','🔒','20 Fides','<span class="sm">Requires “Cordial” standing (Rep ≥ 35) and regard 20. Now −12 and −30.</span>',true);
+  h+=row('intel','Gather Intelligence','Choose who digs · Counter Blackmail if he holds you','','8 Fides',
+    '<div class="line"><span>Marcus (you) · Intrigus 4</span><b>49%</b></div><div class="line"><span>Aurelia · Intrigus 6 · Loyal, will agree</span><b>61%</b></div><div class="line"><span>Lucius · Intrigus 1 · 40% to agree (Defiant −40)</span><b>31%</b></div>');
+  h+=row('pros','File Prosecution','Corruption 64: grounds for charges · shown only when it applies','','15 Fides');
+  h+=row('inv','Ask about him',know===2?'You already know his ambition':'Learn what he wants','','a block','',know===2);
+ } else if(d.tab==='Staff'){
+  h+=row('move','Change whom he teaches',busy?busy+': not now':'Now: Lucius','','free','',!!busy);
+  h+=row('drop','Dismiss','Ends the wage','','');
+  h+=row('inv','Find out what he wants',st===2?'Captive: not now':know===2?'You already know':'Talk with him','','a block','',know===2||st===2);
+ } else {
+  h+=row('trained','Train Rhetoric','Already trained this season','','21 Fides','',true)+train('Martial',3,'','','12 Fides')+train('Intrigus',4,'','','15 Fides');
+ }
+ return h}
+
+function render(){
+ const d=PEOPLE[p];
+ let h=`<div class="head"><div class="face" role="img" aria-label="Portrait of ${d.name}" style="${d.face?`background-image:url('${ART+d.face}')`:''}">${d.face?'':d.emoji}</div>
+  <div class="who"><h1>${d.name}</h1><div class="sm">${d.sub}</div><div class="sm">${d.sub2}</div>
+  <span class="status${d.status?' alert':''}">${d.status?STATUSTEXT[d.status][0]:'At home · free'}</span></div><button class="close" aria-label="Close">×</button></div>`;
+ if(d.status&&d.tab!=='Leader')h+=`<div class="sm bad" style="margin-top:4px">${STATUSTEXT[d.status][1]}</div>`;
+ h+=`<div class="skills">${d.skills.map((s,i)=>{const base=s.parts[0][1];return `<button class="${open.skill===i?'on':''}" aria-label="${s.n} ${s.v}. Show how it is made up" onclick="tog('skill',${i})"><b class="${s.v<base?'bad':s.v>base?'good':''}">${s.v}</b><span>${s.n}</span></button>`}).join('')}</div>`;
+ if(open.skill!==undefined){const s=d.skills[open.skill];h+=`<div class="box">${s.parts.map((q,i)=>`<div class="line"><span>${q[0]}</span><b class="${q[1]<0?'bad':i?'good':''}">${i?sign(q[1]):q[1]}</b></div>`).join('')}<div class="line" style="border-top:1px solid #b8a070"><b>${s.n}</b><b>${s.v}</b></div></div>`}
+ h+=bars(d);
+ h+=`<div class="chips">${d.traits.map((t,i)=>`<span class="chip"><span role="img" aria-label="${t[1]} icon">${t[0]}</span>${t[1]}<button class="${open.trait===i?'on':''}" aria-label="What ${t[1]} does" onclick="tog('trait',${i})">i</button></span>`).join('')}</div>`;
+ if(open.trait!==undefined){const t=d.traits[open.trait];h+=`<div class="box"><div class="it">${t[2]}</div><div class="sm">${t[3]}</div></div>`}
+ if(d.warn)h+=`<div class="warn">⚠ ${d.warn}</div>`;
+ h+=ambition(d)+actions(d);
+ if(d.bio)h+=`<div class="it" style="margin-top:10px">${d.bio}</div>
+  <h3>FAVOURS AND SECRETS</h3><div class="sm" style="color:#8B6914">You hold 1 on him — see the Dossier.</div>
+  <h3>WHAT IS REMEMBERED ⓘ</h3>
+  <div class="row"><span><span style="font-size:12px">You spoke against his kinsman in court</span><span class="sm" style="display:block">Autumn 264 BC · you owe this</span></span></div>
+  <div class="row"><span><span style="font-size:12px">Your father opposed his father</span><span class="sm" style="display:block">Spring 270 BC · old, fading</span></span></div>`;
+ $('sheet').innerHTML=h;
+ const btns=(id,list,cur,fn)=>$(id).innerHTML=list.map((n,i)=>`<button class="${cur===i?'on':''}" onclick="${fn}(${i})">${n}</button>`).join('');
+ btns('pick',PEOPLE.map(x=>x.tab),p,'person');
+ btns('stat',STATUS,d.status,'setStatus');
+ btns('know',['Unknown','Hinted','Known'],d.amb?know:-1,'setKnow')}
+
+function tog(k,v){if(v===undefined)open[k]=!open[k];else open[k]=open[k]===v?undefined:v;render()}
+function ask(v){open.asked={...open.asked,[v]:true};render()}
+function person(i){p=i;open={};know=PEOPLE[i].know;render();$('sheet').scrollTop=0}
+function setStatus(i){PEOPLE[p].status=i;open={};render()}
+function setKnow(i){know=i;render()}
+function demo(i,o){person(i);PEOPLE[i].status=0;open={...o};if(o.act)open[o.act]=true;if(o.asked)open.asked={[o.act]:true};render();
+ if(o.act){const el=$('sheet').querySelector('[aria-expanded="true"]');el.scrollIntoView({block:'center'})}}
+
+// ?p=1&open={"skill":1}&status=3 jumps to a state, for screenshots.
+const q=new URLSearchParams(location.search);
+person(+q.get('p')||0);
+if(q.get('open')){open=JSON.parse(q.get('open'));render()}
+if(q.get('status')){PEOPLE[p].status=+q.get('status');render()}
+</script>
+</body>
+</html>
