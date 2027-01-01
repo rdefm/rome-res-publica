@@ -300,13 +300,16 @@ interface Props {
   strainCauses: string[];
   /** What high strain does to them; only the paterfamilias suffers for it. */
   strainWarning?: string;
+  /** Their traits bring the house its season bonuses. Family only; by default
+   *  whoever has no regard. */
+  ofHouse?: boolean;
   onClose: () => void;
   children?: React.ReactNode;
 }
 
 export default function CharacterView({
   portrait, name, lines, status, person, regard, loyalty, standingCauses = [], turn, strain, strainCauses,
-  strainWarning, onClose, children,
+  strainWarning, ofHouse = regard === undefined, onClose, children,
 }: Props) {
   return (
     <View>
@@ -335,7 +338,7 @@ export default function CharacterView({
         causes={strainCauses}
         warnings={[...behaviourWarnings(person), ...(strainWarning ? [strainWarning] : [])]}
       />
-      <Traits traits={person.traits ?? []} ofHouse={regard === undefined} />
+      <Traits traits={person.traits ?? []} ofHouse={ofHouse} />
       {children}
     </View>
   );

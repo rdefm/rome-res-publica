@@ -53,7 +53,8 @@ export type DomusSheetRef =
   | { kind: 'shop'; slot: number }
   | { kind: 'character'; id: string }
   | { kind: 'client'; id: string }
-  | { kind: 'tree' | 'directives' | 'legacy' | 'patron' };
+  | { kind: 'staff'; id: string }
+  | { kind: 'tree' | 'directives' | 'legacy' | 'patron' | 'household' };
 
 export interface AgendaTarget {
   tab: TabName;

@@ -1,0 +1,140 @@
+// ─── Household staff ─────────────────────────────────────────────────────────
+// Searching for, hiring and dismissing staff. A search takes a block of the
+// pater's season at once, as work on a case does. Pure.
+
+import type { GameState } from '../state/gameStore';
+import type { BlockId } from '../models/day';
+import type { HeldTrait } from '../models/character';
+import type { HouseholdRoleId, Staff } from '../models/staff';
+import { BALANCE } from '../data/balance';
+import { MONEY } from '../data/terms';
+import { SENATE_CLOSED } from '../data/dayBlocks';
+import { STAFF_ROLES, STAFF_TRAITS, type StaffRoleDef } from '../data/staffRoles';
+import { rngInt, type RngFn } from '../utils/seededRng';
+import { freeCaseBlocks, paterAtHome } from './dayEngine';
+import { traitsExclude } from './traitEngine';
+
+/** The blocks a search can be made in, the first preferred. */
+export const SEARCH_BLOCKS: BlockId[] = ['afternoon', 'morning', 'midday'];
+
+export const staffRole = (id: HouseholdRoleId): StaffRoleDef | undefined => STAFF_ROLES.find(r => r.id === id);
+
+/** A role as it reads mid-sentence. */
+export const roleNoun = (id: HouseholdRoleId) => staffRole(id)!.name.toLowerCase();
+
+export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(s => s.role === role);
+
+export const wagesDue = (staff: Staff[]) => staff.reduce((sum, s) => sum + s.wage, 0);
+
+/** The block a search would take: one with nothing planned, if there is one. */
+export function searchBlock(state: GameState): BlockId | null {
+  const free = freeCaseBlocks(state, SEARCH_BLOCKS);
+  return free.find(b => !state.seasonPlan?.[b]) ?? free[0] ?? null;
+}
+
+/** Why no search can be made just now, or null. */
+export function searchBarrier(state: GameState): string | null {
+  if (!paterAtHome(state)) return SENATE_CLOSED.away;
+  if (!searchBlock(state)) return 'No block of this season is free for it.';
+  const cost = BALANCE.staff.searchCost;
+  return state.denarii < cost ? `Need ${cost} ${MONEY.title}` : null;
+}
+
+/** Takes one from the list, so that it is not drawn twice. */
+const draw = <T,>(list: T[], rng: RngFn): T => list.splice(rngInt(rng, 0, list.length - 1), 1)[0];
+
+function candidateTraits(rng: RngFn): HeldTrait[] {
+  const pool = [...STAFF_TRAITS];
+  const ids = [draw(pool, rng)];
+  if (rng() < BALANCE.staff.secondTraitChance) {
+    const others = pool.filter(id => !traitsExclude(id, ids[0]));
+    ids.push(draw(others, rng));
+  }
+  return ids.map(id => ({ id, source: 'birth' as const }));
+}
+
+function candidates(role: StaffRoleDef, taken: string[], rng: RngFn): Staff[] {
+  const b = BALANCE.staff;
+  const names = role.names.filter(n => !taken.includes(n));
+  return Array.from({ length: b.candidates }, () => {
+    const name = draw(names, rng);
+    const skill = ([lo, hi]: [number, number]) => rngInt(rng, lo, hi);
+    const skills = {
+      rhetoric: skill(role.skills.rhetoric),
+      martial: skill(role.skills.martial),
+      intrigus: skill(role.skills.intrigus),
+    };
+    return {
+      id: `staff-${role.id}-${rngInt(rng, 0, 999_999_999)}`,
+      name,
+      age: rngInt(rng, b.age.min, b.age.max),
+      role: role.id,
+      origin: role.origins[rngInt(rng, 0, role.origins.length - 1)],
+      skills,
+      traits: candidateTraits(rng),
+      loyalty: b.startLoyalty,
+      wage: Math.max(b.wage.min, skills.rhetoric + skills.martial + skills.intrigus + b.wage.offset),
+    };
+  });
+}
+
+/** Spends the block and the money and brings the candidates. A second search for
+ *  a role replaces those still waiting. Null when it cannot be made. */
+export function searchStaff(
+  state: GameState, roleId: HouseholdRoleId, block: BlockId, rng: () => RngFn,
+): Partial<GameState> | null {
+  const role = staffRole(roleId);
+  if (!role || searchBarrier(state) || !freeCaseBlocks(state, SEARCH_BLOCKS).includes(block)) return null;
+  const taken = state.staff.map(s => s.name);
+  return {
+    denarii: state.denarii - BALANCE.staff.searchCost,
+    caseWork: [
+      ...state.caseWork,
+      { block, defId: 'staff-search', lead: `Searching for a ${roleNoun(roleId)}`, search: roleId },
+    ],
+    staffSearches: [
+      ...state.staffSearches.filter(x => x.role !== roleId),
+      { role: roleId, candidates: candidates(role, taken, rng()) },
+    ],
+  };
+}
+
+export function findCandidate(state: Pick<GameState, 'staffSearches'>, id: string): Staff | undefined {
+  return state.staffSearches.flatMap(x => x.candidates).find(c => c.id === id);
+}
+
+/** Hires a waiting candidate and sends the others away. A filled role is only
+ *  taken over when `replace` says the player has agreed. */
+export function hireStaff(
+  state: GameState, candidateId: string, replace: boolean,
+): { patch: Partial<GameState>; hired: Staff; replaced?: Staff } | null {
+  const hired = findCandidate(state, candidateId);
+  if (!hired) return null;
+  const replaced = roleHolder(state.staff, hired.role);
+  if (replaced && !replace) return null;
+  return {
+    hired,
+    replaced,
+    patch: {
+      staff: [...state.staff.filter(s => s !== replaced), hired],
+      staffSearches: state.staffSearches.filter(x => x.role !== hired.role),
+    },
+  };
+}
+
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
+/** The Household row of Domus. Hot while candidates wait. */
+export function describeHousehold(state: Pick<GameState, 'staff' | 'staffSearches'>): { summary: string; hot: boolean } {
+  const [waiting] = state.staffSearches;
+  if (waiting) {
+    return { summary: `${count(waiting.candidates.length, roleNoun(waiting.role))} waiting · gone at season’s end`, hot: true };
+  }
+  const { staff } = state;
+  if (!staff.length) return { summary: 'No staff', hot: false };
+  const total = STAFF_ROLES.length;
+  return {
+    summary: `${staff.length} of ${count(total, 'role')} · wages ${wagesDue(staff)}`,
+    hot: false,
+  };
+}

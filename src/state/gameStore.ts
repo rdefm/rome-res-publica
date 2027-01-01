@@ -15,6 +15,8 @@ import type { Clan } from '../models/clan';
 import type { OfficeId, ElectionRival } from '../models/office';
 import type { Client, ClientType } from '../models/client';
 import type { EventInstance, ScheduledFollowUp, OpenCase, CaseWork } from '../models/event';
+import type { HouseholdRoleId, Staff, StaffSearch } from '../models/staff';
+import { hireStaff, searchStaff, staffRole } from '../engine/staffEngine';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
 import type { OwnedHouse, BusinessType, HonouredDead } from '../models/house';
@@ -488,6 +490,10 @@ export interface GameState {
   cases: OpenCase[];
   /** Blocks of this season spent on them. */
   caseWork: CaseWork[];
+  /** The household's staff, one to a role. */
+  staff: Staff[];
+  /** Candidates a search has turned up, gone at the season's end. */
+  staffSearches: StaffSearch[];
 
   // July 2026 fixes, Chunk D — governor/ambassador city event (a package with
   // that trigger in data/packages/). Kept separate from pendingEvents/activeEvent above since
@@ -805,6 +811,12 @@ export interface GameActions {
   trainCharacter: (characterId: string, skill: keyof Character['skills']) => string | null;
   /** Set or empty (null) one block of the day. An unavailable choice is ignored. */
   setBlockChoice: (block: BlockId, choice: BlockChoice | null) => void;
+  /** Spends the block and the money at once and brings candidates. */
+  searchStaff: (role: HouseholdRoleId, block: BlockId) => void;
+  /** False when nothing was done: a filled role needs `replace`. */
+  hireStaff: (candidateId: string, replace?: boolean) => boolean;
+  turnDownStaff: (role: HouseholdRoleId) => void;
+  dismissStaff: (staffId: string) => void;
   /** Stay away from a refusable summons, or think better of it. */
   setSummonsDeclined: (block: BlockId, declined: boolean) => void;
   /** Take the pater's turn in the Senate. Saying nothing calls nothing. */
@@ -1468,6 +1480,8 @@ export const INITIAL_STATE: GameState = {
   scheduledFollowUps: [],
   cases: [],
   caseWork: [],
+  staff: [],
+  staffSearches: [],
   activeCityEvent: null,
   pendingBirthNaming: null,
 
@@ -2512,6 +2526,39 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (middayHeld(s, block) && !(choice && ATTENDANCE_OPTIONS.includes(choice.option))) return;
     const { [block]: _seen, ...planNotices } = s.planNotices;
     set({ seasonPlan: { ...s.seasonPlan, [block]: choice }, planNotices });
+  },
+
+  searchStaff: (role, block) => {
+    const s = get();
+    const patch = searchStaff(s, role, block, () => actionRng(`staff-search:${role}`));
+    if (!patch) return;
+    set({ ...patch, ...bumpActions(s), ...bumpSpend(s, { denarii: BALANCE.staff.searchCost }) });
+  },
+
+  hireStaff: (candidateId, replace = false) => {
+    const s = get();
+    const result = hireStaff(s, candidateId, replace);
+    if (!result) return false;
+    const { hired, replaced } = result;
+    const role = staffRole(hired.role)!.name.toLowerCase();
+    const report = replaced
+      ? `${hired.name} takes the place of ${replaced.name} as your ${role}.`
+      : `${hired.name} joins your household as ${role}.`;
+    set({ ...result.patch, log: [...s.log, mkLog(turnLabel(s), report, 'neutral')], ...bumpActions(s) });
+    return true;
+  },
+
+  turnDownStaff: (role) => set(s => ({ staffSearches: s.staffSearches.filter(x => x.role !== role) })),
+
+  dismissStaff: (staffId) => {
+    const s = get();
+    const leaving = s.staff.find(x => x.id === staffId);
+    if (!leaving) return;
+    set({
+      staff: s.staff.filter(x => x !== leaving),
+      log: [...s.log, mkLog(turnLabel(s), `You dismiss ${leaving.name}.`, 'neutral')],
+      ...bumpActions(s),
+    });
   },
 
   makeSenateMove: (choice) => {
@@ -4270,6 +4317,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     cases:         savedState.cases ?? [],
     caseWork:      savedState.caseWork ?? [],
     senateActed:   savedState.senateActed ?? false,
+    staff:         savedState.staff ?? [],
+    staffSearches: savedState.staffSearches ?? [],
     });
 
     // A milestone passed before its trait was ever given pays it now. Nothing

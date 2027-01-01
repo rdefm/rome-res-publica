@@ -23,3 +23,9 @@ An event marks itself as an attack on a person. The assassination attempt on an 
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] A save made before this ticket still loads; new save fields are in the schema
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+**Settled with the mockup** (`plans/v2/mockups/15-household.html`, approved 2027-01-01):
+
+- They can be left assigned to nobody, and are still paid.
+
+**From ticket 02:** only the steward is in `src/data/staffRoles.ts`, so the Household sheet shows one place. Add this role's entry there to give it its place and search (`does` text, skill ranges, names, origins), and a glossary entry under the role's id.

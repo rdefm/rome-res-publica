@@ -8,6 +8,8 @@ import { describeHouse } from '../../engine/floorplanEngine';
 import type { DomusSheetRef } from '../../models/agenda';
 import RoomSheet, { TabernaSheet } from './RoomSheet';
 import CharacterSheet from './CharacterSheet';
+import HouseholdSheet from './HouseholdSheet';
+import StaffSheet from './StaffSheet';
 import PlayerAmbitionTracker from './PlayerAmbitionTracker';
 import FamilyTree from './FamilyTree';
 import DomesticDirectivesTray from './DomesticDirectivesTray';
@@ -87,6 +89,11 @@ export default function DomusSheet({ sheet, onOpen, onClose }: Props) {
       return <TabernaSheet slot={sheet.slot} onClose={onClose} />;
     case 'character':
       return <CharacterSheet characterId={sheet.id} onClose={onClose} />;
+    case 'household':
+      return <HouseholdSheet onOpen={onOpen} onClose={onClose} />;
+    case 'staff':
+      // Closing goes back to the household they were opened from.
+      return <StaffSheet staffId={sheet.id} onClose={() => onOpen({ kind: 'household' })} />;
     case 'tree':
       return <SummarySheet title="Family tree and ancestors" onClose={onClose}><Tree onOpen={onOpen} /></SummarySheet>;
     case 'directives':

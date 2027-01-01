@@ -1,3 +1,4 @@
+import type { HouseholdRoleId } from './staff';
 import type { LoyaltyStage } from './character';
 import type { ClientType } from './client';
 import type { CrisisTrackId } from './crisis';
@@ -97,6 +98,8 @@ export interface CaseWork {
   defId: string;
   /** The lead followed. */
   lead: string;
+  /** Set when the block went on a search for staff and not on a case. */
+  search?: HouseholdRoleId;
 }
 
 // ─── Event instance ──────────────────────────────────────────────────────────

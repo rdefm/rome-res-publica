@@ -1966,6 +1966,21 @@ export const BALANCE = {
     },
   },
 
+  // ─── Household staff (engine/staffEngine.ts) ───────────────────────────────
+  // ALL PLACEHOLDERS.
+  staff: {
+    /** Asses for one search. It also takes a block. */
+    searchCost: 20,
+    candidates: 3,
+    searchStrain: 6,
+    /** Loyal, so a new hand's skills are the ones shown before hiring. */
+    startLoyalty: 75,
+    age: { min: 25, max: 55 },
+    secondTraitChance: 0.4,
+    /** A season's wage is the three base skills added up, plus the offset. */
+    wage: { offset: -5, min: 3 },
+  },
+
   // ─── The season's events ────────────────────────────────────────────────────
   // PLACEHOLDERS. The scheduler aims for one or two events a season; cards
   // that come due from earlier choices count toward that.

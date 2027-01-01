@@ -21,6 +21,7 @@ import { getEventPackage } from './eventEngine';
 import { describeHouse } from './floorplanEngine';
 import { getClientLimit } from './houseEngine';
 import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
+import { describeHousehold } from './staffEngine';
 import { strainWarning } from './strainEngine';
 
 export type SummaryItem = SummaryRowItem<DomusSheetRef>;
@@ -36,6 +37,7 @@ export interface SummaryRowItem<S extends SheetRef = SheetRef> {
 export interface DomusView {
   hot: Record<DomusSection, boolean>;
   family: SummaryItem[];
+  household: SummaryItem;
   tree: SummaryItem;
   directives: SummaryItem;
   legacy: SummaryItem;
@@ -140,6 +142,9 @@ export function describeDomus(state: GameState): DomusView {
     memberSummary(state, c),
   ));
 
+  const staffed = describeHousehold(state);
+  const household = row({ kind: 'household' }, 'Household', staffed.summary, staffed.hot);
+
   const masks = state.honouredDead.length;
   const tree = row({ kind: 'tree' }, 'Family tree and ancestors',
     masks ? `${masks} ancestor mask${masks === 1 ? '' : 's'}` : 'No masks yet');
@@ -161,9 +166,9 @@ export function describeDomus(state: GameState): DomusView {
     hot: {
       house: sectionAsks('house') || caseNeedsPlayer(state)
         || houseRoomNeedsPlayer(state),
-      family: sectionAsks('family') || [...family, tree, directives, legacy].some(r => r.hot),
+      family: sectionAsks('family') || [...family, household, tree, directives, legacy].some(r => r.hot),
       clients: sectionAsks('clients') || [patron, ...clients].some(r => r.hot),
     },
-    family, tree, directives, legacy, patron, clients,
+    family, household, tree, directives, legacy, patron, clients,
   };
 }

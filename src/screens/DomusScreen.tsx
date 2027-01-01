@@ -31,6 +31,7 @@ const SECTIONS: SectionDef<DomusSection>[] = [
 // A record, so that a new kind of sheet cannot be left out.
 const DOMUS_SHEETS: Record<DomusSheetRef['kind'], true> = {
   room: true, shop: true, character: true, client: true, tree: true, directives: true, legacy: true, patron: true,
+  household: true, staff: true,
 };
 const isDomusSheet = (sheet: SheetRef): sheet is DomusSheetRef => sheet.kind in DOMUS_SHEETS;
 
@@ -81,6 +82,7 @@ export default function DomusScreen() {
           {section === 'family' && (
             <>
               {view.family.map(row)}
+              {row(view.household)}
               {row(view.tree)}
               <SummaryHeading label="THE HOUSE’S FUTURE" />
               {row(view.directives)}

@@ -20,3 +20,7 @@ Letters to "your steward" stay as they are; with a steward hired, his name is us
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] A save made before this ticket still loads; new save fields are in the schema
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+**Settled with the mockup** (`plans/v2/mockups/15-household.html`, approved 2027-01-01):
+
+- Tapping Asses in the top bar opens "Next season", where the steward's gain and wages are their own lines.

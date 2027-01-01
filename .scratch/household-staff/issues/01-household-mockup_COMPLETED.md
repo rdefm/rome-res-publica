@@ -22,10 +22,12 @@ The staff character view is already approved (characters ticket 01) and is reuse
 - [x] Promoting a client shows what is lost and gained
 - [x] Choosing a lieutenant for a consul's post and for a governor's officer place is shown, with why a man cannot be chosen
 - [x] All of it fits a normal phone size
-- [ ] The design lead has approved it, recorded under `## Comments`, and tickets 02 to 18 are revised for any change
+- [x] The design lead has approved it, recorded under `## Comments`, and tickets 02 to 18 are revised for any change
 
 ## Comments
 
 **2027-01-01, mockup ready for review.** `plans/v2/mockups/15-household.html`. Open it in a browser; the buttons beside the phone jump to each screen, and `?s=trouble` (or any screen key) links to one. **Not approved yet**, so tickets 02 to 18 stay blocked and this file is not marked complete.
 
 To review in a fresh session: open this ticket and the mockup, and answer the points under "Please decide" in the mockup. After approval, record it here, revise tickets 02 to 18 for any change, and rename this file `_COMPLETED`.
+
+**2027-01-01, approved by the design lead.** The points under "Please decide" are settled as drawn. Each is noted in the ticket it affects (02 to 08, 12, 16).

@@ -9,6 +9,9 @@ import {
   LETTER_BLOCKS, caseWorkOn, findOption, listBlockOptions, middayHeld, paterAtHome, paterAway, reconcilePlan, refusalText, sameChoice,
   strainForecast, strainText, summonsFor,
 } from '../../engine/dayEngine';
+import { SEARCH_BLOCKS, roleNoun, searchBarrier } from '../../engine/staffEngine';
+import { STAFF_ROLES } from '../../data/staffRoles';
+import { MONEY } from '../../data/terms';
 import { guestList } from '../../engine/dinnerEngine';
 import DinnerSheet from './DinnerSheet';
 import DebateSheet from './DebateSheet';
@@ -16,7 +19,7 @@ import { traitBonusText, traitBonusTotals } from '../../engine/traitEngine';
 import { MAMERTINE_SUMMONS_ID } from '../../data/senateDebate';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
-import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, SENATE_MIDDAY_HELD, ATTENDANCE_OPTIONS, DAY_BLOCKS, STUDY_GROUP_TEXT } from '../../data/dayBlocks';
+import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, SENATE_MIDDAY_HELD, ATTENDANCE_OPTIONS, DAY_BLOCKS, STUDY_GROUP_TEXT, STAFF_SEARCH_TITLE } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from './ScrollModal';
@@ -55,7 +58,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   // The options derive from much of the state, so subscribe to what would be
   // drawn and read the rest when that changes.
   useGameStore(s => JSON.stringify([
-    traitBonusTotals(s.family), s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.senateMove, s.senateActed, s.caseWork, s.seasonIndex, s.year,
+    traitBonusTotals(s.family), s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.senateMove, s.senateActed, s.caseWork, s.seasonIndex, s.year, s.denarii,
     DAY_BLOCKS.map(b => listBlockOptions(s, b.id)), strainForecast(s),
     LETTER_BLOCKS.map(id => s.seasonPlan[id] && findOption(s, id, s.seasonPlan[id]!)),
   ]));
@@ -148,7 +151,9 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
           const evening = block.id === 'evening' && atHome;
           // A midday already used in the Senate cannot be spent again.
           const held = middayHeld(state, block.id) && !!choice && ATTENDANCE_OPTIONS.includes(choice.option);
-          const canChoose = !held && (evening ? canInvite : options.length > 0);
+          // A search for staff takes the block as soon as it is chosen.
+          const canSearch = atHome && SEARCH_BLOCKS.includes(block.id) && !middayHeld(state, block.id);
+          const canChoose = !held && (evening ? canInvite : options.length > 0 || canSearch);
           const tag = !chosen
             ? 'not set'
             : sameChoice(chosen.choice, state.lastSeasonPlan[block.id]) ? 'as last season' : 'changed';
@@ -197,12 +202,15 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
               <View key={block.id} style={styles.card}>
                 <View style={styles.cardHead}>
                   <Text style={styles.label}>{block.label}</Text>
-                  <InfoTap termId="case-file">
+                  <InfoTap termId={work.search ? 'household-staff' : 'case-file'}>
                     <Text style={styles.label}>SPENT</Text>
                   </InfoTap>
                 </View>
-                <Text style={styles.title}>{CASE_WORK_TITLE}</Text>
+                <Text style={styles.title}>{work.search ? STAFF_SEARCH_TITLE : CASE_WORK_TITLE}</Text>
                 <Text style={styles.detail}>{work.lead}</Text>
+                {work.search && state.staffSearches.some(x => x.role === work.search) && (
+                  <Text style={styles.detail}>The candidates wait in the Household, under Domus and Family.</Text>
+                )}
                 {called?.def.refusal && (
                   <Text style={styles.notice}>
                     You will stay away: {called.def.title}. {refusalText(called.def.refusal)}
@@ -260,6 +268,26 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                   {studying && studyable.map(optionRow)}
                 </>
               )}
+              {open && canSearch && STAFF_ROLES.map(role => {
+                const barrier = searchBarrier(state);
+                return (
+                  <TouchableOpacity
+                    key={role.id}
+                    style={styles.option}
+                    disabled={barrier !== null}
+                    accessibilityState={{ disabled: barrier !== null }}
+                    onPress={() => { state.searchStaff(role.id, block.id); setOpenBlock(null); }}
+                  >
+                    <Text style={styles.title}>Search for a {roleNoun(role.id)}</Text>
+                    <Text style={styles.detail}>
+                      {barrier ?? `Costs ${BALANCE.staff.searchCost} ${MONEY.title} and this block · ${strainText(BALANCE.staff.searchStrain)}. Done at once.`}
+                    </Text>
+                    {state.staffSearches.some(x => x.role === role.id) && (
+                      <Text style={styles.notice}>The candidates waiting now will leave.</Text>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
               {open && away && canInvite && (
                 <TouchableOpacity style={styles.option} onPress={() => { setOpenBlock(null); setDining(block.id); }}>
                   <Text style={styles.title}>Ask a favour by letter</Text>

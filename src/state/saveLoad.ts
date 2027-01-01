@@ -67,10 +67,32 @@ const OpenCaseSchema = z.object({
   targetCharacterId: z.string(),
 });
 
+const RoleSchema = z.enum(['tutor', 'bodyguard', 'steward', 'adviser', 'spymaster']);
+
+const HeldTraitSchema = z.object({
+  id: z.string(),
+  source: z.enum(['birth', 'event', 'behaviour', 'legacy', 'ambition']),
+  from: z.string().optional(),
+});
+
 const CaseWorkSchema = z.object({
   block: BlockIdSchema,
   defId: z.string(),
   lead: z.string(),
+  search: RoleSchema.optional(),
+});
+
+const StaffSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  age: z.number(),
+  role: RoleSchema,
+  origin: z.string(),
+  skills: z.object({ rhetoric: z.number(), martial: z.number(), intrigus: z.number() }),
+  traits: z.array(HeldTraitSchema),
+  loyalty: z.number(),
+  loyaltyCauses: z.array(z.object({ text: z.string(), amount: z.number(), turn: z.number() })).optional(),
+  wage: z.number(),
 });
 
 const EventInstanceSchema = z.object({
@@ -150,6 +172,8 @@ export const SaveSchema = z.object({
   scheduledFollowUps: z.array(ScheduledFollowUpSchema).default([]),
   cases: z.array(OpenCaseSchema).default([]),
   caseWork: z.array(CaseWorkSchema).default([]),
+  staff: z.array(StaffSchema).default([]),
+  staffSearches: z.array(z.object({ role: RoleSchema, candidates: z.array(StaffSchema) })).default([]),
   fides: z.number(),
   denarii: z.number(),
   crisisLevel: z.number().min(0).max(100),
@@ -177,7 +201,7 @@ export const SaveSchema = z.object({
     // were merged; gameStore.loadGame converts it.
     traits: z.array(z.union([
       z.string(),
-      z.object({ id: z.string(), source: z.enum(['birth', 'event', 'behaviour', 'legacy', 'ambition']), from: z.string().optional() }),
+      HeldTraitSchema,
     ])).optional(),
     inheritedTraits: z.array(z.string()).optional(),
     officeId: z.string().nullable().optional(),

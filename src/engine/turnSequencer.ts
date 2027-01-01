@@ -2373,6 +2373,8 @@ export function processSeason(state: GameState): {
     ...s,
     cases: heard.waiting,
     caseWork: [],
+    // Candidates for the household do not wait past the season.
+    staffSearches: [],
     pendingEvents: [...s.pendingEvents, ...heard.hearings],
   };
   events.push(...heard.notices);

@@ -98,6 +98,27 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'house',
   },
   {
+    id: 'household-staff',
+    term: 'Household staff',
+    definition: 'Named people who serve your house, one to a role, each with skills, traits, loyalty and a wage. Find them by searching: a search costs a block of your season and some Asses, and the candidates leave when the season ends. Staff are neither family nor clients: they take no client place and cannot inherit.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
+    id: 'steward',
+    term: 'Steward',
+    definition: 'The member of your household staff who looks after the accounts of the house. You keep one at a time.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
+    id: 'wage',
+    term: 'Wage',
+    definition: 'The Asses a member of your household staff asks for each season. Better skilled people ask more.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
     id: 'season-plan',
     term: 'Season plan',
     definition: 'How the paterfamilias spends the morning, midday, afternoon and evening of a season, one choice each. Last season\'s choices are filled in until you change them.',

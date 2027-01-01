@@ -53,6 +53,7 @@ export const SENATE_CLOSED = {
   notSenator: 'Only senators vote and speak in the Senate.',
   away: 'The paterfamilias is away from Rome.',
   caseWork: 'Your midday is spent on a case this season.',
+  search: 'Your midday is spent searching for household staff.',
   stayingAway: 'You are staying away from the sitting.',
   notChosen: `Choose "${DAY_OPTION_TITLES['attend-senate']}" for your midday to act on bills.`,
 };
@@ -71,6 +72,9 @@ export const SENATE_MIDDAY_HELD = 'You have acted on a bill, so this midday is s
 
 /** A block spent following a lead of a law case. */
 export const CASE_WORK_TITLE = 'Work on the case';
+
+/** A block spent searching for household staff. */
+export const STAFF_SEARCH_TITLE = 'Search for household staff';
 
 export const DAY_BLOCKS: { id: BlockId; label: string; emptyText: string }[] = [
   { id: 'morning',   label: 'MORNING · ATRIUM', emptyText: 'No clients wait at your door.' },

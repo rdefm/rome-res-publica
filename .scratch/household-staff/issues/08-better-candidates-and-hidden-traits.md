@@ -19,3 +19,7 @@ The skill breakdown must not give a hidden trait away, but the numbers shown mus
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] A save made before this ticket still loads; new save fields are in the schema
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+**Settled with the mockup** (`plans/v2/mockups/15-household.html`, approved 2027-01-01):
+
+- What helped a search is named above the candidates (a friendly leader, well-kept clients, army service).

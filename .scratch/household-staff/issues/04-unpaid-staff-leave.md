@@ -20,3 +20,8 @@ The warning must leave the player a season to respond. Nobody leaves without one
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] A save made before this ticket still loads; new save fields are in the schema
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+**Settled with the mockup** (`plans/v2/mockups/15-household.html`, approved 2027-01-01):
+
+- Wages are paid longest in service first, stopping at the first person who cannot be paid.
+- Missed wages are not owed later. Being paid at the next season's end is what keeps someone.

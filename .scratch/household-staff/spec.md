@@ -121,7 +121,7 @@ I can take on named people as **household staff**: a tutor, a bodyguard, a stewa
 ### Interface
 
 - The first ticket is an HTML mockup. **Nothing is built until the design lead approves it.**
-- Domus gains a Household row under its Family section, opening a sheet with five role places and a list of lieutenants **(assumed placement; the mockup in ticket 01 settles it)**. It shows a gold mark when someone is unpaid, about to leave or has candidates waiting.
+- Domus gains a Household row under its Family section, opening a sheet with five role places and a list of lieutenants (settled by the approved mockup). It shows a gold mark when someone is unpaid, about to leave or has candidates waiting.
 - People open in the shared character view.
 - Glossary entries for staff, each role, wage and lieutenant.
 

@@ -12,7 +12,7 @@
 
 Agreed with the design lead on 2027-01-01: he is eligible after four seasons in a row without being neglected. That is four season ends with him fully attended, whether by receiving callers or by a gift. Nothing counts this today, so it needs a new field.
 
-**(assumed)** Provincial clients are too far off to promote, because they need no attention and would all qualify at once. Check with the design lead.
+Provincial clients are too far off to promote, because they need no attention and would all qualify at once.
 
 The brainstorm in `.scratch/elections/issues/01-clans-people-and-spheres-of-influence.md` may change what a client is. Read its outcome first if it is finished.
 
@@ -23,3 +23,9 @@ The brainstorm in `.scratch/elections/issues/01-clans-people-and-spheres-of-infl
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] A save made before this ticket still loads; new save fields are in the schema
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+**Settled with the mockup** (`plans/v2/mockups/15-household.html`, approved 2027-01-01):
+
+- A promoted client can take any of the five roles or be a lieutenant, with skills set by the kind of client.
+- Provincial clients cannot be promoted.
+- Every client in Rome shows "2 of 4 seasons attended" on their own sheet only.

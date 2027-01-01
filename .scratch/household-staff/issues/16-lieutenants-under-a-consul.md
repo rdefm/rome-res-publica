@@ -25,3 +25,7 @@ A post today belongs to a man of the family or a leader's kinsman; staff are a t
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] A save made before this ticket still loads; new save fields are in the schema
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+**Settled with the mockup** (`plans/v2/mockups/15-household.html`, approved 2027-01-01):
+
+- Hiring a lieutenant sends the other candidates away. No one is replaced, as a lieutenant takes no role place.

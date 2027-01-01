@@ -17,7 +17,7 @@ import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { moveReport } from './senateDebateEngine';
 import {
   AWAY_REST_TITLE, CASE_WORK_TITLE, DAY_BLOCKS, DAY_OPTION_TITLES, EMPTY_SEASON_PLAN,
-  ASSEMBLY_CLOSED, ATTENDANCE_OPTIONS, SENATE_CLOSED, SENATE_CLOSED_QUESTION,
+  ASSEMBLY_CLOSED, ATTENDANCE_OPTIONS, SENATE_CLOSED, SENATE_CLOSED_QUESTION, STAFF_SEARCH_TITLE,
 } from '../data/dayBlocks';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
@@ -149,6 +149,12 @@ function attendOptions(state: GameState): DayOption[] {
   )];
 }
 
+/** Why a midday given to other work is closed to bills. */
+function middaySpent(state: GameState): string | null {
+  const work = caseWorkOn(state, 'midday');
+  return work ? (work.search ? SENATE_CLOSED.search : SENATE_CLOSED.caseWork) : null;
+}
+
 /** Why the house cannot vote, speak or filibuster this season; null when it
  *  can. A sitting the pater is summoned to counts as attending. */
 export function senateClosed(state: GameState): string | null {
@@ -156,7 +162,8 @@ export function senateClosed(state: GameState): string | null {
   if (!isSenatorHouse(state)) return SENATE_CLOSED.notSenator;
   const called = summonsFor(state, 'midday');
   if (called?.forced && called.def.senateSitting) return null;
-  if (caseWorkOn(state, 'midday')) return SENATE_CLOSED.caseWork;
+  const spent = middaySpent(state);
+  if (spent) return spent;
   // Last season's habit may still name the Senate beneath the refusal.
   if (shunsSitting(state)) return SENATE_CLOSED.stayingAway;
   return state.seasonPlan?.midday?.option === 'attend-senate' ? null : SENATE_CLOSED.notChosen;
@@ -168,7 +175,8 @@ export function questionClosed(state: GameState, bill: Bill): string | null {
   if (!paterAtHome(state)) return SENATE_CLOSED.away;
   if (isSenatorHouse(state)) return senateClosed(state) && SENATE_CLOSED_QUESTION;
   if (assemblyOf(bill) === 'plebs' && state.familyRank === 'patrician') return ASSEMBLY_CLOSED.patrician;
-  if (caseWorkOn(state, 'midday')) return SENATE_CLOSED.caseWork;
+  const spent = middaySpent(state);
+  if (spent) return spent;
   return state.seasonPlan?.midday?.option === 'attend-assembly' ? null : ASSEMBLY_CLOSED.notChosen;
 }
 
@@ -462,7 +470,12 @@ export function strainForecast(state: GameState): StrainChange | null {
       continue;
     }
     // Work on a case adds no strain, and is not the rest an empty block gives.
-    if (caseWorkOn(state, id)) continue;
+    // A search for staff is a day's work like any other.
+    const work = caseWorkOn(state, id);
+    if (work) {
+      if (work.search) after += BALANCE.staff.searchStrain;
+      continue;
+    }
     const choice = state.seasonPlan?.[id];
     if (choice && findOption(state, id, choice)) {
       after += choice.option === 'rest' ? restStrain(state) : r.perChoice[choice.option];
@@ -518,7 +531,7 @@ export function resolveSeasonPlan(
 
     const work = caseWorkOn(s, id);
     if (work) {
-      results.push({ block: id, title: CASE_WORK_TITLE, outcome: work.lead });
+      results.push({ block: id, title: work.search ? STAFF_SEARCH_TITLE : CASE_WORK_TITLE, outcome: work.lead });
       continue;
     }
 
