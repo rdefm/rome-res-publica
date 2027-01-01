@@ -1,0 +1,25 @@
+# 04 — Character view
+
+**What to build:** Opening any relative or leader shows the approved view: portrait, name, role, age, skills, traits and status, with actions compact beneath. It replaces the family action sheet and becomes the top of the leader sheet.
+
+**Blocked by:** 01 (approved by the design lead), 03
+
+**Relevant files:** the approved mockup in `plans/v2/mockups/`, `src/components/domus/{CharacterActionModal,CharacterCard,DomusSheet,RoomSheet}.tsx`, `src/components/forum/{LeaderDetailPanel,PersonMemory,ClanDetailZone}.tsx`, `src/components/shared/{PortraitRoundel,SkillMeter,StatBar,InfoTap,ScrollModal,DragSheet}.tsx`, `src/utils/theme.ts`
+
+**Spec:** `.scratch/characters/spec.md`
+
+**Status:** ready-for-agent
+
+- Build what has data now: skills with breakdown, traits, the pater's strain, leaders' regard and the existing ambition text. Tickets 07, 09 and 10 fill in the rest.
+- Leader-only content (favours, secrets, memories) stays below the view.
+- The same component must take a member of staff later.
+
+- [ ] Matches the approved mockup, with essentials visible without scrolling on a normal phone
+- [ ] Tapping a skill shows its breakdown; tapping a trait's "i" shows what it does
+- [ ] Office, posting, captivity and illness are shown
+- [ ] Opens from everywhere a person can be opened today, and every action available today is still there
+- [ ] House ambitions chosen by the player stay visible
+- [ ] Trait icons and stats have spoken labels
+- [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
+- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
