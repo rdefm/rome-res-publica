@@ -33,6 +33,7 @@ import type { EffectToken, TokenForm } from './effectTokens';
 import { BALANCE } from '../data/balance';
 import { changeTrait, describeTraitChange, findPerson } from './traitEngine';
 import { changeStrain } from './strainEngine';
+import { moveKnowledge } from './personalAmbitionEngine';
 import type { ClanLeader } from '../models/clan';
 
 export interface ApplyEffectOptions {
@@ -243,6 +244,22 @@ const strainToken = colon([text('who', 'person'), int('delta')], (ctx, [who, amo
   replacePerson(ctx, changeStrain(target, [source], ctx.state.turnNumber));
 });
 
+/** Moves what the player knows of a relative's or clan leader's ambition on or
+ *  back, and notes it for the season ledger. The pater has none. */
+const ambitionSteps = colon([text('who', 'person'), int('steps')], (ctx, [who, steps]) => {
+  const { state, patch } = ctx;
+  const target = findPerson(peopleOf(ctx), who);
+  if (!target) return;
+  const { person, notice } = moveKnowledge(target, parseInt(steps, 10));
+  if (!notice) return;
+  replacePerson(ctx, person);
+  patch.pendingTraitReports = [...(patch.pendingTraitReports ?? state.pendingTraitReports ?? []), notice];
+});
+const ambitionToken: EffectTokenSpec = {
+  ...ambitionSteps,
+  usage: { allows: ([who]) => who !== 'pater', text: 'the paterfamilias has no hidden ambition' },
+};
+
 function updateCity(
   { state, patch }: EffectContext,
   cityId: string,
@@ -309,6 +326,8 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   removeTrait: traitToken('lose'),
   // strain:who:±N — who as for a trait.
   strain: strainToken,
+  // ambition:who:±N — steps of knowledge; a relative or a clan leader.
+  ambition: ambitionToken,
 
   // ── Cadet branch ──────────────────────────────────────────────────────────
   cadetStanding: delta(({ state, patch }, amount) => {

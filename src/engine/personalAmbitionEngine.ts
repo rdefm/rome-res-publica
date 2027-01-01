@@ -45,6 +45,34 @@ export function revealChance(closeness: Closeness, paterIntrigus: number): numbe
   return Math.min(BALANCE.ambitions.maxChance, near + paterIntrigus * rule.perIntrigus);
 }
 
+/** The chance, 0–1, that a block spent finding out learns one step more. */
+export function studyChance(closeness: Closeness, paterIntrigus: number): number {
+  const rule = BALANCE.ambitions.study[closeness.of];
+  const near = Math.max(0, closeness.value - rule.closenessFrom) * rule.perCloseness;
+  return Math.min(BALANCE.ambitions.study.maxChance, rule.base + near + paterIntrigus * rule.perIntrigus);
+}
+
+const STEPS: AmbitionKnowledge[] = ['unknown', 'hinted', 'known'];
+
+/** What the player knows of it moved on (or back) by `steps`, and what to tell
+ *  the player; the notice is null when nothing moved. */
+export function moveKnowledge<T extends { name: string; personalAmbition?: PersonalAmbition | null }>(
+  person: T, steps: number,
+): { person: T; notice: string | null } {
+  const held = person.personalAmbition;
+  const def = held && getPersonalAmbition(held.id);
+  const unmoved = { person, notice: null };
+  if (!held || !def) return unmoved;
+  const from = STEPS.indexOf(held.knowledge);
+  const to = Math.min(STEPS.length - 1, Math.max(0, from + steps));
+  if (to === from) return unmoved;
+  const knowledge = STEPS[to];
+  const notice = to < from ? `You can no longer read ${person.name} as well as you did.`
+    : knowledge === 'hinted' ? `You begin to read ${person.name}. ${def.hint}`
+    : `You have learned that ${person.name} wants ${def.want}.`;
+  return { person: { ...person, personalAmbition: { ...held, knowledge } }, notice };
+}
+
 /** What the view says would reveal more. */
 export function revealAdvice(closeness: Closeness): string {
   const near = closeness.value > BALANCE.ambitions[closeness.of].closenessFrom;
@@ -53,7 +81,7 @@ export function revealAdvice(closeness: Closeness): string {
       : 'Their loyalty is too low for closeness to tell you anything. Only your Intrigus can.')
     : (near ? 'The higher his regard for you, and your Intrigus, the likelier.'
       : 'His regard is too low for closeness to tell you anything. Only your Intrigus can.');
-  return `Each season may show you more. ${how}`;
+  return `Each season may show you more. ${how} You can also spend a block of your day in Rome finding out.`;
 }
 
 /** Old enough to want something of their own. A child born in play is growing
@@ -97,14 +125,11 @@ export function passAmbitions(
     person: T, closeness: Closeness,
   ): T => {
     const held = person.personalAmbition;
-    const def = held && getPersonalAmbition(held.id);
-    if (!held || !def || held.knowledge === 'known') return person;
+    if (!held || !getPersonalAmbition(held.id) || held.knowledge === 'known') return person;
     if (rng() >= revealChance(closeness, intrigus)) return person;
-    const knowledge: AmbitionKnowledge = held.knowledge === 'unknown' ? 'hinted' : 'known';
-    notices.push(knowledge === 'hinted'
-      ? `You begin to read ${person.name}. ${def.hint}`
-      : `You have learned that ${person.name} wants ${def.want}.`);
-    return { ...person, personalAmbition: { ...held, knowledge } };
+    const moved = moveKnowledge(person, 1);
+    notices.push(moved.notice!);
+    return moved.person;
   };
 
   const learned = {

@@ -9,6 +9,8 @@ export type BlockId = 'morning' | 'midday' | 'afternoon' | 'evening';
 
 export type DayOptionId =
   | 'receive-clients' | 'attend-senate' | 'attend-assembly' | 'canvass' | 'accounts' | 'teach-son' | 'rest' | 'dinner-tie' | 'dinner-favour'
+  // The one he finds out about is the choice's target.
+  | 'study-ambition'
   // Away from Rome: camp routine, and the in-Rome choices done by letter.
   | 'inspect-troops' | 'plan-strategy' | 'send-scouts' | 'drill' | 'supplies'
   | 'letter-clients' | 'letter-accounts' | 'letter-son' | 'letter-favour';

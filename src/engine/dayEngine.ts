@@ -30,6 +30,7 @@ import {
 } from './campEngine';
 import { getLessonBonus, getRestRelief } from './houseEngine';
 import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
+import { KNOWLEDGE_NAMES, getPersonalAmbition, moveKnowledge, studyChance } from './personalAmbitionEngine';
 import { calcHouseholdIncome } from './resourceEngine';
 import { estimateProvincialGold } from './cityEngine';
 
@@ -189,6 +190,33 @@ export function middayAttendance(state: GameState): Attendance | null {
   return { option, title: DAY_OPTION_TITLES[option], chosen };
 }
 
+/** Whoever still has something to be found out: relatives in Rome and clan
+ *  leaders, with the chance a block spent on each would have. */
+function studyTargets(state: GameState, pater: Character) {
+  const intrigus = effectiveSkill(pater, 'intrigus');
+  const people = [
+    ...state.family.filter(c => !c.isPlayer && isAtHome(state, c))
+      .map(person => ({ person, chance: studyChance({ of: 'relative', value: person.loyalty }, intrigus) })),
+    ...state.clans.flatMap(c => c.leaders).filter(l => !l.proscribed)
+      .map(person => ({ person, chance: studyChance({ of: 'leader', value: person.relationship }, intrigus) })),
+  ];
+  return people.filter(({ person }) => {
+    const held = person.personalAmbition;
+    return !!held && held.knowledge !== 'known' && !!getPersonalAmbition(held.id);
+  });
+}
+
+/** A block spent finding out what one of them wants. */
+function studyOptions(state: GameState, pater: Character, time: string): DayOption[] {
+  return studyTargets(state, pater).map(({ person, chance }) => option(
+    { option: 'study-ambition', targetId: person.id },
+    DAY_OPTION_TITLES['study-ambition'].replace('{person}', person.name),
+    `${Math.round(chance * 100)}% chance of learning more · now ${KNOWLEDGE_NAMES[person.personalAmbition!.knowledge]}`,
+    time,
+    'You may learn nothing',
+  ));
+}
+
 /** One block of one race a day, worked in the Forum. */
 function canvassOptions(state: GameState): DayOption[] {
   return canvassTargets(state).map(({ race, block, gain }) => option(
@@ -240,13 +268,18 @@ function restOption(state: GameState, title: string, gains: string): DayOption {
 }
 
 function homeOptions(state: GameState, pater: Character, block: BlockId): DayOption[] {
-  if (block === 'morning') return clientOptions(state, 'receive-clients', 'Your morning');
-  if (block === 'midday') return [...attendOptions(state), ...canvassOptions(state)];
+  if (block === 'morning') {
+    return [...clientOptions(state, 'receive-clients', 'Your morning'), ...studyOptions(state, pater, 'Your morning')];
+  }
+  if (block === 'midday') {
+    return [...attendOptions(state), ...canvassOptions(state), ...studyOptions(state, pater, 'Your midday')];
+  }
   if (block !== 'afternoon') return [];
   return [
     accountsOption(state, pater, 'accounts', 'Your afternoon'),
     ...lessonOptions(state, pater, 'teach-son', 'Your afternoon'),
     restOption(state, DAY_OPTION_TITLES.rest, 'A quiet afternoon'),
+    ...studyOptions(state, pater, 'Your afternoon'),
   ];
 }
 
@@ -334,9 +367,11 @@ export function findOption(state: GameState, block: BlockId, choice: BlockChoice
 /** A name for a choice that can no longer be looked up among the options. */
 function lostTitle(state: GameState, choice: BlockChoice): string {
   const son = state.family.find(c => c.id === choice.targetId);
+  const person = son ?? state.clans.flatMap(c => c.leaders).find(l => l.id === choice.targetId);
   return DAY_OPTION_TITLES[choice.option]
     .replace('{son}', son?.name ?? 'your son')
     .replace('{block}', 'a voter block')
+    .replace('{person}', person?.name ?? 'someone')
     .replace('{guests}', guestNames(state, choice.guestIds) || 'your guest');
 }
 
@@ -427,6 +462,24 @@ export function strainForecast(state: GameState): StrainChange | null {
   return { before, after: Math.min(r.max, Math.max(0, after)) };
 }
 
+/** Carry out a block spent finding out. An earlier block of the same season may
+ *  already have learned all there was. */
+function study(state: GameState, pater: Character, targetId: string, rng: RngFn): { state: GameState; outcome: string } {
+  const target = studyTargets(state, pater).find(t => t.person.id === targetId);
+  if (!target) return { state, outcome: 'There was nothing more to learn.' };
+  const moved = rng() < target.chance ? moveKnowledge(target.person, 1) : null;
+  if (!moved) return { state, outcome: `You learned nothing new of ${target.person.name}.` };
+  const swap = <T extends { id: string }>(p: T): T => (p.id === targetId ? moved.person as unknown as T : p);
+  return {
+    state: {
+      ...state,
+      family: state.family.map(swap),
+      clans: state.clans.map(clan => ({ ...clan, leaders: clan.leaders.map(swap) })),
+    },
+    outcome: moved.notice!,
+  };
+}
+
 /** Carry out the season's plan. `carriedOut` is what the pater actually did of
  *  it: less whatever could not be done, or a summons took the place of. */
 export function resolveSeasonPlan(
@@ -515,6 +568,10 @@ export function resolveSeasonPlan(
       case 'canvass':
         ({ state: s, outcome } = canvass(s, choice.targetId!));
         break;
+      case 'study-ambition': {
+        ({ state: s, outcome } = study(s, pater, choice.targetId!, rng));
+        break;
+      }
       case 'rest':
         outcome = 'You rested.';
         break;

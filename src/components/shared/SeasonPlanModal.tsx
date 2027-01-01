@@ -16,7 +16,7 @@ import { traitBonusText, traitBonusTotals } from '../../engine/traitEngine';
 import { MAMERTINE_SUMMONS_ID } from '../../data/senateDebate';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
-import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, SENATE_MIDDAY_HELD, ATTENDANCE_OPTIONS, DAY_BLOCKS } from '../../data/dayBlocks';
+import { AWAY_BLOCK_TEXT, CASE_WORK_TITLE, SENATE_MIDDAY_HELD, ATTENDANCE_OPTIONS, DAY_BLOCKS, STUDY_GROUP_TEXT } from '../../data/dayBlocks';
 import type { BlockId, DayOption } from '../../models/day';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from './ScrollModal';
@@ -61,6 +61,8 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   ]));
   const state = useGameStore.getState();
   const [openBlock, setOpenBlock] = useState<BlockId | null>(null);
+  /** Whether the open block is naming who could be read. */
+  const [studying, setStudying] = useState(false);
 
   /** The block being filled on the guest sheet. */
   const [dining, setDining] = useState<BlockId | null>(null);
@@ -209,6 +211,16 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
             );
           }
 
+          const optionRow = (option: DayOption) => (
+            <TouchableOpacity
+              key={`${option.choice.option}-${option.choice.targetId ?? ''}`}
+              style={[styles.option, sameChoice(choice, option.choice) && styles.optionChosen]}
+              onPress={() => choose(block.id, option)}
+            >
+              <OptionDetail option={option} />
+            </TouchableOpacity>
+          );
+
           return (
             <View key={block.id} style={styles.card}>
               <View style={styles.cardHead}>
@@ -236,15 +248,16 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                 ? <OptionDetail option={chosen} />
                 : <Text style={styles.empty}>{strain ? `${block.emptyText} ${emptyStrain}` : 'Nothing here is yours to choose.'}</Text>)}
 
-              {open && options.map(option => (
-                <TouchableOpacity
-                  key={`${option.choice.option}-${option.choice.targetId ?? ''}`}
-                  style={[styles.option, sameChoice(choice, option.choice) && styles.optionChosen]}
-                  onPress={() => choose(block.id, option)}
-                >
-                  <OptionDetail option={option} />
-                </TouchableOpacity>
-              ))}
+              {open && options.filter(o => o.choice.option !== 'study-ambition').map(optionRow)}
+              {open && options.some(o => o.choice.option === 'study-ambition') && (
+                <>
+                  <TouchableOpacity style={styles.option} onPress={() => setStudying(!studying)}>
+                    <Text style={styles.title}>{STUDY_GROUP_TEXT.title}</Text>
+                    <Text style={styles.detail}>{STUDY_GROUP_TEXT.detail}</Text>
+                  </TouchableOpacity>
+                  {studying && options.filter(o => o.choice.option === 'study-ambition').map(optionRow)}
+                </>
+              )}
               {open && away && canInvite && (
                 <TouchableOpacity style={styles.option} onPress={() => { setOpenBlock(null); setDining(block.id); }}>
                   <Text style={styles.title}>Ask a favour by letter</Text>
@@ -263,7 +276,11 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
               {canChoose && (
                 <TouchableOpacity
                   style={styles.change}
-                  onPress={() => (evening ? setDining(block.id) : setOpenBlock(open ? null : block.id))}
+                  onPress={() => {
+                    setStudying(false);
+                    if (evening) setDining(block.id);
+                    else setOpenBlock(open ? null : block.id);
+                  }}
                 >
                   <Text style={styles.changeText}>{open ? 'Close' : chosen ? 'Change' : 'Choose'}</Text>
                 </TouchableOpacity>

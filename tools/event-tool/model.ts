@@ -301,6 +301,7 @@ export function describeEffect(segment: string, name: (id: string) => string): s
   if (token === 'leaderRel') return `${name(who)} regard ${second}`;
   if (token === 'strain') return `${name(who)} strain ${second}`;
   if (token === 'loyalty') return `${name(who)} loyalty ${second}`;
+  if (token === 'ambition') return `${name(who)} ambition knowledge ${second}`;
   if (token === 'loseClient') return `${name(who)} stops being your client`;
   return segment;
 }
@@ -311,6 +312,8 @@ export const changeTraitEffect = (gain: boolean, who: string, traitId: string) =
 export const changeStrainEffect = (who: string, amount: number) => `strain:${who}:${amount}`;
 
 export const changeLoyaltyEffect = (who: string, amount: number) => `loyalty:${who}:${amount}`;
+
+export const changeAmbitionEffect = (who: string, steps: number) => `ambition:${who}:${steps}`;
 
 /** The relative roles of this event: only relatives have loyalty. */
 export const loyaltyPeople = (pkg: EventPackage): Array<{ id: string; name: string }> =>

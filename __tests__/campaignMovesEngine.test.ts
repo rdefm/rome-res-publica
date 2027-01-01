@@ -49,7 +49,8 @@ describe('canvassing a block', () => {
 
   test('is not offered with no candidate', () => {
     useGameStore.setState({ campaigning: null });
-    expect(listBlockOptions(store(), 'midday').map(o => o.choice.option)).toEqual(['attend-assembly']);
+    expect(listBlockOptions(store(), 'midday').map(o => o.choice.option).filter(id => id !== 'study-ambition'))
+      .toEqual(['attend-assembly']);
   });
 
   test('raises the pull in that block only', () => {

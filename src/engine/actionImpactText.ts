@@ -16,6 +16,7 @@ import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { lawIdOf } from './lawEngine';
 import { splitEffect, tokenizeSegment } from './effectTokens';
 import { changeTrait, describeTraitChange, findPerson, getTrait } from './traitEngine';
+import { moveKnowledge } from './personalAmbitionEngine';
 import type { EffectToken } from './effectTokens';
 
 const ACTION_KEYS = new Set([
@@ -84,6 +85,7 @@ function toneOfToken({ form, name, args }: EffectToken): Tone {
     case 'createLatentSecret':
       return 'bad';
     case 'loyalty':
+    case 'ambition':
     case 'leaderRel':
     case 'warScoreDelta':
       return toneOf(parseInt(b, 10));
@@ -150,6 +152,14 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
         return `${signed(parseInt(b, 10))} strain for ${name}`;
       }
       case 'loyalty': return `${signed(parseInt(b, 10))} loyalty from ${person(a)}`;
+      case 'ambition': {
+        // Says only that knowledge moves, never what the ambition is.
+        const found = findPerson(names, a);
+        const steps = parseInt(b, 10);
+        if (found && !moveKnowledge(found, steps).notice) return null;
+        const name = found?.name ?? 'your kinsman';
+        return steps > 0 ? `You learn more of what ${name} wants` : `You lose your read on ${name}`;
+      }
       case 'blackmail': return `You gain a hold over ${leader(a)}`;
       case 'leaderRel': return `${signed(parseInt(b, 10))} regard with ${leader(a)}`;
       case 'grantGroundwork': return `A head start on intelligence against ${leader(a)}`;

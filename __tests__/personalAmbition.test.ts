@@ -7,8 +7,13 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
 import { PERSONAL_AMBITIONS, LEADER_AMBITION_BY_BIAS } from '../src/data/personalAmbitions';
-import { ambitionShown, passAmbitions, revealChance } from '../src/engine/personalAmbitionEngine';
+import { ambitionShown, passAmbitions, revealAdvice, revealChance, studyChance } from '../src/engine/personalAmbitionEngine';
+import { findOption, listBlockOptions, resolveSeasonPlan } from '../src/engine/dayEngine';
+import { applyEffectString } from '../src/engine/resourceEngine';
+import { describeEffects } from '../src/engine/actionImpactText';
+import { EMPTY_SEASON_PLAN } from '../src/data/dayBlocks';
 import { changeLoyalty } from '../src/engine/loyaltyEngine';
+import { effectiveSkill } from '../src/engine/skillEngine';
 import { guestList } from '../src/engine/dinnerEngine';
 import { BALANCE } from '../src/data/balance';
 import type { AmbitionKnowledge } from '../src/models/ambition';
@@ -132,5 +137,64 @@ describe('saves', () => {
     expect(wife).not.toHaveProperty('ambition');
     expect(leaders().find(l => l.id === 'claudius-pulcher')!.personalAmbition!.id).toBe('house-answering');
     for (const l of leaders()) expect(l.personalAmbition!.knowledge).toBe('unknown');
+  });
+});
+
+describe('spending a block finding out', () => {
+  const study = (targetId: string) => ({ option: 'study-ambition' as const, targetId });
+  const plan = (targetId: string, ...blocks: ('morning' | 'midday' | 'afternoon')[]) => useGameStore.setState({
+    summonses: [],
+    seasonPlan: { ...EMPTY_SEASON_PLAN, ...Object.fromEntries(blocks.map(b => [b, study(targetId)])) },
+  });
+  const pater = () => store().family.find(c => c.isPlayer)!;
+  const chance = () => studyChance({ of: 'relative', value: son().loyalty }, effectiveSkill(pater(), 'intrigus'));
+
+  test('offered morning, midday and afternoon for a relative or a leader, with the rule’s chance', () => {
+    for (const block of ['morning', 'midday', 'afternoon'] as const) {
+      expect(findOption(store(), block, study('npc-son'))!.gains).toContain(`${Math.round(chance() * 100)}%`);
+      expect(findOption(store(), block, study(leaders()[0].id))).not.toBeNull();
+    }
+    expect(findOption(store(), 'evening', study('npc-son'))).toBeNull();
+    expect(findOption(store(), 'morning', study(pater().id))).toBeNull();
+  });
+
+  test('success moves one step and the season’s results say what was learned', () => {
+    plan('npc-son', 'morning');
+    const spent = resolveSeasonPlan(store(), always);
+    expect(spent.state.family.find(c => c.id === 'npc-son')!.personalAmbition!.knowledge).toBe('hinted');
+    expect(spent.results[0].outcome).toContain(son().name);
+  });
+
+  test('failure moves nothing, and a roll just under the chance succeeds', () => {
+    plan('npc-son', 'morning');
+    const missed = resolveSeasonPlan(store(), () => chance());
+    expect(missed.state.family.find(c => c.id === 'npc-son')!.personalAmbition!.knowledge).toBe('unknown');
+    expect(missed.results[0].outcome).toContain('nothing new');
+    const hit = resolveSeasonPlan(store(), () => chance() - 0.001);
+    expect(hit.state.family.find(c => c.id === 'npc-son')!.personalAmbition!.knowledge).toBe('hinted');
+  });
+
+  test('a leader can be read, twice in a season, and is then no longer offered', () => {
+    const id = leaders()[0].id;
+    plan(id, 'morning', 'midday', 'afternoon');
+    const spent = resolveSeasonPlan(store(), always);
+    useGameStore.setState({ clans: spent.state.clans });
+    expect(leaders()[0].personalAmbition!.knowledge).toBe('known');
+    expect(spent.results[2].outcome).toContain('nothing more');
+    expect(listBlockOptions(store(), 'morning').some(o => o.choice.targetId === id)).toBe(false);
+  });
+
+  test('the character view points to it', () => {
+    expect(revealAdvice({ of: 'relative', value: 60 })).toContain('spend a block');
+  });
+
+  test('an event outcome moves knowledge without giving the ambition away', () => {
+    const before = son().personalAmbition!;
+    const lines = describeEffects('ambition:npc-son:1', store());
+    expect(lines).toEqual([`You learn more of what ${son().name} wants`]);
+    const patch = applyEffectString('ambition:npc-son:1', store(), { rng: always });
+    expect(patch.family!.find(c => c.id === 'npc-son')!.personalAmbition).toEqual({ ...before, knowledge: 'hinted' });
+    expect(patch.pendingTraitReports!.join()).toContain(son().name);
+    expect(describeEffects('ambition:npc-son:-1', store())).toEqual([]);
   });
 });

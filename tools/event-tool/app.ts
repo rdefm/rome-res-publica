@@ -28,7 +28,7 @@ import { checkPackage } from './check';
 import {
   NEW_FILE_NAME, SETTLEMENTS, addCard, addEffect, cardOfProblem, deleteCard, describeEffect, favourPeople, flowOf, formatPackage, freeId,
   newPackage, plainProblem, removeEffect, CONDITION_TYPES, newCondition, renameCard, setDinnerFavour, settleFavour, winFavour,
-  changeTraitEffect, changeStrainEffect, changeLoyaltyEffect, loyaltyPeople, eventPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
+  changeTraitEffect, changeStrainEffect, changeLoyaltyEffect, changeAmbitionEffect, loyaltyPeople, eventPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
 } from './model';
 import type { Settlement } from './model';
 import { publishEvent, saveDraft } from './files';
@@ -578,6 +578,25 @@ function loyaltyForm(key: string, out: Outcome) {
     }, { className: 'small' }));
 }
 
+/** Writes effects on what is known of someone's ambition. */
+function ambitionForm(key: string, out: Outcome) {
+  const id = `${cardId}.${key}.ambition`;
+  const form = forms.get(id) ?? { who: '', steps: '1' };
+  forms.set(id, form);
+  // The pater has no hidden ambition.
+  const people = eventPeople(open!.pkg, LEADERS).filter(p => p.id !== 'pater').map(p => [p.id, p.name] as [string, string]);
+  return el('div', { className: 'row' },
+    select(`${key}.awho`, form.who, [['', 'who?'], ...people], v => { form.who = v; }),
+    select(`${key}.asteps`, form.steps, [['1', 'one step more'], ['2', 'two steps more'], ['-1', 'one step less']], v => { form.steps = v; }),
+    button('Change what is known of their ambition', () => {
+      if (!form.who) return alert('Choose a person.');
+      change(() => {
+        addEffect(out, changeAmbitionEffect(form.who, Number(form.steps)));
+        forms.delete(id);
+      });
+    }, { className: 'small' }));
+}
+
 function stateChanges(key: string, out: Outcome): Child[] {
   const vars = open!.pkg.state ?? [];
   if (!vars.length) return [];
@@ -625,6 +644,7 @@ function outcomeEditor(key: string, title: string, out: Outcome) {
     traitForm(key, out),
     strainForm(key, out),
     loyaltyForm(key, out),
+    ambitionForm(key, out),
     stateChanges(key, out),
     el('div', { className: 'row' },
       el('input', {

@@ -47,6 +47,9 @@ const clients = (n: number) => Array.from({ length: n }, (_, i): Client => ({
 
 const lessonChoice = { option: 'teach-son', targetId: SON.id } as const;
 
+/** The morning, less the one for each person still to be read. */
+const morningOptions = () => listBlockOptions(store(), 'morning').filter(o => o.choice.option !== 'study-ambition');
+
 describe('choosing blocks', () => {
   test('a block holds one choice, changeable and emptiable', () => {
     store().setBlockChoice('afternoon', { option: 'rest' });
@@ -63,7 +66,9 @@ describe('choosing blocks', () => {
 
   test('every option says what it gains, costs and risks', () => {
     const all = (['morning', 'midday', 'afternoon', 'evening'] as const)
-      .flatMap(b => listBlockOptions(store(), b));
+      .flatMap(b => listBlockOptions(store(), b))
+      // One for each person still to be read (personalAmbition.test.ts).
+      .filter(o => o.choice.option !== 'study-ambition');
     expect(all.map(o => o.choice.option)).toEqual(['receive-clients', 'attend-assembly', 'accounts', 'teach-son', 'rest']);
     for (const o of all) {
       expect(o.gains && o.costs && o.risks).toBeTruthy();
@@ -75,11 +80,11 @@ describe('receiving clients', () => {
   test.each(['standard', 'sergii'] as const)('the %s start opens with one client', start => {
     store().startGame(start);
     expect(store().clients).toHaveLength(1);
-    expect(listBlockOptions(store(), 'morning')).toHaveLength(1);
+    expect(morningOptions()).toHaveLength(1);
   });
 
   test('gains more the more clients there are', () => {
-    const gain = () => listBlockOptions(store(), 'morning')[0].gains;
+    const gain = () => morningOptions()[0].gains;
     expect(gain()).toContain(`Fides +${3 * BALANCE.day.receiveClients.fidesPerClient}`);
     useGameStore.setState({ clients: clients(5) });
     expect(gain()).toContain(`Fides +${5 * BALANCE.day.receiveClients.fidesPerClient}`);
@@ -88,7 +93,7 @@ describe('receiving clients', () => {
   test('is not an option without clients, and a carried choice is cleared', () => {
     store().setBlockChoice('morning', { option: 'receive-clients' });
     useGameStore.setState({ clients: [] });
-    expect(listBlockOptions(store(), 'morning')).toEqual([]);
+    expect(morningOptions()).toEqual([]);
     expect(reconcilePlan(store(), store().seasonPlan).cleared.morning).toBeTruthy();
   });
 });
@@ -163,7 +168,7 @@ describe('ending the season', () => {
       family: store().family.map(c =>
         c.isPlayer ? { ...c, captivity: { status: 'imprisoned', demandDenarii: 1, capturedTurn: 1 } } : c),
     });
-    expect(listBlockOptions(store(), 'morning')).toEqual([]);
+    expect(morningOptions()).toEqual([]);
   });
 
   test('the plan survives save and reload', async () => {

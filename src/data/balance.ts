@@ -1843,7 +1843,7 @@ export const BALANCE = {
     max: 100,
     /** Change for each block carried out. */
     perChoice: {
-      'receive-clients': 6, 'attend-senate': 6, 'attend-assembly': 6, canvass: 6, accounts: 8, 'teach-son': 7, rest: -12, 'dinner-tie': 0, 'dinner-favour': 0,
+      'receive-clients': 6, 'attend-senate': 6, 'attend-assembly': 6, canvass: 6, accounts: 8, 'teach-son': 7, 'study-ambition': 7, rest: -12, 'dinner-tie': 0, 'dinner-favour': 0,
       'inspect-troops': 6, 'plan-strategy': 7, 'send-scouts': 6, drill: 8, supplies: 8,
       'letter-clients': 4, 'letter-accounts': 5, 'letter-son': 4, 'letter-favour': 0,
     },
@@ -1887,6 +1887,12 @@ export const BALANCE = {
     relative: { closenessFrom: 45, perCloseness: 0.004, perIntrigus: 0.02 },
     leader: { closenessFrom: 0, perCloseness: 0.002, perIntrigus: 0.01 },
     maxChance: 0.6,
+    /** A block of the pater's day spent finding out. Closeness counts as above. */
+    study: {
+      relative: { base: 0.25, closenessFrom: 45, perCloseness: 0.006, perIntrigus: 0.05 },
+      leader: { base: 0.15, closenessFrom: 0, perCloseness: 0.004, perIntrigus: 0.04 },
+      maxChance: 0.9,
+    },
   },
 
   // ─── The season's events ────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 import type { BlockId, DayOptionId, SeasonPlan } from '../models/day';
 
 /** `{son}` is filled with the name of the son being taught, `{block}` with the
- *  voter block being canvassed. */
+ *  voter block being canvassed, `{person}` with whoever is being read. */
 export const DAY_OPTION_TITLES: Record<DayOptionId, string> = {
   'receive-clients': 'Receive your clients',
   'attend-senate':   'Attend the Senate',
@@ -21,6 +21,13 @@ export const DAY_OPTION_TITLES: Record<DayOptionId, string> = {
   'letter-accounts': 'Instruct your steward',
   'letter-son':      'Write to {son}',
   'letter-favour':   'Write to {guests}',
+  'study-ambition':  'Learn what {person} wants',
+};
+
+/** The one row a block shows before it names everyone the pater could read. */
+export const STUDY_GROUP_TEXT = {
+  title: 'Learn what someone wants',
+  detail: 'Choose a relative or clan leader.',
 };
 
 /** Every day option, for the schemas that validate one. */
