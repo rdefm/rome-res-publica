@@ -3,7 +3,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { useGameStore } from '../src/state/gameStore';
-import { answerOmen, candidacyParties, omenChoices, omenFor, receiveOmen } from '../src/engine/omenEngine';
+import { answerOmen, candidacyParties, candidacyPutOff, omenChoices, omenFor, receiveOmen } from '../src/engine/omenEngine';
+import { getOfficeStatus } from '../src/engine/officeStatus';
+import { OFFICES } from '../src/data/offices';
 import { traitsExclude } from '../src/engine/traitEngine';
 import { saveProvider } from '../src/state/saveLoad';
 import { BALANCE } from '../src/data/balance';
@@ -26,6 +28,8 @@ const turnWith = (characterId: string, kind: 'ill' | 'good' | null) => {
   }
   throw new Error('no such season');
 };
+
+const quaestor = OFFICES.find(o => o.id === 'quaestor')!;
 
 const give = (id: string, traits: HeldTrait[]) => useGameStore.setState({
   family: store().family.map(c => (c.id === id ? { ...c, traits } : c)),
@@ -77,18 +81,20 @@ describe('an ill omen', () => {
     expect(neutral().relationship).toBe(other);
   });
 
-  test('the same season brings the same omen, and it counts once', () => {
+  test('heeding it bars that man, and only him, until next season', () => {
     store().declareCampaign('quaestor');
-    const first = store().pendingOmen!.omen;
     store().answerOmen('heed');
     const regard = appius().relationship;
-    store().declareCampaign('quaestor');
-    expect(store().pendingOmen!.omen).toEqual(first);
-    expect(omenChoices(store(), store().pendingOmen!)[0].lines.join(' ')).not.toContain(appius().name);
-    store().answerOmen('heed');
+    store().declareCampaign('aedile');
+    expect(store()).toMatchObject({ pendingOmen: null, campaigning: null });
     expect(appius().relationship).toBe(regard);
+    expect(getOfficeStatus(pater(), quaestor, store())).toMatchObject({ status: 'locked', reason: /omen/ });
+    expect(candidacyPutOff(store(), son().id)).toBe(false);
+    store().endSeason();
+    expect(candidacyPutOff(store(), pater().id)).toBe(false);
+  });
 
-    // Once gone against, it is not asked about again.
+  test('once gone against, it is not asked about again', () => {
     store().declareCampaign('quaestor');
     store().answerOmen('ignore');
     store().declareCampaign('aedile');
@@ -121,17 +127,19 @@ describe('an ill omen', () => {
     expect(store().tribuneCandidateId).toBe(son().id);
   });
 
-  test('what it has done survives a reload', async () => {
+  test('the bar and the omen survive a reload', async () => {
+    await saveProvider.save(store());
+    store().loadGame((await saveProvider.load())!);
     store().declareCampaign('quaestor');
     const first = store().pendingOmen!.omen;
-    store().answerOmen('heed');
-    const regard = appius().relationship;
     await saveProvider.save(store());
     store().loadGame((await saveProvider.load())!);
     store().declareCampaign('quaestor');
     expect(store().pendingOmen!.omen).toEqual(first);
     store().answerOmen('heed');
-    expect(appius().relationship).toBe(regard);
+    await saveProvider.save(store());
+    store().loadGame((await saveProvider.load())!);
+    expect(candidacyPutOff(store(), pater().id)).toBe(true);
   });
 });
 

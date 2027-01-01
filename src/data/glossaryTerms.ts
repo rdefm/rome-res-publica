@@ -149,7 +149,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'omen',
     term: 'Omen',
-    definition: 'A sign from the gods that sometimes appears when someone of your house is put forward for office, good or ill. Heed an ill one and the candidacy is put off, with nothing spent; ignore it and it goes ahead. Either way the odds are the same: what changes is what people think. A candidacy is public, so your grown relatives and the clan leaders all know of it. The Pious think worse of you for ignoring an ill omen and are pleased by a good one; the Impious think better of you for ignoring it and worse for heeding it. A Pious person gains strain from receiving an ill omen or going against one, and a finer household shrine softens that. Naming an ill omen to put off a vote is a different thing.',
+    definition: 'A sign from the gods that sometimes appears when someone of your house is put forward for office, good or ill. Heed an ill one and the candidacy is put off, with nothing spent, and that person cannot stand for any office until next season; ignore it and it goes ahead. Either way the odds are the same: what changes is what people think. A candidacy is public, so your grown relatives and the clan leaders all know of it. The Pious think worse of you for ignoring an ill omen and are pleased by a good one; the Impious think better of you for ignoring it and worse for heeding it. A Pious person gains strain from receiving an ill omen or going against one, and a finer household shrine softens that. Naming an ill omen to put off a vote is a different thing.',
     relatedTab: 'Roma',
     relatedSection: 'offices',
   },

@@ -49,7 +49,9 @@ import {
   generateRivals,
 } from '../engine/electionEngine';
 import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
-import { answerOmen, candidacyParties, omenAnswered, omenFor, receiveOmen } from '../engine/omenEngine';
+import {
+  answerOmen, candidacyKey, candidacyParties, candidacyPutOff, omenAnswered, omenFor, receiveOmen,
+} from '../engine/omenEngine';
 import type { OmenAnswer, PendingOmen } from '../models/omen';
 import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
 import { applyVetoRegard } from '../engine/vetoEngine';
@@ -1753,11 +1755,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     return () => (rng ??= actionRng(key))();
   };
 
-  /** True when an omen has appeared and waits for the player's answer. The same
-   *  decision in the same season always brings the same omen. */
+  /** True when an omen stops the decision here: it has appeared and waits for
+   *  the player's answer, or was heeded earlier this season. */
   const omenInterrupts = (action: PendingOmen['action']): boolean => {
     const s = get();
-    const key = `${action.kind}:${action.characterId}`;
+    if (candidacyPutOff(s, action.characterId)) return true;
+    const key = candidacyKey(action.characterId);
     const omen = omenFor(s.rngSeed, s.turnNumber, key);
     if (!omen || omenAnswered(s, key)) return false;
     set({

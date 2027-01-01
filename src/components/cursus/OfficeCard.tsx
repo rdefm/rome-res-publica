@@ -45,6 +45,7 @@ function OfficeCard({
   const campaigning = useGameStore(s => s.campaigning);
   const campaigningCharacterId = useGameStore(s => s.campaigningCharacterId);
   const tribuneCandidateId = useGameStore(s => s.tribuneCandidateId);
+  const omensAnswered = useGameStore(s => s.omensAnswered);
   const declareCampaign = useGameStore(s => s.declareCampaign);
   const declareFamilyCampaign = useGameStore(s => s.declareFamilyCampaign);
   const npcConsul = useGameStore(s => s.npcConsul);
@@ -75,7 +76,7 @@ function OfficeCard({
   const { replyTo, setReply } = useReply();
 
   const { status, reason } = getOfficeStatus(character, office, {
-    heldOffices, campaigning, campaigningCharacterId, tribuneCandidateId,
+    heldOffices, campaigning, campaigningCharacterId, tribuneCandidateId, omensAnswered,
   });
 
   // A named office is not campaigned for.

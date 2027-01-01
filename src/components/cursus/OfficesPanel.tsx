@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { seasonsLeft } from '../../engine/officeTerms';
+import { candidacyPutOff } from '../../engine/omenEngine';
 import { OFFICES, TRIBUNE_OFFICE } from '../../data/offices';
 import type { Character } from '../../models/character';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
@@ -75,7 +76,8 @@ function TribunePanel({ character }: { character: Character }) {
   const tribuneFree   = tribuneCandidateId === null;
   // No man stands in both races.
   const standingElsewhere = campaigning !== null && campaigningCharacterId === character.id;
-  const isEligible    = noOtherOffice && tribuneFree && !standingElsewhere && !isHolder && !isCandidate;
+  const putOff = useGameStore(s => candidacyPutOff(s, character.id));
+  const isEligible    = noOtherOffice && tribuneFree && !standingElsewhere && !putOff && !isHolder && !isCandidate;
 
   const seasonsLeft = isHolder ? Math.max(0, TRIBUNE_OFFICE.termSeasons - (tribuneSeasonsServed ?? 0)) : 0;
   const tribuneIconImg = cursusAssets.officeIcon(TRIBUNE_OFFICE.id);
@@ -102,7 +104,9 @@ function TribunePanel({ character }: { character: Character }) {
           ? 'Already holds an office'
           : standingElsewhere
             ? 'Standing for another office'
-            : undefined;
+            : putOff
+              ? 'Put off by an omen this season'
+              : undefined;
   }
 
   return (

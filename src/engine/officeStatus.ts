@@ -15,6 +15,7 @@
 import type { Character } from '../models/character';
 import type { Office, OfficeId } from '../models/office';
 import { OFFICES } from '../data/offices';
+import { candidacyPutOff } from './omenEngine';
 
 export type OfficeStatus = 'served' | 'active' | 'held' | 'eligible' | 'locked';
 
@@ -31,6 +32,7 @@ export interface OfficeStatusGameState {
   campaigning: OfficeId | null;
   campaigningCharacterId: string | null;
   tribuneCandidateId?: string | null;
+  omensAnswered?: string[];
 }
 
 export function getOfficeStatus(
@@ -68,6 +70,10 @@ export function getOfficeStatus(
   // No man stands in both races.
   if (state.tribuneCandidateId === character.id) {
     return { status: 'locked', reason: 'Standing for Tribune' };
+  }
+
+  if (candidacyPutOff(state, character.id)) {
+    return { status: 'locked', reason: 'Put off by an omen this season' };
   }
 
   return { status: 'eligible' };

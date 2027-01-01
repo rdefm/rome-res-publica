@@ -3,6 +3,7 @@
 // No side effects, no store access, no async. Safe to call on every render.
 // Each generator is a private function; the public API is at the bottom.
 
+import { candidacyPutOff } from './omenEngine';
 import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { assemblyOf } from './assemblyEngine';
 import { clientStanding } from './clientEngine';
@@ -194,6 +195,8 @@ function genElectionOpportunity(state: GameState): AgendaItem[] {
       }
       // Currently holding an office already (no double-campaigning)
       if (member.officeId) continue;
+      // An omen heeded this season
+      if (candidacyPutOff(state, member.id)) continue;
 
       if (i > bestOfficeIndex) {
         bestOfficeIndex = i;

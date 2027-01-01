@@ -101,8 +101,16 @@ const CAUSES: Record<OmenStep, string> = {
 const done = (state: Pick<State, 'omensAnswered'>, key: string, step: OmenStep) =>
   state.omensAnswered.includes(`${key}:${step}`);
 
+/** The key of the omen before this man's candidacy, whichever the office. */
+export const candidacyKey = (characterId: string) => `candidacy:${characterId}`;
+
+/** An omen heeded puts him off standing for anything until next season. */
+export const candidacyPutOff = (
+  state: { omensAnswered?: string[] }, characterId: string,
+): boolean => !!state.omensAnswered?.includes(`${candidacyKey(characterId)}:heed`);
+
 /** True once this season's omen for `key` has been gone past, so that the
- *  decision goes ahead without asking again. A heeded one still asks. */
+ *  decision goes ahead without asking again. */
 export const omenAnswered = (state: Pick<State, 'omensAnswered'>, key: string): boolean =>
   done(state, key, 'ignore') || done(state, key, 'accept');
 
@@ -154,8 +162,6 @@ export function omenChoices(
   const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === action.officeId)?.name ?? action.officeId;
 
   const effects = (answer: OmenAnswer): string[] => {
-    // Heeding the same omen again moves no one.
-    if (done(state, omen.key, answer)) return ['You have heeded it once this season: no one minds twice'];
     const witnesses = judgements(state, omen.kind, parties, answer);
     const names = (better: boolean) =>
       witnesses.filter(j => j.delta > 0 === better).map(j => j.name).join(', ');
@@ -176,7 +182,7 @@ export function omenChoices(
       answer: 'heed',
       label: 'Heed the omen',
       lines: [
-        `${name} does not stand for ${office}. Nothing is spent.`,
+        `${name} does not stand for ${office}, or any office, until next season. Nothing is spent.`,
         ...(state.seasonIndex === AUTUMN ? ['The count comes at the end of this season.'] : []),
         ...effects('heed'),
       ],
