@@ -53,7 +53,7 @@ export const HOUSE_FURNISHINGS: FurnishingDefinition[] = [
     planLabel: 'shrine',
     cost: 120, // PLACEHOLDER
     description: 'A painted shrine for the Lar of the house, with proper vessels for the daily offering.',
-    effectText: `+${SHRINE_FIDES} Fides/season, and an ill omen or a death costs ${SHRINE_MISFORTUNE_REDUCTION * 100}% less Fides`,
+    effectText: `+${SHRINE_FIDES} Fides/season. An ill omen or a death costs ${SHRINE_MISFORTUNE_REDUCTION * 100}% less Fides, and an ill omen brings ${SHRINE_MISFORTUNE_REDUCTION * 100}% less strain`,
     effect: { fidesPerSeason: SHRINE_FIDES, misfortuneReduction: SHRINE_MISFORTUNE_REDUCTION },
     glossaryTermId: 'household-shrine',
   },

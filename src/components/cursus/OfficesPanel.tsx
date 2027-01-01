@@ -18,6 +18,7 @@ import StatusSeal from '../shared/StatusSeal';
 import type { OfficeStatus } from '../../engine/officeStatus';
 import GildedPanel from '../shared/GildedPanel';
 import ElectionPanel from './ElectionPanel';
+import OmenPrompt from './OmenPrompt';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { cursusAssets } from '../../utils/cursusAssets';
 import InfoTap from '../shared/InfoTap';
@@ -421,6 +422,7 @@ export default function OfficesPanel({ characterId }: { characterId: string }) {
       </View>
 
       <OfficeActionResultModal />
+      <OmenPrompt />
     </View>
   );
 }

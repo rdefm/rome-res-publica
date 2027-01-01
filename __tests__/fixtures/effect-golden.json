@@ -7412,6 +7412,10 @@
        {
         "id": "ruthless",
         "source": "birth"
+       },
+       {
+        "id": "impious",
+        "source": "birth"
        }
       ],
       "heldOffices": [
@@ -21171,6 +21175,10 @@
        {
         "id": "ruthless",
         "source": "birth"
+       },
+       {
+        "id": "impious",
+        "source": "birth"
        }
       ],
       "heldOffices": [
@@ -21902,6 +21910,10 @@
       "traits": [
        {
         "id": "ruthless",
+        "source": "birth"
+       },
+       {
+        "id": "impious",
         "source": "birth"
        }
       ],

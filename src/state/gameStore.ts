@@ -49,6 +49,8 @@ import {
   generateRivals,
 } from '../engine/electionEngine';
 import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
+import { answerOmen, candidacyParties, omenAnswered, omenFor, receiveOmen } from '../engine/omenEngine';
+import type { OmenAnswer, PendingOmen } from '../models/omen';
 import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
 import { applyVetoRegard } from '../engine/vetoEngine';
 import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
@@ -431,6 +433,12 @@ export interface GameState {
   grantedMilestoneTraits: string[];
   /** Traits gained or lost by event choices since the last season's ledger. */
   pendingTraitReports: string[];
+  /** What this season's omens have already done (`omenKey:what`), so that
+   *  trying again does not do it twice. */
+  omensAnswered: string[];
+  /** The omen awaiting the player's answer. Not saved: trying again brings the
+   *  same one back. */
+  pendingOmen: PendingOmen | null;
   /** What events have shown of people's ambitions, for the season report. */
   pendingAmbitionReports: string[];
 
@@ -1137,6 +1145,9 @@ export interface GameActions {
    * Returns the reply if the relative refuses, or null.
    */
   declareTribuneCandidate: (characterId: string) => string | null;
+  /** Answer the omen in `pendingOmen`. Unless it is heeded, the action it came
+   *  before goes ahead. */
+  answerOmen: (answer: OmenAnswer) => void;
 
   /** Dismiss the office action result modal. */
   clearOfficeActionResult: () => void;
@@ -1438,6 +1449,8 @@ export const INITIAL_STATE: GameState = {
   legacyObjectives: initLegacyObjectives(),
   grantedMilestoneTraits: [],
   pendingTraitReports: [],
+  omensAnswered: [],
+  pendingOmen: null,
   pendingAmbitionReports: [],
   patronTier: 0,
   lifetimeDignitas: 0,
@@ -1740,6 +1753,49 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     return () => (rng ??= actionRng(key))();
   };
 
+  /** True when an omen has appeared and waits for the player's answer. The same
+   *  decision in the same season always brings the same omen. */
+  const omenInterrupts = (action: PendingOmen['action']): boolean => {
+    const s = get();
+    const key = `${action.kind}:${action.characterId}`;
+    const omen = omenFor(s.rngSeed, s.turnNumber, key);
+    if (!omen || omenAnswered(s, key)) return false;
+    set({
+      ...receiveOmen(s, omen, candidacyParties(s, action.characterId)),
+      pendingOmen: { omen, action },
+    });
+    return true;
+  };
+
+  /** Puts a man forward, once everything that could stop him has been passed. */
+  const beginCandidacy = (characterId: string, officeId: OfficeId) => {
+    const s = get();
+    const character = s.family.find(c => c.id === characterId);
+    if (!character) return;
+    const label = turnLabel(s);
+    // The plebs vote with the other assemblies, in Winter (processSeason).
+    if (officeId === 'tribune') {
+      set({
+        tribuneCandidateId: characterId,
+        campaignEfforts: clearEffort(s, 'tribune').campaignEfforts,
+        log: [...s.log, mkLog(label,
+          `${character.name} declares candidacy for Tribune of the Plebs. The Concilium Plebis votes in Winter.`,
+          'neutral')],
+      });
+      return;
+    }
+    set({
+      campaigning: officeId,
+      campaigningCharacterId: characterId,
+      electionRivals: generateRivals(officeId, s),
+      campaignVotes: {},
+      campaignEfforts: clearEffort(s, 'magistracy').campaignEfforts,
+      log: [...s.log, mkLog(label, character.isPlayer
+        ? `Campaign for ${officeId} declared.`
+        : `Family member declared campaign for ${officeId}.`, 'neutral')],
+    });
+  };
+
   /** Consequences that live in code, keyed by event and choice id. Where the
    *  event is a package, list it in data/codeEvents so lint keeps its choices. */
   const applyCodeConsequences = (defId: string, choiceId: string) => {
@@ -2035,6 +2091,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       lastSeasonPlan:         carried.plan,
       planNotices:            { ...carried.cleared, ...prefill.cleared },
       rngDraws:               {},
+      omensAnswered:          [],
+      pendingOmen:            null,
     });
 
     // Autosave — async, non-fatal. UI-only fields stripped inside saveLoad.save().
@@ -2832,15 +2890,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const s = get();
     const pater = s.family.find(c => c.isPlayer);
     if (!pater || pater.officeId || s.tribuneCandidateId === pater.id || officeId === 'dictator') return;
-    const label = turnLabel(s);
-    set({
-      campaigning: officeId,
-      campaigningCharacterId: pater.id,
-      electionRivals: generateRivals(officeId, s),
-      campaignVotes: {},
-      campaignEfforts: clearEffort(s, 'magistracy').campaignEfforts,
-      log: [...s.log, mkLog(label, `Campaign for ${officeId} declared.`, 'neutral')],
-    });
+    if (omenInterrupts({ kind: 'candidacy', characterId: pater.id, officeId })) return;
+    beginCandidacy(pater.id, officeId);
   },
 
   useOfficeAction: (actionId) => {
@@ -3638,15 +3689,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (candidate?.officeId) return null;
     const refused = candidate ? refusalOf(s, candidate, { kind: 'office', officeId }) : null;
     if (refused) return refused;
-    const label = turnLabel(s);
-    set({
-      campaigning: officeId,
-      campaigningCharacterId: characterId,
-      electionRivals: generateRivals(officeId, s),
-      campaignVotes: {},
-      campaignEfforts: clearEffort(s, 'magistracy').campaignEfforts,
-      log: [...s.log, mkLog(label, `Family member declared campaign for ${officeId}.`, 'neutral')],
-    });
+    if (omenInterrupts({ kind: 'candidacy', characterId, officeId })) return null;
+    beginCandidacy(characterId, officeId);
     return null;
   },
 
@@ -3778,22 +3822,26 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const refused = refusalOf(s, character, { kind: 'office', officeId: 'tribune' });
     if (refused) return refused;
 
-    const label = turnLabel(s);
-
-    // The plebs vote with the other assemblies, in Winter (processSeason).
-    set({
-      tribuneCandidateId: characterId,
-      campaignEfforts: clearEffort(s, 'tribune').campaignEfforts,
-      log: [
-        ...s.log,
-        mkLog(
-          label,
-          `${character.name} declares candidacy for Tribune of the Plebs. The Concilium Plebis votes in Winter.`,
-          'neutral',
-        ),
-      ],
-    });
+    if (omenInterrupts({ kind: 'candidacy', characterId, officeId: 'tribune' })) return null;
+    beginCandidacy(characterId, 'tribune');
     return null;
+  },
+
+  answerOmen: (answer) => {
+    const s = get();
+    const pending = s.pendingOmen;
+    if (!pending) return;
+    const { omen, action } = pending;
+    const name = s.family.find(c => c.id === action.characterId)?.name;
+    set({
+      ...answerOmen(s, omen, candidacyParties(s, action.characterId), answer),
+      pendingOmen: null,
+      ...(answer === 'heed' ? {
+        log: [...s.log, mkLog(turnLabel(s), `You heed the omen: ${name} does not stand.`, 'neutral')],
+      } : {}),
+    });
+    // Not through the declare actions: a refusal already passed is not asked again.
+    if (answer !== 'heed') beginCandidacy(action.characterId, action.officeId);
   },
 
   clearOfficeActionResult: () => set({ lastOfficeActionResult: null }),
@@ -3956,6 +4004,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     curiaBillTargetRequest: null,
     sectionRequest: null,
     sheetRequest: null,
+    pendingOmen:  null,
     // The open event survives a reload, so it shows the same card again.
     activeEvent:   savedState.activeEvent ? toCurrentEvent(savedState.activeEvent) : null,
     pendingEvents: (savedState.pendingEvents ?? []).map(toCurrentEvent),

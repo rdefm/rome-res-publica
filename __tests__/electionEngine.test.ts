@@ -13,6 +13,9 @@ import { makeSeededRng } from '../src/utils/seededRng';
 import { familyHolds } from '../src/engine/officeTerms';
 import { EMPTY_EFFORT } from '../src/engine/campaignMovesEngine';
 
+// Omens would put candidacies off; omenEngine.test.ts covers them.
+beforeAll(() => { BALANCE.omens.chance = 0; });
+
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn().mockResolvedValue(null),
   setItem: jest.fn().mockResolvedValue(undefined),

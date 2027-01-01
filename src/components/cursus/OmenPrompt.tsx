@@ -1,0 +1,78 @@
+// The omen before a candidacy: the sign, and what each answer to it costs.
+
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useGameStore } from '../../state/gameStore';
+import { omenChoices } from '../../engine/omenEngine';
+import type { PendingOmen } from '../../models/omen';
+import EventScreen, { EventModalShell } from '../shared/EventScreen';
+import InfoTap from '../shared/InfoTap';
+import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+
+export default function OmenPrompt() {
+  const pending = useGameStore(s => s.pendingOmen);
+  return pending ? <OmenCard key={pending.omen.key} pending={pending} /> : null;
+}
+
+function OmenCard({ pending }: { pending: PendingOmen }) {
+  const family = useGameStore(s => s.family);
+  const clans = useGameStore(s => s.clans);
+  const house = useGameStore(s => s.house);
+  const turnNumber = useGameStore(s => s.turnNumber);
+  const seasonIndex = useGameStore(s => s.seasonIndex);
+  const omensAnswered = useGameStore(s => s.omensAnswered);
+  const answerOmen = useGameStore(s => s.answerOmen);
+  const choices = omenChoices({ family, clans, house, turnNumber, seasonIndex, omensAnswered }, pending);
+  // A single answer needs no choosing.
+  const [picked, setPicked] = useState(choices.length === 1 ? choices[0] : undefined);
+
+  return (
+    <EventModalShell>
+      <EventScreen
+        kicker="AN OMEN"
+        title={pending.omen.kind === 'ill' ? 'An ill omen' : 'A good omen'}
+        image="sacred-chickens-omen"
+        action={{
+          label: picked?.label ?? 'Choose',
+          onPress: () => { if (picked) answerOmen(picked.answer); },
+          disabled: !picked,
+        }}
+      >
+        <Text style={styles.sign}>{pending.omen.text}</Text>
+        <InfoTap termId="omen">
+          <Text style={styles.line}>What an omen means</Text>
+        </InfoTap>
+        {choices.map(choice => {
+          const selected = picked?.answer === choice.answer;
+          return (
+            <TouchableOpacity
+              key={choice.answer}
+              testID={`omen-${choice.answer}`}
+              style={[styles.choice, selected && styles.selected]}
+              onPress={() => setPicked(choice)}
+              accessibilityState={{ selected }}
+            >
+              <Text style={styles.label}>{choice.label}</Text>
+              {choice.lines.map(line => <View key={line}><Text style={styles.line}>{line}</Text></View>)}
+            </TouchableOpacity>
+          );
+        })}
+      </EventScreen>
+    </EventModalShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  sign: { color: COLORS.marble, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 16, lineHeight: 23 },
+  choice: {
+    padding: SPACING.md,
+    gap: SPACING.xs,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.panelSurface,
+  },
+  selected: { borderColor: COLORS.gold, backgroundColor: COLORS.panelElevated },
+  label: { color: COLORS.gold, fontFamily: FONTS.display, fontSize: 15, fontWeight: '700' },
+  line: { color: COLORS.dust, fontFamily: FONTS.body, fontSize: 13 },
+});

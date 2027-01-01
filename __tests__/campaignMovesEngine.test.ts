@@ -15,6 +15,9 @@ import { addObligation, openObligation } from '../src/engine/relationshipEngine'
 import { applySuccession } from '../src/engine/inheritanceEngine';
 import { BALANCE } from '../src/data/balance';
 
+// Omens would put candidacies off; omenEngine.test.ts covers them.
+beforeAll(() => { BALANCE.omens.chance = 0; });
+
 const store = () => useGameStore.getState();
 const pater = () => store().family.find(c => c.isPlayer)!;
 /** No man stands in both races, so the Tribune candidate is a son. */

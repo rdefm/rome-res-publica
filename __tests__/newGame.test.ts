@@ -11,6 +11,9 @@ import { START_DEFINITIONS } from '../src/data/startDefinitions';
 import { GLOSSARY_TERMS } from '../src/data/glossaryTerms';
 import { BALANCE } from '../src/data/balance';
 
+// Omens would put candidacies off; omenEngine.test.ts covers them.
+beforeAll(() => { BALANCE.omens.chance = 0; });
+
 const store = () => useGameStore.getState();
 const paterId = () => store().family.find(c => c.isPlayer)!.id;
 

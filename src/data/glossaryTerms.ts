@@ -142,9 +142,16 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'trait',
     term: 'Trait',
-    definition: 'A mark of a person\'s nature or upbringing, held from birth, gained from events or grown from how they live. A trait changes skills only while it is held, and some rule each other out: nobody is both Aggressive and Cautious, or both Ambitious and Content. Some also bring your house Dignitas, Fides or Imperium each season. Children may inherit them.',
+    definition: 'A mark of a person\'s nature or upbringing, held from birth, gained from events or grown from how they live. A trait changes skills only while it is held, and some rule each other out: nobody is both Aggressive and Cautious, both Ambitious and Content, or both Pious and Impious. The Pious and the Impious judge how you answer an omen. Some also bring your house Dignitas, Fides or Imperium each season. Children may inherit them.',
     relatedTab: 'Domus',
     relatedSection: 'house',
+  },
+  {
+    id: 'omen',
+    term: 'Omen',
+    definition: 'A sign from the gods that sometimes appears when someone of your house is put forward for office, good or ill. Heed an ill one and the candidacy is put off, with nothing spent; ignore it and it goes ahead. Either way the odds are the same: what changes is what people think. A candidacy is public, so your grown relatives and the clan leaders all know of it. The Pious think worse of you for ignoring an ill omen and are pleased by a good one; the Impious think better of you for ignoring it and worse for heeding it. A Pious person gains strain from receiving an ill omen or going against one, and a finer household shrine softens that. Naming an ill omen to put off a vote is a different thing.',
+    relatedTab: 'Roma',
+    relatedSection: 'offices',
   },
   {
     id: 'loyalty',
@@ -451,7 +458,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'household-shrine',
     term: 'Household shrine',
-    definition: 'The shrine of the Lar, the guardian spirit of the house, who received offerings from the family. A finer one earns a little Fides each season and softens the Fides lost to an ill omen or a death.',
+    definition: 'The shrine of the Lar, the guardian spirit of the house, who received offerings from the family. A finer one earns a little Fides each season and softens the Fides lost to an ill omen or a death, and the strain an ill omen brings.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

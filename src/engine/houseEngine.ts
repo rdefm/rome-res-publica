@@ -42,7 +42,8 @@ export function reduceHouseLoss(house: OwnedHouse | null | undefined, amount: nu
   return Math.round(amount * Math.max(0, 1 - furnishingTotal(house, 'lossReduction')));
 }
 
-/** The Fides actually lost to an ill omen or a death in the family. Rounds in
+/** The Fides lost to an ill omen or a death in the family, or the strain gained
+ *  from an ill omen, once the shrine has softened it. Rounds in
  *  the player's favour, so a halved odd loss is never more than half. */
 export function reduceMisfortune(house: OwnedHouse | null | undefined, amount: number): number {
   return Math.floor(amount * Math.max(0, 1 - furnishingTotal(house, 'misfortuneReduction')));

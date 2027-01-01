@@ -30,3 +30,9 @@
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 - From ticket 07: give strain with the `strain:who:±N` effect token or `strainEngine.changeStrain`, which also records the cause the character view shows.
+
+## Comments
+
+- Decided with the design lead: a candidacy omen is known to grown relatives in the house and every clan leader.
+- Open for the design lead: after heeding, the same man can be put forward again that season; the same omen returns and can then be ignored, and both answers are judged. Should heeding instead bar the candidacy until next season?
+- Pious and Impious are not inherited. New successor leaders can roll either. Until ticket 19, or an event that grants it, Pious is otherwise rare.

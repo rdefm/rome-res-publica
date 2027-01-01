@@ -15,6 +15,9 @@ import { resolveChoice } from '../src/engine/cardRunner';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { shouldTriggerTrial } from '../src/engine/trialEngine';
 
+// Omens would put candidacies off; omenEngine.test.ts covers them.
+beforeAll(() => { BALANCE.omens.chance = 0; });
+
 const fresh = () => {
   useGameStore.getState().startGame('standard');
   return useGameStore.getState() as GameState;

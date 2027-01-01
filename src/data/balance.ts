@@ -1882,6 +1882,19 @@ export const BALANCE = {
     partnerAge: { min: 18, max: 30 },
   },
 
+  // ─── Omens (engine/omenEngine.ts) ────────────────────────────────────────
+  // ALL PLACEHOLDERS.
+  omens: {
+    /** That a big decision brings one, and that it is an ill one. */
+    chance: 0.25,
+    illShare: 0.6,
+    /** Loyalty (a relative) or regard (a clan leader) moved in a witness. */
+    pious: { ignored: -6, good: 3 },
+    impious: { ignored: 3, heeded: -4 },
+    /** Strain on the Pious, before the house's shrine softens it. */
+    strain: { received: 8, against: 10 },
+  },
+
   // ─── Strain ─────────────────────────────────────────────────────────────────
   // ALL PLACEHOLDERS. Consequences need the pater to have been warned when the
   // season was planned, so keep a season's likely rise under dangerAt − warnAt.

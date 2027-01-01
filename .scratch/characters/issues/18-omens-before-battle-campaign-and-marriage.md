@@ -24,3 +24,4 @@
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 - From ticket 15: a marriage is now made by `arrangeMarriageForum(leaderId, relativeId)` from the picker in `LeaderDetailPanel`, and the clan's partner comes from `marriageEngine.proposedPartner`. The couple are the relative and that partner; a daughter or sister leaves the house at once.
+- From ticket 17: `omenFor`, `judgements`, `omenStrain`, `receiveOmen` and `answerOmen` take any key and `OmenParties`. Still candidacy-only and to be widened: `PendingOmen.action`, `omenChoices`, `gameStore`'s `omenInterrupts`, and `OmenPrompt` (mounted only in `OfficesPanel`).

@@ -282,7 +282,7 @@ export const STARTING_CLANS: Clan[] = [
         bio: "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
         personalAmbition: { id: 'house-answering', knowledge: 'unknown' },
         skills: { rhetoric: 8, martial: 3, intrigus: 6 },
-        traits: [{ id: 'ruthless', source: 'birth' }],
+        traits: [{ id: 'ruthless', source: 'birth' }, { id: 'impious', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor', 'aedile', 'praetor'],
         currentOffice: null,
         turnsLeftInOffice: null,

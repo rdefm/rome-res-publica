@@ -42,6 +42,8 @@ export type RngStream =
   | 'ambitions' | 'tabernaFire' | 'censure' | 'strain' | 'grain' | 'debate'
   /** Assembly counts, keyed by the vote. */
   | `vote:${string}`
+  /** An omen, keyed by the decision it comes before. */
+  | `omen:${string}`
   /** Mid-season player actions, keyed by what was attempted. */
   | `action:${string}`;
 

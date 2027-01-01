@@ -13,6 +13,9 @@ import type { Army } from '../src/models/army';
 import * as seededRng from '../src/utils/seededRng';
 import { BALANCE } from '../src/data/balance';
 
+// Omens would put candidacies off; omenEngine.test.ts covers them.
+beforeAll(() => { BALANCE.omens.chance = 0; });
+
 const state = () => useGameStore.getState();
 const pater = () => state().family.find(c => c.isPlayer)!;
 const son = () => state().family.find(c => !c.isPlayer && c.role === 'son')!;

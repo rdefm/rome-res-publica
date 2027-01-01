@@ -185,4 +185,23 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     skillModifiers: { rhetoric: -1, intrigus: 1 },
     vice: true,
   },
+  {
+    id: 'pious',
+    icon: '🕯️',
+    name: 'Pious',
+    description: 'Takes the signs of the gods to heart. Thinks the worse of anyone who goes against an ill omen and is glad of a good one. Receiving an ill omen, or going against it, weighs on them.',
+    heritable: false,
+    inheritanceWeight: 0,
+    skillModifiers: {},
+    exclusiveWith: ['impious'],
+  },
+  {
+    id: 'impious',
+    icon: '🐔',
+    name: 'Impious',
+    description: 'Scorns omens. Thinks the better of anyone who goes against an ill one, and the worse of anyone who gives way to it.',
+    heritable: false,
+    inheritanceWeight: 0,
+    skillModifiers: {},
+  },
 ];
