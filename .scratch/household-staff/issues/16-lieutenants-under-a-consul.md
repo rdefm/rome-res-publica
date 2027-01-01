@@ -1,0 +1,27 @@
+# 16 — Lieutenants under a consul
+
+**What to build:** The player can find a lieutenant, an experienced soldier in their service, and have him made military tribune or prefect in a consul's army. Other staff with army service can go too. A man away at war gives no bonus at home.
+
+**Blocked by:** 06 (Bodyguard), 10 (Staff strain, ambitions and refusals), and v2-revisions 22 and 23
+
+**Relevant files:** `src/engine/officerEngine.ts` (`postBarrier`, `petitionForPost`, `appointFamily`, `petitionOdds`), `src/engine/{commandEngine,staffEngine,omenEngine}.ts`, `src/models/command.ts` (`OfficerPost`), `src/data/officerPosts.ts`, `src/components/curia/CommandPanel.tsx`, `src/engine/battle/musterEngine.ts`, `__tests__/consulsCommand.test.ts`
+
+**Spec:** `.scratch/household-staff/spec.md`
+
+**Status:** ready-for-agent
+
+A lieutenant is staff without a household role. There is no fixed number: posts and wages limit them. He is found by search like the others.
+
+A post today belongs to a man of the family or a leader's kinsman; staff are a third kind. The service requirement is the same as for relatives.
+
+- [ ] A search can be made for a lieutenant, and several can be kept, each with a wage
+- [ ] He can be petitioned for under a rival consul and appointed under one of the house, as tribune or prefect, with the same odds rule as a kinsman
+- [ ] He can never be legate, and the screen says why; a member of staff without army service cannot take a post
+- [ ] His skill helps as a kinsman's would
+- [ ] A bodyguard who takes a post gives no bonus while away, the screens say he is away, and the bonus returns with him
+- [ ] A Defiant one can refuse, with odds and reasons shown
+- [ ] Wounds, capture and death follow the existing rules for officers, and a dead man leaves the household
+- [ ] The commit message says what changes in play
+- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [ ] A save made before this ticket still loads; new save fields are in the schema
+- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors

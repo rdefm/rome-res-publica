@@ -88,6 +88,8 @@ I can take on named people as **household staff**: a tutor, a bodyguard, a stewa
 | Adviser | One family member | Adds Rhetoric; improves that person's political odds; improves the chance to learn ambitions |
 | Spymaster | The house | Adds to the pater's Intrigus; improves espionage and its defence; improves the chance to learn ambitions |
 
+- The tutor is a learned freedman or a Greek from southern Italy, and the text treats him as a novelty for the time (design lead, 2027-01-01).
+- Defiant staff may refuse a change of whom they serve, and a military post (design lead, 2027-01-01).
 - One person per role. The limit otherwise is wages. **No other cap.**
 - Size of effect depends on the person's own skill and loyalty. Skill bonuses go through the effective-skill function, so they reach every rule at once.
 - "Political odds" means speeches, canvassing, favours and petitions made by the person advised.
@@ -96,18 +98,18 @@ I can take on named people as **household staff**: a tutor, a bodyguard, a stewa
 
 ### Finding staff
 
-- Searching is a day option for a chosen role. It costs a block and money, and gives a small set of candidates that season. They leave at the season's end **(assumed)**.
+- Searching is a day option for a chosen role. It costs a block and money, and gives a small set of candidates that season. They leave at the season's end. Searches have no limit beyond blocks and money (design lead, 2027-01-01).
 - Candidate quality depends on regard of allied leaders, clients and army service. Hidden traits are flagged as "something is not clear" and come out through time, the spymaster or an event.
 - Hiring when the role is filled asks the player to replace the present holder.
 - Chance offers are event packages.
-- A client can be promoted once kept well attended for some time **(assumed rule)**. He leaves the client list with his bonus, and starts with high loyalty.
+- A client can be promoted after four seasons in a row without being neglected (design lead, 2027-01-01). He leaves the client list with his bonus, and starts with high loyalty.
 
 ### Wages and leaving
 
 - Wages are due each season end and appear as their own ledger line and in the forecast.
 - If the house cannot pay everyone, the player is warned, unpaid staff lose loyalty, and those at the lowest stage may leave.
 - Staff age at the yearly rollover with the family, using the same mortality approach.
-- On succession staff stay, with a small loyalty fall **(assumed)**.
+- On succession staff stay, and all of them lose a little loyalty (design lead, 2027-01-01).
 
 ### Lieutenants
 
@@ -118,7 +120,8 @@ I can take on named people as **household staff**: a tutor, a bodyguard, a stewa
 
 ### Interface
 
-- Domus gains a Household row under its Family section, opening a sheet with five role places and a list of lieutenants **(assumed placement)**. It shows a gold mark when someone is unpaid, about to leave or has candidates waiting.
+- The first ticket is an HTML mockup. **Nothing is built until the design lead approves it.**
+- Domus gains a Household row under its Family section, opening a sheet with five role places and a list of lieutenants **(assumed placement; the mockup in ticket 01 settles it)**. It shows a gold mark when someone is unpaid, about to leave or has candidates waiting.
 - People open in the shared character view.
 - Glossary entries for staff, each role, wage and lieutenant.
 

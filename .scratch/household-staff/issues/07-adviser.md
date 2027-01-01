@@ -1,0 +1,21 @@
+# 07 — Adviser
+
+**What to build:** The player can hire an adviser and assign them to one member of the family. They add to that person's Rhetoric, improve that person's speeches, canvassing, favours and petitions, and improve the chance to learn what others want.
+
+**Blocked by:** 06 (Bodyguard)
+
+**Relevant files:** `src/data/staffRoles.ts`, `src/engine/{staffEngine,skillEngine,senateDebateEngine,campaignMovesEngine,requestEngine,officerEngine,personalAmbitionEngine}.ts`, `src/components/shared/oddsText.ts`
+
+**Spec:** `.scratch/household-staff/spec.md`
+
+**Status:** ready-for-agent
+
+Political odds means speeches, canvassing, favours and petitions made by the person advised, and nothing else. Keep the direct bonus apart from the Rhetoric bonus so that both are shown.
+
+- [ ] The skill breakdown names the adviser and the Rhetoric bonus
+- [ ] Each of the four actions shows the adviser's part in its odds, and the odds match the rule
+- [ ] The same action by someone not advised is unchanged
+- [ ] The chance to learn an ambition is better with an adviser, and shows why
+- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [ ] A save made before this ticket still loads; new save fields are in the schema
+- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors

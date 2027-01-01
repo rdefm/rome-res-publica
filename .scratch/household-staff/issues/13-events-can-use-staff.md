@@ -1,0 +1,22 @@
+# 13 — Events can use staff
+
+**What to build:** An event writer can require that a role is filled or empty, cast a member of staff by role, loyalty stage or trait, and hire, dismiss or change one.
+
+**Blocked by:** 10 (Staff strain, ambitions and refusals)
+
+**Relevant files:** `src/engine/{castEngine,eventEngine,effectRegistry,effectTokens,packageLint,packageStateLint,lintRefs,actionImpactText,cardImpact,cardRunner}.ts`, `src/models/eventPackage.ts`, `tools/event-tool/`, `src/data/packages/dom-tutor.json`, `__tests__/{contentLint,eventTool,castFollowUps,actionImpactText}.test.ts`
+
+**Spec:** `.scratch/household-staff/spec.md`
+
+**Status:** ready-for-agent
+
+Prove it on a real event: engaging the tutor in the existing tutor event can now hire him.
+
+- [ ] Each new condition, casting rule and effect works in play from a fixed seed
+- [ ] An event whose cast member has left or died does not go on with them
+- [ ] Hiring into a filled role says who is replaced before the player chooses
+- [ ] The choice-impact text, content check and event tool handle all of them
+- [ ] Engaging the tutor in his event puts him in the household
+- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [ ] A save made before this ticket still loads; new save fields are in the schema
+- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors

@@ -1,0 +1,22 @@
+# 04 — Unpaid staff leave
+
+**What to build:** When the house cannot pay everyone, the player is told who went unpaid. Those people lose loyalty. At the lowest stage a person warns that they will go, and then may leave.
+
+**Blocked by:** 03 (The steward earns, and wages are paid)
+
+**Relevant files:** `src/engine/{staffEngine,loyaltyEngine,turnSequencer,agendaEngine,domusSummaryEngine}.ts`, `src/models/agenda.ts`, `src/data/balance.ts`, `src/components/shared/SeasonOverlay.tsx`
+
+**Spec:** `.scratch/household-staff/spec.md`
+
+**Status:** ready-for-agent
+
+The warning must leave the player a season to respond. Nobody leaves without one.
+
+- [ ] The forecast warns when the coming wages cannot all be paid
+- [ ] An unpaid person loses loyalty, with the cause shown in the character view; a paid one does not
+- [ ] Someone about to leave is named in the season report and the agenda, and the Household row has a gold mark
+- [ ] Paying them in time can keep them; otherwise they may leave, and the report says so
+- [ ] The order in which people are paid is the same every time, and the player can see it
+- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [ ] A save made before this ticket still loads; new save fields are in the schema
+- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
