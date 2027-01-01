@@ -57,3 +57,7 @@ What the tutorial would now be teaching (step 1 is the Tribunate):
 - A player Tribune can now veto any proposal and put laws to the plebs. A veto angers leaders for the measure and pleases those against.
 - The Brutii vote on the Mamertines in the centuries from the start, without the Senate debate.
 - The `intercessio` and `rogatio` office actions are gone. Nothing raises `tribuneHostilityDebt`, so the veto retaliation event cannot fire; decide whether the Tribunate should use it.
+
+## Comments
+
+**2027-01-01:** Taken over by `.scratch/brutii-tutorial/spec.md`, agreed with the design lead. It answers the route, the lost election, the time scale (a story skip) and open decision 9. Still undecided here: back-to-back Tribune terms, and whether the veto retaliation event should fire.
