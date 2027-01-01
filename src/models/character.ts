@@ -21,7 +21,7 @@ export interface StrainCause {
 }
 
 /** A way of living that can grow into a trait (engine/behaviourEngine.ts). */
-export type BehaviourId = 'drink';
+export type BehaviourId = 'drink' | 'piety' | 'impiety';
 /** Seasons counted towards each. */
 export type BehaviourCounts = Partial<Record<BehaviourId, number>>;
 

@@ -1,0 +1,64 @@
+{
+  "id": "evt-omen-remembered",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "cast": [
+    {
+      "role": "who",
+      "from": "family"
+    }
+  ],
+  "state": [
+    {
+      "name": "undertaking",
+      "type": "choice",
+      "options": ["candidacy", "battle", "campaign", "marriage"],
+      "start": "candidacy"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Sign You Passed Over",
+      "body": "People have not forgotten that {who} stood for office against an ill omen. Every small misfortune since is laid to it, in the Forum and at your own table.",
+      "variants": [
+        {
+          "when": [{ "type": "state", "name": "undertaking", "op": "eq", "value": "battle" }],
+          "body": "The soldiers have not forgotten that {who} gave battle against an ill omen. Their letters home lay every fever and broken axle to it, and Rome is reading them."
+        },
+        {
+          "when": [{ "type": "state", "name": "undertaking", "op": "eq", "value": "campaign" }],
+          "body": "The soldiers have not forgotten that {who} set out on campaign against an ill omen. Their letters home lay every fever and broken axle to it, and Rome is reading them."
+        },
+        {
+          "when": [{ "type": "state", "name": "undertaking", "op": "eq", "value": "marriage" }],
+          "body": "The women of both houses have not forgotten that {who} was married against an ill omen. A broken jar or a bad night is enough to bring it up again."
+        }
+      ],
+      "image": "sacred-chickens-omen",
+      "choices": [
+        {
+          "id": "expiate",
+          "label": "Pay for a sacrifice of atonement",
+          "cost": {
+            "denarii": 30
+          },
+          "success": {
+            "text": "The victim's entrails are sound. The talk dies down, and {who} sleeps better.",
+            "effects": "strain:{who}:-10|fides+2"
+          }
+        },
+        {
+          "id": "laugh",
+          "label": "Let them talk",
+          "success": {
+            "text": "They do. It is some weeks before they find something else.",
+            "effects": "strain:{who}:+10|fides-3"
+          }
+        }
+      ]
+    }
+  ]
+}

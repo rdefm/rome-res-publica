@@ -110,7 +110,12 @@ function getNextEligibleOffice(npc: ClanLeader): typeof OFFICES[0] | null {
   return null;
 }
 
-export function tickNpcCareers(clans: Clan[], seasonIndex: number, rng: RngFn): Clan[] {
+export function tickNpcCareers(
+  clans: Clan[], seasonIndex: number, rng: RngFn,
+  /** Asked of a man about to take up an office: whether something puts him off
+   *  standing this year, and how it leaves him. */
+  beforeStanding?: (leader: ClanLeader, officeName: string) => { leader: ClanLeader; putOff: boolean },
+): Clan[] {
   let updated = clans.map(clan => ({
     ...clan,
     leaders: clan.leaders.map(leader => {
@@ -143,8 +148,10 @@ export function tickNpcCareers(clans: Clan[], seasonIndex: number, rng: RngFn): 
       );
 
       if (rng() < advanceChance) {
+        const met = beforeStanding?.(leader, nextOffice.name) ?? { leader, putOff: false };
+        if (met.putOff) return met.leader;
         return {
-          ...leader,
+          ...met.leader,
           currentOffice:     nextOffice.id,
           turnsLeftInOffice: nextOffice.termSeasons,
         };

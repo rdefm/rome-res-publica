@@ -1893,6 +1893,12 @@ export const BALANCE = {
     impious: { ignored: 3, heeded: -4 },
     /** Strain on the Pious, before the house's shrine softens it. */
     strain: { received: 8, against: 10 },
+    /** How likely a clan leader is to heed an ill omen before his own
+     *  candidacy or attack: `base`, shifted by his traits. */
+    leaderHeeds: { base: 0.5, pious: 0.35, impious: -0.35, aggressive: -0.1, cautious: 0.1 },
+    /** That an ignored ill omen of the house is brought up again, and how many
+     *  seasons later. */
+    echo: { chance: 0.35, after: 2 },
   },
 
   // ─── Strain ─────────────────────────────────────────────────────────────────
@@ -1930,12 +1936,16 @@ export const BALANCE = {
   },
 
   // ─── Traits from behaviour ──────────────────────────────────────────────────
-  // ALL PLACEHOLDERS. Each counter rises a season and falls a season; the
-  // player is warned at `warnAt`, and the trait is gained at `gainAt`.
+  // ALL PLACEHOLDERS. The player is warned at `warnAt`, and the trait is
+  // gained at `gainAt`. The drink counter rises a season and falls a season.
   behaviour: {
     adultAge: 17,
     /** Seasons ended in heavy strain (strain.dangerAt) — Heavy Drinker. */
     drink: { warnAt: 2, gainAt: 4 },
+    /** Ill omens heeded (Pious) or ignored (Impious). These never fade: one of
+     *  the other kind takes one off. */
+    piety: { warnAt: 2, gainAt: 3 },
+    impiety: { warnAt: 2, gainAt: 3 },
   },
 
   // ─── Personal ambitions (engine/personalAmbitionEngine.ts) ────────────────

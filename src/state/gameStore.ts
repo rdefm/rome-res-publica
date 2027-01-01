@@ -434,7 +434,8 @@ export interface GameState {
   legacyObjectives: LegacyObjective[];
   /** `objectiveId:threshold` of each milestone whose trait has been given. */
   grantedMilestoneTraits: string[];
-  /** Traits gained or lost by event choices since the last season's ledger. */
+  /** Traits gained or lost by event choices, and the warnings and traits from
+   *  omens answered, since the last season's ledger. */
   pendingTraitReports: string[];
   /** What this season's omens have already done (`omenKey:what`), so that
    *  trying again does not do it twice. */
@@ -4072,12 +4073,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const { omen, action } = pending;
     const heeded = answer === 'heed';
     const sides = action.kind === 'battle' ? engagementSides(s, action.engagementId) : null;
+    const answered = answerOmen(s, omen, omenParties(s, action), answer, action);
+    // Said at once, and again in the season's report.
+    const shaped = answered.pendingTraitReports?.slice(s.pendingTraitReports?.length ?? 0) ?? [];
+    const lines = [...(heeded ? ['You heed the omen and put it off.'] : []), ...shaped];
     set({
-      ...answerOmen(s, omen, omenParties(s, action), answer),
+      ...answered,
       pendingOmen: null,
-      ...(heeded && {
-        log: [...s.log, mkLog(turnLabel(s), 'You heed the omen and put it off.', 'neutral')],
-      }),
+      ...(lines.length && { log: [...s.log, ...lines.map(line => mkLog(turnLabel(s), line, 'neutral'))] }),
       // A put-off battle is gone: neither army moves, and an attack of ours is
       // not left standing as an order.
       ...(heeded && action.kind === 'battle' && {

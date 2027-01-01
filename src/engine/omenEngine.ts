@@ -3,16 +3,20 @@
 // follows: it works on people, through the Pious and the Impious who would know
 // of it. Any decision can use this: give it a key of its own and say who the
 // omen touches. Naming an ill omen to put off a count is a different thing
-// (campaignMovesEngine.nameOmen). Pure.
+// (campaignMovesEngine.nameOmen). How someone answers shapes them
+// (behaviourEngine.countOmenAnswer), and clan leaders meet omens of their own.
+// Pure.
 
 import type { GameState } from '../state/gameStore';
 import type { Omen, OmenAction, OmenAnswer, OmenKind, OmenParties, PendingOmen } from '../models/omen';
-import type { Army } from '../models/army';
+import type { Army, MovementOrder } from '../models/army';
+import type { ClanLeader } from '../models/clan';
 import type { Character } from '../models/character';
 import { BALANCE } from '../data/balance';
 import { OMEN_SIGNS } from '../data/omens';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { deriveRng } from '../utils/seededRng';
+import { countOmenAnswer } from './behaviourEngine';
 import { reduceMisfortune } from './houseEngine';
 import { changeLoyalty, changeRegard } from './loyaltyEngine';
 import { changeStrain } from './strainEngine';
@@ -169,6 +173,9 @@ function feeling(traits: string[], kind: OmenKind, step: OmenStep): number {
 
 type State = Pick<GameState, 'family' | 'clans' | 'house' | 'turnNumber' | 'omensAnswered'>;
 
+/** What answering also writes to. */
+type AnswerState = State & Pick<GameState, 'rngSeed' | 'pendingTraitReports' | 'scheduledFollowUps'>;
+
 export interface Judgement {
   id: string;
   name: string;
@@ -226,7 +233,7 @@ export const omenAnswered = (state: Pick<State, 'omensAnswered'>, key: string): 
   done(state, key, 'ignore') || done(state, key, 'accept');
 
 /** Applies one step, once a season for each omen. */
-function apply(state: State, omen: Omen, parties: OmenParties, step: OmenStep): Partial<GameState> {
+function apply(state: AnswerState, omen: Omen, parties: OmenParties, step: OmenStep): Partial<GameState> {
   if (done(state, omen.key, step)) return {};
   const turn = state.turnNumber;
   const moved = new Map(judgements(state, omen.kind, parties, step).map(j => [j.id, j.delta]));
@@ -234,24 +241,120 @@ function apply(state: State, omen: Omen, parties: OmenParties, step: OmenStep): 
   const strain = <T extends { id: string; strain?: number }>(person: T): T => (strained.has(person.id)
     ? changeStrain(person, [{ text: CAUSES[step], amount: strained.get(person.id)! }], turn)
     : person);
+  // Whoever had a hand in the answer is shaped by it.
+  const answered = step === 'heed' || step === 'ignore' ? step : null;
+  const shaped = new Set(answered ? [...parties.subjects, ...parties.deciders] : []);
+  const reports: string[] = [];
+  const mark = <T extends Character | ClanLeader>(person: T): T => {
+    if (!answered || !shaped.has(person.id)) return person;
+    const counted = countOmenAnswer(person, answered);
+    reports.push(...counted.reports);
+    return counted.person;
+  };
   return {
-    family: state.family.map(c => strain(moved.has(c.id)
-      ? changeLoyalty(c, moved.get(c.id)!, CAUSES[step], turn) : c)),
+    family: state.family.map(c => mark(strain(moved.has(c.id)
+      ? changeLoyalty(c, moved.get(c.id)!, CAUSES[step], turn) : c))),
     clans: state.clans.map(clan => ({
       ...clan,
-      leaders: clan.leaders.map(l => strain(moved.has(l.id)
-        ? changeRegard(l, moved.get(l.id)!, CAUSES[step], turn) : l)),
+      leaders: clan.leaders.map(l => mark(strain(moved.has(l.id)
+        ? changeRegard(l, moved.get(l.id)!, CAUSES[step], turn) : l))),
     })),
     omensAnswered: [...state.omensAnswered, `${omen.key}:${step}`],
+    pendingTraitReports: [...(state.pendingTraitReports ?? []), ...reports],
   };
 }
 
-export const receiveOmen = (state: State, omen: Omen, parties: OmenParties): Partial<GameState> =>
+export const receiveOmen = (state: AnswerState, omen: Omen, parties: OmenParties): Partial<GameState> =>
   apply(state, omen, parties, 'received');
 
-export const answerOmen = (
-  state: State, omen: Omen, parties: OmenParties, answer: OmenAnswer,
-): Partial<GameState> => apply(state, omen, parties, answer);
+/** The package that brings an ignored ill omen up again. */
+const ECHO_EVENT = 'evt-omen-remembered';
+
+/** An ill omen gone against is sometimes remembered a few seasons on. */
+function echo(state: AnswerState, omen: Omen, action: OmenAction, parties: OmenParties): Partial<GameState> {
+  const { chance, after } = BALANCE.omens.echo;
+  const subject = state.family.find(c => c.id === parties.subjects[0]);
+  if (!subject || deriveRng(state.rngSeed, state.turnNumber, `omen:echo:${omen.key}`)() >= chance) return {};
+  return {
+    scheduledFollowUps: [...(state.scheduledFollowUps ?? []), {
+      defId: ECHO_EVENT,
+      cardId: 'start',
+      dueTurn: state.turnNumber + after,
+      cast: { who: { source: 'family', id: subject.id, name: subject.name } },
+      caseState: { undertaking: action.kind === 'march' ? 'campaign' : action.kind },
+      targetCharacterId: subject.id,
+    }],
+  };
+}
+
+/** `action` is what the omen came before; without one nothing is remembered. */
+export function answerOmen(
+  state: AnswerState, omen: Omen, parties: OmenParties, answer: OmenAnswer, action?: OmenAction,
+): Partial<GameState> {
+  const applied = apply(state, omen, parties, answer);
+  const ignored = answer === 'ignore' && action && applied.omensAnswered;
+  return ignored ? { ...applied, ...echo(state, omen, action, parties) } : applied;
+}
+
+// ─── Clan leaders' own omens ─────────────────────────────────────────────────
+
+/** How likely this man is to put his own action off on an ill omen. */
+export function leaderHeedChance(leader: ClanLeader): number {
+  const { base, ...shifts } = BALANCE.omens.leaderHeeds;
+  const held = traitIds(leader);
+  const chance = Object.entries(shifts)
+    .reduce((sum, [trait, shift]) => sum + (held.includes(trait) ? shift : 0), base);
+  return Math.max(0, Math.min(1, chance));
+}
+
+/** What a leader makes of an omen before his own action this season. A good one
+ *  changes nothing. */
+export function leaderOmen(
+  state: Pick<GameState, 'rngSeed' | 'turnNumber'>, leader: ClanLeader, key: string,
+): { leader: ClanLeader; putOff: boolean; reports: string[] } {
+  if (omenFor(state.rngSeed, state.turnNumber, key)?.kind !== 'ill') {
+    return { leader, putOff: false, reports: [] };
+  }
+  const putOff = deriveRng(state.rngSeed, state.turnNumber, `omen:heed:${key}`)() < leaderHeedChance(leader);
+  const { received, against } = BALANCE.omens.strain;
+  // No shrine softens it: that is the player's house's.
+  const strained = traitIds(leader).includes('pious')
+    ? changeStrain(leader, [
+      { text: CAUSES.received, amount: received },
+      ...(putOff ? [] : [{ text: 'Went against an ill omen', amount: against }]),
+    ], state.turnNumber)
+    : leader;
+  const counted = countOmenAnswer(strained, putOff ? 'heed' : 'ignore');
+  return { leader: counted.person, putOff, reports: counted.reports };
+}
+
+/** Rival commanders meet an omen before giving battle: one who heeds it holds
+ *  his ground. `orders` are theirs for the season, by army id. */
+export function rivalBattleOmens(
+  state: Pick<GameState, 'rngSeed' | 'turnNumber' | 'armies' | 'clans'>,
+  orders: Map<string, MovementOrder | null>,
+): { orders: Map<string, MovementOrder | null>; clans: GameState['clans']; heldBack: string[]; reports: string[] } {
+  const next = new Map(orders);
+  // One omen each, however many armies a man leads.
+  const met = new Map<string, ReturnType<typeof leaderOmen>>();
+  const heldBack: string[] = [];
+  const reports: string[] = [];
+  const leaders = state.clans.flatMap(c => c.leaders);
+  for (const army of state.armies) {
+    const leader = leaders.find(l => l.id === army.commanderId);
+    if (!leader || next.get(army.id)?.intent !== 'attack') continue;
+    let omen = met.get(leader.id);
+    if (!omen) {
+      omen = leaderOmen(state, leader, `leader-battle:${leader.id}`);
+      met.set(leader.id, omen);
+      reports.push(...omen.reports);
+      if (omen.putOff) heldBack.push(`${leader.name} heeds an ill omen and will not give battle this season.`);
+    }
+    if (omen.putOff) next.set(army.id, null);
+  }
+  const clans = state.clans.map(clan => ({ ...clan, leaders: clan.leaders.map(l => met.get(l.id)?.leader ?? l) }));
+  return { orders: next, clans, heldBack, reports };
+}
 
 // ─── What the player is told ─────────────────────────────────────────────────
 

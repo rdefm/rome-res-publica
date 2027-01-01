@@ -44,6 +44,11 @@ export const CODE_EVENTS: Record<string, CodeEvent> = {
     fills: {},
     state: { envoy: ['stranger', 'vibius', 'afterDebate'] },
   },
+  // Queued as an ill omen is gone against (omenEngine.answerOmen).
+  'evt-omen-remembered': {
+    fills: {},
+    state: { undertaking: ['candidacy', 'battle', 'campaign', 'marriage'] },
+  },
   'evt-succession-death': WORDED_BY_CODE,
   'evt-succession-no-heir': WORDED_BY_CODE,
   'evt-succession-inheritance': WORDED_BY_CODE,

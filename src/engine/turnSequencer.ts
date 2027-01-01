@@ -116,6 +116,7 @@ import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
 import { rollStrain, strainSources, passStrain } from './strainEngine';
 import { passBehaviour } from './behaviourEngine';
+import { leaderOmen, rivalBattleOmens } from './omenEngine';
 import { passAmbitions } from './personalAmbitionEngine';
 import type { BlockResult } from '../models/day';
 import { MONEY } from '../data/terms';
@@ -261,7 +262,17 @@ export function processSeason(state: GameState): {
   events.push(...clientNotices);
 
   // 2a. NPC career tick — decrement terms every season, advance careers in Winter
-  s = { ...s, clans: tickNpcCareers(s.clans, newSeasonIndex, stream('careers')) };
+  {
+    const omenReports: string[] = [];
+    const clans = tickNpcCareers(s.clans, newSeasonIndex, stream('careers'), (leader, officeName) => {
+      const met = leaderOmen(s, leader, `leader-candidacy:${leader.id}`);
+      if (met.putOff) events.push(`${leader.name} heeds an ill omen and does not stand for ${officeName} this year.`);
+      omenReports.push(...met.reports);
+      return met;
+    });
+    s = { ...s, clans };
+    reportTraits(omenReports);
+  }
 
   // 2b. Resolve player election (Winter, or the season after if an omen put it off)
   let magistracyDue = false;
@@ -346,7 +357,12 @@ export function processSeason(state: GameState): {
   if (s.armies && s.armies.length > 0) {
     const aiRng = stream('campaignAi');
     const carthageOrders = assignCarthaginianOrders(s.armies, s.theatre, s.cities, s.seasonIndex, aiRng);
-    const rivalOrders = assignNpcRomanOrders(s.armies, s.clans, s.theatre, s.cities, s.seasonIndex, aiRng);
+    const rivals = rivalBattleOmens(
+      s, assignNpcRomanOrders(s.armies, s.clans, s.theatre, s.cities, s.seasonIndex, aiRng));
+    const rivalOrders = rivals.orders;
+    s = { ...s, clans: rivals.clans };
+    events.push(...rivals.heldBack);
+    reportTraits(rivals.reports);
     s = {
       ...s,
       armies: s.armies.map(a => {
