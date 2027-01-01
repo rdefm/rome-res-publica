@@ -183,6 +183,8 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
         status={leaderStatus({ commands }, leader)}
         person={leader}
         regard={leader.relationship}
+        standingCauses={leader.regardCauses}
+        turn={turnNumber}
         strain={leader.strain ?? 0}
         strainCauses={recentCauses(leader, turnNumber)}
         onClose={onClose}

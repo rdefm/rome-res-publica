@@ -18,7 +18,7 @@ function resetStore(overrides: Partial<ReturnType<typeof useGameStore.getState>>
     family: [{
       id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 42,
       skills: { rhetoric: 6, martial: 3, intrigus: 4 }, traits: [], ambition: null,
-      relationship: 100, familyTrust: 100, officeId: null, corruptionScore: 0,
+      relationship: 100, loyalty: 100, officeId: null, corruptionScore: 0,
 ambitionIds: [], reputationScores: {},
       formalImperium: 0, militaryImperium: 0, raisedLegions: [], veterans: [],
     }] as any,

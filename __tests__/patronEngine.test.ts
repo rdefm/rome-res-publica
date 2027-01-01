@@ -81,7 +81,7 @@ function makeState(overrides: Record<string, any> = {}) {
         skills: { rhetoric: 6, martial: 4, intrigus: 5 },
         traits: [],
         ambition: null,
-        relationship: 100, familyTrust: 100,
+        relationship: 100, loyalty: 100,
         officeId: null,
         corruptionScore: 0,
 ambitionIds: [], reputationScores: {},

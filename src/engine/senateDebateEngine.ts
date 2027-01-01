@@ -4,6 +4,7 @@
 // neither) stay silent. The house is deadlocked whatever he does; the matter
 // goes on to the people.
 
+import { changeRegard } from './loyaltyEngine';
 import { effectiveSkill } from './skillEngine';
 import { BALANCE } from '../data/balance';
 import { MAMERTINE_DEBATE, MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
@@ -31,7 +32,7 @@ function shiftRegard(state: GameState, changes: Record<string, number>): GameSta
     clans: state.clans.map(clan => ({
       ...clan,
       leaders: clan.leaders.map(l => changes[l.id]
-        ? { ...l, relationship: Math.max(-100, Math.min(100, l.relationship + changes[l.id])) }
+        ? changeRegard(l, changes[l.id], 'Your part in the Senate', state.turnNumber)
         : l),
     })),
   };

@@ -52,7 +52,7 @@ const makeState = (overrides: Record<string, any> = {}) => ({
       skills: { rhetoric: 6, martial: 3, intrigus: 4 },
       traits: [{ id: 'ambitious', source: 'birth' as const }],
       ambition: { type: 'gain_dignitas', priority: 0.7 },
-      relationship: 100, familyTrust: 100,
+      relationship: 100, loyalty: 100,
       officeId: null,
       ambitionIds: [],
       reputationScores: {},
@@ -393,13 +393,13 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
       family: [
         { id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 42,
           skills: { rhetoric: 6, martial: 3, intrigus: 4 }, traits: [], ambition: null,
-          relationship: 100, familyTrust: 100, officeId: null,ambitionIds: [], reputationScores: {} },
+          relationship: 100, loyalty: 100, officeId: null,ambitionIds: [], reputationScores: {} },
         { id: 'son-1', name: 'Gaius', role: 'son', isPlayer: false, age: 20,
           skills: { rhetoric: 4, martial: 4, intrigus: 3 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
         { id: 'son-2', name: 'Lucius', role: 'son', isPlayer: false, age: 10,
           skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,
@@ -421,12 +421,13 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
     expect(patch.heldOffices).toEqual([]);
   });
 
-  test('alt confirms eligibleHeirIds[1] and applies the family-trust penalty', () => {
+  test('alt confirms eligibleHeirIds[1] and the heir passed over loses loyalty', () => {
     const state = makeSuccessionState();
     const patch = applyEffectString('succeedPaterfamilias:alt', state, { rng: Math.random });
     const heir = patch.family!.find(c => c.id === 'son-2')!;
     expect(heir.isPlayer).toBe(true);
-    expect(heir.familyTrust).toBe(80 + BALANCE.succession.nameOtherHeirFamilyTrustPenalty);
+    expect(heir.loyalty).toBe(80);
+    expect(patch.family!.find(c => c.id === 'son-1')!.loyalty).toBe(80 + BALANCE.succession.passedOverHeirLoyalty);
   });
 
   test('alt gracefully falls back to eligibleHeirIds[0] when no alternative exists (never soft-locks)', () => {
@@ -440,8 +441,8 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
     const heir = patch.family!.find(c => c.id === 'son-1')!;
     expect(heir.isPlayer).toBe(true);
     // Fallback to the default heir is NOT the "named a different heir"
-    // path — no family-trust penalty should apply.
-    expect(heir.familyTrust).toBe(80);
+    // path — nobody was passed over.
+    expect(heir.loyalty).toBe(80);
   });
 
   test('a minor heir (under regencyMinorAge) enters a regency', () => {
@@ -478,10 +479,10 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
       family: [
         { id: 'spouse-1', name: 'Livia', role: 'spouse', isPlayer: false, age: 38,
           skills: { rhetoric: 2, martial: 1, intrigus: 3 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
         { id: 'heir-1', name: 'Gaius', role: 'son', isPlayer: false, age: 12,
           skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,
@@ -497,7 +498,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
       family: [
         { id: 'heir-1', name: 'Gaius', role: 'son', isPlayer: false, age: 12,
           skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,

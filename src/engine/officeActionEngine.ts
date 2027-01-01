@@ -9,6 +9,7 @@
  *   CursusScreen                (for gate-locked button rendering)
  */
 
+import { changeRegard } from './loyaltyEngine';
 import { effectiveSkill, type SkillName } from './skillEngine';
 import { rngInt, type RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
@@ -97,20 +98,12 @@ function deltaRelationshipOnClan(
   clans: GameState['clans'],
   clanId: string,
   delta: number,
+  turn: number,
 ): GameState['clans'] {
   return clans.map(clan =>
     clan.id !== clanId
       ? clan
-      : {
-          ...clan,
-          leaders: clan.leaders.map(leader => ({
-            ...leader,
-            relationship: Math.min(
-              100,
-              Math.max(-100, ((leader as unknown as Record<string, number>).relationship ?? 0) + delta),
-            ),
-          })),
-        },
+      : { ...clan, leaders: clan.leaders.map(leader => changeRegard(leader, delta, 'Your conduct in office', turn)) },
   );
 }
 
@@ -268,7 +261,7 @@ function applyConsequences(
         }
 
         let updatedClans = patch.clans ?? state.clans;
-        for (const id of clanIds) updatedClans = deltaRelationshipOnClan(updatedClans, id, delta);
+        for (const id of clanIds) updatedClans = deltaRelationshipOnClan(updatedClans, id, delta, state.turnNumber);
         patch = { ...patch, clans: updatedClans };
         break;
       }

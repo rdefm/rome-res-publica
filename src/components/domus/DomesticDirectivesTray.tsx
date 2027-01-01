@@ -26,7 +26,7 @@ export default function DomesticDirectivesTray() {
       <DirectiveButton
         label="Adrogatio — Adopt Talent"
         cost={`50 ${MONEY.title}`}
-        desc="Adopt a high-skill commoner. Family trust suffers."
+        desc="Adopt a high-skill commoner."
         disabled={fides < 0} // cost is denarii — guard handled in store; never disabled by fides
         onPress={performAdrogatio}
       />

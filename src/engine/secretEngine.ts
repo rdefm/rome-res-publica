@@ -8,6 +8,7 @@
  * (P4-B). No store access, no React/UI imports.
  */
 
+import { changeRegard } from './loyaltyEngine';
 import { effectiveSkill } from './skillEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
@@ -800,7 +801,7 @@ export function resolveSecretDemand(
     const clans = state.clans.map(c => ({
       ...c,
       leaders: c.leaders.map(l => l.id === leaderFound.id
-        ? { ...l, relationship: Math.max(-100, l.relationship + BALANCE.secrets.npcAi.socialExposureRelationship) }
+        ? changeRegard(l, BALANCE.secrets.npcAi.socialExposureRelationship, 'A scandal about your house', state.turnNumber)
         : l
       ),
     }));

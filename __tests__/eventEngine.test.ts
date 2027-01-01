@@ -39,7 +39,7 @@ function makeState(overrides: Record<string, any> = {}) {
         id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 42,
         skills: { rhetoric: 6, martial: 3, intrigus: 4 },
         traits: [{ id: 'ambitious', source: 'birth' as const }],
-        relationship: 100, familyTrust: 100,
+        relationship: 100, loyalty: 100,
         officeId: null,
 ambitionIds: [], reputationScores: {},
       },

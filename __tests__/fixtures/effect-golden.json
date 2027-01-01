@@ -6894,8 +6894,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 100,
-    "familyTrust": 70,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -6924,8 +6923,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 80,
-    "familyTrust": 80,
+    "loyalty": 80,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -7023,7 +7021,14 @@
        "censor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -2,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-rufus",
@@ -7058,7 +7063,14 @@
        "praetor"
       ],
       "currentOffice": "consul",
-      "turnsLeftInOffice": 2
+      "turnsLeftInOffice": 2,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -10,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-merula",
@@ -7091,7 +7103,14 @@
        "quaestor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 5,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-scipio-minor",
@@ -7160,7 +7179,14 @@
        "tribune"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -22,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "valerius-antias",
@@ -7194,7 +7220,14 @@
        "aedile"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -15,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "valerius-messalla",
@@ -7220,7 +7253,14 @@
        "vigintivirate"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -7,
+        "turn": 10
+       }
+      ]
      }
     ]
    },
@@ -7267,7 +7307,14 @@
        "consul"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 20,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "fabius-buteo",
@@ -7303,7 +7350,14 @@
        "consul"
       ],
       "currentOffice": "censor",
-      "turnsLeftInOffice": 4
+      "turnsLeftInOffice": 4,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 8,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "fabius-pictor",
@@ -7329,7 +7383,14 @@
        "vigintivirate"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 3,
+        "turn": 10
+       }
+      ]
      }
     ]
    },
@@ -7375,7 +7436,14 @@
        "praetor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 15,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "claudius-marcellus",
@@ -7408,7 +7476,14 @@
        "quaestor"
       ],
       "currentOffice": "aedile",
-      "turnsLeftInOffice": 3
+      "turnsLeftInOffice": 3,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 5,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "claudius-nero",
@@ -7441,7 +7516,14 @@
        "quaestor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 3,
+        "turn": 10
+       }
+      ]
      }
     ]
    }
@@ -7480,8 +7562,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 5,
@@ -7515,8 +7596,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -7550,8 +7630,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -7582,8 +7661,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -7615,8 +7693,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -8843,8 +8920,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
@@ -8878,8 +8954,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -8913,8 +8988,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -8945,8 +9019,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -8978,8 +9051,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9039,8 +9111,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
@@ -9074,8 +9145,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9109,8 +9179,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9141,8 +9210,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9174,8 +9242,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9559,8 +9626,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9594,8 +9660,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9629,8 +9694,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9661,8 +9725,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -9694,8 +9757,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11096,8 +11158,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 2,
@@ -11131,8 +11192,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11166,8 +11226,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11198,8 +11257,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11231,8 +11289,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11271,8 +11328,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 4,
@@ -11306,8 +11362,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11341,8 +11396,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11373,8 +11427,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11406,8 +11459,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11449,8 +11501,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
@@ -11484,8 +11535,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11519,8 +11569,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11551,8 +11600,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11584,8 +11632,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11627,8 +11674,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 8,
@@ -11662,8 +11708,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11697,8 +11742,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11729,8 +11773,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -11762,8 +11805,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -19059,8 +19101,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -19094,8 +19135,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -19129,8 +19169,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -19161,8 +19200,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -19194,8 +19232,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -20822,8 +20859,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -20857,8 +20893,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -20892,8 +20927,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -20924,8 +20958,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -20957,8 +20990,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -21061,7 +21093,14 @@
        "censor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -2,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-rufus",
@@ -21096,7 +21135,14 @@
        "praetor"
       ],
       "currentOffice": "consul",
-      "turnsLeftInOffice": 2
+      "turnsLeftInOffice": 2,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -10,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-merula",
@@ -21129,7 +21175,14 @@
        "quaestor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 5,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-scipio-minor",
@@ -21198,7 +21251,14 @@
        "tribune"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -22,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "valerius-antias",
@@ -21232,7 +21292,14 @@
        "aedile"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -15,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "valerius-messalla",
@@ -21258,7 +21325,14 @@
        "vigintivirate"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -7,
+        "turn": 10
+       }
+      ]
      }
     ]
    },
@@ -21305,7 +21379,14 @@
        "consul"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 20,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "fabius-buteo",
@@ -21341,7 +21422,14 @@
        "consul"
       ],
       "currentOffice": "censor",
-      "turnsLeftInOffice": 4
+      "turnsLeftInOffice": 4,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 8,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "fabius-pictor",
@@ -21367,7 +21455,14 @@
        "vigintivirate"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 3,
+        "turn": 10
+       }
+      ]
      }
     ]
    },
@@ -21413,7 +21508,14 @@
        "praetor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 15,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "claudius-marcellus",
@@ -21446,7 +21548,14 @@
        "quaestor"
       ],
       "currentOffice": "aedile",
-      "turnsLeftInOffice": 3
+      "turnsLeftInOffice": 3,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 5,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "claudius-nero",
@@ -21479,7 +21588,14 @@
        "quaestor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 3,
+        "turn": 10
+       }
+      ]
      }
     ]
    }
@@ -21518,8 +21634,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -21553,8 +21668,7 @@
      "type": "protect_family",
      "priority": 0.8
     },
-    "relationship": 80,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -21588,8 +21702,7 @@
      "type": "personal_power",
      "priority": 0.5
     },
-    "relationship": 70,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -21620,8 +21733,7 @@
      }
     ],
     "ambition": null,
-    "relationship": 75,
-    "familyTrust": 90,
+    "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -21653,8 +21765,7 @@
      "type": "gain_dignitas",
      "priority": 0.7
     },
-    "relationship": 100,
-    "familyTrust": 100,
+    "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
@@ -21757,7 +21868,14 @@
        "censor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -2,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-rufus",
@@ -21792,7 +21910,14 @@
        "praetor"
       ],
       "currentOffice": "consul",
-      "turnsLeftInOffice": 2
+      "turnsLeftInOffice": 2,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -10,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-merula",
@@ -21825,7 +21950,14 @@
        "quaestor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 5,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "cornelius-scipio-minor",
@@ -21894,7 +22026,14 @@
        "tribune"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -22,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "valerius-antias",
@@ -21928,7 +22067,14 @@
        "aedile"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -15,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "valerius-messalla",
@@ -21954,7 +22100,14 @@
        "vigintivirate"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": -7,
+        "turn": 10
+       }
+      ]
      }
     ]
    },
@@ -22001,7 +22154,14 @@
        "consul"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 20,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "fabius-buteo",
@@ -22037,7 +22197,14 @@
        "consul"
       ],
       "currentOffice": "censor",
-      "turnsLeftInOffice": 4
+      "turnsLeftInOffice": 4,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 8,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "fabius-pictor",
@@ -22063,7 +22230,14 @@
        "vigintivirate"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 3,
+        "turn": 10
+       }
+      ]
      }
     ]
    },
@@ -22109,7 +22283,14 @@
        "praetor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 15,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "claudius-marcellus",
@@ -22142,7 +22323,14 @@
        "quaestor"
       ],
       "currentOffice": "aedile",
-      "turnsLeftInOffice": 3
+      "turnsLeftInOffice": 3,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 5,
+        "turn": 10
+       }
+      ]
      },
      {
       "id": "claudius-nero",
@@ -22175,7 +22363,14 @@
        "quaestor"
       ],
       "currentOffice": null,
-      "turnsLeftInOffice": null
+      "turnsLeftInOffice": null,
+      "regardCauses": [
+       {
+        "text": "A new head of your house",
+        "amount": 3,
+        "turn": 10
+       }
+      ]
      }
     ]
    }

@@ -161,6 +161,8 @@ export const SaveSchema = z.object({
     behaviour: z.record(z.string(), z.number()).optional(),
     illSeasons: z.number().optional(),
     warService: z.array(z.number()).optional(),
+    loyalty: z.number().optional(),
+    loyaltyCauses: z.array(z.object({ text: z.string(), amount: z.number(), turn: z.number() })).optional(),
     // A plain string, and `inheritedTraits`, are the shape before the two lists
     // were merged; gameStore.loadGame converts it.
     traits: z.array(z.union([

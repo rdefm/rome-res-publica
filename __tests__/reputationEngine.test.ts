@@ -141,41 +141,41 @@ describe('deriveRelationshipAnchor', () => {
 describe('applyYearlyRelationshipDecay', () => {
   test('positive default-anchored relationship decays down toward 25, never below', () => {
     const clans = [makeClan({ leaders: [makeLeader({ relationship: 40 })] })];
-    const result = applyYearlyRelationshipDecay(clans);
+    const result = applyYearlyRelationshipDecay(clans, 1);
     expect(result[0].leaders[0].relationship).toBe(37); // 40 - 3
 
-    const atFloor = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: 26 })] })]);
+    const atFloor = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: 26 })] })], 1);
     expect(atFloor[0].leaders[0].relationship).toBe(25); // clamped, not 23
   });
 
   test('a married leader below the marriage anchor drifts UP toward 55', () => {
     const clans = [makeClan({ leaders: [makeLeader({ married: true, relationship: 30 })] })];
-    const result = applyYearlyRelationshipDecay(clans);
+    const result = applyYearlyRelationshipDecay(clans, 1);
     expect(result[0].leaders[0].relationship).toBe(33); // 30 + 3, drifting up toward 55
   });
 
   test('an allied leader above the alliance anchor drifts down, never below it', () => {
     const clans = [makeClan({ leaders: [makeLeader({ alliance: true, relationship: 41 })] })];
-    const result = applyYearlyRelationshipDecay(clans);
+    const result = applyYearlyRelationshipDecay(clans, 1);
     expect(result[0].leaders[0].relationship).toBe(40);
   });
 
   test('hostile-anchored leaders only drift down toward 15, never up', () => {
     // Above the hostile anchor (20 > 15) — cools further toward 15.
-    const above = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: 20 })] })]);
+    const above = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: 20 })] })], 1);
     expect(above[0].leaders[0].relationship).toBe(17);
 
     // Below the hostile anchor (5 < 15) — must NOT warm toward 15.
-    const below = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: 5 })] })]);
+    const below = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: 5 })] })], 1);
     expect(below[0].leaders[0].relationship).toBe(5);
 
     // Deeply negative — stays put, does not drift toward 0 or 15.
-    const negative = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: -20 })] })]);
+    const negative = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: -20 })] })], 1);
     expect(negative[0].leaders[0].relationship).toBe(-20);
   });
 
   test('a leader exactly at their anchor does not move', () => {
-    const result = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: 25 })] })]);
+    const result = applyYearlyRelationshipDecay([makeClan({ leaders: [makeLeader({ relationship: 25 })] })], 1);
     expect(result[0].leaders[0].relationship).toBe(25);
   });
 });

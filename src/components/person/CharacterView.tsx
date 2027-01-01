@@ -1,11 +1,12 @@
 // The one view of a person (plans/v2/mockups/14-character-view.html): portrait,
-// who they are, status, skills, regard and strain, and traits. The ambition and
+// who they are, status, skills, loyalty or regard, strain, and traits. The ambition and
 // actions that follow differ by who it is, and are passed in as children, so a
 // member of staff can be shown the same way. Reads nothing from the store.
 
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import type { HeldTrait, TraitSource } from '../../models/character';
+import type { HeldTrait, LoyaltyStage, StandingCause, TraitSource } from '../../models/character';
+import { LOYALTY_STAGE_NAMES, loyaltyStage } from '../../engine/loyaltyEngine';
 import type { PersonStatus } from '../../engine/characterViewEngine';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { skillBreakdown, type SkillHolder, type SkillName } from '../../engine/skillEngine';
@@ -113,30 +114,104 @@ function Skills({ person }: { person: SkillHolder }) {
   );
 }
 
+const seasonsAgo = (turns: number) => (turns <= 0 ? 'this season' : turns === 1 ? 'last season' : `${turns} seasons ago`);
+
 // The glossary ⓘ sits beside each bar, not inside it, so a screen reader can
 // reach both.
-function Regard({ value }: { value: number }) {
+/** The loyalty or regard bar: the latest cause, and the rest when tapped. */
+function Standing({ heading, label, value, fill, color, causes, turn, note }: {
+  heading: React.ReactNode;
+  /** Spoken for the bar. */
+  label: string;
+  value: string;
+  fill: number;
+  color: string;
+  causes: StandingCause[];
+  turn: number;
+  note: string;
+}) {
   const [open, setOpen] = useState(false);
-  const word = regardFor(value);
+  const change = (c: StandingCause) => (
+    <Text style={styles.lineText}>
+      {c.text} <Text style={c.amount < 0 ? styles.bad : styles.good}>{signed(c.amount)}</Text>
+    </Text>
+  );
   return (
     <View style={styles.bar}>
       <View style={styles.line}>
-        <InfoTap termId="regard">
-          <Text style={styles.lineText}><Text style={styles.strong}>Regard</Text> · {word}</Text>
-        </InfoTap>
-        <Text style={styles.lineValue}>{value > 0 ? '+' + value : value}</Text>
+        <View style={styles.lineWrap}>{heading}</View>
+        <Text style={styles.lineValue}>{value}</Text>
       </View>
       <TouchableOpacity
         style={styles.barTouch}
         onPress={() => setOpen(!open)}
         accessibilityRole="button"
-        accessibilityLabel={'Regard ' + value + ', ' + word}
+        accessibilityLabel={`${label}. Show causes`}
         accessibilityState={{ expanded: open }}
       >
-        <Bar fill={(value + 100) / 2} color={value < 0 ? COLORS.terracotta : COLORS.laurel} />
-        {open && <Text style={styles.small}>Regard runs from −100 to 100.</Text>}
+        <Bar fill={fill} color={color} />
+        {!open && causes.length > 0 && change(causes[0])}
       </TouchableOpacity>
+      {open && (
+        <View style={styles.box}>
+          {causes.map(c => (
+            <View key={`${c.turn}:${c.text}`} style={styles.line}>
+              {change(c)}
+              <Text style={styles.small}>{seasonsAgo(turn - c.turn)}</Text>
+            </View>
+          ))}
+          <Text style={styles.small}>{causes.length ? note : `Nothing has changed it lately. ${note}`}</Text>
+        </View>
+      )}
     </View>
+  );
+}
+
+const STAGE_COLORS: Record<LoyaltyStage, string> = {
+  loyal: COLORS.laurel,
+  wavering: COLORS.goldBorder,
+  defiant: COLORS.crimson,
+  estranged: COLORS.crimson,
+};
+
+function Loyalty({ value, causes, turn }: { value: number; causes: StandingCause[]; turn: number }) {
+  const stage = loyaltyStage(value);
+  const word = LOYALTY_STAGE_NAMES[stage];
+  return (
+    <Standing
+      heading={<>
+        <InfoTap termId="loyalty"><Text style={[styles.lineText, styles.strong]}>Loyalty</Text></InfoTap>
+        <Text style={styles.lineText}> · </Text>
+        <InfoTap termId={`loyalty-${stage}`}><Text style={styles.lineText}>{word}</Text></InfoTap>
+      </>}
+      label={`Loyalty ${value}, ${word}`}
+      value={String(value)}
+      fill={value}
+      color={STAGE_COLORS[stage]}
+      causes={causes}
+      turn={turn}
+      note={stage === 'loyal' ? 'Loyalty runs from 0 to 100.' : 'Every skill is reduced.'}
+    />
+  );
+}
+
+function Regard({ value, causes, turn }: { value: number; causes: StandingCause[]; turn: number }) {
+  const word = regardFor(value);
+  return (
+    <Standing
+      heading={
+        <InfoTap termId="regard">
+          <Text style={styles.lineText}><Text style={styles.strong}>Regard</Text> · {word}</Text>
+        </InfoTap>
+      }
+      label={`Regard ${value}, ${word}`}
+      value={value > 0 ? `+${value}` : String(value)}
+      fill={(value + 100) / 2}
+      color={value < 0 ? COLORS.terracotta : COLORS.laurel}
+      causes={causes}
+      turn={turn}
+      note="Regard runs from −100 to 100."
+    />
   );
 }
 
@@ -214,6 +289,12 @@ interface Props {
   person: SkillHolder;
   /** A clan leader's regard for the house. */
   regard?: number;
+  /** A relative's loyalty; the pater has none. */
+  loyalty?: number;
+  /** What has lately moved the regard or loyalty, newest first. */
+  standingCauses?: StandingCause[];
+  /** The current turn, to date the causes. */
+  turn: number;
   strain: number;
   /** What has lately raised it. */
   strainCauses: string[];
@@ -224,7 +305,8 @@ interface Props {
 }
 
 export default function CharacterView({
-  portrait, name, lines, status, person, regard, strain, strainCauses, strainWarning, onClose, children,
+  portrait, name, lines, status, person, regard, loyalty, standingCauses = [], turn, strain, strainCauses,
+  strainWarning, onClose, children,
 }: Props) {
   return (
     <View>
@@ -246,7 +328,8 @@ export default function CharacterView({
       {!!status.detail && <Text style={[styles.small, styles.bad]}>{status.detail}</Text>}
 
       <Skills person={person} />
-      {regard !== undefined && <Regard value={regard} />}
+      {regard !== undefined && <Regard value={regard} causes={standingCauses} turn={turn} />}
+      {loyalty !== undefined && <Loyalty value={loyalty} causes={standingCauses} turn={turn} />}
       <Strain
         value={strain}
         causes={strainCauses}

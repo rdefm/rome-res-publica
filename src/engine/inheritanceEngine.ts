@@ -1,3 +1,4 @@
+import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
 import { heirSeat } from './censorEngine';
 import { clearEffort } from './campaignMovesEngine';
 import type { RngFn } from '../utils/seededRng';
@@ -94,8 +95,7 @@ export function generateSpouse(familyName: string, rng: RngFn): Character {
     },
     traits: [],
     ambition: null,
-    relationship: 70,
-    familyTrust: 100,
+    loyalty: 100,
     officeId: null,
     heldOffices: [],
     corruptionScore: 0,
@@ -357,21 +357,22 @@ export function detectPaterfamiliasDeath(
  *  history (a fresh reign starts with a clean Cursus Honorum — see
  *  gameStore.ts's `succeedPaterfamilias:` effect-string token, this
  *  function's only caller), enters a regency if the heir is a minor, and
- *  clears `pendingSuccession`. `isAlternative` applies
- *  BALANCE.succession.nameOtherHeirFamilyTrustPenalty to the new
- *  paterfamilias directly (there is no separate GameState-level "family
- *  trust" stat — verified; familyTrust lives on Character itself). Pure —
- *  returns a patch, does not mutate `state`. */
+ *  clears `pendingSuccession`. `isAlternative` means another was named over
+ *  the default heir, who loses loyalty for it. Pure — returns a patch, does
+ *  not mutate `state`. */
 export function applySuccession(state: GameState, heirId: string, isAlternative: boolean): Partial<GameState> {
   const heir = state.family.find(c => c.id === heirId);
   if (!heir) return {};
 
   const r = BALANCE.succession;
-  const family = state.family.map(c => {
-    if (c.id !== heirId) return c;
-    const trust = isAlternative ? Math.max(0, c.familyTrust + r.nameOtherHeirFamilyTrustPenalty) : c.familyTrust;
-    return { ...c, isPlayer: true, role: 'paterfamilias' as const, familyTrust: trust };
-  });
+  const passedOver = isAlternative
+    ? state.pendingSuccession?.eligibleHeirIds[0] ?? getHeirOrder(state.family, '')[0]?.id
+    : undefined;
+  const named = state.family.map(c =>
+    (c.id === heirId ? { ...c, isPlayer: true, role: 'paterfamilias' as const } : c));
+  const family = changeLoyaltyOf(
+    named, passedOver, r.passedOverHeirLoyalty, 'Another heir was named', state.turnNumber,
+  );
 
   const patch: Partial<GameState> = {
     family,
@@ -441,7 +442,10 @@ export function inheritTies(state: GameState, rng: RngFn): Inheritance {
       clients,
       clans: (state.clans ?? []).map(clan => ({
         ...clan,
-        leaders: clan.leaders.map(l => ({ ...l, relationship: Math.round(l.relationship * inheritedRegardShare) })),
+        leaders: clan.leaders.map(l => changeRegard(
+          l, Math.round(l.relationship * inheritedRegardShare) - l.relationship,
+          'A new head of your house', state.turnNumber,
+        )),
       })),
       obligations: (state.obligations ?? []).map(o => (o.settled ? o : { ...o, inherited: true })),
       // Staying away was the dead man's decision, not the heir's.
@@ -566,8 +570,7 @@ export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameStat
     skills: { ...cadet.skills },
     traits: heldTraits([cadet.trait], 'birth'),
     ambition: null,
-    relationship: 100,
-    familyTrust: 70, // starts under some suspicion — a distant cousin, not the line everyone expected
+    loyalty: 100,
     officeId: null,
     heldOffices: [],
     corruptionScore: 0,
@@ -587,8 +590,7 @@ export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameStat
     skills: { rhetoric: 3, martial: 0, intrigus: 3 },
     traits: heldTraits(['content'], 'birth'),
     ambition: null,
-    relationship: 80,
-    familyTrust: 80,
+    loyalty: 80,
     officeId: null,
     heldOffices: [],
     corruptionScore: 0,

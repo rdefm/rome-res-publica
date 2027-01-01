@@ -15,7 +15,8 @@ export interface AmbitionReward {
 export interface AmbitionConsequence {
   gold?: number;            // negative = loss
   lifetimeDignitas?: number;
-  familyTrustDelta?: number;
+  /** Falls on whoever's ambition it was; nobody's if the pater's or the house's. */
+  loyaltyDelta?: number;
   reputationPenalty?: { clanId: string; delta: number }[];
 }
 

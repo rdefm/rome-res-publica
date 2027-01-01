@@ -2,6 +2,8 @@
 // Pure, so the tests and the event tool run the same checks. The
 // schema here is the runtime half of models/eventPackage.ts.
 
+import type { LoyaltyStage } from '../models/character';
+import { LOYALTY_STAGES } from './loyaltyEngine';
 import { z } from 'zod';
 import { parseSegment } from './effectRegistry';
 import type { EffectRef } from './effectRegistry';
@@ -91,6 +93,10 @@ const condition = z.discriminatedUnion('type', [
   }),
   obj({ type: z.literal('trait'), id: traitId, equals: z.boolean(), who: z.string().min(1).optional() }),
   obj({ type: z.literal('strain'), op, value: z.number(), who: z.string().min(1).optional() }),
+  obj({
+    type: z.literal('loyalty'), stage: z.enum(LOYALTY_STAGES as [LoyaltyStage, ...LoyaltyStage[]]),
+    orWorse: z.boolean().optional(), who: z.string().min(1).optional(),
+  }),
 ]);
 
 const caseValue = z.union([z.boolean(), z.number(), z.string()]);
@@ -362,20 +368,25 @@ function lintCityEvent(pkg: EventPackage, cities: Set<string>): string[] {
 }
 
 /** A trait or strain condition may only ask about 'pater' or, on a card, a cast relative
- *  or leader; the event's own conditions are read before anyone is cast. */
+ *  or leader; a loyalty condition only about a cast relative. The event's own
+ *  conditions are read before anyone is cast. */
 function lintWho(pkg: EventPackage): string[] {
   const roles = (pkg.cast ?? []).filter(r => r.from !== 'client').map(r => r.role);
-  const check = (where: string, condition: PackageCondition, allowed: string[]) =>
-    ((condition.type === 'trait' || condition.type === 'strain')
-      && condition.who !== undefined && !allowed.includes(condition.who)
-      ? [`${where}: a ${condition.type} condition cannot ask about '${condition.who}'`] : []);
+  const relatives = (pkg.cast ?? []).filter(r => r.from === 'family').map(r => r.role);
+  const check = (where: string, condition: PackageCondition, onCard: boolean) => {
+    if (condition.type !== 'trait' && condition.type !== 'strain' && condition.type !== 'loyalty') return [];
+    const cast = !onCard ? [] : condition.type === 'loyalty' ? relatives : roles;
+    const allowed = condition.type === 'loyalty' ? cast : ['pater', ...cast];
+    return condition.who !== undefined && !allowed.includes(condition.who)
+      ? [`${where}: a ${condition.type} condition cannot ask about '${condition.who}'`] : [];
+  };
   return [
-    ...pkg.conditions.flatMap(c => check(pkg.id, c, ['pater'])),
+    ...pkg.conditions.flatMap(c => check(pkg.id, c, false)),
     ...pkg.cards.flatMap(card => card.choices.flatMap(choice => [
       ...(choice.shownIf ?? []),
       ...(choice.requires ?? []).map(r => r.condition),
       ...modifiersOf(choice.check).flatMap(m => (m.type === 'condition' ? [m.condition] : [])),
-    ].flatMap(c => check(`${pkg.id} › ${card.id} › ${choice.id}`, c, ['pater', ...roles])))),
+    ].flatMap(c => check(`${pkg.id} › ${card.id} › ${choice.id}`, c, true)))),
   ];
 }
 

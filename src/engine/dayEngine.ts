@@ -3,6 +3,7 @@
  * the season's plan leads to. Pure.
  */
 
+import { changeLoyalty } from './loyaltyEngine';
 import { effectiveSkill } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import type { Character, CharacterSkills } from '../models/character';
@@ -486,8 +487,13 @@ export function resolveSeasonPlan(
         break;
       case 'teach-son':
       case 'letter-son': {
-        const son = s.family.find(c => c.id === choice.targetId)!;
-        const skill = lessonFor(pater, son);
+        const pupil = s.family.find(c => c.id === choice.targetId)!;
+        const skill = lessonFor(pater, pupil);
+        // Taken or not, the time spent on him is noticed.
+        const son = skill
+          ? changeLoyalty(pupil, BALANCE.loyalty.lesson, 'A lesson from their father', s.turnNumber)
+          : pupil;
+        s = { ...s, family: s.family.map(c => (c.id === son.id ? son : c)) };
         // A first letter may have taught him all there was left to learn.
         if (!skill) {
           outcome = `${son.name} has nothing more to learn this year.`;

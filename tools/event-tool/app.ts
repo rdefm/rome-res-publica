@@ -1,6 +1,7 @@
 // The page. It draws everything again after each change; edits go through
 // `change`, which keeps the undo history.
 
+import { LOYALTY_STAGE_NAMES } from '../../src/engine/loyaltyEngine';
 import { COLORS } from '../../src/utils/theme';
 import { STARTING_CLANS } from '../../src/data/startingClans';
 import { OFFICES, TRIBUNE_OFFICE } from '../../src/data/offices';
@@ -27,7 +28,7 @@ import { checkPackage } from './check';
 import {
   NEW_FILE_NAME, SETTLEMENTS, addCard, addEffect, cardOfProblem, deleteCard, describeEffect, favourPeople, flowOf, formatPackage, freeId,
   newPackage, plainProblem, removeEffect, CONDITION_TYPES, newCondition, renameCard, setDinnerFavour, settleFavour, winFavour,
-  changeTraitEffect, changeStrainEffect, eventPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
+  changeTraitEffect, changeStrainEffect, changeLoyaltyEffect, loyaltyPeople, eventPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
 } from './model';
 import type { Settlement } from './model';
 import { publishEvent, saveDraft } from './files';
@@ -216,6 +217,17 @@ function conditionEditor(
         pick('id', TRAIT_OPTIONS),
       ];
       case 'strain': return [whoSelect(key, c, set), pick('op', OPERATORS), amount()];
+      case 'loyalty': return [
+        select(`${key}.who`, c.who ?? '',
+          [['', 'any relative'], ...loyaltyPeople(open!.pkg).map(p => [p.id.slice(1, -1), p.id] as [string, string])],
+          who => {
+            const { who: _was, ...rest } = c;
+            set(who ? { ...rest, who } : rest);
+          }),
+        pick('stage', Object.entries(LOYALTY_STAGE_NAMES)),
+        select(`${key}.orWorse`, String(!!c.orWorse), [['false', 'exactly'], ['true', 'or worse']],
+          v => set({ ...c, orWorse: v === 'true' })),
+      ];
       default: return [];
     }
   })();
@@ -543,6 +555,29 @@ function strainForm(key: string, out: Outcome) {
     }, { className: 'small' }));
 }
 
+/** Writes loyalty effects, for the event's relatives. */
+function loyaltyForm(key: string, out: Outcome) {
+  const roles = loyaltyPeople(open!.pkg);
+  if (!roles.length) return null;
+  const id = `${cardId}.${key}.loyalty`;
+  const form = forms.get(id) ?? { who: '', amount: '-10' };
+  forms.set(id, form);
+  return el('div', { className: 'row' },
+    select(`${key}.lwho`, form.who, [['', 'who?'], ...roles.map(p => [p.id, p.name] as [string, string])], v => { form.who = v; }),
+    el('input', {
+      type: 'number', value: form.amount, 'data-key': `${key}.lamount`,
+      oninput: (e: any) => { form.amount = e.target.value; },
+    }),
+    button('Change loyalty', () => {
+      const amount = Math.trunc(Number(form.amount));
+      if (!form.who || !amount) return alert('Choose a relative and how much; below zero lowers it.');
+      change(() => {
+        addEffect(out, changeLoyaltyEffect(form.who, amount));
+        forms.delete(id);
+      });
+    }, { className: 'small' }));
+}
+
 function stateChanges(key: string, out: Outcome): Child[] {
   const vars = open!.pkg.state ?? [];
   if (!vars.length) return [];
@@ -589,6 +624,7 @@ function outcomeEditor(key: string, title: string, out: Outcome) {
     favourForms(key, out),
     traitForm(key, out),
     strainForm(key, out),
+    loyaltyForm(key, out),
     stateChanges(key, out),
     el('div', { className: 'row' },
       el('input', {
@@ -1032,6 +1068,7 @@ function wholeState(pkg: EventPackage) {
     el('div', { className: 'row' },
       startNumber('Pater’s strain', 'st.strain', setup.strain, 0, strain => set({ strain })),
       startNumber('Everyone else’s strain', 'st.others', setup.otherStrain, 0, otherStrain => set({ otherStrain })),
+      startNumber('Relatives’ loyalty', 'st.loyalty', setup.loyalty, 100, loyalty => set({ loyalty })),
       startNumber('Seasons ill', 'st.ill', setup.illSeasons, 0, illSeasons => set({ illSeasons }))),
     field('Office held', select('st.office', setup.office ?? '', [['', 'none'], ...OFFICE_OPTIONS],
       v => set({ office: v || undefined }))),

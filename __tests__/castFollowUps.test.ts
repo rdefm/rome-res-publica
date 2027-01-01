@@ -149,12 +149,12 @@ describe('text and effects use the cast', () => {
   });
 });
 
-test('familyTrust moves the trust of a cast relative', () => {
+test('loyalty moves the trust of a cast relative', () => {
   const { applyEffectString } = require('../src/engine/resourceEngine');
   store().startGame('standard');
   const kin = store().family.find(c => !c.isPlayer)!;
-  const patched = applyEffectString(`familyTrust:${kin.id}:-4`, store(), { rng: () => 0 });
-  expect(patched.family.find((c: { id: string }) => c.id === kin.id).familyTrust).toBe(kin.familyTrust - 4);
+  const patched = applyEffectString(`loyalty:${kin.id}:-4`, store(), { rng: () => 0 });
+  expect(patched.family.find((c: { id: string }) => c.id === kin.id).loyalty).toBe(kin.loyalty - 4);
 });
 
 describe('follow-ups', () => {

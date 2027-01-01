@@ -20,3 +20,5 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+- From ticket 09, needs the design lead: an office won or an officer post granted raises loyalty by `BALANCE.loyalty.office`. Being made governor or ambassador, serving in the ranks and being given an army raise nothing, and could be farmed if they did without a limit. Decide which of them count as a post.

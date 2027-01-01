@@ -27,7 +27,7 @@ const ASSET = ASSET_DEFINITIONS.find(a => (a.tiers[0].passiveBonus.gold ?? 0) > 
 const SON: Character = {
   id: 'test-son', name: 'Titus', role: 'son', isPlayer: false, age: 12,
   skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-  relationship: 50, familyTrust: 50, officeId: null, heldOffices: [], corruptionScore: 0,
+  loyalty: 50, officeId: null, heldOffices: [], corruptionScore: 0,
 ambitionIds: [], reputationScores: {}, formalImperium: 0,
   militaryImperium: 0, raisedLegions: [], veterans: [], parentIds: ['nobody', 'nobody-else'],
 };

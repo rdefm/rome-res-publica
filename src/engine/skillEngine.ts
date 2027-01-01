@@ -4,12 +4,13 @@
  * inheritance, which keep reading the base skill (`person.skills`).
  *
  * The result is the base skill plus the change from each trait held, kept
- * between 0 and 10. The loyalty penalty and household staff are to join as
- * further parts of the breakdown.
+ * less the loyalty penalty of a relative, kept between 0 and 10. Household
+ * staff are to join as a further part of the breakdown.
  */
 import type { CharacterSkills, HeldTrait } from '../models/character';
 import type { SkillName } from '../models/event';
 import { getTrait } from './traitEngine';
+import { LOYALTY_STAGE_NAMES, loyaltyPenalty, loyaltyStage } from './loyaltyEngine';
 
 export type { SkillName };
 
@@ -17,10 +18,14 @@ export type { SkillName };
 export interface SkillHolder {
   skills: CharacterSkills;
   traits?: HeldTrait[];
+  /** A relative's; a clan leader has none. */
+  loyalty?: number;
+  /** The pater pays no loyalty penalty. */
+  isPlayer?: boolean;
 }
 
 export interface SkillPart {
-  source: 'base' | 'trait';
+  source: 'base' | 'trait' | 'loyalty';
   label: string;
   value: number;
 }
@@ -41,6 +46,11 @@ export function skillBreakdown(person: SkillHolder | null | undefined, skill: Sk
     const trait = getTrait(held.id);
     const value = trait?.skillModifiers[skill];
     if (trait && value) parts.push({ source: 'trait', label: trait.name, value });
+  }
+  if (person && person.loyalty !== undefined && !person.isPlayer) {
+    const penalty = loyaltyPenalty(person.loyalty);
+    const label = `Loyalty: ${LOYALTY_STAGE_NAMES[loyaltyStage(person.loyalty)]}`;
+    if (penalty) parts.push({ source: 'loyalty', label, value: -penalty });
   }
   const sum = parts.reduce((total, part) => total + part.value, 0);
   return { total: Math.max(MIN_SKILL, Math.min(MAX_SKILL, sum)), parts };

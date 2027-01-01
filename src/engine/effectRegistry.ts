@@ -4,6 +4,7 @@
 // else, so adding a token means adding one entry here. An entry marked `noop`
 // is accepted and deliberately changes nothing.
 
+import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
 import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
 import { debateTally } from './senateDebateEngine';
 import { failedThisYear, sideFixed } from './assemblyEngine';
@@ -390,10 +391,10 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   loseClient: colon([text('clientId', 'client')], ({ patch }, [clientId]) => {
     patch._removeClient = clientId;
   }),
-  // familyTrust:characterId:delta — clamped to [0, 100].
-  familyTrust: colon([text('characterId', 'character'), int('delta')], ({ state, patch }, [id, amount]) => {
-    patch.family = (patch.family ?? state.family).map(c =>
-      c.id === id ? { ...c, familyTrust: clamp(c.familyTrust + parseInt(amount, 10), 0, 100) } : c
+  // loyalty:characterId:±N — a relative's; the pater has none.
+  loyalty: colon([text('characterId', 'character'), int('delta')], ({ state, patch, reason }, [id, amount]) => {
+    patch.family = changeLoyaltyOf(
+      patch.family ?? state.family, id, parseInt(amount, 10), reason ?? 'Events', state.turnNumber,
     );
   }),
 
@@ -406,10 +407,8 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   }),
   // leaderRel:leaderId:delta — clamped to [−100, 100].
   leaderRel: colon([text('leaderId', 'leader'), int('delta')], (ctx, [leaderId, amount]) =>
-    updateLeader(ctx, leaderId, l => ({
-      ...l,
-      relationship: clamp((l.relationship ?? 0) + parseInt(amount, 10), -100, 100),
-    }))
+    updateLeader(ctx, leaderId, l =>
+      changeRegard(l, parseInt(amount, 10), ctx.reason ?? 'Events', ctx.state.turnNumber))
   ),
   // grantGroundwork:leaderId:amount — sets intelGroundwork to at least
   // `amount`; a head start toward a counter-Secret, never a reset.

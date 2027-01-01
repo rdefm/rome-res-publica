@@ -2,6 +2,7 @@
 // Who may hold a post under a consul, how a petition is weighed, and the
 // record of who has served. Pure; every roll takes its rng.
 
+import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
 import { effectiveSkill } from './skillEngine';
 import type { Character } from '../models/character';
 import type { ClanLeader } from '../models/clan';
@@ -102,6 +103,14 @@ const appoint = (commands: Command[], commandId: string, post: OfficerPost): Com
 const familyPost = (character: Character, kind: OfficerPostKind): OfficerPost =>
   ({ kind, personId: character.id, name: character.name, side: 'family' });
 
+/** The house once its man has taken up a post: he has served, and thinks the
+ *  better of the pater for it. */
+const withPost = (state: PostState, characterId: string, kind: OfficerPostKind): Character[] =>
+  changeLoyaltyOf(
+    recordService(state.family, [characterId], state.year), characterId,
+    BALANCE.loyalty.office, `Made ${OFFICER_POSTS[kind].name}`, state.turnNumber,
+  );
+
 export interface PetitionResult {
   patch: Partial<GameState>;
   granted: boolean;
@@ -144,7 +153,7 @@ export function petitionForPost(
     granted: true,
     patch: {
       commands: appoint(state.commands, commandId, familyPost(character, kind)),
-      family: recordService(state.family, [characterId], state.year),
+      family: withPost(state, characterId, kind),
       obligations,
     },
     log: `${leader.name} names ${character.name} ${title}.`,
@@ -162,18 +171,18 @@ export function appointFamily(
   return {
     patch: {
       commands: appoint(state.commands, commandId, familyPost(character, kind)),
-      family: recordService(state.family, [characterId], state.year),
+      family: withPost(state, characterId, kind),
     },
     log: `${character.name} is named ${OFFICER_POSTS[kind].name}.`,
   };
 }
 
-const withRegard = (clans: GameState['clans'], leaderId: string, delta: number): GameState['clans'] =>
+const withRegard = (
+  clans: GameState['clans'], leaderId: string, delta: number, text: string, turn: number,
+): GameState['clans'] =>
   clans.map(clan => ({
     ...clan,
-    leaders: clan.leaders.map((l: ClanLeader) => (l.id === leaderId
-      ? { ...l, relationship: Math.max(-100, Math.min(100, l.relationship + delta)) }
-      : l)),
+    leaders: clan.leaders.map((l: ClanLeader) => (l.id === leaderId ? changeRegard(l, delta, text, turn) : l)),
   }));
 
 /** A consul of the house answers a petition: granting it leaves the leader in
@@ -194,7 +203,7 @@ export function answerPetition(
   const title = OFFICER_POSTS[petition.kind].name;
   if (!accept) {
     return {
-      patch: { commands, clans: withRegard(state.clans, leader.id, -P.refusalRegard) },
+      patch: { commands, clans: withRegard(state.clans, leader.id, -P.refusalRegard, 'You refused their kinsman a post', state.turnNumber) },
       log: `You refuse ${leader.name} a post for his kinsman.`,
     };
   }
@@ -202,7 +211,7 @@ export function answerPetition(
     patch: {
       commands: appoint(commands, commandId,
         { kind: petition.kind, personId: leader.id, name: `A kinsman of ${leader.name}`, side: 'leader' }),
-      clans: withRegard(state.clans, leader.id, P.grantRegard),
+      clans: withRegard(state.clans, leader.id, P.grantRegard, 'You gave their kinsman a post', state.turnNumber),
       obligations: addObligation(state.obligations, state, leader.id, 'theyOwe', `Their kinsman made ${title}`),
     },
     log: `A kinsman of ${leader.name} is named ${title}. ${leader.name} is in your debt.`,

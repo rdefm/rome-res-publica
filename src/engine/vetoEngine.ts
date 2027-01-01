@@ -3,6 +3,7 @@
  * in friends, and which enemy has a Tribune veto what the house backs. Pure.
  */
 
+import { changeRegard } from './loyaltyEngine';
 import type { GameState } from '../state/gameStore';
 import type { Bill } from '../models/bill';
 import type { ClanLeader } from '../models/clan';
@@ -50,7 +51,7 @@ export function applyVetoRegard(state: GameState, bill: Bill): GameState {
         const stance = l.proscribed ? null : stanceOf(l, bill);
         if (!stance) return l;
         const change = stance === 'for' ? supporterRegard : opponentRegard;
-        return { ...l, relationship: Math.max(-100, Math.min(100, l.relationship + change)) };
+        return changeRegard(l, change, 'Your veto', state.turnNumber);
       }),
     })),
   };

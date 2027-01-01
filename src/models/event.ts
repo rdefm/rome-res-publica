@@ -1,3 +1,4 @@
+import type { LoyaltyStage } from './character';
 import type { ClientType } from './client';
 import type { CrisisTrackId } from './crisis';
 import type { BlockId, DayOptionId } from './day';
@@ -29,6 +30,8 @@ export type EventCondition =
   | { type: 'trait'; id: string; equals: boolean; who?: string }
   /** `who`'s strain compared with `value`; `who` as for a trait. */
   | { type: 'strain'; op: ConditionOperator; value: number; who?: string }
+  /** A relative at that loyalty stage, or a worse one if `orWorse`. */
+  | { type: 'loyalty'; stage: LoyaltyStage; orWorse?: boolean; who?: string }
   /** The pater spent this block of the season on this. */
   | { type: 'dayChoice'; block: BlockId; option: DayOptionId };
 

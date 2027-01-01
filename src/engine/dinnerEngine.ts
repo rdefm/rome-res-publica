@@ -3,6 +3,7 @@
  * are, and what the dinner leads to. Pure.
  */
 
+import { changeRegard } from './loyaltyEngine';
 import type { GameState } from '../state/gameStore';
 import type { Clan, ClanLeader } from '../models/clan';
 import type { BlockChoice, BlockId, DayOption } from '../models/day';
@@ -185,7 +186,7 @@ function buildTies(state: GameState, ids: string[]): { state: GameState; outcome
       clans: s.clans.map(c => ({
         ...c,
         leaders: c.leaders.map(l =>
-          (l.id === id ? { ...l, relationship: Math.min(100, l.relationship + gain) } : l)),
+          (l.id === id ? changeRegard(l, gain, 'Dined with you', s.turnNumber) : l)),
       })),
     };
   }

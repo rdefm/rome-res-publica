@@ -939,12 +939,8 @@ export const BALANCE = {
       lavish: { denariiCost: 40, lifetimeDignitasGain: 15, factionRelDelta: 5 },
       modest: { fidesLoss: -3 },
     },
-    /** Naming an heir other than the eldest eligible costs family trust —
-     *  "family trust" doesn't surface as its own stat outside familyTrust
-     *  on Character itself (verified), so this is applied to the NEW
-     *  paterfamilias's familyTrust field directly (a fresh reign starting
-     *  under a cloud), not a separate GameState-level stat. */
-    nameOtherHeirFamilyTrustPenalty: -15,
+    /** Loyalty of the heir passed over when another is named. */
+    passedOverHeirLoyalty: -15,
     /** Per-season chance a spouseless-but-eligible paterfamilias (a fresh
      *  heir who inherited unmarried, or one widowed by the yearly mortality
      *  roll) is arranged a new spouse — inheritanceEngine.needsSpouse/
@@ -1819,6 +1815,25 @@ export const BALANCE = {
       consular: 6,
       censorian: 2,
     },
+  },
+
+  // ─── Loyalty (engine/loyaltyEngine.ts) ───────────────────────────────────
+  // ALL PLACEHOLDERS.
+  loyalty: {
+    /** The lowest loyalty of each stage; anything below `defiantAt` is Estranged. */
+    loyalAt: 70,
+    waveringAt: 45,
+    defiantAt: 20,
+    /** Taken from every skill. */
+    skillPenalty: { loyal: 0, wavering: 1, defiant: 1, estranged: 1 },
+    /** A son given a lesson, whether or not it takes. */
+    lesson: 4,
+    /** An office won or a post granted. */
+    office: 8,
+    /** Every other member of the house, when one is executed after a trial. */
+    execution: -20,
+    /** The newest causes kept for the character view. */
+    causesKept: 5,
   },
 
   // ─── Strain ─────────────────────────────────────────────────────────────────

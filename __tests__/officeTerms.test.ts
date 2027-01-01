@@ -22,8 +22,8 @@ const fresh = () => {
 const pater = (s: GameState) => s.family.find(c => c.isPlayer)!;
 const kinsman = (s: GameState) => s.family.find(c => !c.isPlayer && c.role === 'son')!;
 const seated = (s: GameState) => {
-  let family = grantOffice(s.family, pater(s).id, 'consul', 4);
-  family = grantOffice(family, kinsman(s).id, 'quaestor', 1);
+  let family = grantOffice(s.family, pater(s).id, 'consul', 4, 1);
+  family = grantOffice(family, kinsman(s).id, 'quaestor', 1, 1);
   return { ...s, family };
 };
 
@@ -82,7 +82,7 @@ describe('each man keeps his own office', () => {
 
   test("a kinsman's office does not silence the pater's election reminder", () => {
     const base = fresh();
-    const s = { ...base, seasonIndex: 0, family: grantOffice(base.family, kinsman(base).id, 'quaestor', 4) };
+    const s = { ...base, seasonIndex: 0, family: grantOffice(base.family, kinsman(base).id, 'quaestor', 4, 1) };
     const only = { ...s, family: s.family.filter(c => c.isPlayer || c.id === kinsman(base).id) };
     const item = generateAgenda(only).find(i => i.title.includes('could stand for'));
     expect(item?.title).toContain(pater(s).name);
@@ -100,7 +100,7 @@ describe('each man keeps his own office', () => {
 describe("the house uses an office's powers whichever man holds it", () => {
   const sonIn = (officeId: 'aedile' | 'consul' | 'quaestor', seasons = 4) => {
     const s = fresh();
-    return { ...s, family: grantOffice(s.family, kinsman(s).id, officeId, seasons) };
+    return { ...s, family: grantOffice(s.family, kinsman(s).id, officeId, seasons, 1) };
   };
 
   test("a son's aedileship earns the discount", () => {
@@ -134,7 +134,7 @@ describe("the house uses an office's powers whichever man holds it", () => {
 
   test('two men whose terms end both show in the agenda', () => {
     const base = sonIn('quaestor', 1);
-    const s = { ...base, family: grantOffice(base.family, pater(base).id, 'consul', 1) };
+    const s = { ...base, family: grantOffice(base.family, pater(base).id, 'consul', 1, 1) };
     const titles = generateAgenda(s).filter(i => i.id.startsWith('agenda-office-term-')).map(i => i.title);
     expect(titles).toEqual(expect.arrayContaining([
       `${pater(s).name}'s term as Consul ends`,
@@ -148,7 +148,7 @@ describe("an office event goes to the man who holds the office", () => {
   const choice = def.cards[0].choices.find(c => c.id === 'investigate-quietly')!;
   const sonQuaestor = () => {
     const s = fresh();
-    const family = grantOffice(s.family, kinsman(s).id, 'quaestor', 4)
+    const family = grantOffice(s.family, kinsman(s).id, 'quaestor', 4, 1)
       .map(c => ({ ...c, skills: { ...c.skills, intrigus: c.isPlayer ? 0 : 10 } }));
     return { ...s, family, clients: [], ownedAssets: [] };
   };
@@ -205,7 +205,7 @@ describe('personal results are the man\'s own', () => {
 
   test("a son's bribe in an office event is on him", () => {
     const base = corrupt(fresh(), 0, 0);
-    const s = { ...base, family: grantOffice(base.family, kinsman(base).id, 'aedile', 4) };
+    const s = { ...base, family: grantOffice(base.family, kinsman(base).id, 'aedile', 4, 1) };
     useGameStore.setState(s);
     useGameStore.setState({
       activeEvent: { defId: 'evt-off-aedile-market-weights', firedAtTurn: 1, targetCharacterId: kinsman(s).id },
@@ -247,7 +247,7 @@ describe.each([
 
   beforeEach(() => {
     const s = fresh();
-    useGameStore.setState({ fides: 100, family: grantOffice(s.family, pater(s).id, officeId, 4) });
+    useGameStore.setState({ fides: 100, family: grantOffice(s.family, pater(s).id, officeId, 4, 1) });
   });
 
   test('can be used once, from a new game\'s flags', () => {
@@ -263,7 +263,7 @@ describe.each([
     use();
     useGameStore.setState({ family: tickOfficeTerms(useGameStore.getState().family).family });
     expect(allowed()).toBe(false);
-    useGameStore.setState({ family: grantOffice(useGameStore.getState().family, paterId(), officeId, 4) });
+    useGameStore.setState({ family: grantOffice(useGameStore.getState().family, paterId(), officeId, 4, 1) });
     expect(allowed()).toBe(true);
   });
 });

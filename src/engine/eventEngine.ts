@@ -1,3 +1,4 @@
+import { LOYALTY_STAGES, loyaltyStage } from './loyaltyEngine';
 import type { RngFn } from '../utils/seededRng';
 import { effectiveSkill, type SkillHolder, type SkillName } from './skillEngine';
 import type { GameState } from '../state/gameStore';
@@ -142,6 +143,14 @@ export function evalCondition(cond: EventCondition, state: GameState, cast?: Eve
       return askedPeople(cond.who, state, cast).some(p => traitIds(p).includes(cond.id)) === cond.equals;
     case 'strain':
       return askedPeople(cond.who, state, cast).some(p => evalOp(p.strain ?? 0, cond.op, cond.value));
+    case 'loyalty':
+      return askedPeople(cond.who, state, cast).some(p => {
+        // Clan leaders keep regard, and the pater has no loyalty.
+        if (!('loyalty' in p) || p.isPlayer) return false;
+        const at = LOYALTY_STAGES.indexOf(loyaltyStage(p.loyalty));
+        const wanted = LOYALTY_STAGES.indexOf(cond.stage);
+        return cond.orWorse ? at >= wanted : at === wanted;
+      });
   }
 }
 

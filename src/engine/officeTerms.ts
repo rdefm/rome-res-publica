@@ -3,24 +3,35 @@
 // (Character.officeId / officeSeasons). The Tribunate's term is counted apart,
 // by tribuneSeasonsServed, so it carries no officeSeasons.
 
-import { TRIBUNE_OFFICE } from '../data/offices';
+import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
+import { BALANCE } from '../data/balance';
+import { changeLoyalty } from './loyaltyEngine';
 import type { Character } from '../models/character';
 import type { OfficeId } from '../models/office';
 import type { TrialState } from '../models/trial';
 
-/** Puts a man in office and adds it to the offices he has held. */
-export function grantOffice(family: Character[], manId: string | null, officeId: OfficeId, seasons: number): Character[] {
+/** Puts a man in office, adds it to the offices he has held and raises his
+ *  loyalty. */
+export function grantOffice(
+  family: Character[], manId: string | null, officeId: OfficeId, seasons: number, turn: number,
+): Character[] {
   return family.map(c => {
     if (c.id !== manId) return c;
     const held = c.heldOffices ?? [];
-    return {
+    return raisedByOffice({
       ...c,
       officeId,
       officeSeasons: seasons,
       termActionsUsed: [],
       heldOffices: held.includes(officeId) ? held : [...held, officeId],
-    };
+    }, officeId, turn);
   });
+}
+
+/** The loyalty an office brings whoever is given it. */
+export function raisedByOffice(man: Character, officeId: OfficeId, turn: number): Character {
+  const name = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === officeId)?.name ?? officeId;
+  return changeLoyalty(man, BALANCE.loyalty.office, `Became ${name}`, turn);
 }
 
 /** Whether any man of the house holds `officeId`, or any office at all if none

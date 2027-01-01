@@ -4,6 +4,7 @@
  * what follows from it. Pure.
  */
 
+import { changeRegard } from './loyaltyEngine';
 import type { GameState } from '../state/gameStore';
 import type { Bill } from '../models/bill';
 import type { AssemblyId, ContestId, QuestionLeans, QuestionResult, SenateAdvice, VoteType } from '../models/vote';
@@ -125,7 +126,7 @@ function resentAdviceDefied(state: GameState, bill: Bill, advice: SenateAdvice):
     clans: state.clans.map(clan => ({
       ...clan,
       leaders: clan.leaders.map(l => (l.relationship < 0 || spoke.includes(l.id)
-        ? { ...l, relationship: Math.max(-100, l.relationship - cost) }
+        ? changeRegard(l, -cost, 'You went against their advice', state.turnNumber)
         : l)),
     })),
   };

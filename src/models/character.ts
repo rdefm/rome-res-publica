@@ -37,6 +37,16 @@ export interface CaptivityState {
   capturedTurn: number;
 }
 
+/** The four stages of a relative's loyalty (engine/loyaltyEngine.ts). */
+export type LoyaltyStage = 'loyal' | 'wavering' | 'defiant' | 'estranged';
+
+/** Something that moved a relative's loyalty or a leader's regard. */
+export interface StandingCause {
+  text: string;
+  amount: number;
+  turn: number;
+}
+
 export interface CharacterSkills {
   rhetoric: number;   // 0–10. Drives Fides income.
   martial: number;    // 0–10. Military campaigns and governor effectiveness.
@@ -65,8 +75,10 @@ export interface Character {
    *  (engine/skillEngine.ts); `skills` is the base without them. */
   traits: HeldTrait[];
   ambition: AmbitionGoal | null;
-  relationship: number;  // -100 to 100 (to player)
-  familyTrust: number;   // 0–100
+  /** 0–100, to the pater. His own is not used: he has none. */
+  loyalty: number;
+  /** What has lately moved it, newest first. */
+  loyaltyCauses?: StandingCause[];
 
   // Added for multi-feature systems (spec Section 0.2)
   officeId: string | null;                      // his own office (null if none)

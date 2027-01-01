@@ -74,7 +74,8 @@ import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './wa
 import { tickSenateResponse } from './senateResponseEngine';
 import { calcAntagonismLevel, tickNpcConsul } from './npcConsulEngine';
 import { syncDictatorPower, tickDictatorship } from './dictatorEngine';
-import { grantOffice, tickOfficeTerms, isTrialFrozen } from './officeTerms';
+import { grantOffice, raisedByOffice, tickOfficeTerms, isTrialFrozen } from './officeTerms';
+import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
 import {
   npcGatherTick,
   latentSecretDiscoveryTick,
@@ -285,7 +286,7 @@ export function processSeason(state: GameState): {
         heldOffices: s.heldOffices.includes(wonOffice)
           ? s.heldOffices
           : [...s.heldOffices, wonOffice],
-        family: grantOffice(s.family, s.campaigningCharacterId, wonOffice, office?.termSeasons ?? 4),
+        family: grantOffice(s.family, s.campaigningCharacterId, wonOffice, office?.termSeasons ?? 4, s.turnNumber),
         campaigning: null,
         campaignVotes: {},
         electionRivals: [],
@@ -422,14 +423,14 @@ export function processSeason(state: GameState): {
             if (c.id !== tribuneCharId) return c.id === previous ? { ...c, officeId: null } : c;
             // Tribune is a parallel office (tribuneHolder, with no
             // officeSeasons), so it is recorded here.
-            return {
+            return raisedByOffice({
               ...c,
               officeId: 'tribune',
               termActionsUsed: [],
               heldOffices: (c.heldOffices ?? []).includes('tribune')
                 ? c.heldOffices ?? []
                 : [...(c.heldOffices ?? []), 'tribune'],
-            };
+            }, 'tribune', s.turnNumber);
           }),
         };
         events.push(`${candidate.name} is elected Tribune of the Plebs by the Concilium Plebis. Sacrosanctity granted.`);
@@ -878,7 +879,7 @@ export function processSeason(state: GameState): {
           ...clan,
           leaders: clan.leaders.map(l =>
             l.bias === bias
-              ? { ...l, relationship: Math.min(100, Math.max(-100, l.relationship + delta)) }
+              ? changeRegard(l, delta, 'Where your house stands', s.turnNumber)
               : l
           ),
         })),
@@ -950,7 +951,7 @@ export function processSeason(state: GameState): {
   // 9. Relationship anchor decay + leader aging/mortality (P2-D)
   // Yearly only — gated on the Winter→Spring rollover, not applied per season.
   if (crossedNewYear) {
-    s = { ...s, clans: applyYearlyRelationshipDecay(s.clans) };
+    s = { ...s, clans: applyYearlyRelationshipDecay(s.clans, s.turnNumber) };
 
     const leaderRng = stream('leaderMortality');
     const { clans: clansAfterMortality, death } = ageAndProcessMortality(s.clans, leaderRng);
@@ -1477,8 +1478,7 @@ export function processSeason(state: GameState): {
             ...c,
             leaders: c.leaders.map(l => l.id === leaderId
               ? {
-                  ...l,
-                  relationship: Math.max(-100, l.relationship + result.relationshipDelta),
+                  ...changeRegard(l, result.relationshipDelta, 'Discovered your extortion', s.turnNumber),
                   familyGroundwork: Math.min(
                     BALANCE.secrets.groundworkCap,
                     (l.familyGroundwork ?? 0) + result.retaliationGroundworkDelta
@@ -1939,13 +1939,11 @@ export function processSeason(state: GameState): {
     const c = def.consequence;
     if (c.gold)             s = { ...s, denarii:         Math.max(0, s.denarii + c.gold) };
     if (c.lifetimeDignitas) s = { ...s, lifetimeDignitas: Math.max(0, s.lifetimeDignitas + c.lifetimeDignitas) };
-    if (c.familyTrustDelta) {
+    if (c.loyaltyDelta && a.scope === 'character') {
       s = {
         ...s,
-        family: s.family.map(m =>
-          m.isPlayer
-            ? { ...m, familyTrust: Math.max(0, Math.min(100, m.familyTrust + c.familyTrustDelta!)) }
-            : m
+        family: changeLoyaltyOf(
+          s.family, a.assignedCharacterId, c.loyaltyDelta, `Ambition lost: ${def.title}`, s.turnNumber,
         ),
       };
     }
@@ -2296,10 +2294,7 @@ export function processSeason(state: GameState): {
     // All clans -5 relationship (applied directly to each leader)
     const updatedClans = s.clans.map(clan => ({
       ...clan,
-      leaders: clan.leaders.map(l => ({
-        ...l,
-        relationship: Math.min(100, Math.max(-100, l.relationship - 5)),
-      })),
+      leaders: clan.leaders.map(l => changeRegard(l, -5, 'A Dictator past their term', s.turnNumber)),
     }));
 
     s = {

@@ -83,7 +83,7 @@ function toneOfToken({ form, name, args }: EffectToken): Tone {
     case 'loseClient':
     case 'createLatentSecret':
       return 'bad';
-    case 'familyTrust':
+    case 'loyalty':
     case 'leaderRel':
     case 'warScoreDelta':
       return toneOf(parseInt(b, 10));
@@ -149,7 +149,7 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
         const name = findPerson(names, a)?.name ?? (a === 'pater' ? 'the paterfamilias' : 'your kinsman');
         return `${signed(parseInt(b, 10))} strain for ${name}`;
       }
-      case 'familyTrust': return `${signed(parseInt(b, 10))} trust from ${person(a)}`;
+      case 'loyalty': return `${signed(parseInt(b, 10))} loyalty from ${person(a)}`;
       case 'blackmail': return `You gain a hold over ${leader(a)}`;
       case 'leaderRel': return `${signed(parseInt(b, 10))} regard with ${leader(a)}`;
       case 'grantGroundwork': return `A head start on intelligence against ${leader(a)}`;

@@ -51,7 +51,7 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
   return {
     id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 44,
     skills: { rhetoric: 6, martial: 4, intrigus: 5 },
-    traits: [], ambition: null, relationship: 100, familyTrust: 100,
+    traits: [], ambition: null, loyalty: 100,
     officeId: null, heldOffices: [], corruptionScore: 0,ambitionIds: [], reputationScores: {},
     formalImperium: 0, militaryImperium: 0, raisedLegions: [], veterans: [],
     ...overrides,
@@ -671,11 +671,12 @@ describe('resolveTrialOutcome', () => {
     expect(nextState.family.find(c => c.id === 'pc-1')).toBeDefined();
   });
 
-  test('a decisive defense loss (executed) removes a non-player family defendant and dents the player\'s familyTrust', () => {
+  test('a decisive defense loss (executed) removes a non-player family defendant and costs the others\' loyalty', () => {
     const state = makeState({
       family: [
-        makeCharacter({ id: 'pc-1', isPlayer: true, familyTrust: 100 }),
+        makeCharacter({ id: 'pc-1', isPlayer: true, loyalty: 100 }),
         makeCharacter({ id: 'son-1', isPlayer: false, role: 'son' }),
+        makeCharacter({ id: 'son-2', isPlayer: false, role: 'son', loyalty: 100 }),
       ],
     });
     const trial = makeTrial({
@@ -688,7 +689,8 @@ describe('resolveTrialOutcome', () => {
     const { trial: resolved, state: nextState } = resolveTrialOutcome(state, trial, null, 0, 0, Math.random);
     expect(resolved.outcome).toBe('executed');
     expect(nextState.family.some(c => c.id === 'son-1')).toBe(false);
-    expect(nextState.family.find(c => c.id === 'pc-1')?.familyTrust).toBeLessThan(100);
+    expect(nextState.family.find(c => c.id === 'son-2')?.loyalty).toBe(100 + BALANCE.loyalty.execution);
+    expect(nextState.family.find(c => c.id === 'pc-1')?.loyalty).toBe(100);
   });
 
   test('a player-filed prosecution that wins big proscribes the convicted leader', () => {

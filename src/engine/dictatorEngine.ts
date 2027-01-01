@@ -96,7 +96,7 @@ function install(state: GameState, man: DictatorCandidate): GameState {
   return {
     ...s,
     heldOffices: s.heldOffices.includes('dictator') ? s.heldOffices : [...s.heldOffices, 'dictator'],
-    family: grantOffice(s.family, man.id, 'dictator', TERM),
+    family: grantOffice(s.family, man.id, 'dictator', TERM, s.turnNumber),
   };
 }
 

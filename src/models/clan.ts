@@ -1,3 +1,4 @@
+import type { StandingCause } from './character';
 import type { BehaviourCounts, HeldTrait, StrainCause } from './character';
 import type { FamilyRank } from './gameStart';
 
@@ -18,6 +19,8 @@ export interface ClanLeader {
   age: number;
   sphere: string;
   relationship: number;   // -100 to 100 (to player)
+  /** What has lately moved their regard, newest first. */
+  regardCauses?: StandingCause[];
   favour: number;         // 0–5 pips
   blackmail: boolean;
   bias: LeaderBias;

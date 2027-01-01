@@ -1,3 +1,4 @@
+import { changeRegard, convertFamilyLoyalty } from '../engine/loyaltyEngine';
 import { effectiveSkill } from '../engine/skillEngine';
 import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
@@ -2514,7 +2515,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       clans: s.clans.map((clan) => ({
         ...clan,
         leaders: clan.leaders.map((l) =>
-          l.id === leaderId ? { ...l, relationship: Math.min(100, l.relationship + relationshipDelta) } : l
+          l.id === leaderId ? changeRegard(l, relationshipDelta, 'Your gift', s.turnNumber) : l
         ),
       })),
       log: [...s.log, mkLog(label, 'Influence purchased with a clan leader.', 'neutral')],
@@ -2538,7 +2539,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       clans: s.clans.map((clan) => ({
         ...clan,
         leaders: clan.leaders.map((l) =>
-          l.id === leaderId ? { ...l, relationship: Math.min(100, l.relationship + relationshipDelta), alliance: true } : l
+          l.id === leaderId ? { ...changeRegard(l, relationshipDelta, 'Your alliance', s.turnNumber), alliance: true } : l
         ),
       })),
       log: [...s.log, mkLog(label, 'Alliance forged with a clan leader.', 'good')],
@@ -2562,7 +2563,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       clans: s.clans.map((clan) => ({
         ...clan,
         leaders: clan.leaders.map((l) =>
-          l.id === leaderId ? { ...l, relationship: Math.min(100, l.relationship + relationshipDelta), married: true } : l
+          l.id === leaderId ? { ...changeRegard(l, relationshipDelta, 'A marriage between your houses', s.turnNumber), married: true } : l
         ),
       })),
       log: [...s.log, mkLog(label, 'Marriage alliance arranged with a clan family.', 'good')],
@@ -3493,8 +3494,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       skills: baseSkills,
       traits: heldTraits(inheritedTraits, 'birth'),
       ambition: null,
-      relationship: 80,
-      familyTrust: 100,
+      loyalty: 100,
       officeId: null,
       heldOffices: [],
       corruptionScore: 0,
@@ -3779,7 +3779,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // no assembly to count it.
     campaigning: savedState.campaigning === 'dictator' ? null : savedState.campaigning,
     clans: convertClanTraits(backfilledClans),
-    family: convertFamilyTraits(backfilledFamily),
+    family: convertFamilyLoyalty(convertFamilyTraits(backfilledFamily)),
     portraitVariantCycles: backfilledPortraitVariantCycles,
     // Campaign Map plan, Chunk C1 — the `provinces` field was renamed to
     // `cities`. A save written before this rename has a `provinces` key and

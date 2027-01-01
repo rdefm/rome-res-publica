@@ -1,3 +1,4 @@
+import { changeRegard } from './loyaltyEngine';
 import type { RngFn } from '../utils/seededRng';
 import { REPUTATION_THRESHOLDS, ReputationThreshold } from '../data/reputationThresholds';
 import type { Clan, ClanLeader, ClanStanding, LeaderBias } from '../models/clan';
@@ -113,13 +114,11 @@ function decayTowardAnchor(leader: ClanLeader): number {
 }
 
 /** Applies decayTowardAnchor to every leader in every clan. Yearly only. */
-export function applyYearlyRelationshipDecay(clans: Clan[]): Clan[] {
+export function applyYearlyRelationshipDecay(clans: Clan[], turn: number): Clan[] {
   return clans.map(clan => ({
     ...clan,
-    leaders: clan.leaders.map(leader => ({
-      ...leader,
-      relationship: decayTowardAnchor(leader),
-    })),
+    leaders: clan.leaders.map(leader =>
+      changeRegard(leader, decayTowardAnchor(leader) - leader.relationship, 'Time passes', turn)),
   }));
 }
 

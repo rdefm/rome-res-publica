@@ -47,9 +47,8 @@ const RESOURCES: { key: Resource; label: string; color: string }[] = [
 
 const CHARACTER_FIELDS: { key: string; label: string }[] = [
   { key: 'age',             label: 'Age'             },
-  { key: 'familyTrust',     label: 'Family Trust'    },
+  { key: 'loyalty',         label: 'Loyalty'         },
   { key: 'corruptionScore', label: 'Corruption'      },
-  { key: 'relationship',    label: 'Relationship'    },
   { key: 'skills.rhetoric',   label: 'Skill: Rhetoric'   },
   { key: 'skills.martial',    label: 'Skill: Martial'    },
   { key: 'skills.intrigus',   label: 'Skill: Intrigus'   },

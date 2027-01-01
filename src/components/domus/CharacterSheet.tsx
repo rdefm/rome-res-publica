@@ -111,6 +111,9 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
         ]}
         status={characterStatus(state, character)}
         person={character}
+        loyalty={character.isPlayer ? undefined : character.loyalty}
+        standingCauses={character.loyaltyCauses}
+        turn={state.turnNumber}
         strain={character.strain ?? 0}
         strainCauses={recentCauses(character, state.turnNumber)}
         strainWarning={character.isPlayer ? dangerText() : undefined}

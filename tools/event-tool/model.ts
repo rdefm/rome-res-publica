@@ -300,6 +300,7 @@ export function describeEffect(segment: string, name: (id: string) => string): s
   }
   if (token === 'leaderRel') return `${name(who)} regard ${second}`;
   if (token === 'strain') return `${name(who)} strain ${second}`;
+  if (token === 'loyalty') return `${name(who)} loyalty ${second}`;
   if (token === 'loseClient') return `${name(who)} stops being your client`;
   return segment;
 }
@@ -308,6 +309,12 @@ export const changeTraitEffect = (gain: boolean, who: string, traitId: string) =
   `${gain ? 'addTrait' : 'removeTrait'}:${who}:${traitId}`;
 
 export const changeStrainEffect = (who: string, amount: number) => `strain:${who}:${amount}`;
+
+export const changeLoyaltyEffect = (who: string, amount: number) => `loyalty:${who}:${amount}`;
+
+/** The relative roles of this event: only relatives have loyalty. */
+export const loyaltyPeople = (pkg: EventPackage): Array<{ id: string; name: string }> =>
+  (pkg.cast ?? []).filter(r => r.from === 'family').map(r => ({ id: `{${r.role}}`, name: `{${r.role}} (cast)` }));
 
 /** Whose traits and strain this event can change or ask about: the paterfamilias, its
  *  relative and leader roles, and any clan leader. */
@@ -412,6 +419,7 @@ export const CONDITION_TYPES: Record<EventCondition['type'], string> = {
   dayChoice: 'The pater spent the day',
   trait: 'Someone has a trait',
   strain: 'Someone’s strain',
+  loyalty: 'A relative’s loyalty',
 };
 
 /** A filled-in condition of a kind, for the writer to change. */
@@ -433,6 +441,7 @@ export function newCondition(type: EventCondition['type']): EventCondition {
     dayChoice: { type: 'dayChoice', block: 'morning', option: 'receive-clients' },
     trait: { type: 'trait', id: TRAIT_DEFINITIONS[0].id, equals: true },
     strain: { type: 'strain', op: 'gte', value: BALANCE.strain.warnAt },
+    loyalty: { type: 'loyalty', stage: 'wavering', orWorse: true },
   };
   return all[type];
 }

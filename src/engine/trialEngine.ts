@@ -9,6 +9,7 @@
  * `TrialState` via `buildTrialState`. No store access.
  */
 
+import { changeLoyalty } from './loyaltyEngine';
 import { effectiveSkill } from './skillEngine';
 import { noteScandal } from './censorEngine';
 import type { RngFn } from '../utils/seededRng';
@@ -275,13 +276,14 @@ export const OUTCOME_CONSEQUENCES: Record<TrialOutcome, {
   lifetimeDignitas: number;
   denarii?: number;
   removeCharacter: boolean;
-  familyTrustDelta?: number;
+  /** Loyalty of every other member of the house, if the accused is one. */
+  houseLoyalty?: number;
 }> = {
   acquitted: { reputationDelta: +10, corruptionClear: true,  lifetimeDignitas: +5,  removeCharacter: false },
   dismissed: { reputationDelta: +5,  corruptionClear: false, lifetimeDignitas:  0,  removeCharacter: false },
   fined:     { reputationDelta: -5,  corruptionClear: false, lifetimeDignitas: -5,  denarii: -100, removeCharacter: false },
   exiled:    { reputationDelta: -20, corruptionClear: false, lifetimeDignitas: -20, removeCharacter: true },
-  executed:  { reputationDelta: -30, corruptionClear: false, lifetimeDignitas: -30, removeCharacter: true, familyTrustDelta: -20 },
+  executed:  { reputationDelta: -30, corruptionClear: false, lifetimeDignitas: -30, removeCharacter: true, houseLoyalty: BALANCE.loyalty.execution },
 };
 
 // ─── Trial resolution (Phase 4, Chunk P4-E) ──────────────────────────────────
@@ -362,12 +364,12 @@ export function resolveTrialOutcome(
       };
     }
 
-    if (cons.familyTrustDelta) {
+    if (cons.houseLoyalty) {
+      const text = `${defendantName} was executed`;
       s = {
         ...s,
         family: s.family.map(c =>
-          c.isPlayer ? { ...c, familyTrust: Math.max(0, c.familyTrust + cons.familyTrustDelta!) } : c
-        ),
+          (c.id === defendant.characterId ? c : changeLoyalty(c, cons.houseLoyalty!, text, s.turnNumber))),
       };
     }
 

@@ -51,6 +51,8 @@ export interface SampleOptions {
   illSeasons?: number;
   /** Strain on every relative and clan leader. */
   otherStrain?: number;
+  /** Loyalty of every relative. */
+  loyalty?: number;
 }
 
 /** The game's own new-game values (INITIAL_STATE in the store, which cannot be
@@ -97,7 +99,7 @@ export function sampleState(options: SampleOptions = {}): GameState {
     family: base.family.map(c => (c.isPlayer
       ? { ...c, strain: options.strain ?? c.strain, illSeasons: options.illSeasons ?? c.illSeasons,
           officeId: options.office || c.officeId }
-      : { ...c, strain: options.otherStrain ?? c.strain })),
+      : { ...c, strain: options.otherStrain ?? c.strain, loyalty: options.loyalty ?? c.loyalty })),
     clans: STARTING_CLANS.map(clan => ({
       ...clan,
       leaders: clan.leaders.map(l => ({

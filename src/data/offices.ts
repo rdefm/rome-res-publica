@@ -1,3 +1,4 @@
+import { changeRegard } from '../engine/loyaltyEngine';
 import { effectiveSkill } from '../engine/skillEngine';
 import type { Office, OfficeAction } from '../models/office';
 import { BALANCE } from './balance';
@@ -142,10 +143,7 @@ export const OFFICES: Office[] = [
         effect: (state) => {
           const clans = state.clans.map((c) => ({
             ...c,
-            leaders: c.leaders.map((l) => ({
-              ...l,
-              relationship: Math.min(100, l.relationship + 2),
-            })),
+            leaders: c.leaders.map((l) => changeRegard(l, 2, 'Your banquet', state.turnNumber)),
           }));
           return {
             clans,
@@ -260,7 +258,7 @@ export const OFFICES: Office[] = [
         effect: (state) => {
           const clans = state.clans.map((c) => ({
             ...c,
-            leaders: c.leaders.map((l) => ({ ...l, relationship: l.bias === 'commerce' ? Math.min(100, l.relationship + 6) : l.relationship })),
+            leaders: c.leaders.map((l) => (l.bias === 'commerce' ? changeRegard(l, 6, 'You inspected the market weights', state.turnNumber) : l)),
           }));
           return { clans, lifetimeDignitas: state.lifetimeDignitas + 2, logMsg: 'Market inspection complete. Lifetime Dignitas +2, commerce leaders +6.' };
         },
@@ -464,7 +462,7 @@ export const OFFICES: Office[] = [
         resource: 'fides',
         desc: 'Name a loyal officer to command on your behalf.',
         effect: (state) => {
-          const clans = state.clans.map((c) => ({ ...c, leaders: c.leaders.map((l) => ({ ...l, relationship: l.bias === 'military' ? Math.min(100, l.relationship + 8) : l.relationship })) }));
+          const clans = state.clans.map((c) => ({ ...c, leaders: c.leaders.map((l) => (l.bias === 'military' ? changeRegard(l, 8, 'You appointed a legate', state.turnNumber) : l)) }));
           return { clans, lifetimeDignitas: state.lifetimeDignitas + 6, logMsg: 'Your legate is named. Lifetime Dignitas +6, military leaders +8.' };
         },
       },
@@ -476,7 +474,7 @@ export const OFFICES: Office[] = [
         resource: 'denarii',
         desc: 'A magnificent procession through Rome. Unmatched in prestige.',
         effect: (state) => {
-          const clans = state.clans.map((c) => ({ ...c, leaders: c.leaders.map((l) => ({ ...l, relationship: Math.min(100, l.relationship + 10) })) }));
+          const clans = state.clans.map((c) => ({ ...c, leaders: c.leaders.map((l) => changeRegard(l, 10, 'Your triumph', state.turnNumber)) }));
           return { clans, popularesRel: Math.min(100, state.popularesRel + 20), lifetimeDignitas: state.lifetimeDignitas + 12, logMsg: `Rome celebrates your triumph. ${ALLIANCES.populares} +20, Lifetime Dignitas +12, all relations +10.` };
         },
       },
