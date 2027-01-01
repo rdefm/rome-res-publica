@@ -1855,6 +1855,15 @@ export const BALANCE = {
     leader: { office: 7, command: 10, trial: 15 },
   },
 
+  // ─── Traits from behaviour ──────────────────────────────────────────────────
+  // ALL PLACEHOLDERS. Each counter rises a season and falls a season; the
+  // player is warned at `warnAt`, and the trait is gained at `gainAt`.
+  behaviour: {
+    adultAge: 17,
+    /** Seasons ended in heavy strain (strain.dangerAt) — Heavy Drinker. */
+    drink: { warnAt: 2, gainAt: 4 },
+  },
+
   // ─── The season's events ────────────────────────────────────────────────────
   // PLACEHOLDERS. The scheduler aims for one or two events a season; cards
   // that come due from earlier choices count toward that.

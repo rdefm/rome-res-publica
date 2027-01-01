@@ -114,6 +114,7 @@ import { closeCaseSeason } from './caseEngine';
 import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
 import { rollStrain, strainSources, passStrain } from './strainEngine';
+import { passBehaviour } from './behaviourEngine';
 import type { BlockResult } from '../models/day';
 import { MONEY } from '../data/terms';
 
@@ -2333,6 +2334,13 @@ export function processSeason(state: GameState): {
     const { family, clans, notices } = passStrain(s, pressures);
     s = { ...s, family, clans };
     events.push(...notices);
+  }
+
+  // Traits that grow from how people live, once everyone's strain has settled.
+  {
+    const { family, clans, reports } = passBehaviour(s.family, s.clans);
+    s = { ...s, family, clans };
+    reportTraits(reports);
   }
 
   // Follow-up cards come due last, after every death this season.

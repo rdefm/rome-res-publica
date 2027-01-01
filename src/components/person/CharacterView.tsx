@@ -10,6 +10,7 @@ import type { PersonStatus } from '../../engine/characterViewEngine';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { skillBreakdown, type SkillHolder, type SkillName } from '../../engine/skillEngine';
 import { getTrait, traitBonusText } from '../../engine/traitEngine';
+import { behaviourWarnings } from '../../engine/behaviourEngine';
 import { regardFor } from '../../engine/relationshipEngine';
 import { BALANCE } from '../../data/balance';
 import InfoTap from '../shared/InfoTap';
@@ -139,7 +140,7 @@ function Regard({ value }: { value: number }) {
   );
 }
 
-function Strain({ value, causes, warning }: { value: number; causes: string[]; warning?: string }) {
+function Strain({ value, causes, warnings }: { value: number; causes: string[]; warnings: string[] }) {
   const { max, warnAt, dangerAt } = BALANCE.strain;
   const word = value >= dangerAt ? 'heavy' : value >= warnAt ? 'watch it' : value > 0 ? 'some' : 'none';
   return (
@@ -152,7 +153,7 @@ function Strain({ value, causes, warning }: { value: number; causes: string[]; w
       </View>
       <Bar thin fill={(value / max) * 100} color={value >= warnAt ? COLORS.crimson : COLORS.parchmentMid} />
       {causes.length > 0 && <Text style={styles.small}>{causes.join(' · ')}</Text>}
-      {!!warning && <Text style={styles.small}>{warning}</Text>}
+      {warnings.map(w => <Text key={w} style={styles.small}>{w}</Text>)}
     </View>
   );
 }
@@ -246,7 +247,11 @@ export default function CharacterView({
 
       <Skills person={person} />
       {regard !== undefined && <Regard value={regard} />}
-      <Strain value={strain} causes={strainCauses} warning={strainWarning} />
+      <Strain
+        value={strain}
+        causes={strainCauses}
+        warnings={[...behaviourWarnings(person), ...(strainWarning ? [strainWarning] : [])]}
+      />
       <Traits traits={person.traits ?? []} ofHouse={regard === undefined} />
       {children}
     </View>

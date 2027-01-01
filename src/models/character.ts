@@ -19,6 +19,11 @@ export interface StrainCause {
   turn: number;
 }
 
+/** A way of living that can grow into a trait (engine/behaviourEngine.ts). */
+export type BehaviourId = 'drink';
+/** Seasons counted towards each. */
+export type BehaviourCounts = Partial<Record<BehaviourId, number>>;
+
 export type AmbitionType = 'gain_dignitas' | 'protect_family' | 'personal_power';
 
 // ─── Military Overhaul M4 — captivity status ─────────────────────────────────
@@ -116,6 +121,8 @@ export interface Character {
   strain?: number;
   /** What has lately raised it. */
   strainCauses?: StrainCause[];
+  /** Seasons counted towards each behaviour trait. Absent = none. */
+  behaviour?: BehaviourCounts;
   // Carried only while this character is the pater. Absent = 0.
   /** Seasons of illness still to pass. */
   illSeasons?: number;

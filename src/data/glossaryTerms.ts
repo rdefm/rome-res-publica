@@ -163,7 +163,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'strain',
     term: 'Strain',
-    definition: 'The toll of what a person goes through. Relatives gain it from events, war, captivity, governing and embassies; clan leaders from events, office, command and trial. It eases each season. The paterfamilias is different: his follows his day\'s blocks, where rest and empty blocks ease it, and worn down he judges worse, and may fall ill or die.',
+    definition: 'The toll of what a person goes through. Relatives gain it from events, war, captivity, governing and embassies; clan leaders from events, office, command and trial. It eases each season. Anyone grown who ends season after season in heavy strain takes to drink: you are warned first, and bringing their strain down prevents it. The paterfamilias is different: his follows his day\'s blocks, where rest and empty blocks ease it, and worn down he judges worse, and may fall ill or die.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

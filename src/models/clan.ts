@@ -1,4 +1,4 @@
-import type { HeldTrait, StrainCause } from './character';
+import type { BehaviourCounts, HeldTrait, StrainCause } from './character';
 import type { FamilyRank } from './gameStart';
 
 export type LeaderBias = 'optimates' | 'populares' | 'military' | 'tradition' | 'commerce';
@@ -87,6 +87,8 @@ export interface ClanLeader {
   /** 0–100, as Character.strain. Absent = 0. */
   strain?: number;
   strainCauses?: StrainCause[];
+  /** As Character.behaviour. */
+  behaviour?: BehaviourCounts;
 
   // portrait-fixes.md Chunk 6 — assigned once (gameStore.startGame, or at
   // reputationEngine.generateSuccessor) via engine/portraitEngine.ts's
