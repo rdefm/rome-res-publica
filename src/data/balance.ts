@@ -1854,14 +1854,14 @@ export const BALANCE = {
         service: 20, post: 20, command: 20, intrigue: -20,
       },
       content: {
-        'train-rhetoric': -10, 'train-martial': -10, 'train-intrigus': -10, office: -35,
+        'train-rhetoric': -10, 'train-martial': -10, 'train-intrigus': -10, office: -35, embassy: -35,
         service: -10, post: -35, command: -35, intrigue: -10,
       },
       ambitious: {
-        'train-rhetoric': 10, 'train-martial': 10, 'train-intrigus': 10, office: 20,
+        'train-rhetoric': 10, 'train-martial': 10, 'train-intrigus': 10, office: 20, embassy: 20,
         service: 10, post: 20, command: 20, intrigue: 10,
       },
-      cautious: { 'train-martial': -20, office: -20, service: -20, post: -20, command: -20 },
+      cautious: { 'train-martial': -20, office: -20, service: -20, post: -20, command: -20, embassy: -20 },
     } as Record<string, Partial<Record<RequestType, number>>>,
     minChance: 5,
     /** The most a Defiant or Estranged one can reach. */

@@ -27,5 +27,5 @@
 
 - From ticket 13: add the new requests to `engine/requestEngine.ts` and `BALANCE.requests.traits`; the four traits' descriptions name only training and office so far. Open for the design lead: a lesson from the pater (`teach-son`, `letter-son` in `dayEngine`) raises a son's skill without asking, so a Defiant son cannot refuse it.
 - Built. Command and intrigue get one answer a season whatever the army or target; each officer post kind is answered on its own, as each office is. Numbers are placeholders in `BALANCE.requests`.
-- Open for the design lead: should these also ask? Battle wing captains (`BattleScreen`, `DeploymentBoard.setCaptain`) and an ambassador posting (`buildAmbassadorPostingBill`) name a relative without asking. A man who refuses one post kind can still be asked for another.
+- Design lead's answer: battle wing captains and ambassador postings ask too. A captaincy is a `command` request; an embassy is its own, with the numbers of office, one answer a season whatever the city.
 - Seen, not fixed: the "Volunteer as Captain" list on a revolt (`MilitaryTab`) offers every member of the house, children and women included.

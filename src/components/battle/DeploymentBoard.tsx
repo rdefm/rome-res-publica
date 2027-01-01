@@ -18,6 +18,10 @@ import { BALANCE } from '../../data/balance';
 import {
   buildEffectiveSide, isFeintGated, NO_CAPTAIN_MODS,
 } from '../../engine/battle/clashEngine';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
+import { useGameStore } from '../../state/gameStore';
 import type { CaptainCandidate } from '../../engine/battle/musterEngine';
 import { getPlayablePreBattleStratagems, type DeploySideInput } from '../../engine/battle/battleEngine';
 import { STRATAGEMS, type StratagemDef } from '../../data/stratagems';
@@ -120,6 +124,15 @@ export default function DeploymentBoard({
   const [error, setError] = useState<string | null>(null);
 
   const defenderDeployment = defenderInput.deployment;
+  const family = useGameStore(s => s.family);
+  const askCaptain = useGameStore(s => s.askCaptain);
+  const { replyTo, setReply } = useReply();
+  /** The relatives who may say no to a wing, each with their chance. */
+  const asked = captainOptions.flatMap(c => {
+    const person = family.find(f => f.id === c.characterId);
+    const agreement = person && agreementOdds(person, { kind: 'command' });
+    return agreement ? [{ ...c, agreement }] : [];
+  });
 
   const advantages = useMemo(() => {
     const result: Record<LaneId, ReturnType<typeof computeAdvantage>> = {} as any;
@@ -153,6 +166,11 @@ export default function DeploymentBoard({
   }
 
   function setCaptain(laneId: LaneId, captainId: string | null) {
+    if (captainId) {
+      const reply = askCaptain(captainId);
+      setReply(captainId, reply);
+      if (reply) return;
+    }
     setDeployment(d => ({ ...d, lanes: { ...d.lanes, [laneId]: { ...d.lanes[laneId], captainId } } }));
   }
 
@@ -262,6 +280,7 @@ export default function DeploymentBoard({
                       >
                         <Text style={[styles.pillText, assignment.captainId === c.characterId && styles.pillTextActive]}>
                           {c.name} (m{c.martial}) {'☠'.repeat(riskPips(assignment.units, false))}
+                          {asked.filter(a => a.characterId === c.characterId).map(a => ` · ${a.agreement.chance}%`)}
                         </Text>
                       </TouchableOpacity>
                     ))}
@@ -270,6 +289,13 @@ export default function DeploymentBoard({
             );
           })}
         </View>
+
+        {asked.map(c => (
+          <View key={c.characterId}>
+            <Text style={styles.fieldLabel}>{c.name} as captain</Text>
+            <AgreementNote dark agreement={c.agreement} reply={replyTo(c.characterId)} />
+          </View>
+        ))}
 
         <TouchableOpacity style={styles.reserveZone} onPress={() => handlePlace('reserve')}>
           <Text style={styles.fieldLabel}>Reserve (tap to return selected unit here)</Text>

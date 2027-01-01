@@ -24,6 +24,9 @@ import PolicyBoard from './PolicyBoard';
 import DiplomatDesk from './DiplomatDesk';
 import HoldingsPanel from './HoldingsPanel';
 import InfoTap from '../shared/InfoTap';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 import CityClientCard from './CityClientCard';
 import MilitaryTab from './MilitaryTab';
 import MusterPickerModal from './MusterPickerModal';
@@ -59,7 +62,7 @@ interface CitySheetProps {
   onPolicyChange: (provinceId: string, policy: GovernorPolicy) => void;
   onAmbassadorAction: (provinceId: string, actionId: AmbassadorActionId) => void;
   onRecruitClient: (provinceId: string, clientId: string) => void;
-  onSeekPosting: (provinceId: string) => void;
+  onSeekPosting: (provinceId: string) => string | null;
   onProposeIncorporation: (provinceId: string) => void;
   onProposeDeclareWar: (provinceId: string) => void;
   onStartCampaign: (provinceId: string, type: CampaignState['type'], volunteerId?: string) => string | null;
@@ -526,6 +529,40 @@ function HeartlandView({ def }: { def: ReturnType<typeof getCityDefinition> }) {
   );
 }
 
+/** The posting goes to whoever is selected in the house, or else the pater:
+ *  names them, and asks them before the bill is tabled. */
+function SeekPosting({ label, pending, onSeek }: {
+  label: string;
+  pending: boolean;
+  onSeek: () => string | null;
+}) {
+  const family = useGameStore(s => s.family);
+  const selectedId = useGameStore(s => s.selectedCharacterId);
+  const candidate = family.find(c => c.id === selectedId) ?? family.find(c => c.isPlayer);
+  const { replyTo, setReply } = useReply();
+
+  return (
+    <>
+      <TouchableOpacity
+        style={[styles.actionButton, pending && styles.incorporationBannerDisabled]}
+        onPress={() => candidate && setReply(candidate.id, onSeek())}
+        disabled={pending}
+        activeOpacity={0.75}
+      >
+        <Text style={styles.actionButtonText}>
+          {pending ? '✦ Ambassador posting bill already tabled — awaiting the Senate\'s vote' : label}
+        </Text>
+      </TouchableOpacity>
+      {!pending && candidate && (
+        <>
+          <Text style={styles.candidate}>{candidate.name} would be put forward.</Text>
+          <AgreementNote dark agreement={agreementOdds(candidate, { kind: 'embassy' })} reply={replyTo(candidate.id)} />
+        </>
+      )}
+    </>
+  );
+}
+
 function ForeignTerritoryView({
   def,
   province,
@@ -551,7 +588,7 @@ function ForeignTerritoryView({
   playerFides: number;
   playerDenarii: number;
   onProposeDeclareWar: () => void;
-  onSeekPosting: () => void;
+  onSeekPosting: () => string | null;
   onRecruitClient: (clientId: string) => void;
   onAmbassadorAction: (actionId: AmbassadorActionId) => void;
 }) {
@@ -567,18 +604,7 @@ function ForeignTerritoryView({
         Rome's standing: {relLabel} ({Math.round(province.relationshipScore)})
       </Text>
       {!province.playerAmbassador && (
-        <TouchableOpacity
-          style={[styles.actionButton, ambassadorBillPending && styles.incorporationBannerDisabled]}
-          onPress={onSeekPosting}
-          disabled={ambassadorBillPending}
-          activeOpacity={0.75}
-        >
-          <Text style={styles.actionButtonText}>
-            {ambassadorBillPending
-              ? '✦ Ambassador posting bill already tabled — awaiting the Senate\'s vote'
-              : '✦ Request Ambassador Posting'}
-          </Text>
-        </TouchableOpacity>
+        <SeekPosting label="✦ Request Ambassador Posting" pending={ambassadorBillPending} onSeek={onSeekPosting} />
       )}
       {declareWarEligible && (
         <TouchableOpacity
@@ -636,7 +662,7 @@ function OverviewTab({
   playerFides: number;
   incorporationBillPending: boolean;
   ambassadorBillPending: boolean;
-  onSeekPosting: () => void;
+  onSeekPosting: () => string | null;
   onProposeIncorporation: () => void;
 }) {
   const relLabel = getRelationshipLabel(province.relationshipScore);
@@ -737,18 +763,7 @@ function OverviewTab({
 
       {/* Ambassador posting button — unincorporated only */}
       {province.status === 'unincorporated' && !hasPlayerAmbassador && (
-        <TouchableOpacity
-          style={[styles.actionButton, ambassadorBillPending && styles.incorporationBannerDisabled]}
-          onPress={onSeekPosting}
-          disabled={ambassadorBillPending}
-          activeOpacity={0.75}
-        >
-          <Text style={styles.actionButtonText}>
-            {ambassadorBillPending
-              ? '✦ Ambassador posting bill already tabled — awaiting the Senate\'s vote'
-              : '✦ Seek Ambassador Posting'}
-          </Text>
-        </TouchableOpacity>
+        <SeekPosting label="✦ Seek Ambassador Posting" pending={ambassadorBillPending} onSeek={onSeekPosting} />
       )}
 
       {/* Revolt warning */}
@@ -875,6 +890,7 @@ function getForeignLabel(
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  candidate: { color: COLORS.dust, fontFamily: FONTS.ui, fontSize: 13, paddingHorizontal: SPACING.sm, marginTop: SPACING.xs },
   sheet: {
     flex: 1,
     backgroundColor: '#2e2a24',

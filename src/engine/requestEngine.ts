@@ -1,6 +1,6 @@
 // ─── Requests a relative can refuse (characters ticket 13) ───────────────────
 // A relative asked to train, stand for office, serve, take a post, command or
-// act in intrigue may say no. The chance comes
+// act in intrigue, or go as ambassador may say no. The chance comes
 // from their loyalty stage, their traits and what the request does to their
 // ambition. The roll hangs on the run, the person, the request and the season,
 // so asking again gets the same answer unless the chance has changed. Pure.
@@ -18,11 +18,12 @@ const requestType = (r: Request): RequestType => (r.kind === 'train' ? `train-${
 
 const AMBITION_ACT: Record<Request['kind'], AmbitionAct> = {
   train: 'training', office: 'office', service: 'service', post: 'service',
-  command: 'command', intrigue: 'intrigue',
+  command: 'command', intrigue: 'intrigue', embassy: 'embassy',
 };
 
-/** What the roll hangs on besides the person and season. Command and intrigue
- *  get one answer whatever the army or target, so neither can be shopped for. */
+/** What the roll hangs on besides the person and season. Command, intrigue and
+ *  embassy get one answer whatever the army, target or city, so none can be
+ *  shopped for. */
 function rollKey(r: Request): string {
   switch (r.kind) {
     case 'train': return `train:${r.skill}`;

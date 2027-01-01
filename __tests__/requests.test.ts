@@ -148,6 +148,7 @@ const newAsks = [
   { kind: 'post', post: 'legate' },
   { kind: 'command' },
   { kind: 'intrigue' },
+  { kind: 'embassy' },
 ] as const;
 
 describe('service, command and intrigue', () => {
@@ -216,5 +217,24 @@ describe('service, command and intrigue', () => {
     const { fides, secrets, clans, rngDraws, log } = state();
     expect(state().gatherIntelligence(leader.id, son().id)).toMatch(/refuses/);
     expect(state()).toMatchObject({ fides, secrets, clans, rngDraws, log });
+  });
+
+  test('a refused captaincy is answered, and changes nothing', () => {
+    fresh({ loyalty: defiant });
+    pinRoll(0.999);
+    const { family, log, rngDraws } = state();
+    expect(state().askCaptain(son().id)).toMatch(/refuses/);
+    expect(state().askCaptain(pater().id)).toBeNull();
+    expect(state()).toMatchObject({ family, log, rngDraws });
+  });
+
+  test('a refused ambassador is not put to the Senate', () => {
+    fresh({ loyalty: defiant });
+    const city = state().cities.find(c => c.status === 'unincorporated' || c.status === 'foreign')!;
+    useGameStore.setState({ selectedCharacterId: son().id });
+    pinRoll(0.999);
+    const { bills, fides, log } = state();
+    expect(state().seekAmbassadorPosting(city.id)).toMatch(/refuses/);
+    expect(state()).toMatchObject({ bills, fides, log });
   });
 });

@@ -10,8 +10,9 @@ export type Request =
   /** Serving in the ranks, or volunteering as a campaign's officer. */
   | { kind: 'service' }
   | { kind: 'post'; post: OfficerPostKind }
-  /** Commanding an army or a campaign. */
+  /** Commanding an army, a campaign or a wing in battle. */
   | { kind: 'command' }
+  | { kind: 'embassy' }
   /** Acting as the agent in intrigue. */
   | { kind: 'intrigue' };
 

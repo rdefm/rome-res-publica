@@ -930,7 +930,10 @@ export interface GameActions {
   dismissCityEvent: () => void;
   proposeIncorporationBill: (provinceId: string) => void;
   proposeDeclareWarBill: (provinceId: string) => void;
-  seekAmbassadorPosting: (provinceId: string) => void;
+  /** Returns the reply if the relative refuses, or null. */
+  seekAmbassadorPosting: (provinceId: string) => string | null;
+  /** Asks a relative to lead a wing; changes nothing. The reply if they refuse, or null. */
+  askCaptain: (characterId: string) => string | null;
   recruitCityClient: (cityId: string, clientId: string) => void;
   updateCities: (cities: CityState[]) => void;
 
@@ -4003,18 +4006,23 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     get().submitBill(bill);
   },
 
+  askCaptain: (characterId) => refusalFrom(get(), characterId, { kind: 'command' }),
+
   seekAmbassadorPosting: (provinceId) => {
     const s = get();
     const city = s.cities.find(p => p.id === provinceId);
-    if (!city || city.playerAmbassador) return;
-    if (city.status !== 'unincorporated' && city.status !== 'foreign') return;
+    if (!city || city.playerAmbassador) return null;
+    if (city.status !== 'unincorporated' && city.status !== 'foreign') return null;
     const def = getCityDefinition(provinceId);
-    if (!def) return;
+    if (!def) return null;
     const character = s.family.find(c => c.id === s.selectedCharacterId) ?? s.family.find(c => c.isPlayer);
-    if (!character) return;
+    if (!character) return null;
     const bill = buildAmbassadorPostingBill(city, def, character.id, character.name);
-    if (s.bills.some(b => b.name === bill.name)) return;
+    if (s.bills.some(b => b.name === bill.name)) return null;
+    const refused = refusalFrom(s, character.id, { kind: 'embassy' });
+    if (refused) return refused;
     get().submitBill(bill);
+    return null;
   },
 
   resolveAmbassadorAction: (provinceId, actionId) => {
