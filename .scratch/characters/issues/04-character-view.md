@@ -20,6 +20,7 @@
 - [ ] Opens from everywhere a person can be opened today, and every action available today is still there
 - [ ] A relative's view also offers "Send to the legions", doing what the War panel button does
 - [ ] An ill or captive person cannot be trained, and the row says why; someone who is away still can (new rule: say so in the commit message)
+- [ ] A captive relative's view offers to pay, negotiate or refuse the ransom (`payRansom`, `negotiateRansom`, `refuseRansom`), showing each cost and result; once refused (`imprisoned`) the choices go (new in play: say so in the commit message)
 - [ ] House ambitions chosen by the player stay visible
 - [ ] Trait icons and stats have spoken labels
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
@@ -28,4 +29,4 @@
 
 ## Comments
 
-Found while mocking up (ticket 01): the store has `payRansom`, `negotiateRansom` and `refuseRansom`, but no screen calls them, so a captive relative has no choices today. Needs a design lead decision on whether the character view should offer them.
+Found while mocking up (ticket 01): the store has `payRansom`, `negotiateRansom` and `refuseRansom`, but no screen calls them, so a captive relative has no choices today. 2027-01-01: the design lead decided the character view offers them (see the checklist).

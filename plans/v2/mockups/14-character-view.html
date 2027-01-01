@@ -76,6 +76,7 @@ aside li{margin-bottom:5px}
     <li>Staff have skills, traits, ambitions and strain, like everyone else.</li>
     <li>No training while ill or captive. Training stays possible while away.</li>
     <li>Leader: regard number and word on one bar; actions above “What is remembered”.</li>
+    <li>A captive relative’s view offers to pay, negotiate or refuse the ransom.</li>
   </ol>
   <p>Trait effects, stage thresholds, costs and odds are placeholders, not balance proposals. Trait icons are placeholders. Training that is locked (too young, at the limit, already trained, short of Fides) is a greyed row with the reason. Staff actions are samples from the staff spec.</p>
 </aside>
@@ -141,7 +142,7 @@ const PEOPLE=[
 const STATUS=['At home','Away','Captive','Ill'];
 const STATUSTEXT=[null,
  ['Away · with the legions in Sicily','Back in Autumn. Cannot be sent elsewhere.'],
- ['Captive · held by Carthage','Ransom 120 Asses. Nothing can be asked of them.'],
+ ['Captive · held by Carthage','Ransom 150 Asses. Nothing can be asked of them.'],
  ['Ill · 2 seasons','Cannot be trained or sent anywhere until well.']];
 
 let p=0,open={},know;
@@ -179,6 +180,9 @@ function reasons(list,verb){return list.map(r=>`<div class="line"><span>${r[0]}<
 function actions(d){
  const st=d.status,busy=st?STATUSTEXT[st][0].split(' ·')[0]:null;
  let h='<h3>WHAT YOU CAN DO</h3>';
+ if(st===2&&(d.tab==='Relative'||d.tab==='Pater'))h+=row('pay','Pay the ransom','Brings him home','','150 Asses')
+  +row('haggle','Negotiate','Intrigus 6 or better halves it; otherwise he comes home at full price','','15 Fides')
+  +row('refuse','Refuse to pay','Held until a peace that returns prisoners · you lose 5 Dignitas','','');
  const train=(sk,from,chance,why,cost)=>row('train'+sk,`Train ${sk}`,st>=2?busy+': not now':`${from} → ${from+1}, base skill`,chance,cost,
    st>=2?'':why?reasons(why,'train'+sk)+(open.asked?.['train'+sk]?'<div class="reply yes"><b>“As you wish, father.”</b><div class="sm">Fides spent. Skill raised.</div></div>':''):'',st>=2);
  if(d.tab==='Relative'){
