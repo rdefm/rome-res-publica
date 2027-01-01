@@ -47,7 +47,8 @@ function lessonFor(father: Character, son: Character): keyof CharacterSkills | n
   const cap = isGrowingUp(son) ? getChildSkillCap(son.age) : BALANCE.training.skillCap;
   const open = (Object.keys(SKILL_LABELS) as (keyof CharacterSkills)[])
     .filter(k => son.skills[k] < cap)
-    .sort((a, b) => (effectiveSkill(father, b) - son.skills[b]) - (effectiveSkill(father, a) - son.skills[a]));
+    .sort((a, b) => (effectiveSkill(father, b) - effectiveSkill(son, b))
+      - (effectiveSkill(father, a) - effectiveSkill(son, a)));
   return open[0] ?? null;
 }
 
@@ -491,12 +492,9 @@ export function resolveSeasonPlan(
         if (!skill) {
           outcome = `${son.name} has nothing more to learn this year.`;
         } else if (rng() < lessonOdds(s)) {
-          s = {
-            ...s,
-            family: s.family.map(c =>
-              c.id === son.id ? { ...c, skills: { ...c.skills, [skill]: c.skills[skill] + 1 } } : c),
-          };
-          outcome = `${son.name}'s ${SKILL_LABELS[skill]} rose to ${son.skills[skill] + 1}.`;
+          const taught = { ...son, skills: { ...son.skills, [skill]: son.skills[skill] + 1 } };
+          s = { ...s, family: s.family.map(c => (c.id === son.id ? taught : c)) };
+          outcome = `${son.name}'s ${SKILL_LABELS[skill]} rose to ${effectiveSkill(taught, skill)}.`;
         } else {
           outcome = `The lesson in ${SKILL_LABELS[skill]} did not take.`;
         }

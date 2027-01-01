@@ -135,7 +135,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'trait',
     term: 'Trait',
-    definition: 'A mark of a person\'s nature or upbringing, held from birth, gained from events or grown from how he lives. A trait changes skills only while it is held, and some rule each other out. Children may inherit them.',
+    definition: 'A mark of a person\'s nature or upbringing, held from birth, gained from events or grown from how they live. A trait changes skills only while it is held, and some rule each other out. Children may inherit them.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

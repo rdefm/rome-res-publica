@@ -4,6 +4,7 @@ import type { Character, TraitSource } from '../../models/character';
 import { useGameStore } from '../../state/gameStore';
 import { getAmbitionDefinition } from '../../engine/ambitionEngine';
 import { getTrait } from '../../engine/traitEngine';
+import { effectiveSkill } from '../../engine/skillEngine';
 import InfoTap from '../shared/InfoTap';
 import { BALANCE } from '../../data/balance';
 import { calcTrainingCost } from '../../engine/resourceEngine';
@@ -161,7 +162,7 @@ const npc = StyleSheet.create({
 const TRAIT_SOURCE_LABELS: Record<TraitSource, string> = {
   birth: 'Held from birth',
   event: 'Gained from events',
-  behaviour: 'Grown from how he lives',
+  behaviour: 'Grown from how they live',
 };
 
 function TraitBadges({ character }: { character: Character }) {
@@ -286,7 +287,9 @@ function TrainingSection({ character }: { character: Character }) {
       {(Object.keys(SKILL_LABELS) as Array<keyof Character['skills']>).map(sk => {
         const level = character.skills[sk];
         const atCap = level >= effectiveCap;
-        const targetLevel = level + 1;
+        // Cost and cap go by the base skill; the numbers shown are the totals.
+        const shown = effectiveSkill(character, sk);
+        const targetLevel = effectiveSkill({ ...character, skills: { ...character.skills, [sk]: level + 1 } }, sk);
         const cost = calcTrainingCost(level);
 
         let disabled = false;
@@ -307,7 +310,7 @@ function TrainingSection({ character }: { character: Character }) {
         return (
           <ActionButton
             key={sk}
-            label={`Train ${SKILL_LABELS[sk]} (${level})`}
+            label={`Train ${SKILL_LABELS[sk]} (${shown})`}
             cost={atCap ? 'MAX' : `${cost} Fides`}
             desc={desc}
             disabled={disabled}

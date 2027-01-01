@@ -23,3 +23,8 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 03
+
+- The four temperaments (aggressive, content, ambitious, cautious) exclude nothing yet, so events could give one person two opposites. Which pairs exclude each other needs the design lead.
+- `traitEngine.traitsExclude` applies exclusions both ways.

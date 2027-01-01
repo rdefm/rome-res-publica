@@ -6,6 +6,7 @@ import { BALANCE } from '../data/balance';
 import { LEADER_PRAENOMINA } from '../data/clientNames';
 import { TRAIT_DEFINITIONS } from '../data/traits';
 import { heldTraits } from './traitEngine';
+import { effectiveSkill } from './skillEngine';
 
 // ─── Phase 4, Chunk P4-E — successor traits ──────────────────────────────────
 
@@ -186,7 +187,13 @@ function generateSuccessor(
 
   const trait = rollLeaderTrait(rng);
   const traits = heldTraits(trait ? [trait] : [], 'birth');
-  const skills = { ...predecessor.skills };
+  // He takes over the predecessor's totals, trait and all, as base skills of
+  // his own — successors are as strong as before the trait lists were merged.
+  const skills = {
+    rhetoric: effectiveSkill(predecessor, 'rhetoric'),
+    martial: effectiveSkill(predecessor, 'martial'),
+    intrigus: effectiveSkill(predecessor, 'intrigus'),
+  };
 
   const leader: ClanLeader = {
     id: `${clan.id}-heir-${predecessor.id}`,

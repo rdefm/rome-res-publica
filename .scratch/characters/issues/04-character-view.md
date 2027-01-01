@@ -33,4 +33,4 @@ Found while mocking up (ticket 01): the store has `payRansom`, `negotiateRansom`
 
 ## Notes from ticket 02
 
-- The old training buttons (`CharacterActionModal.tsx`, `Train Rhetoric (N)`) still show the base skill, as training cost and caps do. Once traits change skills it will differ from the skill shown elsewhere, so the new training rows must make clear which number is which.
+- The training buttons (`CharacterActionModal.tsx`) show the total, as everywhere else, but their cost and cap go by the base skill (changed in ticket 03). The new training rows must make that clear: a child with a trait can read "Martial (7)" and "capped at 6".

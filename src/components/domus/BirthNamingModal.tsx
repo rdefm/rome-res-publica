@@ -4,7 +4,7 @@ import {
   TextInput, ScrollView, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
-import { TRAIT_DEFINITIONS } from '../../data/traits';
+import { getTrait } from '../../engine/traitEngine';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 export default function BirthNamingModal() {
@@ -64,11 +64,11 @@ export default function BirthNamingModal() {
               <Text style={styles.fieldLabel}>INHERITED TRAITS</Text>
               <View style={styles.traitPills}>
                 {inheritedTraits.map(id => {
-                  const def = TRAIT_DEFINITIONS.find(t => t.id === id);
+                  const def = getTrait(id);
                   if (!def) return null;
                   return (
                     <View key={id} style={styles.traitPill}>
-                      <Text style={styles.traitEmoji}>🧬</Text>
+                      <Text style={styles.traitEmoji}>{def.icon}</Text>
                       <Text style={styles.traitName}>{def.name}</Text>
                     </View>
                   );
@@ -84,7 +84,7 @@ export default function BirthNamingModal() {
           {inheritedTraits.length > 0 && (
             <ScrollView style={styles.traitDetail} showsVerticalScrollIndicator={false}>
               {inheritedTraits.map(id => {
-                const def = TRAIT_DEFINITIONS.find(t => t.id === id);
+                const def = getTrait(id);
                 if (!def) return null;
                 const modLines: string[] = [];
                 const sm = def.skillModifiers;

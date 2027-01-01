@@ -161,7 +161,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     id: 'cautious',
     icon: '🦉',
     name: 'Cautious',
-    description: 'Careful with money and careful with words.',
+    description: 'Slow to commit and hard to rush.',
     heritable: false,
     inheritanceWeight: 0,
     skillModifiers: {},

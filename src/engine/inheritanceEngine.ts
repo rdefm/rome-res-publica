@@ -333,7 +333,7 @@ export function detectPaterfamiliasDeath(
 
   const highestOfficeId = getHighestOffice(heldOffices);
   const officeDef = highestOfficeId ? OFFICES.find(o => o.id === highestOfficeId) : undefined;
-  const temperament = traitIds(dead).find(id => getTrait(id)?.temperament);
+  const temperament = traitIds(dead).map(getTrait).find(t => t?.temperament)?.name.toLowerCase();
   const rememberedDetail = officeDef
     ? `who served Rome as ${officeDef.name}`
     : temperament

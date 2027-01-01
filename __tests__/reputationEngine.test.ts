@@ -254,6 +254,16 @@ describe('ageAndProcessMortality', () => {
     expect(successor.skills).toEqual({ rhetoric: 5, martial: 5, intrigus: 5 });
   });
 
+  test('a successor starts from the skills his predecessor showed, trait included', () => {
+    Math.random = () => 0;
+    const predecessor = makeLeader({
+      id: 'old-leader', age: 79, skills: { rhetoric: 5, martial: 3, intrigus: 5 },
+      traits: [{ id: 'conqueror', source: 'birth' }],
+    });
+    const { clans } = ageAndProcessMortality([makeClan({ leaders: [predecessor] })], Math.random);
+    expect(clans[0].leaders[0].skills.martial).toBe(8);
+  });
+
   test('at most one death per year, keeping the eldest when multiple roll', () => {
     Math.random = () => 0; // both would die
     const younger = makeLeader({ id: 'younger', name: 'Younger', age: 60 });
