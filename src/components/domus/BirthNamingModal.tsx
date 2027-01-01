@@ -4,7 +4,7 @@ import {
   TextInput, ScrollView, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
-import { getTrait } from '../../engine/traitEngine';
+import { getTrait, traitBonusText } from '../../engine/traitEngine';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 export default function BirthNamingModal() {
@@ -91,10 +91,8 @@ export default function BirthNamingModal() {
                 if (sm.rhetoric)   modLines.push(`${sm.rhetoric > 0 ? '+' : ''}${sm.rhetoric} Rhetoric`);
                 if (sm.martial)    modLines.push(`${sm.martial > 0 ? '+' : ''}${sm.martial} Martial`);
                 if (sm.intrigus)   modLines.push(`${sm.intrigus > 0 ? '+' : ''}${sm.intrigus} Intrigus`);
-                const rb = def.resourceBonuses ?? {};
-                if (rb.lifetimeDignitas) modLines.push(`+${rb.lifetimeDignitas} Dignitas/season`);
-                if (rb.fides)            modLines.push(`+${rb.fides} Fides/season`);
-                if (rb.imperium)         modLines.push(`+${rb.imperium} Imperium/season`);
+                const season = traitBonusText(def.resourceBonuses ?? {});
+                if (season) modLines.push(`${season} each season`);
 
                 return (
                   <View key={id} style={styles.traitRow}>

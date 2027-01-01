@@ -27,6 +27,7 @@ Update from characters ticket 05:
 
 - `traitId` is now granted to the ambition's person (`turnSequencer.ts` ambition tick; `__tests__/traitEffects.test.ts`).
 - `great_orator` says "Raise Rhetoric to 8" but completes on holding 80 Fides (`ambitionDefinitions.ts`). Include it in the condition check.
+- A character ambition is assigned to the paterfamilias, and succession does not clear it. If he dies first it can still complete: the Fides is paid, no one gets the trait and nothing says so. Needs the design lead's decision: lapse, pass to the heir, or report the trait as lost.
 
 ## Report
 

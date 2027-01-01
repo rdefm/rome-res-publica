@@ -81,11 +81,7 @@ export function giveTrait(
 
 // ─── Season bonuses ──────────────────────────────────────────────────────────
 
-export interface TraitBonuses {
-  fides: number;
-  imperium: number;
-  lifetimeDignitas: number;
-}
+export type TraitBonuses = Required<NonNullable<TraitDefinition['resourceBonuses']>>;
 
 /** What the house's traits pay each season. `family` is the living house. */
 export function traitBonusTotals(family: Character[]): TraitBonuses {

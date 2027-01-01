@@ -1,5 +1,5 @@
 import { effectiveSkill } from './skillEngine';
-import { giveTrait, traitBonusText, traitBonusTotals, traitIds } from './traitEngine';
+import { giveTrait, traitBonusText, traitIds } from './traitEngine';
 import { deriveRng, type RngFn, type RngStream } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Client, ClientType } from '../models/client';
@@ -826,17 +826,14 @@ export function processSeason(state: GameState): {
   }
 
   // 7. Resource income
-  const {
-    fides: finalFides, denarii: finalDenarii, plebsDelta, imperium: traitImperium, lifetimeDignitas: traitDignitas,
-  } = calcHouseholdIncome(s);
-  const traitBonus = traitBonusText(traitBonusTotals(s.family));
+  const { fides: finalFides, denarii: finalDenarii, plebsDelta, traits } = calcHouseholdIncome(s);
 
   s = {
     ...s,
     fides:   s.fides   + finalFides,
     denarii: s.denarii + finalDenarii,
-    imperium: s.imperium + traitImperium,
-    lifetimeDignitas: s.lifetimeDignitas + traitDignitas,
+    imperium: s.imperium + traits.imperium,
+    lifetimeDignitas: s.lifetimeDignitas + traits.lifetimeDignitas,
   };
 
   if (plebsDelta !== 0) {
@@ -857,6 +854,7 @@ export function processSeason(state: GameState): {
 
   events.push(`Income: +${finalFides} Fides${finalDenarii > 0 ? `, +${finalDenarii} ${MONEY.title}` : ''}`);
 
+  const traitBonus = traitBonusText(traits);
   if (traitBonus) reportTraits([`Your house's traits bring ${traitBonus}.`]);
 
   // 7b. Family House — location bonuses NOT part of calcResourceIncome's

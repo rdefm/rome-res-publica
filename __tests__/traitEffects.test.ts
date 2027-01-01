@@ -61,7 +61,7 @@ describe('season bonuses', () => {
       family: store().family.map(c => (c.role === 'spouse' ? { ...c, traits: held('ancient_blood') } : c)),
     });
     expect(calcHouseholdIncome(store())).toMatchObject({
-      fides: base + 5, imperium: 3, lifetimeDignitas: 8,
+      fides: base + 5, traits: { imperium: 3, lifetimeDignitas: 8 },
     });
 
     const before = store().imperium;
