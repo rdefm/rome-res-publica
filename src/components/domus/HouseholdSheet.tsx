@@ -34,7 +34,7 @@ interface Props {
 export default function HouseholdSheet({ onOpen, onClose }: Props) {
   // Redrawn when anything the sheet reads changes.
   useGameStore(useShallow(s => [
-    s.staff, s.staffSearches, s.denarii, s.caseWork, s.seasonPlan, s.summonses, s.senateActed, s.family, s.armies, s.cities,
+    s.staff, s.staffSearches, s.denarii, s.caseWork, s.seasonPlan, s.summonses, s.senateActed, s.family, s.armies, s.cities, s.commands,
   ]));
   const state = useGameStore.getState();
   const [view, setView] = useState<SheetStep>({ at: 'places' });

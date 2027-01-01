@@ -31,3 +31,5 @@ Build the person, the role list and the search so that the other roles are added
 - The search button in the Household sheet spends the block at once and shows the candidates at once. The same choice is also in the Season plan.
 - Hiring one candidate sends the others away.
 - Every empty role place opens the search for that role.
+
+- The design lead (2027-01-01): a search can be made while away from Rome.

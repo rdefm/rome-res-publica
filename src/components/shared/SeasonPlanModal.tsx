@@ -152,7 +152,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
           // A midday already used in the Senate cannot be spent again.
           const held = middayHeld(state, block.id) && !!choice && ATTENDANCE_OPTIONS.includes(choice.option);
           // A search for staff takes the block as soon as it is chosen.
-          const canSearch = atHome && SEARCH_BLOCKS.includes(block.id) && !middayHeld(state, block.id);
+          const canSearch = (atHome || away) && SEARCH_BLOCKS.includes(block.id) && !middayHeld(state, block.id);
           const canChoose = !held && (evening ? canInvite : options.length > 0 || canSearch);
           const tag = !chosen
             ? 'not set'

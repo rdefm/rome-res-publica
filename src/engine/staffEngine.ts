@@ -8,10 +8,9 @@ import type { HeldTrait } from '../models/character';
 import type { HouseholdRoleId, Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
-import { SENATE_CLOSED } from '../data/dayBlocks';
 import { STAFF_ROLES, STAFF_TRAITS, type StaffRoleDef } from '../data/staffRoles';
 import { rngInt, type RngFn } from '../utils/seededRng';
-import { freeCaseBlocks, paterAtHome } from './dayEngine';
+import { caseWorkOn, freeCaseBlocks, freePater, middayHeld, paterAtHome, paterAway } from './dayEngine';
 import { traitsExclude } from './traitEngine';
 
 /** The blocks a search can be made in, the first preferred. */
@@ -26,15 +25,22 @@ export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(
 
 export const wagesDue = (staff: Staff[]) => staff.reduce((sum, s) => sum + s.wage, 0);
 
+/** The blocks a search could still take this season. In Rome or away, where it
+ *  is done by letter; not by a captive. */
+export function freeSearchBlocks(state: GameState): BlockId[] {
+  if (paterAtHome(state)) return freeCaseBlocks(state, SEARCH_BLOCKS);
+  return paterAway(state) ? SEARCH_BLOCKS.filter(b => !caseWorkOn(state, b) && !middayHeld(state, b)) : [];
+}
+
 /** The block a search would take: one with nothing planned, if there is one. */
 export function searchBlock(state: GameState): BlockId | null {
-  const free = freeCaseBlocks(state, SEARCH_BLOCKS);
+  const free = freeSearchBlocks(state);
   return free.find(b => !state.seasonPlan?.[b]) ?? free[0] ?? null;
 }
 
 /** Why no search can be made just now, or null. */
 export function searchBarrier(state: GameState): string | null {
-  if (!paterAtHome(state)) return SENATE_CLOSED.away;
+  if (!freePater(state)) return 'You are held captive.';
   if (!searchBlock(state)) return 'No block of this season is free for it.';
   const cost = BALANCE.staff.searchCost;
   return state.denarii < cost ? `Need ${cost} ${MONEY.title}` : null;
@@ -84,7 +90,7 @@ export function searchStaff(
   state: GameState, roleId: HouseholdRoleId, block: BlockId, rng: () => RngFn,
 ): Partial<GameState> | null {
   const role = staffRole(roleId);
-  if (!role || searchBarrier(state) || !freeCaseBlocks(state, SEARCH_BLOCKS).includes(block)) return null;
+  if (!role || searchBarrier(state) || !freeSearchBlocks(state).includes(block)) return null;
   const taken = state.staff.map(s => s.name);
   return {
     denarii: state.denarii - BALANCE.staff.searchCost,

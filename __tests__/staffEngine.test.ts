@@ -77,6 +77,28 @@ describe('searching', () => {
     expect(store().denarii).toBe(500 - S.searchCost);
   });
 
+  it('can be made away from Rome, but not by a captive', () => {
+    const paterId = store().family.find(c => c.isPlayer)!.id;
+    const [first, ...rest] = store().cities;
+    useGameStore.setState({
+      cities: [{ ...first, playerGovernor: { characterId: paterId } } as typeof first, ...rest],
+    });
+    expect(searchBarrier(store())).toBeNull();
+    search();
+    expect(candidates()).toHaveLength(S.candidates);
+    expect(store().caseWork).toEqual([expect.objectContaining({ block: 'afternoon', search: 'steward' })]);
+
+    newGame();
+    useGameStore.setState({
+      family: store().family.map(c => (c.isPlayer
+        ? { ...c, captivity: { status: 'imprisoned' as const, demandDenarii: 1, capturedTurn: 1 } } : c)),
+    });
+    expect(searchBarrier(store())).not.toBeNull();
+    search();
+    expect(store().caseWork).toEqual([]);
+    expect(store().denarii).toBe(500);
+  });
+
   it('has no limit beyond blocks and money', () => {
     search('afternoon');
     search('morning');
