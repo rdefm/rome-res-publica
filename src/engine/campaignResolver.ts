@@ -201,7 +201,7 @@ export function resolveEngagement(
       const attritted = applyCasualtyPct(defender, w.attritionPct);
       let finalDefender: Army | null;
       if (dest) {
-        finalDefender = clearSpentOrder({ ...attritted, location: dest, stationedCityId: seatCityFor(dest) });
+        finalDefender = clearSpentOrder({ ...attritted, location: dest, stationedCityId: seatCityFor(dest), setOut: true });
         logEntries.push({
           type: 'withdrawal', armyId: defender.id, armyName: defender.name,
           from: engagement.regionId, to: dest,
@@ -215,7 +215,7 @@ export function resolveEngagement(
           text: `${defender.name}, cut off from retreat, scatters rather than stand. ${captured ? 'Its commander is taken.' : 'Its commander escapes.'}`,
         });
       }
-      const finalAttacker = clearSpentOrder({ ...attacker, location: engagement.regionId, stationedCityId: seatCityFor(engagement.regionId) });
+      const finalAttacker = clearSpentOrder({ ...attacker, location: engagement.regionId, stationedCityId: seatCityFor(engagement.regionId), setOut: true });
       logEntries.push({
         type: 'move', armyId: attacker.id, armyName: attacker.name,
         from: attacker.location, to: engagement.regionId,
@@ -333,7 +333,7 @@ export function applyPostBattleContinuation(
     const loserPower = armyPowerOf(loserArmyMeta.owner);
     const dest = pickRetreatDestination(engagement.regionId, loserPower, armies, theatre);
     if (dest) {
-      loserFinal = clearSpentOrder({ ...loserAfterCasualties, location: dest, stationedCityId: seatCityFor(dest) });
+      loserFinal = clearSpentOrder({ ...loserAfterCasualties, location: dest, stationedCityId: seatCityFor(dest), setOut: true });
       logEntries.push({
         type: 'withdrawal', armyId: loserAfterCasualties.id, armyName: loserAfterCasualties.name,
         from: engagement.regionId, to: dest,
@@ -350,7 +350,7 @@ export function applyPostBattleContinuation(
   }
 
   const winnerFinal: Army | null = winnerAfterCasualties
-    ? (winnerIsAttacker ? clearSpentOrder({ ...winnerAfterCasualties, location: engagement.regionId, stationedCityId: seatCityFor(engagement.regionId) }) : clearSpentOrder(winnerAfterCasualties))
+    ? (winnerIsAttacker ? clearSpentOrder({ ...winnerAfterCasualties, location: engagement.regionId, stationedCityId: seatCityFor(engagement.regionId), setOut: true }) : clearSpentOrder(winnerAfterCasualties))
     : null;
 
   const finalAttacker = winnerIsAttacker ? winnerFinal : loserFinal;
@@ -542,7 +542,7 @@ export function resolveCampaignSeason(
         continue;
       }
 
-      armyMap.set(mover.id, { ...mover, location: to, stationedCityId: seatCityFor(to) });
+      armyMap.set(mover.id, { ...mover, location: to, stationedCityId: seatCityFor(to), setOut: true });
       o.stepIndex += 1;
       entries.push({
         type: 'move', armyId: mover.id, armyName: mover.name, from, to,

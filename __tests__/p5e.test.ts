@@ -20,6 +20,10 @@ import { buildAncestorRecord } from '../src/engine/epilogueEngine';
 import { assembleHistorianParagraph } from '../src/data/epilogueText';
 import type { Character } from '../src/models/character';
 import type { CadetBranch, PendingSuccession } from '../src/models/character';
+import { BALANCE } from '../src/data/balance';
+
+// Omens would put these decisions off; omenEngine.test.ts covers them.
+beforeAll(() => { BALANCE.omens.chance = 0; });
 
 // ─── startGame — stateOverrides wiring ──────────────────────────────────────
 

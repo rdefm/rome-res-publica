@@ -1,12 +1,14 @@
-// The omen before a candidacy: the sign, and what each answer to it costs.
+// The omen before a big decision: the sign, and what each answer to it costs.
+// Mounted once at the app root, since the decisions come from every tab.
 
 import React, { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { omenChoices } from '../../engine/omenEngine';
 import type { PendingOmen } from '../../models/omen';
-import EventScreen, { EventModalShell } from '../shared/EventScreen';
-import InfoTap from '../shared/InfoTap';
+import EventScreen, { EventModalShell } from './EventScreen';
+import InfoTap from './InfoTap';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 export default function OmenPrompt() {
@@ -15,14 +17,13 @@ export default function OmenPrompt() {
 }
 
 function OmenCard({ pending }: { pending: PendingOmen }) {
-  const family = useGameStore(s => s.family);
-  const clans = useGameStore(s => s.clans);
-  const house = useGameStore(s => s.house);
-  const turnNumber = useGameStore(s => s.turnNumber);
-  const seasonIndex = useGameStore(s => s.seasonIndex);
-  const omensAnswered = useGameStore(s => s.omensAnswered);
+  const state = useGameStore(useShallow(s => ({
+    family: s.family, clans: s.clans, house: s.house, cities: s.cities, armies: s.armies,
+    commands: s.commands, pendingEngagements: s.pendingEngagements, rngSeed: s.rngSeed,
+    turnNumber: s.turnNumber, seasonIndex: s.seasonIndex, omensAnswered: s.omensAnswered,
+  })));
   const answerOmen = useGameStore(s => s.answerOmen);
-  const choices = omenChoices({ family, clans, house, turnNumber, seasonIndex, omensAnswered }, pending);
+  const choices = omenChoices(state, pending);
   // A single answer needs no choosing.
   const [picked, setPicked] = useState(choices.length === 1 ? choices[0] : undefined);
 

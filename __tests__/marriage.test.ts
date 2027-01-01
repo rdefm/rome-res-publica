@@ -16,6 +16,9 @@ import type { Character, HeldTrait } from '../src/models/character';
 import * as seededRng from '../src/utils/seededRng';
 import { BALANCE } from '../src/data/balance';
 
+// Omens would put these decisions off; omenEngine.test.ts covers them.
+beforeAll(() => { BALANCE.omens.chance = 0; });
+
 const state = () => useGameStore.getState();
 const son = () => state().family.find(c => c.id === sonId)!;
 const leader = () => state().clans[0].leaders[0];

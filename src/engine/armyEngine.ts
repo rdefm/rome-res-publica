@@ -52,6 +52,7 @@ export function combine(
     unpaidSeasons: Math.max(a.unpaidSeasons, b.unpaidSeasons),
     planned: a.planned || b.planned,
     scouted: a.scouted || b.scouted,
+    setOut: a.setOut || b.setOut,
   };
 }
 
@@ -93,6 +94,7 @@ export function divide(
     unpaidSeasons: 0,
     planned: army.planned,
     scouted: army.scouted,
+    setOut: army.setOut,
   };
 
   return [remainingArmy, newArmy];

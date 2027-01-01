@@ -6,7 +6,9 @@
 // (campaignMovesEngine.nameOmen). Pure.
 
 import type { GameState } from '../state/gameStore';
-import type { Omen, OmenAnswer, OmenKind, OmenParties, PendingOmen } from '../models/omen';
+import type { Omen, OmenAction, OmenAnswer, OmenKind, OmenParties, PendingOmen } from '../models/omen';
+import type { Army } from '../models/army';
+import type { Character } from '../models/character';
 import { BALANCE } from '../data/balance';
 import { OMEN_SIGNS } from '../data/omens';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
@@ -26,17 +28,124 @@ export function omenFor(runSeed: number, turnNumber: number, key: string): Omen 
   return { key, kind, text: signs[Math.floor(rng() * signs.length)] };
 }
 
+const deciders = (state: Pick<GameState, 'family'>) => state.family.filter(c => c.isPlayer).map(c => c.id);
+
+const grownKin = (state: Pick<GameState, 'family'>) => state.family
+  .filter(c => !c.isPlayer && !c.captivity && c.age >= BALANCE.behaviour.adultAge)
+  .map(c => c.id);
+
 /** A candidacy is public: the house's grown members and every clan leader hear
  *  of its omen. */
 export function candidacyParties(state: Pick<GameState, 'family' | 'clans'>, characterId: string): OmenParties {
   return {
     subjects: [characterId],
-    deciders: state.family.filter(c => c.isPlayer).map(c => c.id),
-    relatives: state.family
-      .filter(c => !c.isPlayer && !c.captivity && c.age >= BALANCE.behaviour.adultAge)
-      .map(c => c.id),
+    deciders: deciders(state),
+    relatives: grownKin(state),
     leaders: state.clans.flatMap(c => c.leaders).map(l => l.id),
   };
+}
+
+/** In the field only the commander and the officers would know of it. */
+function fieldParties(
+  state: Pick<GameState, 'family' | 'clans'>, commanderIds: string[], officerIds: string[],
+): OmenParties {
+  const present = new Set([...commanderIds, ...officerIds]);
+  return {
+    subjects: commanderIds,
+    deciders: deciders(state),
+    relatives: state.family.filter(c => !c.isPlayer && present.has(c.id)).map(c => c.id),
+    leaders: state.clans.flatMap(c => c.leaders).map(l => l.id).filter(id => present.has(id)),
+  };
+}
+
+/** The two sides of a waiting engagement, as Rome sees them. */
+export function engagementSides(
+  state: Pick<GameState, 'armies' | 'pendingEngagements'>, engagementId: string,
+): { rome: Army; romeAttacks: boolean } | null {
+  const engagement = state.pendingEngagements.find(e => e.id === engagementId);
+  const attacker = state.armies.find(a => a.id === engagement?.attackerArmyId);
+  const defender = state.armies.find(a => a.id === engagement?.defenderArmyId);
+  if (!attacker || !defender) return null;
+  const romeAttacks = attacker.owner !== 'carthage';
+  return { rome: romeAttacks ? attacker : defender, romeAttacks };
+}
+
+/** The consul whose army would be setting out if it marched now; null for any
+ *  other march. An army that has marched, or is away from where any of it was
+ *  raised, has already set out. */
+export function settingOut(state: Pick<GameState, 'family' | 'commands'>, army: Army): string | null {
+  const id = army.commanderId;
+  if (!id || army.setOut || !army.units.some(u => u.homeRegion === army.location)) return null;
+  const consul = state.commands.some(c => c.holderOwner === 'player' && c.holderId === id)
+    && state.family.some(c => c.id === id);
+  return consul ? id : null;
+}
+
+/** The key of the omen before this decision. */
+export function omenKey(action: OmenAction): string {
+  switch (action.kind) {
+    case 'candidacy': return candidacyKey(action.characterId);
+    case 'battle': return `battle:${action.engagementId}`;
+    case 'campaign': return `setout:${action.provinceId}`;
+    case 'march': return `setout:${action.commanderId}`;
+    case 'marriage': return `marriage:${action.relativeId}`;
+  }
+}
+
+/** Who a campaign from this province would take out of the house. */
+export function campaignGoers(
+  state: Pick<GameState, 'family' | 'cities'>, provinceId: string, volunteerId?: string,
+): { commander?: Character; volunteer?: Character } {
+  const governorId = state.cities.find(c => c.id === provinceId)?.playerGovernor?.characterId;
+  return {
+    commander: state.family.find(c => c.id === governorId),
+    volunteer: state.family.find(c => c.id === volunteerId),
+  };
+}
+
+type PartiesState = Pick<GameState,
+  'family' | 'clans' | 'cities' | 'armies' | 'commands' | 'pendingEngagements'>;
+
+/** Who this decision's omen touches. */
+export function omenParties(state: PartiesState, action: OmenAction): OmenParties {
+  const officers = (commanderId: string | null) =>
+    state.commands.find(c => c.holderId === commanderId)?.posts.map(post => post.personId) ?? [];
+  switch (action.kind) {
+    case 'candidacy':
+      return candidacyParties(state, action.characterId);
+    case 'battle': {
+      // A leaderless army is led out by the pater (takeTheFieldForEngagement).
+      const commanderId = engagementSides(state, action.engagementId)?.rome.commanderId ?? deciders(state)[0];
+      return fieldParties(state, [commanderId], officers(commanderId));
+    }
+    case 'march':
+      return fieldParties(state, [action.commanderId], officers(action.commanderId));
+    case 'campaign': {
+      const { commander, volunteer } = campaignGoers(state, action.provinceId, action.volunteerId);
+      // With no commander of the house, the volunteer is the one setting out.
+      const lead = commander ?? volunteer;
+      return fieldParties(state, lead ? [lead.id] : [], volunteer ? [volunteer.id] : []);
+    }
+    // The partner is not counted: a generated one holds only a temperament,
+    // so no omen could move or strain them.
+    case 'marriage': {
+      const clan = state.clans.find(c => c.leaders.some(l => l.id === action.leaderId));
+      return {
+        subjects: [action.relativeId],
+        deciders: deciders(state),
+        relatives: grownKin(state),
+        leaders: clan?.leaders.map(l => l.id) ?? [],
+      };
+    }
+  }
+}
+
+/** The consul whose march an omen has put off this season, or null. */
+export function marchPutOff(
+  state: Pick<GameState, 'family' | 'commands' | 'omensAnswered'>, army: Army,
+): string | null {
+  const id = settingOut(state, army);
+  return id && omenHeeded(state, `setout:${id}`) ? id : null;
 }
 
 // ─── What it does ────────────────────────────────────────────────────────────
@@ -104,10 +213,12 @@ const done = (state: Pick<State, 'omensAnswered'>, key: string, step: OmenStep) 
 /** The key of the omen before this man's candidacy, whichever the office. */
 export const candidacyKey = (characterId: string) => `candidacy:${characterId}`;
 
-/** An omen heeded puts him off standing for anything until next season. */
-export const candidacyPutOff = (
-  state: { omensAnswered?: string[] }, characterId: string,
-): boolean => !!state.omensAnswered?.includes(`${candidacyKey(characterId)}:heed`);
+/** An omen heeded puts the decision off until next season. */
+export const omenHeeded = (state: { omensAnswered?: string[] }, key: string): boolean =>
+  !!state.omensAnswered?.includes(`${key}:heed`);
+
+export const candidacyPutOff = (state: { omensAnswered?: string[] }, characterId: string): boolean =>
+  omenHeeded(state, candidacyKey(characterId));
 
 /** True once this season's omen for `key` has been gone past, so that the
  *  decision goes ahead without asking again. */
@@ -153,13 +264,61 @@ export interface OmenChoice {
 
 const AUTUMN = 2;
 
-/** The choices before a candidacy that has drawn an omen. */
+/** What heeding puts off, and what going on does. */
+function outcomes(
+  state: PartiesState & Pick<GameState, 'seasonIndex'>, action: OmenAction,
+): { putOff: string[]; goesAhead: string } {
+  const person = (id: string | undefined) => state.family.find(c => c.id === id)?.name;
+  switch (action.kind) {
+    case 'candidacy': {
+      const name = person(action.characterId) ?? 'The candidate';
+      const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === action.officeId)?.name ?? action.officeId;
+      return {
+        putOff: [
+          `${name} does not stand for ${office}, or any office, until next season. Nothing is spent.`,
+          ...(state.seasonIndex === AUTUMN ? ['The count comes at the end of this season.'] : []),
+        ],
+        goesAhead: `${name} stands for ${office}.`,
+      };
+    }
+    case 'battle':
+      return {
+        putOff: [engagementSides(state, action.engagementId)?.romeAttacks
+          ? 'The attack is called off and your army keeps its ground. Nothing is spent.'
+          : 'Your army refuses battle and the two stand off where they are. Nothing is spent.'],
+        goesAhead: 'Battle is joined.',
+      };
+    case 'campaign': {
+      const { commander, volunteer } = campaignGoers(state, action.provinceId, action.volunteerId);
+      const name = (commander ?? volunteer)?.name ?? 'Your house';
+      return {
+        putOff: [`${name} does not set out on this campaign until next season. Nothing is spent.`],
+        goesAhead: `${name} sets out on campaign.`,
+      };
+    }
+    case 'march': {
+      const name = person(action.commanderId) ?? 'The consul';
+      return {
+        putOff: [`${name} does not set out until next season. Nothing is spent.`],
+        goesAhead: `${name} sets out with the army.`,
+      };
+    }
+    case 'marriage': {
+      const name = person(action.relativeId) ?? 'Your kin';
+      return {
+        putOff: [`${name} does not marry until next season. Nothing is spent.`],
+        goesAhead: `${name} marries.`,
+      };
+    }
+  }
+}
+
+/** The choices before a decision that has drawn an omen. */
 export function omenChoices(
-  state: State & Pick<GameState, 'seasonIndex'>, { omen, action }: PendingOmen,
+  state: State & PartiesState & Pick<GameState, 'seasonIndex'>, { omen, action }: PendingOmen,
 ): OmenChoice[] {
-  const parties = candidacyParties(state, action.characterId);
-  const name = findPerson(state, action.characterId)?.name ?? 'The candidate';
-  const office = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === action.officeId)?.name ?? action.officeId;
+  const parties = omenParties(state, action);
+  const { putOff, goesAhead } = outcomes(state, action);
 
   const effects = (answer: OmenAnswer): string[] => {
     const witnesses = judgements(state, omen.kind, parties, answer);
@@ -175,22 +334,10 @@ export function omenChoices(
   };
 
   if (omen.kind === 'good') {
-    return [{ answer: 'accept', label: 'Go on', lines: [`${name} stands for ${office}.`, ...effects('accept')] }];
+    return [{ answer: 'accept', label: 'Go on', lines: [goesAhead, ...effects('accept')] }];
   }
   return [
-    {
-      answer: 'heed',
-      label: 'Heed the omen',
-      lines: [
-        `${name} does not stand for ${office}, or any office, until next season. Nothing is spent.`,
-        ...(state.seasonIndex === AUTUMN ? ['The count comes at the end of this season.'] : []),
-        ...effects('heed'),
-      ],
-    },
-    {
-      answer: 'ignore',
-      label: 'Ignore it',
-      lines: [`${name} stands for ${office}. The odds are no worse.`, ...effects('ignore')],
-    },
+    { answer: 'heed', label: 'Heed the omen', lines: [...putOff, ...effects('heed')] },
+    { answer: 'ignore', label: 'Ignore it', lines: [goesAhead, 'The odds are no worse.', ...effects('ignore')] },
   ];
 }

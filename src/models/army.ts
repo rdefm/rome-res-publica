@@ -122,6 +122,9 @@ export interface Army {
   ordersThisSeason: MovementOrder | null;
   fatigued: boolean;
   unpaidSeasons: number;
+  /** It has marched at least once. A consul's army draws an omen only on
+   *  setting out. */
+  setOut?: boolean;
   /** A battle plan laid in camp; lends the commander martial this season. */
   planned?: boolean;
   /** Scouts are out: no raid surprises this army this season. */

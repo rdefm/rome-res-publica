@@ -50,9 +50,10 @@ import {
 } from '../engine/electionEngine';
 import { bribe, callFavour, clearEffort, nameOmen, speak } from '../engine/campaignMovesEngine';
 import {
-  answerOmen, candidacyKey, candidacyParties, candidacyPutOff, omenAnswered, omenFor, receiveOmen,
+  answerOmen, campaignGoers, candidacyPutOff, engagementSides, omenAnswered, omenFor, omenHeeded, omenKey,
+  omenParties, receiveOmen, settingOut,
 } from '../engine/omenEngine';
-import type { OmenAnswer, PendingOmen } from '../models/omen';
+import type { OmenAction, OmenAnswer, PendingOmen } from '../models/omen';
 import type { CampaignEfforts, ContestId, QuestionResult, SpeechTarget, VoteBlockId } from '../models/vote';
 import { applyVetoRegard } from '../engine/vetoEngine';
 import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
@@ -1757,17 +1758,278 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   /** True when an omen stops the decision here: it has appeared and waits for
    *  the player's answer, or was heeded earlier this season. */
-  const omenInterrupts = (action: PendingOmen['action']): boolean => {
+  const omenInterrupts = (action: OmenAction): boolean => {
     const s = get();
-    if (candidacyPutOff(s, action.characterId)) return true;
-    const key = candidacyKey(action.characterId);
+    const key = omenKey(action);
+    if (omenHeeded(s, key)) return true;
     const omen = omenFor(s.rngSeed, s.turnNumber, key);
     if (!omen || omenAnswered(s, key)) return false;
     set({
-      ...receiveOmen(s, omen, candidacyParties(s, action.characterId)),
+      ...receiveOmen(s, omen, omenParties(s, action)),
       pendingOmen: { omen, action },
     });
     return true;
+  };
+
+  /** Makes the match. */
+  const beginMarriage = (leaderId: string, relativeId: string) => {
+    const s = get();
+    if (s.fides < BALANCE.diplomacy.arrangeMarriageFidesCost) return;
+    const found = findClanAndLeader(s.clans, leaderId);
+    const relative = marriageCandidates(s).find(c => c.id === relativeId);
+    if (!found || !relative) return;
+    const rawPartner = proposedPartner(s, found.clan, leaderId, relative);
+    // Only a wife who joins the house needs a portrait.
+    const leaving = leavesTheHouse(relative);
+    const portrait = leaving
+      ? null
+      : portraitAssets.assignVariant('house', 'f', s.portraitVariantCycles, actionRng(`marriage:portrait:${relativeId}`));
+    const partner = portrait ? { ...rawPartner, portraitVariant: portrait.variant } : rawPartner;
+    const label = turnLabel(s);
+    const relationshipDelta = BALANCE.diplomacy.arrangeMarriageRelationshipGain;
+    const clanTotalVotes = found.clan.leaders.reduce((sum, l) => sum + l.votes, 0);
+    const repDelta = computeReputationDelta(relationshipDelta, found.leader.votes, clanTotalVotes);
+    set({
+      fides: s.fides - BALANCE.diplomacy.arrangeMarriageFidesCost,
+      clans: s.clans.map((clan) => ({
+        ...clan,
+        leaders: clan.leaders.map((l) =>
+          l.id === leaderId ? { ...changeRegard(l, relationshipDelta, 'A marriage between your houses', s.turnNumber), married: true } : l
+        ),
+      })),
+      family: marry(actedFor(s.family, relativeId, 'marriage', s.turnNumber), relative, partner, found.clan.id),
+      portraitVariantCycles: portrait?.cycles ?? s.portraitVariantCycles,
+      log: [...s.log, mkLog(
+        label,
+        leaving
+          ? `${relative.name} marries ${partner.name} and leaves for the house of ${found.clan.name}.`
+          : `${relative.name} marries ${partner.name} of ${found.clan.name}, who joins the household.`,
+        'good',
+      )],
+      ...bumpActions(s),
+      ...bumpSpend(s, { fides: BALANCE.diplomacy.arrangeMarriageFidesCost }),
+    });
+    get().adjustClanReputation(found.clan.id, repDelta, found.clan.name);
+  };
+
+  const beginAbstractBattle = (engagementId: string) => {
+    const s = get();
+    const engagement = s.pendingEngagements.find(e => e.id === engagementId);
+    if (!engagement) return;
+
+    let result = resolveEngagement(
+      engagement, s.armies, s.theatre, s.family, s.clans,
+      actionRng(`engagement:${engagement.regionId}`),
+    );
+    const label = turnLabel(s);
+    const playerId = s.family.find(c => c.isPlayer)?.id ?? '';
+
+    let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = s;
+    const fateNotes: string[] = [];
+    for (const roll of result.commanderFateRolls) {
+      const fate = applyCommanderFate(
+        roll.characterId, roll.result,
+        { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead },
+        { turnNumber: s.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName, rng: actionRng(`fate:${roll.characterId}`) },
+      );
+      family = fate.slice.family;
+      flags = fate.slice.flags;
+      pendingEvents = fate.slice.pendingEvents;
+      pendingSuccession = fate.slice.pendingSuccession;
+      cadetBranch = fate.slice.cadetBranch;
+      pendingEpilogue = fate.slice.pendingEpilogue;
+      honouredDead = fate.slice.honouredDead;
+      fateNotes.push(...fate.ledgerNotes);
+    }
+
+    // Chunk C9 — this engagement may have resolved LATER than the season it
+    // was created in (the interstitial waited on the player), so the season's
+    // one-shot momentum/warScore pass (campaignResolver step 8) already ran
+    // without it. Feed this battle's result in now, at the moment it actually
+    // resolves.
+    let wars = s.wars;
+    let award: ReturnType<typeof victorySpoils> = null;
+    const battleEntry = result.logEntries.find(
+      (e): e is Extract<CampaignLogEntry, { type: 'battle' }> => e.type === 'battle',
+    );
+    if (battleEntry) {
+      const attackerArmy = s.armies.find(a => a.id === engagement.attackerArmyId);
+      const defenderArmy = s.armies.find(a => a.id === engagement.defenderArmyId);
+      const winnerArmy = battleEntry.winnerArmyId === attackerArmy?.id ? attackerArmy : defenderArmy;
+      award = victorySpoils(s, winnerArmy?.commanderId, battleEntry.tier, engagement.regionId);
+      if (award) fateNotes.push(award.report);
+      if (winnerArmy) {
+        wars = applyDeferredBattleToWarStanding(
+          s.wars, result.armies, s.cities, armyPowerOf(winnerArmy.owner), battleEntry.tier,
+        );
+      }
+    }
+
+    set({
+      ...(award && { house: award.house, lifetimeDignitas: s.lifetimeDignitas + award.dignitasGained }),
+      armies: result.armies,
+      family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
+      pendingEngagements: s.pendingEngagements.filter(e => e.id !== engagementId),
+      log: [...s.log, ...[...result.logEntries.map(e => e.text), ...fateNotes].map(text => mkLog(label, text, 'neutral'))],
+      wars,
+    });
+  };
+
+  const beginTakeTheField = (engagementId: string) => {
+    const s = get();
+    const engagement = s.pendingEngagements.find(e => e.id === engagementId);
+    if (!engagement) return;
+    const player = s.family.find(c => c.isPlayer);
+    if (!player) return;
+
+    const attackerArmy = s.armies.find(a => a.id === engagement.attackerArmyId);
+    const defenderArmy = s.armies.find(a => a.id === engagement.defenderArmyId);
+    if (!attackerArmy || !defenderArmy) return;
+    // Every pendingEngagements entry is rome(player/rome_state) vs. carthage —
+    // C7's own gate never lets a rome_rival-vs-carthage (NPC-vs-NPC) fight
+    // reach this list. See campaignResolver.ts's header comment.
+    const romeIsAttacker = attackerArmy.owner !== 'carthage';
+    let romeArmy = romeIsAttacker ? attackerArmy : defenderArmy;
+    const enemyArmy = romeIsAttacker ? defenderArmy : attackerArmy;
+
+    // A leaderless Rome-side army has no one to draw a stratagem hand or
+    // roster martial for — auto-assign the paterfamilias (permanently; this
+    // mirrors "you sent someone, they now lead" rather than a one-battle
+    // stand-in). "Trust the Legate" has no such fallback since there's no
+    // legate to trust — see EngagementInterstitial.tsx's own gating.
+    if (!romeArmy.commanderId) {
+      romeArmy = { ...romeArmy, commanderId: player.id };
+    }
+
+    const region = REGIONS.find(r => r.id === engagement.regionId);
+    const terrain = BALANCE.battle.terrains[region?.terrainId ?? 'open_plain'] ?? BALANCE.battle.terrains.open_plain;
+    const seed = Math.floor(actionRng(`battle:${engagement.regionId}`)() * 1e9);
+
+    // battleEngine.ts has no native fatigue concept (verified — grep turned
+    // up nothing) — a fatigued Army (C5's forced march) applies its penalty
+    // here, pre-deployment, as a flat strength scale-down, reusing the SAME
+    // constant the abstract path multiplies POWER by (BALANCE.campaign.abstract
+    // .fatiguePenaltyMult) for consistency between the two paths, even
+    // though the mechanism differs (there's no single shared "power" number
+    // in a real tactical battle to scale instead).
+    const projectUnits = (army: Army, strengthMult: number) => army.units.map(u => {
+      const battleUnit = armyUnitToBattleUnit(u);
+      return strengthMult === 1
+        ? battleUnit
+        : { ...battleUnit, strength: Math.round(battleUnit.strength * strengthMult) };
+    });
+    const surpriseHeld: Record<string, number> = {};
+    // A raid order that ran into a garrison escalates into this same "Take
+    // the Field" path (campaignResolver's move loop, Engagement.raiding): the
+    // defender, whichever side that is, is caught flat-footed unless its
+    // scouts are out. Scaled pre-deployment like fatigue, since battleEngine
+    // has no "surprise" concept either, but noted in `surpriseHeld` to be
+    // given back afterwards, which fatigue's share is not.
+    const deploy = (army: Army, strengthMult: number) => {
+      const ready = projectUnits(army, strengthMult);
+      if (!engagement.raiding || army.id !== engagement.defenderArmyId || army.scouted) return ready;
+      const caught = projectUnits(army, strengthMult * BALANCE.campaign.abstract.raidSurpriseDefenderPenaltyMult);
+      caught.forEach((u, i) => { surpriseHeld[u.id] = ready[i].strength - u.strength; });
+      return caught;
+    };
+    const fatigueMult = romeArmy.fatigued ? BALANCE.campaign.abstract.fatiguePenaltyMult : 1;
+    const romeUnits = deploy(romeArmy, fatigueMult);
+    const captains = getEligibleFamilyCaptains(s.family, romeArmy.commanderId!, s.flags);
+    const romeRoster: Record<string, number> = {};
+    const romeCommanderCharacter = s.family.find(c => c.id === romeArmy.commanderId);
+    // A plan laid in camp counts as martial here as it does when delegated.
+    const commanderMartial = effectiveSkill(romeCommanderCharacter, 'martial') + planBonus(romeArmy);
+    if (romeCommanderCharacter) romeRoster[romeCommanderCharacter.id] = commanderMartial;
+    for (const c of captains) romeRoster[c.characterId] = c.martial;
+    const romeHand = drawStratagemHand(commanderMartial, romeUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
+
+    const generalProfile = profileForCarthageArmy(enemyArmy);
+    const enemyUnits = deploy(enemyArmy, 1);
+    const enemyHand = drawStratagemHand(generalProfile.martial, enemyUnits, terrain, makeSeededRng(seed ^ 0x2545f491));
+    const aiDeployment = chooseDeployment(generalProfile, enemyUnits, terrain, enemyHand, makeSeededRng(seed ^ 0x9e3779b9));
+
+    const attackerInput: DeploySideInput = {
+      label: romeArmy.name,
+      deployment: buildDefaultDeployment(romeUnits),
+      commanderId: romeArmy.commanderId,
+      roster: { martialById: romeRoster },
+      stratagemHand: romeHand,
+    };
+    const defenderInput: DeploySideInput = {
+      label: `Carthage (${generalProfile.name} ${generalProfile.epithet})`,
+      deployment: aiDeployment.deployment,
+      commanderId: aiDeployment.commanderId,
+      roster: aiDeployment.roster,
+      generalProfileId: generalProfile.id,
+      stratagemHand: enemyHand,
+    };
+
+    const bridgeCtx: CampaignBattleBridgeContext = {
+      engagementId,
+      regionId: engagement.regionId,
+      romeArmyId: romeArmy.id,
+      enemyArmyId: enemyArmy.id,
+      romeIsCampaignAttacker: romeIsAttacker,
+      enemyFieldedElephants: enemyArmy.units.some(u => u.unitClass === 'elephant'),
+      turnNumber: s.turnNumber,
+      surpriseHeld,
+    };
+
+    set({
+      armies: s.armies.map(a => a.id === romeArmy.id ? romeArmy : a),
+      activeBattleSetup: { attackerInput, defenderInput, terrain, seed, bridgeCtx },
+    });
+  };
+
+  const beginMarch = (armyId: string, destinationRegionId: RegionId, forcedMarch: boolean, raiding: boolean) => {
+    const s = get();
+    const army = s.armies.find(a => a.id === armyId);
+    if (!army || (army.owner !== 'player' && army.owner !== 'rome_state')) return;
+
+    const order = buildMovementOrder(army, s.armies, s.theatre, s.seasonIndex, destinationRegionId, forcedMarch, raiding);
+    if (!order) return;
+
+    const label = turnLabel(s);
+    const verb = order.raiding ? 'raids toward' : order.intent === 'attack' ? 'marches to attack' : 'marches for';
+    set({
+      armies: s.armies.map(a => a.id === armyId ? { ...a, ordersThisSeason: order } : a),
+      log: [...s.log, mkLog(label, `${army.name} ${verb} ${destinationRegionId}.${forcedMarch ? ' (forced march)' : ''}`, 'neutral')],
+    });
+  };
+
+  const beginCampaign = (provinceId: string, type: CampaignState['type'], volunteerId?: string) => {
+    const s = get();
+    const city = s.cities.find(p => p.id === provinceId);
+    if (!city || city.activeCampaign) return;
+    const commanderCharacterId = campaignGoers(s, provinceId).commander?.id ?? null;
+
+    const newCampaign: CampaignState = {
+      id:                `campaign-${Date.now()}`,
+      provinceId,
+      type,
+      commanderCharacterId,
+      campaignProgress:  0,
+      enemyStrength:     50,
+      turnsElapsed:      0,
+      localSupportBonus: city.localSupport >= 40,
+      resolved:          false,
+      outcome:           null,
+    };
+
+    const label = turnLabel(s);
+    set({
+      family: actedFor(s.family, commanderCharacterId, 'command', s.turnNumber),
+      cities: s.cities.map(p =>
+        p.id === provinceId ? { ...p, activeCampaign: newCampaign } : p
+      ),
+      log: [...s.log, mkLog(
+        label,
+        `${type.replace(/_/g, ' ')} campaign begins in ${provinceId.replace(/_/g, ' ')}.`,
+        'neutral',
+      )],
+      ...bumpActions(s),
+    });
+    if (volunteerId) get().volunteerOfficer(provinceId, volunteerId);
   };
 
   /** Puts a man forward, once everything that could stop him has been passed. */
@@ -2162,11 +2424,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       // full-screen Modal in the real app) needs its own driver here too, same
       // reasoning as the trial-session loop above: it isn't an event choice and
       // would otherwise leave this runner stuck. Resolves via the same
-      // abstract-battle stub the interstitial's one button calls.
+      // abstract-battle math as Trust the Legate, with no omen to wait on.
       let guardEngagements = 0;
       while (get().pendingEngagements.length > 0 && guardEngagements < 20) {
         guardEngagements++;
-        get().resolveEngagementAbstract(get().pendingEngagements[0].id);
+        beginAbstractBattle(get().pendingEngagements[0].id);
       }
       if (guardEngagements >= 20) notes.push(`season ${i + 1}: pendingEngagements didn't drain within ${guardEngagements} steps`);
 
@@ -2645,40 +2907,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const found = findClanAndLeader(s.clans, leaderId);
     const relative = marriageCandidates(s).find(c => c.id === relativeId);
     if (!found || !relative) return null;
-    const rawPartner = proposedPartner(s, found.clan, leaderId, relative);
-    const refused = refusalFrom(s, relativeId, { kind: 'marriage', partnerTraits: rawPartner.traits });
+    const partner = proposedPartner(s, found.clan, leaderId, relative);
+    const refused = refusalFrom(s, relativeId, { kind: 'marriage', partnerTraits: partner.traits });
     if (refused) return refused;
-    // Only a wife who joins the house needs a portrait.
-    const leaving = leavesTheHouse(relative);
-    const portrait = leaving
-      ? null
-      : portraitAssets.assignVariant('house', 'f', s.portraitVariantCycles, actionRng(`marriage:portrait:${relativeId}`));
-    const partner = portrait ? { ...rawPartner, portraitVariant: portrait.variant } : rawPartner;
-    const label = turnLabel(s);
-    const relationshipDelta = BALANCE.diplomacy.arrangeMarriageRelationshipGain;
-    const clanTotalVotes = found.clan.leaders.reduce((sum, l) => sum + l.votes, 0);
-    const repDelta = computeReputationDelta(relationshipDelta, found.leader.votes, clanTotalVotes);
-    set({
-      fides: s.fides - BALANCE.diplomacy.arrangeMarriageFidesCost,
-      clans: s.clans.map((clan) => ({
-        ...clan,
-        leaders: clan.leaders.map((l) =>
-          l.id === leaderId ? { ...changeRegard(l, relationshipDelta, 'A marriage between your houses', s.turnNumber), married: true } : l
-        ),
-      })),
-      family: marry(actedFor(s.family, relativeId, 'marriage', s.turnNumber), relative, partner, found.clan.id),
-      portraitVariantCycles: portrait?.cycles ?? s.portraitVariantCycles,
-      log: [...s.log, mkLog(
-        label,
-        leaving
-          ? `${relative.name} marries ${partner.name} and leaves for the house of ${found.clan.name}.`
-          : `${relative.name} marries ${partner.name} of ${found.clan.name}, who joins the household.`,
-        'good',
-      )],
-      ...bumpActions(s),
-      ...bumpSpend(s, { fides: BALANCE.diplomacy.arrangeMarriageFidesCost }),
-    });
-    get().adjustClanReputation(found.clan.id, repDelta, found.clan.name);
+    const action: OmenAction = { kind: 'marriage', leaderId, relativeId };
+    if (omenHeeded(s, omenKey(action))) return 'An ill omen has put this match off until next season.';
+    if (omenInterrupts(action)) return null;
+    beginMarriage(leaderId, relativeId);
     return null;
   },
 
@@ -3835,16 +4070,34 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const pending = s.pendingOmen;
     if (!pending) return;
     const { omen, action } = pending;
-    const name = s.family.find(c => c.id === action.characterId)?.name;
+    const heeded = answer === 'heed';
+    const sides = action.kind === 'battle' ? engagementSides(s, action.engagementId) : null;
     set({
-      ...answerOmen(s, omen, candidacyParties(s, action.characterId), answer),
+      ...answerOmen(s, omen, omenParties(s, action), answer),
       pendingOmen: null,
-      ...(answer === 'heed' ? {
-        log: [...s.log, mkLog(turnLabel(s), `You heed the omen: ${name} does not stand.`, 'neutral')],
-      } : {}),
+      ...(heeded && {
+        log: [...s.log, mkLog(turnLabel(s), 'You heed the omen and put it off.', 'neutral')],
+      }),
+      // A put-off battle is gone: neither army moves, and an attack of ours is
+      // not left standing as an order.
+      ...(heeded && action.kind === 'battle' && {
+        pendingEngagements: s.pendingEngagements.filter(e => e.id !== action.engagementId),
+        ...(sides?.romeAttacks && {
+          armies: s.armies.map(a => (a.id === sides.rome.id ? { ...a, ordersThisSeason: null } : a)),
+        }),
+      }),
     });
-    // Not through the declare actions: a refusal already passed is not asked again.
-    if (answer !== 'heed') beginCandidacy(action.characterId, action.officeId);
+    if (heeded) return;
+    // Not through the store actions: a refusal already passed is not asked again.
+    switch (action.kind) {
+      case 'candidacy': beginCandidacy(action.characterId, action.officeId); break;
+      case 'battle': (action.field ? beginTakeTheField : beginAbstractBattle)(action.engagementId); break;
+      case 'campaign': beginCampaign(action.provinceId, action.type, action.volunteerId); break;
+      case 'march':
+        beginMarch(action.armyId, action.destinationRegionId, action.forcedMarch, action.raiding);
+        break;
+      case 'marriage': beginMarriage(action.leaderId, action.relativeId); break;
+    }
   },
 
   clearOfficeActionResult: () => set({ lastOfficeActionResult: null }),
@@ -4462,16 +4715,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const s = get();
     const army = s.armies.find(a => a.id === armyId);
     if (!army || (army.owner !== 'player' && army.owner !== 'rome_state')) return;
-
-    const order = buildMovementOrder(army, s.armies, s.theatre, s.seasonIndex, destinationRegionId, forcedMarch, raiding);
-    if (!order) return;
-
-    const label = turnLabel(s);
-    const verb = order.raiding ? 'raids toward' : order.intent === 'attack' ? 'marches to attack' : 'marches for';
-    set({
-      armies: s.armies.map(a => a.id === armyId ? { ...a, ordersThisSeason: order } : a),
-      log: [...s.log, mkLog(label, `${army.name} ${verb} ${destinationRegionId}.${forcedMarch ? ' (forced march)' : ''}`, 'neutral')],
-    });
+    const commanderId = settingOut(s, army);
+    // An order that could not be given draws no omen.
+    if (commanderId
+      && buildMovementOrder(army, s.armies, s.theatre, s.seasonIndex, destinationRegionId, forcedMarch, raiding)
+      && omenInterrupts({ kind: 'march', commanderId, armyId, destinationRegionId, forcedMarch, raiding })) return;
+    beginMarch(armyId, destinationRegionId, forcedMarch, raiding);
   },
 
   clearOrder: (armyId) => {
@@ -4486,171 +4735,16 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   resolveEngagementAbstract: (engagementId) => {
     const s = get();
-    const engagement = s.pendingEngagements.find(e => e.id === engagementId);
-    if (!engagement) return;
-
-    let result = resolveEngagement(
-      engagement, s.armies, s.theatre, s.family, s.clans,
-      actionRng(`engagement:${engagement.regionId}`),
-    );
-    const label = turnLabel(s);
-    const playerId = s.family.find(c => c.isPlayer)?.id ?? '';
-
-    let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = s;
-    const fateNotes: string[] = [];
-    for (const roll of result.commanderFateRolls) {
-      const fate = applyCommanderFate(
-        roll.characterId, roll.result,
-        { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead },
-        { turnNumber: s.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName, rng: actionRng(`fate:${roll.characterId}`) },
-      );
-      family = fate.slice.family;
-      flags = fate.slice.flags;
-      pendingEvents = fate.slice.pendingEvents;
-      pendingSuccession = fate.slice.pendingSuccession;
-      cadetBranch = fate.slice.cadetBranch;
-      pendingEpilogue = fate.slice.pendingEpilogue;
-      honouredDead = fate.slice.honouredDead;
-      fateNotes.push(...fate.ledgerNotes);
-    }
-
-    // Chunk C9 — this engagement may have resolved LATER than the season it
-    // was created in (the interstitial waited on the player), so the season's
-    // one-shot momentum/warScore pass (campaignResolver step 8) already ran
-    // without it. Feed this battle's result in now, at the moment it actually
-    // resolves.
-    let wars = s.wars;
-    let award: ReturnType<typeof victorySpoils> = null;
-    const battleEntry = result.logEntries.find(
-      (e): e is Extract<CampaignLogEntry, { type: 'battle' }> => e.type === 'battle',
-    );
-    if (battleEntry) {
-      const attackerArmy = s.armies.find(a => a.id === engagement.attackerArmyId);
-      const defenderArmy = s.armies.find(a => a.id === engagement.defenderArmyId);
-      const winnerArmy = battleEntry.winnerArmyId === attackerArmy?.id ? attackerArmy : defenderArmy;
-      award = victorySpoils(s, winnerArmy?.commanderId, battleEntry.tier, engagement.regionId);
-      if (award) fateNotes.push(award.report);
-      if (winnerArmy) {
-        wars = applyDeferredBattleToWarStanding(
-          s.wars, result.armies, s.cities, armyPowerOf(winnerArmy.owner), battleEntry.tier,
-        );
-      }
-    }
-
-    set({
-      ...(award && { house: award.house, lifetimeDignitas: s.lifetimeDignitas + award.dignitasGained }),
-      armies: result.armies,
-      family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
-      pendingEngagements: s.pendingEngagements.filter(e => e.id !== engagementId),
-      log: [...s.log, ...[...result.logEntries.map(e => e.text), ...fateNotes].map(text => mkLog(label, text, 'neutral'))],
-      wars,
-    });
+    if (!s.pendingEngagements.some(e => e.id === engagementId)) return;
+    if (omenInterrupts({ kind: 'battle', engagementId, field: false })) return;
+    beginAbstractBattle(engagementId);
   },
 
   takeTheFieldForEngagement: (engagementId) => {
     const s = get();
-    const engagement = s.pendingEngagements.find(e => e.id === engagementId);
-    if (!engagement) return;
-    const player = s.family.find(c => c.isPlayer);
-    if (!player) return;
-
-    const attackerArmy = s.armies.find(a => a.id === engagement.attackerArmyId);
-    const defenderArmy = s.armies.find(a => a.id === engagement.defenderArmyId);
-    if (!attackerArmy || !defenderArmy) return;
-    // Every pendingEngagements entry is rome(player/rome_state) vs. carthage —
-    // C7's own gate never lets a rome_rival-vs-carthage (NPC-vs-NPC) fight
-    // reach this list. See campaignResolver.ts's header comment.
-    const romeIsAttacker = attackerArmy.owner !== 'carthage';
-    let romeArmy = romeIsAttacker ? attackerArmy : defenderArmy;
-    const enemyArmy = romeIsAttacker ? defenderArmy : attackerArmy;
-
-    // A leaderless Rome-side army has no one to draw a stratagem hand or
-    // roster martial for — auto-assign the paterfamilias (permanently; this
-    // mirrors "you sent someone, they now lead" rather than a one-battle
-    // stand-in). "Trust the Legate" has no such fallback since there's no
-    // legate to trust — see EngagementInterstitial.tsx's own gating.
-    if (!romeArmy.commanderId) {
-      romeArmy = { ...romeArmy, commanderId: player.id };
-    }
-
-    const region = REGIONS.find(r => r.id === engagement.regionId);
-    const terrain = BALANCE.battle.terrains[region?.terrainId ?? 'open_plain'] ?? BALANCE.battle.terrains.open_plain;
-    const seed = Math.floor(actionRng(`battle:${engagement.regionId}`)() * 1e9);
-
-    // battleEngine.ts has no native fatigue concept (verified — grep turned
-    // up nothing) — a fatigued Army (C5's forced march) applies its penalty
-    // here, pre-deployment, as a flat strength scale-down, reusing the SAME
-    // constant the abstract path multiplies POWER by (BALANCE.campaign.abstract
-    // .fatiguePenaltyMult) for consistency between the two paths, even
-    // though the mechanism differs (there's no single shared "power" number
-    // in a real tactical battle to scale instead).
-    const projectUnits = (army: Army, strengthMult: number) => army.units.map(u => {
-      const battleUnit = armyUnitToBattleUnit(u);
-      return strengthMult === 1
-        ? battleUnit
-        : { ...battleUnit, strength: Math.round(battleUnit.strength * strengthMult) };
-    });
-    const surpriseHeld: Record<string, number> = {};
-    // A raid order that ran into a garrison escalates into this same "Take
-    // the Field" path (campaignResolver's move loop, Engagement.raiding): the
-    // defender, whichever side that is, is caught flat-footed unless its
-    // scouts are out. Scaled pre-deployment like fatigue, since battleEngine
-    // has no "surprise" concept either, but noted in `surpriseHeld` to be
-    // given back afterwards, which fatigue's share is not.
-    const deploy = (army: Army, strengthMult: number) => {
-      const ready = projectUnits(army, strengthMult);
-      if (!engagement.raiding || army.id !== engagement.defenderArmyId || army.scouted) return ready;
-      const caught = projectUnits(army, strengthMult * BALANCE.campaign.abstract.raidSurpriseDefenderPenaltyMult);
-      caught.forEach((u, i) => { surpriseHeld[u.id] = ready[i].strength - u.strength; });
-      return caught;
-    };
-    const fatigueMult = romeArmy.fatigued ? BALANCE.campaign.abstract.fatiguePenaltyMult : 1;
-    const romeUnits = deploy(romeArmy, fatigueMult);
-    const captains = getEligibleFamilyCaptains(s.family, romeArmy.commanderId!, s.flags);
-    const romeRoster: Record<string, number> = {};
-    const romeCommanderCharacter = s.family.find(c => c.id === romeArmy.commanderId);
-    // A plan laid in camp counts as martial here as it does when delegated.
-    const commanderMartial = effectiveSkill(romeCommanderCharacter, 'martial') + planBonus(romeArmy);
-    if (romeCommanderCharacter) romeRoster[romeCommanderCharacter.id] = commanderMartial;
-    for (const c of captains) romeRoster[c.characterId] = c.martial;
-    const romeHand = drawStratagemHand(commanderMartial, romeUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
-
-    const generalProfile = profileForCarthageArmy(enemyArmy);
-    const enemyUnits = deploy(enemyArmy, 1);
-    const enemyHand = drawStratagemHand(generalProfile.martial, enemyUnits, terrain, makeSeededRng(seed ^ 0x2545f491));
-    const aiDeployment = chooseDeployment(generalProfile, enemyUnits, terrain, enemyHand, makeSeededRng(seed ^ 0x9e3779b9));
-
-    const attackerInput: DeploySideInput = {
-      label: romeArmy.name,
-      deployment: buildDefaultDeployment(romeUnits),
-      commanderId: romeArmy.commanderId,
-      roster: { martialById: romeRoster },
-      stratagemHand: romeHand,
-    };
-    const defenderInput: DeploySideInput = {
-      label: `Carthage (${generalProfile.name} ${generalProfile.epithet})`,
-      deployment: aiDeployment.deployment,
-      commanderId: aiDeployment.commanderId,
-      roster: aiDeployment.roster,
-      generalProfileId: generalProfile.id,
-      stratagemHand: enemyHand,
-    };
-
-    const bridgeCtx: CampaignBattleBridgeContext = {
-      engagementId,
-      regionId: engagement.regionId,
-      romeArmyId: romeArmy.id,
-      enemyArmyId: enemyArmy.id,
-      romeIsCampaignAttacker: romeIsAttacker,
-      enemyFieldedElephants: enemyArmy.units.some(u => u.unitClass === 'elephant'),
-      turnNumber: s.turnNumber,
-      surpriseHeld,
-    };
-
-    set({
-      armies: s.armies.map(a => a.id === romeArmy.id ? romeArmy : a),
-      activeBattleSetup: { attackerInput, defenderInput, terrain, seed, bridgeCtx },
-    });
+    if (!engagementSides(s, engagementId) || !s.family.some(c => c.isPlayer)) return;
+    if (omenInterrupts({ kind: 'battle', engagementId, field: true })) return;
+    beginTakeTheField(engagementId);
   },
 
   /** Chunk C8's tactical write-back, called from returnFromBattle when
@@ -5304,33 +5398,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       ?? (volunteerId ? refusalFrom(s, volunteerId, { kind: 'service' }) : null);
     if (refused) return refused;
 
-    const newCampaign: CampaignState = {
-      id:                `campaign-${Date.now()}`,
-      provinceId,
-      type,
-      commanderCharacterId,
-      campaignProgress:  0,
-      enemyStrength:     50,
-      turnsElapsed:      0,
-      localSupportBonus: city.localSupport >= 40,
-      resolved:          false,
-      outcome:           null,
-    };
-
-    const label = turnLabel(s);
-    set({
-      family: actedFor(s.family, commanderCharacterId, 'command', s.turnNumber),
-      cities: s.cities.map(p =>
-        p.id === provinceId ? { ...p, activeCampaign: newCampaign } : p
-      ),
-      log: [...s.log, mkLog(
-        label,
-        `${type.replace(/_/g, ' ')} campaign begins in ${provinceId.replace(/_/g, ' ')}.`,
-        'neutral',
-      )],
-      ...bumpActions(s),
-    });
-    if (volunteerId) get().volunteerOfficer(provinceId, volunteerId);
+    const action: OmenAction = { kind: 'campaign', provinceId, type, volunteerId };
+    const goers = campaignGoers(s, provinceId, volunteerId);
+    // Only a campaign that takes someone of the house out is theirs to set out on.
+    if (goers.commander || goers.volunteer) {
+      if (omenHeeded(s, omenKey(action))) return 'An ill omen has put this campaign off until next season.';
+      if (omenInterrupts(action)) return null;
+    }
+    beginCampaign(provinceId, type, volunteerId);
     return null;
   },
 
@@ -5386,6 +5461,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const renamed = city.officerVolunteer?.characterId === characterId;
     const refused = renamed ? null : refusalFrom(s, characterId, { kind: 'service' });
     if (refused) return refused;
+    // Nor does he get out by joining what he was held back from setting out on.
+    if (omenHeeded(s, `setout:${provinceId}`)) return 'An ill omen has put off setting out there until next season.';
 
     const volunteer: OfficerVolunteerState = {
       campaignId:        city.activeCampaign.id,

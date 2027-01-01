@@ -31,6 +31,7 @@ import type { AmbassadorActionId } from '../engine/cityEngine';
 import type { RegionId } from '../models/theatre';
 import { calcTotalImperium } from '../engine/troopEngine';
 import { reachable } from '../engine/movementEngine';
+import { marchPutOff } from '../engine/omenEngine';
 import { familyHolds } from '../engine/officeTerms';
 
 const SECTIONS: SectionDef<OrbisSection>[] = [
@@ -99,6 +100,7 @@ export default function ProvinciaeScreen() {
   const theatre                  = useGameStore(s => s.theatre);
   const commands                 = useGameStore(s => s.commands);
   const seasonIndex               = useGameStore(s => s.seasonIndex);
+  const omensAnswered             = useGameStore(s => s.omensAnswered);
   // Campaign Map plan, Chunk C7 — turn-end playback.
   const campaignLog              = useGameStore(s => s.campaignLog);
   const dismissCampaignLog        = useGameStore(s => s.dismissCampaignLog);
@@ -192,7 +194,9 @@ export default function ProvinciaeScreen() {
   }
 
   const orderModeArmy = orderModeArmyId ? armies.find(a => a.id === orderModeArmyId) ?? null : null;
-  const orderModeAllDestinations = orderModeArmy
+  // A consul who heeded an omen on setting out does not march this season.
+  const heldBack = !!orderModeArmy && !!marchPutOff({ family, commands, omensAnswered }, orderModeArmy);
+  const orderModeAllDestinations = orderModeArmy && !heldBack
     ? reachable(orderModeArmy, armies, theatre, seasonIndex, orderModeForcedMarch)
     : null;
   // Raiding your own territory isn't a valid order (movementEngine
@@ -269,7 +273,9 @@ export default function ProvinciaeScreen() {
         <View style={styles.orderBanner}>
           <View style={{ flex: 1 }}>
             <Text style={styles.orderBannerTitle}>Ordering {orderModeArmy.name}</Text>
-            <Text style={styles.orderBannerSub}>Tap a highlighted region, or cancel.</Text>
+            <Text style={styles.orderBannerSub}>
+              {heldBack ? 'Put off by an ill omen until next season.' : 'Tap a highlighted region, or cancel.'}
+            </Text>
           </View>
           <TouchableOpacity
             style={[styles.orderBannerToggle, orderModeForcedMarch && styles.orderBannerToggleActive]}

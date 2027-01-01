@@ -37,7 +37,10 @@ export default function EngagementInterstitial() {
   const resolveEngagementAbstract = useGameStore(s => s.resolveEngagementAbstract);
   const takeTheFieldForEngagement = useGameStore(s => s.takeTheFieldForEngagement);
 
-  if (!engagement) return null;
+  // The omen before this battle takes the screen until it is answered.
+  const omenPending = useGameStore(s => !!s.pendingOmen);
+
+  if (!engagement || omenPending) return null;
 
   const region = REGIONS.find(r => r.id === engagement.regionId);
   const attacker = armies.find(a => a.id === engagement.attackerArmyId);

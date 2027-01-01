@@ -19,6 +19,7 @@ import WelcomeBackModal from './src/components/shared/WelcomeBackModal';
 import BattleScreen from './src/screens/BattleScreen';
 import EpilogueScreen from './src/screens/EpilogueScreen';
 import TrialSessionModal from './src/components/cursus/TrialSessionModal';
+import OmenPrompt from './src/components/shared/OmenPrompt';
 import EngagementInterstitial from './src/components/provinciae/EngagementInterstitial';
 import { hasUnwatchedMovements } from './src/engine/orbisSummaryEngine';
 import AchievementToast from './src/components/shared/AchievementToast';
@@ -271,6 +272,7 @@ function GameRoot() {
             />
             <TrialSessionModal />
             <EngagementInterstitial />
+            <OmenPrompt />
             <BattleScreen />
             <EpilogueScreen />
           </>

@@ -167,6 +167,8 @@ function raiseLegion(state: GameState, consul: Consul, holderName: string, rng: 
     commanderId: consul.id,
     stance: ours ? 'avoid_battle' as const : 'give_battle' as const,
     ordersThisSeason: null,
+    // The new consul has yet to lead it out.
+    setOut: false,
   };
 
   const armies = state.armies ?? [];

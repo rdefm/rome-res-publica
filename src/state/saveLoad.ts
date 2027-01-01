@@ -361,6 +361,7 @@ export const SaveSchema = z.object({
   // Campaign Map plan, Chunk C7 — .default()s ensure pre-C7 saves (every one
   // with no campaignLog/pendingEngagements key at all) load cleanly.
   campaignLog: z.any().nullable().default(null),
+  armies: z.array(z.object({ setOut: z.boolean().optional() }).passthrough()).optional(),
   pendingEngagements: z.array(z.any()).default([]),
   regency: z.any().nullable().default(null),
   // Phase 3, Chunk P3-D — .default()s ensure pre-P3-D saves load cleanly;

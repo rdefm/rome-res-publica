@@ -11,6 +11,9 @@ import type { CampaignAllocation } from '../src/engine/campaignEngine';
 import { BALANCE } from '../src/data/balance';
 import type { CampaignState } from '../src/models/city';
 
+// Omens would put these decisions off; omenEngine.test.ts covers them.
+beforeAll(() => { BALANCE.omens.chance = 0; });
+
 const rules = BALANCE.warRoom;
 const store = () => useGameStore.getState();
 const pater = () => store().family.find(c => c.isPlayer)!;

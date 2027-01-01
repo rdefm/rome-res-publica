@@ -1,4 +1,6 @@
+import type { CampaignState } from './city';
 import type { OfficeId } from './office';
+import type { RegionId } from './theatre';
 
 export type OmenKind = 'good' | 'ill';
 
@@ -26,5 +28,15 @@ export interface OmenParties {
 export interface PendingOmen {
   omen: Omen;
   /** What goes ahead unless the omen is heeded. */
-  action: { kind: 'candidacy'; characterId: string; officeId: OfficeId };
+  action: OmenAction;
 }
+
+export type OmenAction =
+  | { kind: 'candidacy'; characterId: string; officeId: OfficeId }
+  /** `field` is true for Take the Field, false for Trust the Legate. */
+  | { kind: 'battle'; engagementId: string; field: boolean }
+  /** A governor's campaign. */
+  | { kind: 'campaign'; provinceId: string; type: CampaignState['type']; volunteerId?: string }
+  /** A consul's army leaving for the first time. */
+  | { kind: 'march'; commanderId: string; armyId: string; destinationRegionId: RegionId; forcedMarch: boolean; raiding: boolean }
+  | { kind: 'marriage'; leaderId: string; relativeId: string };
