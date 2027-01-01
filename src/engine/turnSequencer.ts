@@ -2341,7 +2341,7 @@ export function processSeason(state: GameState): {
 
   // What the pater has found out about what people want.
   {
-    const { family, clans, notices } = passAmbitions(s.family, s.clans, stream('ambitions'), s.rngSeed);
+    const { family, clans, notices } = passAmbitions(s.family, s.clans, stream('ambitions'), s.rngSeed, s);
     // What events showed comes first.
     events.push(...(s.pendingAmbitionReports ?? []), ...notices);
     s = { ...s, family, clans, pendingAmbitionReports: [] };

@@ -77,6 +77,21 @@ export interface PersonalAmbition {
   /** An id in data/personalAmbitions.ts. */
   id: string;
   knowledge: AmbitionKnowledge;
+  // What has been watched since it began (engine/ambitionMilestoneEngine.ts).
+  // Absent until the first season's end it lives through.
+  since?: number;
+  /** The house as it was at the last season's end. */
+  kin?: string[];
+  /** Wars and commands seen. */
+  wars?: string[];
+  commands?: string[];
+}
+
+/** One that was fulfilled or put out of reach, until another takes its place. */
+export interface LapsedAmbition {
+  id: string;
+  /** The turn it ended. */
+  turn: number;
 }
 
 /** Something done to or for a person, which can help or hurt what they want. */

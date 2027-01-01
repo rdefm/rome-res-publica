@@ -37,7 +37,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'personal-ambition',
     term: 'Personal ambition',
-    definition: 'The one thing a grown relative or a clan leader wants for themselves. It starts Unknown, is then Hinted, and then Known. You can also spend a morning, midday or afternoon in Rome finding out, with the chance shown before you choose. Each season may show you more: closeness helps (a relative’s loyalty, a leader’s regard), and so does your Intrigus, and your own family is easier to read. A relative who falls to Defiant takes it back one step. The ambitions you choose for your house are separate, and always yours to see.',
+    definition: 'The one thing a grown relative or a clan leader wants for themselves. It starts Unknown, is then Hinted, and then Known. You can also spend a morning, midday or afternoon in Rome finding out, with the chance shown before you choose. Each season may show you more: closeness helps (a relative’s loyalty, a leader’s regard), and so does your Intrigus, and your own family is easier to read. A relative who falls to Defiant takes it back one step. What you do for or against a relative’s ambition raises or lowers their loyalty, whether or not you know it. In time one is fulfilled or can no longer happen, and another takes its place, Unknown once more. The ambitions you choose for your house are separate, and always yours to see.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },
@@ -149,7 +149,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'loyalty',
     term: 'Loyalty',
-    definition: 'How far a member of your house stands by its head, from 0 to 100; the paterfamilias has none. It falls through four stages: Loyal, Wavering, Defiant and Estranged. From Wavering down every skill is reduced. A lesson from their father, an office, a post, an embassy or command of an army raise it; an heir passed over loses some, and so does everyone when one of the house is executed.',
+    definition: 'How far a member of your house stands by its head, from 0 to 100; the paterfamilias has none. It falls through four stages: Loyal, Wavering, Defiant and Estranged. From Wavering down every skill is reduced. A lesson from their father, an office, a post, an embassy or command of an army raise it; an heir passed over loses some, and so does everyone when one of the house is executed. Helping a relative’s personal ambition raises it too, and blocking it lowers it.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

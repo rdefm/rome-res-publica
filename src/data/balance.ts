@@ -1832,6 +1832,9 @@ export const BALANCE = {
     office: 8,
     /** Every other member of the house, when one is executed after a trial. */
     execution: -20,
+    /** Something done to or for a relative that helps or hurts what they want. */
+    ambitionHelped: 5,
+    ambitionHurt: -8,
     /** The newest causes kept for the character view. */
     causesKept: 5,
   },
@@ -1887,6 +1890,8 @@ export const BALANCE = {
     relative: { closenessFrom: 45, perCloseness: 0.004, perIntrigus: 0.02 },
     leader: { closenessFrom: 0, perCloseness: 0.002, perIntrigus: 0.01 },
     maxChance: 0.6,
+    /** Seasons from one being fulfilled or lost to another taking its place. */
+    replaceAfter: 4,
     /** A block of the pater's day spent finding out. Closeness counts as above. */
     study: {
       relative: { base: 0.25, closenessFrom: 45, perCloseness: 0.006, perIntrigus: 0.05 },

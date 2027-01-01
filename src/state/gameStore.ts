@@ -1,5 +1,6 @@
 import { changeLoyaltyOf, changeRegard, convertFamilyLoyalty } from '../engine/loyaltyEngine';
 import { assignAmbitions, convertAmbitions } from '../engine/personalAmbitionEngine';
+import { actedFor } from '../engine/ambitionActEngine';
 import { effectiveSkill } from '../engine/skillEngine';
 import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
@@ -1150,7 +1151,10 @@ export interface GameActions {
 
 /** The house once one of its own is given an army to command. */
 const givenArmy = (s: GameState, characterId: string, armyName: string) =>
-  changeLoyaltyOf(s.family, characterId, BALANCE.loyalty.office, `Given command of ${armyName}`, s.turnNumber);
+  actedFor(
+    changeLoyaltyOf(s.family, characterId, BALANCE.loyalty.office, `Given command of ${armyName}`, s.turnNumber),
+    characterId, 'command', s.turnNumber,
+  );
 
 let _logId = 0;
 function mkLog(turn: string, text: string, type: LogEntry['type'] = 'neutral'): LogEntry {
@@ -1849,7 +1853,9 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const { clans: portraitClans, family: portraitFamily, cycles: portraitVariantCycles } =
       assignStartingPortraitVariants(baseClans, baseFamily, deriveRng(rngSeed, 0, 'portraits'));
     const { clans: startingClans, family: startingFamily } =
-      assignAmbitions(portraitFamily, portraitClans, rngSeed);
+      assignAmbitions(portraitFamily, portraitClans, rngSeed, {
+        ...INITIAL_STATE, family: portraitFamily,
+      });
 
     set({
       ...INITIAL_STATE,
@@ -2214,13 +2220,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const label = turnLabel(s);
     set({
       fides: s.fides - cost,
-      family: result.success
+      family: actedFor(result.success
         ? s.family.map((c) =>
             c.id === characterId
               ? { ...c, skills: { ...c.skills, [skill]: targetLevel } }
               : c
           )
-        : s.family,
+        : s.family, characterId, 'training', s.turnNumber),
       trainedThisSeason: [...s.trainedThisSeason, characterId],
       log: [...s.log, mkLog(
         label,
@@ -2596,6 +2602,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     set({
       fides: s.fides - BALANCE.secrets.gatherCostFides,
+      family: actedFor(s.family, agentId, 'intrigue', s.turnNumber),
       clans: s.clans.map((clan) => ({
         ...clan,
         leaders: clan.leaders.map((l) =>
@@ -2765,6 +2772,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const label = turnLabel(s);
     set({
       fides: s.fides - BALANCE.secrets.discreditCostFides,
+      family: actedFor(s.family, agentId, 'intrigue', s.turnNumber),
       secrets: s.secrets.map(sec => sec.id === secretId
         ? (result.success ? { ...sec, status: 'neutralized' as const } : { ...sec, potency: result.newPotency })
         : sec),
@@ -3262,6 +3270,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const label = turnLabel(s);
     set({
       fides: s.fides - cost,
+      family: actedFor(s.family, agentId, 'intrigue', s.turnNumber),
       trials: s.trials.map(t =>
         t.id === trialId ? { ...t, playerPrep: applyGatherEvidence(t.playerPrep, effectiveSkill(agent, 'intrigus')) } : t
       ),
@@ -4319,7 +4328,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const character = s.family.find(c => c.id === characterId);
     if (!character || !canServeInRanks(s, character)) return;
     set({
-      family: recordService(s.family, [characterId], s.year),
+      family: actedFor(recordService(s.family, [characterId], s.year), characterId, 'service', s.turnNumber),
       log: [...s.log, mkLog(turnLabel(s), `${character.name} goes to serve in the ranks.`, 'neutral')],
       ...bumpActions(s),
     });
@@ -5178,6 +5187,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const label = turnLabel(s);
     set({
+      family: actedFor(s.family, commanderCharacterId, 'command', s.turnNumber),
       cities: s.cities.map(p =>
         p.id === provinceId ? { ...p, activeCampaign: newCampaign } : p
       ),
@@ -5254,7 +5264,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       cities: s.cities.map(p =>
         p.id === provinceId ? { ...p, officerVolunteer: volunteer } : p
       ),
-      family: recordService(s.family, [characterId], s.year),
+      // Naming the same man again is not a new duty.
+      family: city.officerVolunteer?.characterId === characterId
+        ? s.family
+        : actedFor(recordService(s.family, [characterId], s.year), characterId, 'service', s.turnNumber),
       log: [...s.log, mkLog(
         label,
         `${character.name} volunteers as officer in ${provinceId.replace(/_/g, ' ')}.`,

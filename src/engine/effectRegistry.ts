@@ -34,6 +34,7 @@ import { BALANCE } from '../data/balance';
 import { changeTrait, describeTraitChange, findPerson } from './traitEngine';
 import { changeStrain } from './strainEngine';
 import { moveKnowledge } from './personalAmbitionEngine';
+import { actedFor } from './ambitionActEngine';
 import type { ClanLeader } from '../models/clan';
 
 export interface ApplyEffectOptions {
@@ -588,10 +589,10 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
     const family = patch.family ?? state.family;
     // The pater has no loyalty to raise.
     if (!family.some(c => c.id === characterId && !c.isPlayer)) return;
-    patch.family = changeLoyaltyOf(
+    patch.family = actedFor(changeLoyaltyOf(
       family, characterId, BALANCE.loyalty.office,
       `Made ambassador to ${getCityDefinition(cityId)?.name ?? cityId}`, state.turnNumber,
-    );
+    ), characterId, 'embassy', state.turnNumber);
   }),
 };
 

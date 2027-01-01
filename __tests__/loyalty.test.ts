@@ -102,7 +102,10 @@ describe('a Wavering relative does worse than a Loyal one from the same seed', (
 
 describe('what moves loyalty', () => {
   beforeEach(() => {
-    useGameStore.setState({ family: store().family.map(c => (c.isPlayer ? c : { ...c, loyalty: 60 })) });
+    // Without ambitions, which have their own say (ambitionLife.test.ts).
+    useGameStore.setState({
+      family: store().family.map(c => (c.isPlayer ? c : { ...c, loyalty: 60, personalAmbition: null })),
+    });
   });
 
   it('a lesson raises the son who has it', () => {

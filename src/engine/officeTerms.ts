@@ -6,6 +6,7 @@
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
 import { BALANCE } from '../data/balance';
 import { changeLoyalty } from './loyaltyEngine';
+import { feelsAbout } from './ambitionActEngine';
 import type { Character } from '../models/character';
 import type { OfficeId } from '../models/office';
 import type { TrialState } from '../models/trial';
@@ -28,10 +29,10 @@ export function grantOffice(
   });
 }
 
-/** The loyalty an office brings whoever is given it. */
+/** The loyalty an office brings whoever is given it, and what they make of it. */
 export function raisedByOffice(man: Character, officeId: OfficeId, turn: number): Character {
   const name = [...OFFICES, TRIBUNE_OFFICE].find(o => o.id === officeId)?.name ?? officeId;
-  return changeLoyalty(man, BALANCE.loyalty.office, `Became ${name}`, turn);
+  return feelsAbout(changeLoyalty(man, BALANCE.loyalty.office, `Became ${name}`, turn), 'office', turn);
 }
 
 /** Whether any man of the house holds `officeId`, or any office at all if none

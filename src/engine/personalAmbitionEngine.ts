@@ -15,6 +15,7 @@ import { BALANCE } from '../data/balance';
 import { LEADER_AMBITION_BY_BIAS, PERSONAL_AMBITIONS } from '../data/personalAmbitions';
 import { effectiveSkill } from './skillEngine';
 import { isGrowingUp } from './inheritanceEngine';
+import { ambitionEnd, personOf, watched, type AmbitionWorld, type Holder } from './ambitionMilestoneEngine';
 
 export const KNOWLEDGE_NAMES: Record<AmbitionKnowledge, string> = {
   unknown: 'Unknown',
@@ -98,34 +99,104 @@ export const hasComeOfAge = (person: Character): boolean =>
   !isGrowingUp(person) && person.age >= BALANCE.behaviour.adultAge;
 const WOMEN: ReadonlyArray<Character['role']> = ['spouse', 'daughter', 'sister'];
 
+const poolFor = (holder: Holder): PersonalAmbitionDefinition[] => PERSONAL_AMBITIONS.filter(a =>
+  ('leader' in holder
+    ? a.holder === 'leader'
+    : a.holder === 'relative' || (a.holder === 'man' && !WOMEN.includes(holder.relative.role))));
+
+/** Another in place of one that has lapsed, once long enough has passed, and
+ *  not one already met or out of reach. The lapsed one comes back only if there
+ *  is no other. Null while there is none to give. */
+function successorTo(holder: Holder, seed: number, world: AmbitionWorld): PersonalAmbition | null {
+  const person = personOf(holder);
+  const lapsed = person.ambitionLapsed!;
+  if (world.turnNumber - lapsed.turn < BALANCE.ambitions.replaceAfter) return null;
+  const open = poolFor(holder).filter(a => !ambitionEnd(a, holder, unlearned(a.id), world));
+  const others = open.filter(a => a.id !== lapsed.id);
+  const pool = others.length > 0 ? others : open;
+  if (pool.length === 0) return null;
+  const rng = deriveRng(seed, lapsed.turn, `action:ambition:${person.id}`);
+  return unlearned(pool[Math.floor(rng() * pool.length)].id);
+}
+
+/** One newly given, watching from now if the world is to hand. */
+const fresh = (holder: Holder, id: string, world?: AmbitionWorld): PersonalAmbition =>
+  (world ? watched(holder, unlearned(id), world) : unlearned(id));
+
 /** Gives one to every adult relative and leader without, and none to the pater.
  *  The pick hangs on the run and the person alone, so it comes out the same
- *  whether made at a season's end or when a save is loaded. */
+ *  whether made at a season's end or when a save is loaded. One whose ambition
+ *  has lapsed waits for a season's end: without `world` there is none to give. */
 export function assignAmbitions(
-  family: Character[], clans: Clan[], seed: number,
+  family: Character[], clans: Clan[], seed: number, world?: AmbitionWorld,
 ): { family: Character[]; clans: Clan[] } {
+  const replaced = <T extends Character | ClanLeader>(person: T, holder: Holder): T => {
+    const next = world && successorTo(holder, seed, world);
+    if (!next) return person;
+    const { ambitionLapsed, ...rest } = person;
+    return { ...rest, personalAmbition: watched(holder, next, world) } as T;
+  };
+  // The starting people are written with theirs, not yet watching anything.
+  const started = <T extends Character | ClanLeader>(person: T, holder: Holder): T => {
+    const held = person.personalAmbition!;
+    return !world || held.since !== undefined ? person
+      : { ...person, personalAmbition: watched(holder, held, world) };
+  };
   const relative = (person: Character): Character => {
     if (person.isPlayer) return person.personalAmbition ? { ...person, personalAmbition: null } : person;
-    if (person.personalAmbition || !hasComeOfAge(person)) return person;
-    const pool = PERSONAL_AMBITIONS.filter(a =>
-      a.holder === 'relative' || (a.holder === 'man' && !WOMEN.includes(person.role)));
+    if (person.personalAmbition) return started(person, { relative: person });
+    if (!hasComeOfAge(person)) return person;
+    if (person.ambitionLapsed) return replaced(person, { relative: person });
+    const pool = poolFor({ relative: person });
     const rng = deriveRng(seed, 0, `action:ambition:${person.id}`);
-    return { ...person, personalAmbition: unlearned(pool[Math.floor(rng() * pool.length)].id) };
+    return { ...person, personalAmbition: fresh({ relative: person }, pool[Math.floor(rng() * pool.length)].id, world) };
   };
-  const leader = (person: ClanLeader): ClanLeader =>
-    person.personalAmbition ? person
-      : { ...person, personalAmbition: unlearned(LEADER_AMBITION_BY_BIAS[person.bias]) };
+  const leader = (person: ClanLeader): ClanLeader => {
+    if (person.personalAmbition) return started(person, { leader: person });
+    if (person.ambitionLapsed) return replaced(person, { leader: person });
+    return { ...person, personalAmbition: fresh({ leader: person }, LEADER_AMBITION_BY_BIAS[person.bias], world) };
+  };
   return {
     family: family.map(relative),
     clans: clans.map(clan => ({ ...clan, leaders: clan.leaders.map(leader) })),
   };
 }
 
-/** The season's end: what is learned, then an ambition for anyone new. */
+/** Ends the ambition if the season fulfilled it or put it out of reach, and
+ *  otherwise notes what the season brought. Only a known one is spoken of. */
+function settle<T extends Character | ClanLeader>(
+  person: T, holder: Holder, world: AmbitionWorld, notices: string[],
+): T {
+  const held = person.personalAmbition;
+  const def = held && getPersonalAmbition(held.id);
+  if (!held || !def) return person;
+  const end = ambitionEnd(def, holder, held, world);
+  if (!end) {
+    const next = watched(holder, held, world);
+    return next === held ? person : { ...person, personalAmbition: next };
+  }
+  if (held.knowledge === 'known') {
+    notices.push(end === 'fulfilled'
+      ? `${person.name} wanted ${def.want}, and has it.`
+      : `${person.name} wanted ${def.want}. It can no longer be.`);
+  }
+  return { ...person, personalAmbition: null, ambitionLapsed: { id: held.id, turn: world.turnNumber } };
+}
+
+/** The season's end: ambitions that are done with, then what is learned, then
+ *  an ambition for anyone without. */
 export function passAmbitions(
-  family: Character[], clans: Clan[], rng: RngFn, seed: number,
+  family: Character[], clans: Clan[], rng: RngFn, seed: number, world?: AmbitionWorld,
 ): { family: Character[]; clans: Clan[]; notices: string[] } {
   const notices: string[] = [];
+  if (world) {
+    const now = { ...world, family };
+    family = family.map(c => (c.isPlayer ? c : settle(c, { relative: c }, now, notices)));
+    clans = clans.map(clan => ({
+      ...clan,
+      leaders: clan.leaders.map(l => (l.proscribed ? l : settle(l, { leader: l }, now, notices))),
+    }));
+  }
   const pater = family.find(c => c.isPlayer);
   const intrigus = pater ? effectiveSkill(pater, 'intrigus') : 0;
 
@@ -147,7 +218,10 @@ export function passAmbitions(
       leaders: clan.leaders.map(l => (l.proscribed ? l : learn(l, { of: 'leader', value: l.relationship }))),
     })),
   };
-  return { ...assignAmbitions(learned.family, learned.clans, seed), notices };
+  return {
+    ...assignAmbitions(learned.family, learned.clans, seed, world && { ...world, family: learned.family }),
+    notices,
+  };
 }
 
 const OLD_TYPES: Record<string, string> = {

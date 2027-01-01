@@ -3,6 +3,7 @@
 // a state legion, a war chest and officer posts to fill. It ends with his
 // consular year unless the Senate extends it. Pure; rolls take their rng.
 
+import { actedFor } from './ambitionActEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Army } from '../models/army';
@@ -283,6 +284,7 @@ export function tickCommands(state: GameState, rng: RngFn): { state: GameState; 
     s = {
       ...s,
       armies: raiseLegion(s, consul, name, rng),
+      family: actedFor(s.family, consul.id, 'command', s.turnNumber),
       commands: [...s.commands, command],
       imperium: consul.owner === 'player' ? s.imperium + C.grantImperium : s.imperium,
     };

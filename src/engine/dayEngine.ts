@@ -31,6 +31,7 @@ import {
 } from './campEngine';
 import { getLessonBonus, getRestRelief } from './houseEngine';
 import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
+import { feelsAbout } from './ambitionActEngine';
 import { KNOWLEDGE_NAMES, getPersonalAmbition, moveKnowledge, studyChance } from './personalAmbitionEngine';
 import { calcHouseholdIncome } from './resourceEngine';
 import { estimateProvincialGold } from './cityEngine';
@@ -554,7 +555,9 @@ export function resolveSeasonPlan(
         const skill = lessonFor(pater, pupil);
         // Taken or not, the time spent on him is noticed.
         const son = skill
-          ? changeLoyalty(pupil, BALANCE.loyalty.lesson, 'A lesson from their father', s.turnNumber)
+          ? feelsAbout(
+            changeLoyalty(pupil, BALANCE.loyalty.lesson, 'A lesson from their father', s.turnNumber),
+            'training', s.turnNumber)
           : pupil;
         s = { ...s, family: s.family.map(c => (c.id === son.id ? son : c)) };
         // A first letter may have taught him all there was left to learn.

@@ -1,6 +1,6 @@
 import { TroopUnit } from './troop';
 import type { OfficeId } from './office';
-import type { PersonalAmbition } from './ambition';
+import type { LapsedAmbition, PersonalAmbition } from './ambition';
 
 export type PersonalityTrait = 'aggressive' | 'content' | 'ambitious' | 'cautious';
 /** How a person came by a trait. */
@@ -71,6 +71,7 @@ export interface Character {
   /** What they want for themselves, and what the player knows of it. Never the
    *  pater's: his are the ones the player chooses. */
   personalAmbition?: PersonalAmbition | null;
+  ambitionLapsed?: LapsedAmbition;
   /** 0–100, to the pater. His own is not used: he has none. */
   loyalty: number;
   /** What has lately moved it, newest first. */

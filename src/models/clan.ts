@@ -1,6 +1,6 @@
 import type { StandingCause } from './character';
 import type { BehaviourCounts, HeldTrait, StrainCause } from './character';
-import type { PersonalAmbition } from './ambition';
+import type { LapsedAmbition, PersonalAmbition } from './ambition';
 import type { FamilyRank } from './gameStart';
 
 export type LeaderBias = 'optimates' | 'populares' | 'military' | 'tradition' | 'commerce';
@@ -30,6 +30,7 @@ export interface ClanLeader {
   /** What he wants, and what the player knows of it. Absent on a new successor
    *  until the season's end (engine/personalAmbitionEngine.ts). */
   personalAmbition?: PersonalAmbition | null;
+  ambitionLapsed?: LapsedAmbition;
   alliance?: boolean;
   /** Set by arrangeMarriageForum (Forum). Anchors relationship decay at 55 (P2-D) — the
    *  bond does not carry over to a successor if this leader dies (patronEngine/reputationEngine). */

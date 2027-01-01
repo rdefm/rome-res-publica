@@ -23,3 +23,7 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Comments
+
+- From ticket 12: nothing yet marries a named relative, so the `marriage` act is never applied. Call `actedFor(family, relativeId, 'marriage', turn)` (`engine/ambitionActEngine.ts`) where the marriage is made.

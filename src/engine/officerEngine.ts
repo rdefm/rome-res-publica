@@ -14,6 +14,7 @@ import { BALANCE } from '../data/balance';
 import { OFFICER_POSTS, OFFICER_POST_KINDS } from '../data/officerPosts';
 import { addObligation, openObligation, settleObligation } from './relationshipEngine';
 import { findLeader, isAtWar, recordService } from './commandEngine';
+import { actedFor } from './ambitionActEngine';
 
 const P = BALANCE.campaign.officers;
 
@@ -106,10 +107,10 @@ const familyPost = (character: Character, kind: OfficerPostKind): OfficerPost =>
 /** The house once its man has taken up a post: he has served, and thinks the
  *  better of the pater for it. */
 const withPost = (state: PostState, characterId: string, kind: OfficerPostKind): Character[] =>
-  changeLoyaltyOf(
+  actedFor(changeLoyaltyOf(
     recordService(state.family, [characterId], state.year), characterId,
     BALANCE.loyalty.office, `Made ${OFFICER_POSTS[kind].name}`, state.turnNumber,
-  );
+  ), characterId, 'service', state.turnNumber);
 
 export interface PetitionResult {
   patch: Partial<GameState>;

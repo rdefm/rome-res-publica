@@ -19,7 +19,7 @@ export default function PersonAmbition({ person, closeness, canStudy }: {
       <SectionHeading title="AMBITION" termId="personal-ambition" />
       <Text style={styles.step}>{KNOWLEDGE_NAMES[knowledge]}</Text>
       {!!text && <Text style={styles.text}>{text}</Text>}
-      {knowledge !== 'known' && <Text style={styles.advice}>{revealAdvice(closeness, canStudy)}</Text>}
+      {knowledge !== 'known' && <Text style={styles.advice}>{revealAdvice(closeness, canStudy && !!person.personalAmbition)}</Text>}
     </>
   );
 }

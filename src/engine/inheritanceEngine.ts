@@ -1,4 +1,5 @@
 import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
+import { actedFor } from './ambitionActEngine';
 import { heirSeat } from './censorEngine';
 import { clearEffort } from './campaignMovesEngine';
 import type { RngFn } from '../utils/seededRng';
@@ -368,9 +369,9 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
     : undefined;
   const named = state.family.map(c =>
     (c.id === heirId ? { ...c, isPlayer: true, role: 'paterfamilias' as const } : c));
-  const family = changeLoyaltyOf(
+  const family = actedFor(changeLoyaltyOf(
     named, passedOver, r.passedOverHeirLoyalty, 'Another heir was named', state.turnNumber,
-  );
+  ), passedOver, 'passed-over', state.turnNumber);
 
   const patch: Partial<GameState> = {
     family,
