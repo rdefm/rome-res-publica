@@ -10,10 +10,11 @@
 import type { AmbitionKnowledge, PersonalAmbition, PersonalAmbitionDefinition } from '../models/ambition';
 import type { Character } from '../models/character';
 import type { Clan, ClanLeader } from '../models/clan';
-import type { RngFn } from '../utils/seededRng';
+import { deriveRng, type RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
 import { LEADER_AMBITION_BY_BIAS, PERSONAL_AMBITIONS } from '../data/personalAmbitions';
 import { effectiveSkill } from './skillEngine';
+import { isGrowingUp } from './inheritanceEngine';
 
 export const KNOWLEDGE_NAMES: Record<AmbitionKnowledge, string> = {
   unknown: 'Unknown',
@@ -55,18 +56,24 @@ export function revealAdvice(closeness: Closeness): string {
   return `Each season may show you more. ${how}`;
 }
 
-const isAdult = (person: { age: number }) => person.age >= BALANCE.behaviour.adultAge;
+/** Old enough to want something of their own. A child born in play is growing
+ *  up until eighteen; the starting families' grown sons have no childhood. */
+export const hasComeOfAge = (person: Character): boolean =>
+  !isGrowingUp(person) && person.age >= BALANCE.behaviour.adultAge;
 const WOMEN: ReadonlyArray<Character['role']> = ['spouse', 'daughter', 'sister'];
 
-/** Gives one to every adult relative and leader without, and none to the pater. */
+/** Gives one to every adult relative and leader without, and none to the pater.
+ *  The pick hangs on the run and the person alone, so it comes out the same
+ *  whether made at a season's end or when a save is loaded. */
 export function assignAmbitions(
-  family: Character[], clans: Clan[], rng: RngFn,
+  family: Character[], clans: Clan[], seed: number,
 ): { family: Character[]; clans: Clan[] } {
   const relative = (person: Character): Character => {
     if (person.isPlayer) return person.personalAmbition ? { ...person, personalAmbition: null } : person;
-    if (person.personalAmbition || !isAdult(person)) return person;
+    if (person.personalAmbition || !hasComeOfAge(person)) return person;
     const pool = PERSONAL_AMBITIONS.filter(a =>
       a.holder === 'relative' || (a.holder === 'man' && !WOMEN.includes(person.role)));
+    const rng = deriveRng(seed, 0, `action:ambition:${person.id}`);
     return { ...person, personalAmbition: unlearned(pool[Math.floor(rng() * pool.length)].id) };
   };
   const leader = (person: ClanLeader): ClanLeader =>
@@ -80,19 +87,18 @@ export function assignAmbitions(
 
 /** The season's end: what is learned, then an ambition for anyone new. */
 export function passAmbitions(
-  family: Character[], clans: Clan[], rng: RngFn,
+  family: Character[], clans: Clan[], rng: RngFn, seed: number,
 ): { family: Character[]; clans: Clan[]; notices: string[] } {
   const notices: string[] = [];
   const pater = family.find(c => c.isPlayer);
-  // A captive pater is in no position to read anyone.
-  const intrigus = pater && !pater.captivity ? effectiveSkill(pater, 'intrigus') : null;
+  const intrigus = pater ? effectiveSkill(pater, 'intrigus') : 0;
 
   const learn = <T extends { name: string; personalAmbition?: PersonalAmbition | null }>(
     person: T, closeness: Closeness,
   ): T => {
     const held = person.personalAmbition;
     const def = held && getPersonalAmbition(held.id);
-    if (intrigus === null || !held || !def || held.knowledge === 'known') return person;
+    if (!held || !def || held.knowledge === 'known') return person;
     if (rng() >= revealChance(closeness, intrigus)) return person;
     const knowledge: AmbitionKnowledge = held.knowledge === 'unknown' ? 'hinted' : 'known';
     notices.push(knowledge === 'hinted'
@@ -108,7 +114,7 @@ export function passAmbitions(
       leaders: clan.leaders.map(l => (l.proscribed ? l : learn(l, { of: 'leader', value: l.relationship }))),
     })),
   };
-  return { ...assignAmbitions(learned.family, learned.clans, rng), notices };
+  return { ...assignAmbitions(learned.family, learned.clans, seed), notices };
 }
 
 const OLD_TYPES: Record<string, string> = {
@@ -126,7 +132,7 @@ export function convertAmbitions(family: Character[], clans: Clan[]): { family: 
         ambition?: { type: string } | null; ambitionIds?: string[];
       };
       const old = ambition && OLD_TYPES[ambition.type];
-      return old && !rest.personalAmbition && !rest.isPlayer && isAdult(rest)
+      return old && !rest.personalAmbition && !rest.isPlayer && hasComeOfAge(rest)
         ? { ...rest, personalAmbition: unlearned(old) }
         : rest;
     }),

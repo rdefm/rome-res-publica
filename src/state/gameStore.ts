@@ -1846,7 +1846,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const { clans: portraitClans, family: portraitFamily, cycles: portraitVariantCycles } =
       assignStartingPortraitVariants(baseClans, baseFamily, deriveRng(rngSeed, 0, 'portraits'));
     const { clans: startingClans, family: startingFamily } =
-      assignAmbitions(portraitFamily, portraitClans, deriveRng(rngSeed, 0, 'ambitions'));
+      assignAmbitions(portraitFamily, portraitClans, rngSeed);
 
     set({
       ...INITIAL_STATE,
@@ -3771,9 +3771,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const converted = convertAmbitions(
       convertFamilyLoyalty(convertFamilyTraits(backfilledFamily)), convertClanTraits(backfilledClans),
     );
-    const people = assignAmbitions(
-      converted.family, converted.clans, deriveRng(savedState.rngSeed, savedState.turnNumber, 'ambitions'),
-    );
+    const people = assignAmbitions(converted.family, converted.clans, savedState.rngSeed);
 
     set({
     ...INITIAL_STATE,

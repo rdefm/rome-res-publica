@@ -25,3 +25,8 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+
+## Comments
+
+- From ticket 10: what helps and hurts each ambition is in `src/data/personalAmbitions.ts` (`helps`, `hurts`, `completes`, `impossible`), a first guess the design lead has yet to check. See the roster in ticket 10.

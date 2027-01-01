@@ -65,4 +65,7 @@ Things to check:
 - Relatives have only three to draw from (two for the women of the house).
 - Leader successors get the one for their bias, as their "Wants" line did before.
 - Hint texts are in `src/data/personalAmbitions.ts`.
-- Leader bios are unchanged, and some of them suggest what a leader is after.
+- Leader bios are unchanged, and some of them suggest what a leader is after (the Cornelian patriarch is "suspicious of new men").
+- "Come of age" is 18 for a child born in play, as for training. Starting relatives of 17 count as grown.
+- "Personal ambition" now names the hidden want, but the pater's own tracker still says "No personal ambition set" for an ambition he chooses.
+- Proscribed leaders are never read.

@@ -42,14 +42,32 @@ describe('who has one', () => {
   test('a child gains one on coming of age, unknown', () => {
     const family = store().family.map(c =>
       (c.id === 'npc-daughter' ? { ...c, age: BALANCE.behaviour.adultAge } : c));
-    const next = passAmbitions(family, store().clans, never);
+    const next = passAmbitions(family, store().clans, never, store().rngSeed);
     expect(next.family.find(c => c.id === 'npc-daughter')!.personalAmbition?.knowledge).toBe('unknown');
+  });
+});
+
+describe('the same run', () => {
+  test('a newcomer gets the same one at a season’s end as on loading', async () => {
+    const family = [...store().family, { ...son(), id: 'newcomer', personalAmbition: undefined }];
+    const passed = passAmbitions(family, store().clans, never, store().rngSeed);
+    useGameStore.setState({ family });
+    await saveProvider.save(store());
+    store().loadGame((await saveProvider.load())!);
+    expect(store().family.find(c => c.id === 'newcomer')!.personalAmbition)
+      .toEqual(passed.family.find(c => c.id === 'newcomer')!.personalAmbition);
+  });
+
+  test('a child born in play has none until eighteen', () => {
+    const child = { ...son(), id: 'child', age: 17, personalAmbition: undefined, parentIds: ['pc-1', 'npc-wife'] as [string, string] };
+    const next = passAmbitions([...store().family, child], store().clans, never, store().rngSeed);
+    expect(next.family.find(c => c.id === 'child')!.personalAmbition).toBeUndefined();
   });
 });
 
 describe('learning it', () => {
   const step = (rng: () => number) => {
-    const next = passAmbitions(store().family, store().clans, rng);
+    const next = passAmbitions(store().family, store().clans, rng, store().rngSeed);
     useGameStore.setState({ family: next.family, clans: next.clans });
     return next.notices;
   };

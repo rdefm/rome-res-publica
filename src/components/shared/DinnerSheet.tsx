@@ -96,7 +96,7 @@ export default function DinnerSheet({ onClose, byLetter = false, block = 'evenin
                   <Text style={styles.detail}>{on ? (byLetter ? '✓ chosen' : '✓ invited') : byLetter ? 'write' : 'invite'}</Text>
                 </View>
                 <Text style={styles.detail}>{guest.title} · {guest.standing}</Text>
-                <Text style={styles.want}>{guest.ambition ?? 'What he wants is not known.'}</Text>
+                <Text style={styles.ambition}>{guest.ambition ?? 'What he wants is not known.'}</Text>
                 {guest.owed && <Text style={styles.detail}>{guest.owed}</Text>}
               </TouchableOpacity>
 
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.sm },
   name: { fontFamily: FONTS.display, fontSize: 14, color: PARCHMENT.heading },
   detail: { fontFamily: FONTS.ui, fontSize: 12, color: PARCHMENT.body },
-  want: { fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, color: PARCHMENT.body },
+  ambition: { fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, color: PARCHMENT.body },
   summary: {
     backgroundColor: PARCHMENT.pill,
     borderRadius: RADIUS.sm,

@@ -128,7 +128,6 @@ export const SERGII_FAMILY: Character[] = [
     age: 16,
     skills: { rhetoric: 3, martial: 5, intrigus: 2 },
     traits: [{ id: 'aggressive', source: 'birth' }],
-    personalAmbition: { id: 'own-power', knowledge: 'unknown' },
     loyalty: 90,
     officeId: null,
     heldOffices: [],

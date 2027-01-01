@@ -14,7 +14,7 @@ import PortraitRoundel from '../shared/PortraitRoundel';
 import ConfirmModal from '../shared/ConfirmModal';
 import PersonAmbition from '../person/PersonAmbition';
 import PlayerAmbitionTracker from './PlayerAmbitionTracker';
-import { BALANCE } from '../../data/balance';
+import { hasComeOfAge } from '../../engine/personalAmbitionEngine';
 
 const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -97,7 +97,7 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
       >
         {character.isPlayer
           ? <PlayerAmbitionTracker characterId={character.id} />
-          : character.age >= BALANCE.behaviour.adultAge && (
+          : hasComeOfAge(character) && (
             <PersonAmbition person={character} closeness={{ of: 'relative', value: character.loyalty }} />
           )}
         <Actions character={character} />
