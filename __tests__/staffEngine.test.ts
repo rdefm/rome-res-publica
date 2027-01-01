@@ -305,7 +305,8 @@ describe('when not everyone can be paid', () => {
     store().endSeason();
     expect(store().lastSeasonLedger!.staffPay!.wagesPaid).toBe(5);
     const [ajax, brutus, cato] = store().staff;
-    expect(ajax).toMatchObject({ loyalty: S.startLoyalty });
+    expect(ajax.loyalty).toBe(S.startLoyalty + S.paidLoyalty);
+    expect(ajax.loyaltyCauses![0].text).toBe('Wages paid');
     expect(ajax.wageState).toBeUndefined();
     for (const p of [brutus, cato]) {
       expect(p.loyalty).toBe(S.startLoyalty - S.unpaidLoyalty);
@@ -333,6 +334,14 @@ describe('when not everyone can be paid', () => {
     expect(wageShortfall(store())).toBeNull();
     store().endSeason();
     expect(store().staff[0].wageState).toBeUndefined();
+  });
+
+  it('builds loyalty each paid season, no higher than full', () => {
+    seat({ ...member('Ajax', 5), loyalty: 100 - S.paidLoyalty - 1 });
+    endWith(100);
+    expect(store().staff[0].loyalty).toBe(99);
+    endWith(100);
+    expect(store().staff[0].loyalty).toBe(100);
   });
 
   /** One unpaid season short of warning. */

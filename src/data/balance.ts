@@ -1983,6 +1983,8 @@ export const BALANCE = {
     stewardGainPerIntrigus: 2,
     /** Loyalty lost for each season's wage not paid. */
     unpaidLoyalty: 20,
+    /** Loyalty won for each season's wage paid. */
+    paidLoyalty: 5,
   },
 
   // ─── The season's events ────────────────────────────────────────────────────

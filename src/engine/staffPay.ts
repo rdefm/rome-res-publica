@@ -23,7 +23,7 @@ export const listNames = (people: Staff[]) => {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 };
 
-/** Season's end. Those paid are settled; those not lose loyalty, and at the
+/** Season's end. Those paid win a little loyalty; those not lose it, and at the
  *  lowest stage say they will go. One who has said so and is not paid goes.
  *  Missed wages are not owed later. */
 export function settleWages(
@@ -44,7 +44,10 @@ export function settleWages(
   }
   return {
     // Those paid come first in the list already, so the order is kept.
-    staff: [...paid.map(({ wageState: _, ...p }) => p), ...stayed],
+    staff: [
+      ...paid.map(({ wageState: _, ...p }) => changeLoyalty(p, BALANCE.staff.paidLoyalty, 'Wages paid', turn)),
+      ...stayed,
+    ],
     wagesPaid: wagesDue(paid),
     notices,
   };
