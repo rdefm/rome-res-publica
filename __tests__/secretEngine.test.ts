@@ -36,8 +36,7 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
     id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 44,
     skills: { rhetoric: 6, martial: 4, intrigus: 5 },
     traits: [], ambition: null, relationship: 100, familyTrust: 100,
-    officeId: null, heldOffices: [], corruptionScore: 0, inheritedTraits: [],
-    ambitionIds: [], reputationScores: {},
+    officeId: null, heldOffices: [], corruptionScore: 0,    ambitionIds: [], reputationScores: {},
     formalImperium: 0, militaryImperium: 0, raisedLegions: [], veterans: [],
     ...overrides,
   };
@@ -331,8 +330,8 @@ describe('npcGatherTick', () => {
 
   test('target selection is weighted toward aggressive/ambitious kin over content/cautious kin', () => {
     const hostile = makeLeader({ id: 'hostile', relationship: 10 });
-    const reckless = makeKin({ id: 'reckless', traits: ['aggressive'] });
-    const meek = makeKin({ id: 'meek', traits: ['content'] });
+    const reckless = makeKin({ id: 'reckless', traits: [{ id: 'aggressive', source: 'birth' as const }] });
+    const meek = makeKin({ id: 'meek', traits: [{ id: 'content', source: 'birth' as const }] });
 
     let recklessCount = 0;
     const trials = 200;

@@ -1,3 +1,4 @@
+import { effectiveSkill } from '../src/engine/skillEngine';
 import {
   getReputationTier,
   adjustReputation,
@@ -239,17 +240,18 @@ describe('ageAndProcessMortality', () => {
     expect(result[0].leaders[0].relationship).toBe(15);
   });
 
-  test('Phase 4, P4-E — a successor rolls a trait and its skillModifiers apply (rng=0 -> first pool entry, sharp_mind)', () => {
+  test('Phase 4, P4-E — a successor rolls a trait that raises his skills while held (rng=0 -> first pool entry, sharp_mind)', () => {
     Math.random = () => 0; // guarantees death, and rollLeaderTrait's 65% gate + pool index both resolve deterministically
     const predecessor = makeLeader({ id: 'old-leader', age: 79, skills: { rhetoric: 5, martial: 5, intrigus: 5 } });
     const clans = [makeClan({ leaders: [predecessor] })];
     const { clans: result } = ageAndProcessMortality(clans, Math.random);
     const successor = result[0].leaders[0];
-    expect(successor.traits).toEqual(['sharp_mind']);
+    expect(successor.traits).toEqual([{ id: 'sharp_mind', source: 'birth' }]);
     // sharp_mind: { intrigus: 3, rhetoric: 2 } per data/traits.ts
-    expect(successor.skills.rhetoric).toBe(7);
-    expect(successor.skills.intrigus).toBe(8);
-    expect(successor.skills.martial).toBe(5); // untouched
+    expect(effectiveSkill(successor, 'rhetoric')).toBe(7);
+    expect(effectiveSkill(successor, 'intrigus')).toBe(8);
+    expect(effectiveSkill(successor, 'martial')).toBe(5); // untouched
+    expect(successor.skills).toEqual({ rhetoric: 5, martial: 5, intrigus: 5 });
   });
 
   test('at most one death per year, keeping the eldest when multiple roll', () => {

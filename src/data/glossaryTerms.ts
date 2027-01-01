@@ -133,6 +133,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'house',
   },
   {
+    id: 'trait',
+    term: 'Trait',
+    definition: 'A mark of a person\'s nature or upbringing, held from birth, gained from events or grown from how he lives. A trait changes skills only while it is held, and some rule each other out. Children may inherit them.',
+    relatedTab: 'Domus',
+    relatedSection: 'house',
+  },
+  {
     id: 'strain',
     term: 'Strain',
     definition: 'The toll of a busy season on the paterfamilias. Rest and empty blocks ease it. Worn down, he judges worse, and may fall ill or die.',

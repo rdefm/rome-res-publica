@@ -6888,7 +6888,10 @@
      "intrigus": 3
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 100,
@@ -6896,7 +6899,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -6916,7 +6918,10 @@
      "intrigus": 3
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 80,
@@ -6924,7 +6929,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -7000,12 +7004,15 @@
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
       "want": "new men kept out of the consulship",
       "skills": {
-       "rhetoric": 8,
+       "rhetoric": 6,
        "martial": 4,
        "intrigus": 6
       },
       "traits": [
-       "father_of_senate"
+       {
+        "id": "father_of_senate",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7035,11 +7042,14 @@
       "want": "an army to lead against Carthage",
       "skills": {
        "rhetoric": 5,
-       "martial": 8,
+       "martial": 3,
        "intrigus": 4
       },
       "traits": [
-       "conqueror"
+       {
+        "id": "conqueror",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7071,7 +7081,10 @@
        "intrigus": 5
       },
       "traits": [
-       "ancient_blood"
+       {
+        "id": "ancient_blood",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7131,12 +7144,15 @@
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
       "want": "grain and land for the city poor",
       "skills": {
-       "rhetoric": 7,
+       "rhetoric": 3,
        "martial": 4,
        "intrigus": 6
       },
       "traits": [
-       "silver_tongue"
+       {
+        "id": "silver_tongue",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7162,12 +7178,15 @@
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
       "want": "the sea lanes to Sicily kept open",
       "skills": {
-       "rhetoric": 5,
+       "rhetoric": 3,
        "martial": 3,
-       "intrigus": 7
+       "intrigus": 4
       },
       "traits": [
-       "sharp_mind"
+       {
+        "id": "sharp_mind",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7232,10 +7251,13 @@
       "skills": {
        "rhetoric": 7,
        "martial": 6,
-       "intrigus": 5
+       "intrigus": 2
       },
       "traits": [
-       "ruthless"
+       {
+        "id": "ruthless",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7268,7 +7290,10 @@
        "intrigus": 7
       },
       "traits": [
-       "nobilitas"
+       {
+        "id": "nobilitas",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7335,10 +7360,13 @@
       "skills": {
        "rhetoric": 8,
        "martial": 3,
-       "intrigus": 9
+       "intrigus": 6
       },
       "traits": [
-       "ruthless"
+       {
+        "id": "ruthless",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7366,11 +7394,14 @@
       "want": "a second command in the field",
       "skills": {
        "rhetoric": 4,
-       "martial": 7,
+       "martial": 3,
        "intrigus": 5
       },
       "traits": [
-       "soldier_born"
+       {
+        "id": "soldier_born",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7395,12 +7426,15 @@
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
       "want": "the aedileship, ahead of any rival",
       "skills": {
-       "rhetoric": 5,
+       "rhetoric": 3,
        "martial": 5,
-       "intrigus": 6
+       "intrigus": 3
       },
       "traits": [
-       "sharp_mind"
+       {
+        "id": "sharp_mind",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -7437,7 +7471,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -7448,7 +7485,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 5,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -7470,7 +7506,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -7481,7 +7520,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -7503,7 +7541,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -7514,7 +7555,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -7536,7 +7576,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -7544,7 +7587,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -7564,7 +7606,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -7575,7 +7620,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -8790,7 +8834,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -8801,7 +8848,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -8823,7 +8869,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -8834,7 +8883,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -8856,7 +8904,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -8867,7 +8918,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -8889,7 +8939,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -8897,7 +8950,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -8917,7 +8969,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -8928,7 +8983,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -8976,7 +9030,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -8987,7 +9044,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -9009,7 +9065,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -9020,7 +9079,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -9042,7 +9100,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -9053,7 +9114,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -9075,7 +9135,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -9083,7 +9146,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -9103,7 +9165,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -9114,7 +9179,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -9486,7 +9550,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -9497,7 +9564,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -9519,7 +9585,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -9530,7 +9599,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -9552,7 +9620,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -9563,7 +9634,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -9585,7 +9655,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -9593,7 +9666,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -9613,7 +9685,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -9624,7 +9699,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -11013,7 +11087,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -11024,7 +11101,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 2,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -11046,7 +11122,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -11057,7 +11136,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -11079,7 +11157,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -11090,7 +11171,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -11112,7 +11192,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -11120,7 +11203,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -11140,7 +11222,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -11151,7 +11236,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -11178,7 +11262,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -11189,7 +11276,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 4,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -11211,7 +11297,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -11222,7 +11311,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -11244,7 +11332,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -11255,7 +11346,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -11277,7 +11367,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -11285,7 +11378,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -11305,7 +11397,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -11316,7 +11411,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -11346,7 +11440,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -11357,7 +11454,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -11379,7 +11475,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -11390,7 +11489,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -11412,7 +11510,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -11423,7 +11524,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -11445,7 +11545,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -11453,7 +11556,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -11473,7 +11575,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -11484,7 +11589,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -11514,7 +11618,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -11525,7 +11632,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 8,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -11547,7 +11653,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -11558,7 +11667,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -11580,7 +11688,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -11591,7 +11702,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -11613,7 +11723,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -11621,7 +11734,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -11641,7 +11753,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -11652,7 +11767,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -18936,7 +19050,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -18947,7 +19064,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -18969,7 +19085,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -18980,7 +19099,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -19002,7 +19120,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -19013,7 +19134,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -19035,7 +19155,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -19043,7 +19166,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -19063,7 +19185,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -19074,7 +19199,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -20689,7 +20813,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -20700,7 +20827,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -20722,7 +20848,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -20733,7 +20862,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -20755,7 +20883,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -20766,7 +20897,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -20788,7 +20918,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -20796,7 +20929,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -20816,7 +20948,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -20827,7 +20962,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -20908,12 +21042,15 @@
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
       "want": "new men kept out of the consulship",
       "skills": {
-       "rhetoric": 8,
+       "rhetoric": 6,
        "martial": 4,
        "intrigus": 6
       },
       "traits": [
-       "father_of_senate"
+       {
+        "id": "father_of_senate",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -20943,11 +21080,14 @@
       "want": "an army to lead against Carthage",
       "skills": {
        "rhetoric": 5,
-       "martial": 8,
+       "martial": 3,
        "intrigus": 4
       },
       "traits": [
-       "conqueror"
+       {
+        "id": "conqueror",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -20979,7 +21119,10 @@
        "intrigus": 5
       },
       "traits": [
-       "ancient_blood"
+       {
+        "id": "ancient_blood",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21039,12 +21182,15 @@
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
       "want": "grain and land for the city poor",
       "skills": {
-       "rhetoric": 7,
+       "rhetoric": 3,
        "martial": 4,
        "intrigus": 6
       },
       "traits": [
-       "silver_tongue"
+       {
+        "id": "silver_tongue",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21070,12 +21216,15 @@
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
       "want": "the sea lanes to Sicily kept open",
       "skills": {
-       "rhetoric": 5,
+       "rhetoric": 3,
        "martial": 3,
-       "intrigus": 7
+       "intrigus": 4
       },
       "traits": [
-       "sharp_mind"
+       {
+        "id": "sharp_mind",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21140,10 +21289,13 @@
       "skills": {
        "rhetoric": 7,
        "martial": 6,
-       "intrigus": 5
+       "intrigus": 2
       },
       "traits": [
-       "ruthless"
+       {
+        "id": "ruthless",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21176,7 +21328,10 @@
        "intrigus": 7
       },
       "traits": [
-       "nobilitas"
+       {
+        "id": "nobilitas",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21243,10 +21398,13 @@
       "skills": {
        "rhetoric": 8,
        "martial": 3,
-       "intrigus": 9
+       "intrigus": 6
       },
       "traits": [
-       "ruthless"
+       {
+        "id": "ruthless",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21274,11 +21432,14 @@
       "want": "a second command in the field",
       "skills": {
        "rhetoric": 4,
-       "martial": 7,
+       "martial": 3,
        "intrigus": 5
       },
       "traits": [
-       "soldier_born"
+       {
+        "id": "soldier_born",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21303,12 +21464,15 @@
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
       "want": "the aedileship, ahead of any rival",
       "skills": {
-       "rhetoric": 5,
+       "rhetoric": 3,
        "martial": 5,
-       "intrigus": 6
+       "intrigus": 3
       },
       "traits": [
-       "sharp_mind"
+       {
+        "id": "sharp_mind",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21345,7 +21509,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -21356,7 +21523,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -21378,7 +21544,10 @@
      "intrigus": 6
     },
     "traits": [
-     "content"
+     {
+      "id": "content",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "protect_family",
@@ -21389,7 +21558,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "survive_dynasty"
     ],
@@ -21411,7 +21579,10 @@
      "intrigus": 2
     },
     "traits": [
-     "aggressive"
+     {
+      "id": "aggressive",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "personal_power",
@@ -21422,7 +21593,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "first_consul"
     ],
@@ -21444,7 +21614,10 @@
      "intrigus": 5
     },
     "traits": [
-     "cautious"
+     {
+      "id": "cautious",
+      "source": "birth"
+     }
     ],
     "ambition": null,
     "relationship": 75,
@@ -21452,7 +21625,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
@@ -21472,7 +21644,10 @@
      "intrigus": 4
     },
     "traits": [
-     "ambitious"
+     {
+      "id": "ambitious",
+      "source": "birth"
+     }
     ],
     "ambition": {
      "type": "gain_dignitas",
@@ -21483,7 +21658,6 @@
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "inheritedTraits": [],
     "ambitionIds": [
      "wealthy_house"
     ],
@@ -21564,12 +21738,15 @@
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
       "want": "new men kept out of the consulship",
       "skills": {
-       "rhetoric": 8,
+       "rhetoric": 6,
        "martial": 4,
        "intrigus": 6
       },
       "traits": [
-       "father_of_senate"
+       {
+        "id": "father_of_senate",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21599,11 +21776,14 @@
       "want": "an army to lead against Carthage",
       "skills": {
        "rhetoric": 5,
-       "martial": 8,
+       "martial": 3,
        "intrigus": 4
       },
       "traits": [
-       "conqueror"
+       {
+        "id": "conqueror",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21635,7 +21815,10 @@
        "intrigus": 5
       },
       "traits": [
-       "ancient_blood"
+       {
+        "id": "ancient_blood",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21695,12 +21878,15 @@
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
       "want": "grain and land for the city poor",
       "skills": {
-       "rhetoric": 7,
+       "rhetoric": 3,
        "martial": 4,
        "intrigus": 6
       },
       "traits": [
-       "silver_tongue"
+       {
+        "id": "silver_tongue",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21726,12 +21912,15 @@
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
       "want": "the sea lanes to Sicily kept open",
       "skills": {
-       "rhetoric": 5,
+       "rhetoric": 3,
        "martial": 3,
-       "intrigus": 7
+       "intrigus": 4
       },
       "traits": [
-       "sharp_mind"
+       {
+        "id": "sharp_mind",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21796,10 +21985,13 @@
       "skills": {
        "rhetoric": 7,
        "martial": 6,
-       "intrigus": 5
+       "intrigus": 2
       },
       "traits": [
-       "ruthless"
+       {
+        "id": "ruthless",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21832,7 +22024,10 @@
        "intrigus": 7
       },
       "traits": [
-       "nobilitas"
+       {
+        "id": "nobilitas",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21899,10 +22094,13 @@
       "skills": {
        "rhetoric": 8,
        "martial": 3,
-       "intrigus": 9
+       "intrigus": 6
       },
       "traits": [
-       "ruthless"
+       {
+        "id": "ruthless",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21930,11 +22128,14 @@
       "want": "a second command in the field",
       "skills": {
        "rhetoric": 4,
-       "martial": 7,
+       "martial": 3,
        "intrigus": 5
       },
       "traits": [
-       "soldier_born"
+       {
+        "id": "soldier_born",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",
@@ -21959,12 +22160,15 @@
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
       "want": "the aedileship, ahead of any rival",
       "skills": {
-       "rhetoric": 5,
+       "rhetoric": 3,
        "martial": 5,
-       "intrigus": 6
+       "intrigus": 3
       },
       "traits": [
-       "sharp_mind"
+       {
+        "id": "sharp_mind",
+        "source": "birth"
+       }
       ],
       "heldOffices": [
        "vigintivirate",

@@ -5,6 +5,7 @@ import type { Character, CharacterSkills, PendingSuccession, Regency, CadetBranc
 import type { HonouredDead } from '../models/house';
 import type { GameState } from '../state/gameStore';
 import { TRAIT_DEFINITIONS } from '../data/traits';
+import { getTrait, heldTraits, traitIds, traitsExclude } from './traitEngine';
 import { BALANCE } from '../data/balance';
 import { OFFICES } from '../data/offices';
 import { getHighestOffice } from './electionEngine';
@@ -98,7 +99,6 @@ export function generateSpouse(familyName: string, rng: RngFn): Character {
     officeId: null,
     heldOffices: [],
     corruptionScore: 0,
-    inheritedTraits: [],
     ambitionIds: [],
     reputationScores: {},
     formalImperium: 0,
@@ -116,11 +116,13 @@ export function resolveInheritedTraits(
   rng: RngFn,
 ): string[] {
   const inherited: string[] = [];
+  const p1Traits = traitIds(parent1);
+  const p2Traits = traitIds(parent2);
   const heritableTraits = TRAIT_DEFINITIONS.filter(t => t.heritable);
 
   for (const trait of heritableTraits) {
-    const p1Has = parent1.inheritedTraits.includes(trait.id);
-    const p2Has = parent2.inheritedTraits.includes(trait.id);
+    const p1Has = p1Traits.includes(trait.id);
+    const p2Has = p2Traits.includes(trait.id);
 
     let threshold = 0;
     if (p1Has && p2Has) {
@@ -130,8 +132,7 @@ export function resolveInheritedTraits(
     }
 
     if (rng() < threshold) {
-      const excluded = trait.exclusiveWith ?? [];
-      if (!inherited.some(id => excluded.includes(id))) {
+      if (!inherited.some(id => traitsExclude(id, trait.id))) {
         inherited.push(trait.id);
       }
     }
@@ -142,36 +143,13 @@ export function resolveInheritedTraits(
     const candidates = heritableTraits.filter(t => !inherited.includes(t.id));
     if (candidates.length > 0) {
       const pick = candidates[Math.floor(rng() * candidates.length)];
-      const excluded = pick.exclusiveWith ?? [];
-      if (!inherited.some(id => excluded.includes(id))) {
+      if (!inherited.some(id => traitsExclude(id, pick.id))) {
         inherited.push(pick.id);
       }
     }
   }
 
   return inherited;
-}
-
-// ─── Apply trait skill modifiers ─────────────────────────────────────────────
-
-export function applyTraitModifiers(
-  character: Character,
-  traitIds: string[],
-): Character {
-  const updated = { ...character, skills: { ...character.skills } };
-
-  for (const id of traitIds) {
-    const trait = TRAIT_DEFINITIONS.find(t => t.id === id);
-    if (!trait?.skillModifiers) continue;
-    const sm = trait.skillModifiers;
-    // auctoritas removed — CharacterSkills now has only rhetoric, martial, intrigus
-    updated.skills.rhetoric = Math.max(0, Math.min(10, updated.skills.rhetoric + (sm.rhetoric ?? 0)));
-    updated.skills.martial  = Math.max(0, Math.min(10, updated.skills.martial  + (sm.martial  ?? 0)));
-    updated.skills.intrigus = Math.max(0, Math.min(10, updated.skills.intrigus + (sm.intrigus ?? 0)));
-  }
-
-  updated.inheritedTraits = traitIds;
-  return updated;
 }
 
 // ─── Child growth curve (2026-07) ───────────────────────────────────────────
@@ -355,10 +333,11 @@ export function detectPaterfamiliasDeath(
 
   const highestOfficeId = getHighestOffice(heldOffices);
   const officeDef = highestOfficeId ? OFFICES.find(o => o.id === highestOfficeId) : undefined;
+  const temperament = traitIds(dead).find(id => getTrait(id)?.temperament);
   const rememberedDetail = officeDef
     ? `who served Rome as ${officeDef.name}`
-    : dead.traits.length > 0
-      ? `remembered by the household as ${dead.traits[0]}`
+    : temperament
+      ? `remembered by the household as ${temperament}`
       : `who lived a private life`;
 
   return {
@@ -584,14 +563,13 @@ export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameStat
     isPlayer: true,
     age: cadet.age,
     skills: { ...cadet.skills },
-    traits: [cadet.trait],
+    traits: heldTraits([cadet.trait], 'birth'),
     ambition: null,
     relationship: 100,
     familyTrust: 70, // starts under some suspicion — a distant cousin, not the line everyone expected
     officeId: null,
     heldOffices: [],
     corruptionScore: 0,
-    inheritedTraits: [],
     ambitionIds: [],
     reputationScores: {},
     formalImperium: 0,
@@ -606,14 +584,13 @@ export function promoteCadetToParterfamilias(cadet: CadetBranch, state: GameStat
     isPlayer: false,
     age: Math.max(18, cadet.age - 5),
     skills: { rhetoric: 3, martial: 0, intrigus: 3 },
-    traits: ['content'],
+    traits: heldTraits(['content'], 'birth'),
     ambition: null,
     relationship: 80,
     familyTrust: 80,
     officeId: null,
     heldOffices: [],
     corruptionScore: 0,
-    inheritedTraits: [],
     ambitionIds: [],
     reputationScores: {},
     formalImperium: 0,

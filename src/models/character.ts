@@ -2,6 +2,15 @@ import { TroopUnit } from './troop';
 import type { OfficeId } from './office';
 
 export type PersonalityTrait = 'aggressive' | 'content' | 'ambitious' | 'cautious';
+/** How a person came by a trait. */
+export type TraitSource = 'birth' | 'event' | 'behaviour';
+
+export interface HeldTrait {
+  /** An id in data/traits.ts's TRAIT_DEFINITIONS. */
+  id: string;
+  source: TraitSource;
+}
+
 export type AmbitionType = 'gain_dignitas' | 'protect_family' | 'personal_power';
 
 // ─── Military Overhaul M4 — captivity status ─────────────────────────────────
@@ -39,7 +48,9 @@ export interface Character {
   isPlayer: boolean;
   age: number;
   skills: CharacterSkills;
-  traits: PersonalityTrait[];
+  /** Every trait he holds. Their skill changes are worked out live
+   *  (engine/skillEngine.ts); `skills` is the base without them. */
+  traits: HeldTrait[];
   ambition: AmbitionGoal | null;
   relationship: number;  // -100 to 100 (to player)
   familyTrust: number;   // 0–100
@@ -57,7 +68,6 @@ export interface Character {
    *  getOfficeStatus and secretEngine's provincial_plunder eligibility gate. */
   heldOffices: OfficeId[];
   corruptionScore: number;                      // 0–100, triggers prosecution risk
-  inheritedTraits: string[];                    // trait IDs from parents (Feature 5)
   ambitionIds: string[];                        // active ambition IDs (Feature 3)
   reputationScores: Record<string, number>;     // clanId → -100 to 100 (Feature 2)
 

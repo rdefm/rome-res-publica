@@ -1,4 +1,5 @@
 import { effectiveSkill } from './skillEngine';
+import { traitIds } from './traitEngine';
 import { deriveRng, type RngFn, type RngStream } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Client, ClientType } from '../models/client';
@@ -2026,7 +2027,7 @@ export function processSeason(state: GameState): {
       const beatIds = drawTrialBeats(TRIAL_BEATS, {
         chargeTags: chargeDef.beatTags,
         approach: grownTrial.approach,
-        opponentTraitIds: opponentFound?.leader.traits ?? [],
+        opponentTraitIds: traitIds(opponentFound?.leader),
         hasUnattackedWitness,
         discoveredBribeClanIds,
         discoveredPraetorBribe,

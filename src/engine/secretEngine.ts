@@ -15,7 +15,8 @@ import type { Secret, SecretType, SecretSubject, SecretHolder, PendingSecretDema
 import type { ClanLeader, LeaderBias } from '../models/clan';
 import type { BillType } from '../models/bill';
 import type { ChargeId, TrialState } from '../models/trial';
-import type { Character, PersonalityTrait } from '../models/character';
+import type { Character } from '../models/character';
+import { traitIds } from './traitEngine';
 import { SECRET_TYPE_DEFS, SECRET_TYPES, SECRET_CLASS_BY_TYPE, TRAIT_TYPE_BIAS } from '../data/secretDefinitions';
 import { CLAUDIUS_ARC_SECRET_ID, CLAUDIUS_LEADER_ID } from '../data/claudiusArc';
 import { BALANCE } from '../data/balance';
@@ -78,7 +79,7 @@ function pickWeightedType(
   officeHistoryEligible: boolean,
   rng: () => number,
   pool: SecretType[] = SECRET_TYPES,
-  traitBias: PersonalityTrait[] = []
+  traitBias: string[] = []
 ): SecretType {
   const eligible = pool.filter(
     t => !SECRET_TYPE_DEFS[t].requiresOfficeHistory || officeHistoryEligible
@@ -119,7 +120,7 @@ export interface GenerateSecretOptions {
    *  TRAIT_TYPE_BIAS maps these traits to (see pickWeightedType) — used by
    *  npcGatherTick to flavor a targeted family member's Secret by their
    *  personality (e.g. an aggressive character skews toward `violence`). */
-  traitBias?: PersonalityTrait[];
+  traitBias?: string[];
 }
 
 export function generateSecret(
@@ -262,7 +263,7 @@ export interface NpcGatherTickResult {
 function pickBlackmailTarget(candidates: Character[], rng: () => number): Character {
   const traitWeights = BALANCE.secrets.blackmailTargetTraitWeight as Record<string, number>;
   const weights = candidates.map(c => {
-    const traitMultiplier = c.traits.reduce((mult, t) => mult * (traitWeights[t] ?? 1), 1);
+    const traitMultiplier = traitIds(c).reduce((mult, t) => mult * (traitWeights[t] ?? 1), 1);
     return traitMultiplier + (c.corruptionScore ?? 0) / 200;
   });
   const total = weights.reduce((a, b) => a + b, 0);
@@ -346,7 +347,7 @@ export function npcGatherTick(state: GameState, rng: () => number): NpcGatherTic
           state.turnNumber,
           officeHistoryEligible,
           rng,
-          { traitBias: target.traits }
+          { traitBias: traitIds(target) }
         );
         // Phase 4, Chunk P4-B — starts hidden from the player; revealed by a
         // demand firing (turnSequencer's NPC decision step) or a successful

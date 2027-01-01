@@ -327,7 +327,7 @@ describe('deriveNpcRomanProfile', () => {
   });
 
   test('a martial-flavoured trait bumps the advance weight above default', () => {
-    const withTrait = deriveNpcRomanProfile(makeLeader({ traits: ['conqueror'] }));
+    const withTrait = deriveNpcRomanProfile(makeLeader({ traits: [{ id: 'conqueror', source: 'birth' as const }] }));
     const withoutTrait = deriveNpcRomanProfile(makeLeader({ traits: [] }));
     expect(withTrait.objectiveWeights.advance).toBeGreaterThan(withoutTrait.objectiveWeights.advance);
     expect(withTrait.objectiveWeights.hold).toBe(withoutTrait.objectiveWeights.hold);

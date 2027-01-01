@@ -3,7 +3,6 @@
 // lives in engine/secretEngine.ts.
 
 import type { SecretType, SecretClass } from '../models/secret';
-import type { PersonalityTrait } from '../models/character';
 import { MONEY } from './terms';
 
 export interface SecretTypeDefinition {
@@ -134,7 +133,7 @@ export const SECRET_TYPE_DEFS: Record<SecretType, SecretTypeDefinition> = {
  * embezzlement Secret occasionally. impiety/provincial_plunder have no
  * strong personality affinity and stay in the general, unbiased pool.
  */
-export const TRAIT_TYPE_BIAS: Partial<Record<PersonalityTrait, SecretType>> = {
+export const TRAIT_TYPE_BIAS: Partial<Record<string, SecretType>> = {
   aggressive: 'violence',
   ambitious: 'electoral_fraud',
   cautious: 'embezzlement',

@@ -1,34 +1,9 @@
-import type { PersonalityTrait, AmbitionType } from '../models/character';
-
-export type SenateAction = 'vote_for' | 'vote_against' | 'filibuster';
-
-export const PERSONALITY_ACTION_WEIGHTS: Record<
-  PersonalityTrait,
-  Record<SenateAction, number>
-> = {
-  aggressive: { vote_for: -5, vote_against: 10, filibuster: 15 },
-  content:    { vote_for: 10, vote_against: -5, filibuster: -15 },
-  ambitious:  { vote_for:  5, vote_against:  0, filibuster:  5 },
-  cautious:   { vote_for:  0, vote_against:  5, filibuster: -5 },
-};
-
-export const AMBITION_ACTION_WEIGHTS: Record<
-  AmbitionType,
-  Record<SenateAction, number>
-> = {
-  gain_dignitas:   { vote_for:  8, vote_against: -3, filibuster:  0 },
-  protect_family:  { vote_for:  5, vote_against:  0, filibuster: -5 },
-  personal_power:  { vote_for:  0, vote_against:  8, filibuster: 10 },
-};
-
-export const RELATIONSHIP_WEIGHT = 0.2;
-export const NOISE_FACTOR = 8;
-
 // ─── Trait definitions (Feature 5) ───────────────────────────────────────────
 
 export interface TraitDefinition {
   id: string;
   name: string;
+  icon: string;
   description: string;
   heritable: boolean;
   inheritanceWeight: number; // 0–1 probability multiplier when a parent has it
@@ -43,12 +18,18 @@ export interface TraitDefinition {
     fides: number;             // consolidated from the former gravitas/gratia bonuses
     imperium: number;
   }>;
-  exclusiveWith?: string[]; // trait IDs that cannot coexist with this one
+  /** Trait ids that cannot be held with this one. Read through
+   *  traitEngine.traitsExclude, which applies it both ways. */
+  exclusiveWith?: string[];
+  /** One of the four temperaments: given to cadets, never rolled for a
+   *  generated leader. */
+  temperament?: boolean;
 }
 
 export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   {
     id: 'sharp_mind',
+    icon: '🧠',
     name: 'Sharp Mind',
     description: 'A razor intellect that cuts through deception and rhetoric alike.',
     heritable: true,
@@ -57,6 +38,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'soldier_born',
+    icon: '🛡️',
     name: 'Soldier Born',
     description: 'Raised on martial discipline. The battlefield holds no fear.',
     heritable: true,
@@ -66,6 +48,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'silver_tongue',
+    icon: '🍯',
     name: 'Silver Tongue',
     description: 'Words flow like honey — and sting like a blade.',
     heritable: true,
@@ -75,6 +58,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'iron_will',
+    icon: '⛓️',
     name: 'Iron Will',
     description: 'Unmovable under pressure. All endeavours pursued with relentless focus.',
     heritable: true,
@@ -83,6 +67,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'ancient_blood',
+    icon: '🏺',
     name: 'Ancient Blood',
     description: 'The weight of generations commands respect without a word.',
     heritable: true,
@@ -92,6 +77,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'ruthless',
+    icon: '🗡️',
     name: 'Ruthless',
     description: 'Sentiment is a luxury this mind cannot afford.',
     heritable: true,
@@ -101,6 +87,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'great_orator',
+    icon: '📣',
     name: 'Great Orator',
     description: 'The Senate falls silent when this voice rises.',
     heritable: true,
@@ -110,6 +97,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'conqueror',
+    icon: '⚔️',
     name: 'Conqueror',
     description: 'Born to lead armies. Defeat is not in the vocabulary.',
     heritable: true,
@@ -120,6 +108,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'nobilitas',
+    icon: '🏛️',
     name: 'Nobilitas',
     description: 'The Consular ancestry speaks louder than any speech.',
     heritable: true,
@@ -130,11 +119,52 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
   },
   {
     id: 'father_of_senate',
+    icon: '📜',
     name: 'Father of the Senate',
     description: 'Earned through a lifetime of service. The chamber bends to their counsel.',
     heritable: false,
     inheritanceWeight: 0,
     skillModifiers: { auctoritas: 3, rhetoric: 2 },
     resourceBonuses: { fides: 5 },
+  },
+  {
+    id: 'aggressive',
+    icon: '🔥',
+    name: 'Aggressive',
+    description: 'Quick to take offence and quicker to act.',
+    heritable: false,
+    inheritanceWeight: 0,
+    skillModifiers: {},
+    temperament: true,
+  },
+  {
+    id: 'content',
+    icon: '🌿',
+    name: 'Content',
+    description: 'Asks little of the world.',
+    heritable: false,
+    inheritanceWeight: 0,
+    skillModifiers: {},
+    temperament: true,
+  },
+  {
+    id: 'ambitious',
+    icon: '🦅',
+    name: 'Ambitious',
+    description: 'Means to rise, and watches for the chance.',
+    heritable: false,
+    inheritanceWeight: 0,
+    skillModifiers: {},
+    temperament: true,
+  },
+  {
+    id: 'cautious',
+    icon: '🦉',
+    name: 'Cautious',
+    description: 'Careful with money and careful with words.',
+    heritable: false,
+    inheritanceWeight: 0,
+    skillModifiers: {},
+    temperament: true,
   },
 ];

@@ -1,4 +1,5 @@
 import { effectiveSkill } from '../../engine/skillEngine';
+import { getTrait, traitIds } from '../../engine/traitEngine';
 import React from 'react';
 import { View, Text, ImageBackground, TouchableOpacity, StyleSheet } from 'react-native';
 import type { Character } from '../../models/character';
@@ -60,9 +61,11 @@ export default function CharacterCard({ character, selected, onPress }: Characte
               </InfoTap>
             )}
             <View style={styles.traits}>
-              {character.traits.map(t => (
-                <View key={t} style={[styles.badge, { borderColor: traitColor(t) }]}>
-                  <Text style={[styles.badgeText, { color: traitColor(t) }]}>{t}</Text>
+              {traitIds(character).map(id => (
+                <View key={id} style={[styles.badge, { borderColor: traitColor(id) }]}>
+                  <Text style={[styles.badgeText, { color: traitColor(id) }]}>
+                    {getTrait(id)?.name ?? id}
+                  </Text>
                 </View>
               ))}
             </View>

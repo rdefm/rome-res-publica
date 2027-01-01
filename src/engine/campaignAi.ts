@@ -8,6 +8,7 @@
 // explicit rng (design invariant 3).
 
 import { effectiveSkill } from './skillEngine';
+import { traitIds } from './traitEngine';
 import type { Army, ArmyUnit, MovementOrder } from '../models/army';
 import type { RegionId, TheatreState } from '../models/theatre';
 import type { CityState } from '../models/city';
@@ -230,7 +231,7 @@ export function deriveNpcRomanProfile(leader: ClanLeader): GeneralProfile {
   // marked verify) — data/traits.ts has no defensive/cautious trait at all,
   // only martial-flavoured ones ('conqueror', 'soldier_born'); used here as
   // a partial advance-weight signal, "else default" for everything else.
-  const advanceBonus = leader.traits?.some(t => t === 'conqueror' || t === 'soldier_born') ? ai.traitAdvanceBonus : 0;
+  const advanceBonus = traitIds(leader).some(id => id === 'conqueror' || id === 'soldier_born') ? ai.traitAdvanceBonus : 0;
 
   return {
     id: `npc-roman-${leader.id}`,

@@ -34,7 +34,6 @@ function makeCharacter(overrides: Record<string, any> = {}) {
     familyTrust: 100,
     officeId: null,
     corruptionScore: 0,
-    inheritedTraits: [],
     ambitionIds: [],
     reputationScores: {},
     formalImperium: 0,
@@ -361,7 +360,7 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
       family: [{ id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 44,
         skills: { rhetoric: 6, martial: 4, intrigus: 8 }, traits: [], ambition: null,
         relationship: 100, familyTrust: 100, officeId: 'praetor', corruptionScore: 0,
-        inheritedTraits: [], ambitionIds: [], reputationScores: {}, formalImperium: 0,
+ambitionIds: [], reputationScores: {}, formalImperium: 0,
         militaryImperium: 0, raisedLegions: [], veterans: [] }],
       clans: [makeClan('clan-1', leader)],
     });
@@ -418,7 +417,7 @@ describe('resolveOfficeAction — PLAYER_CHOSEN_* sentinels resolve with a suppl
       family: [{ id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 44,
         skills: { rhetoric: 6, martial: 4, intrigus: 8 }, traits: [], ambition: null,
         relationship: 100, familyTrust: 100, officeId: 'tribune', corruptionScore: 0,
-        inheritedTraits: [], ambitionIds: [], reputationScores: {}, formalImperium: 0,
+ambitionIds: [], reputationScores: {}, formalImperium: 0,
         militaryImperium: 0, raisedLegions: [], veterans: [] }],
       clans: [makeClan('clan-1', makeLeader('leader-1', { relationship: 40 }))],
     });

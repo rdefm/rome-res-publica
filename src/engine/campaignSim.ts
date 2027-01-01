@@ -94,9 +94,9 @@ const SAFETY_SEASON_CAP = 200;
 const COMPETENT_ROMAN_LEADER: ClanLeader = {
   id: 'sim-roman-general', name: 'The Competent General', title: 'Proconsul', emoji: '⚔️', age: 45,
   sphere: 'military', relationship: 0, favour: 0, blackmail: false, bias: 'optimates', rank: 'patrician',
-  votes: 0, bio: '', skills: { rhetoric: 5, martial: 9, intrigus: 5 },
+  votes: 0, bio: '', skills: { rhetoric: 5, martial: 4, intrigus: 5 },
   heldOffices: [], currentOffice: null, turnsLeftInOffice: null,
-  traits: ['conqueror'],
+  traits: [{ id: 'conqueror', source: 'birth' }],
 };
 const COMPETENT_ROMAN_CLAN: Clan = {
   id: 'sim-roman-clan', name: 'The Legion', gensName: 'Simulata', sigil: '⚔️', influence: 50,

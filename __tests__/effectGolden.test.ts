@@ -44,7 +44,7 @@ function makeState(): GameState {
     ],
     cadetBranch: {
       id: 'cadet-1', name: 'Gaius', age: 30, skills: { rhetoric: 3, martial: 3, intrigus: 3 },
-      trait: player.traits[0], characterization: '', metCount: 0, standing: 50, alive: true,
+      trait: player.traits[0].id, characterization: '', metCount: 0, standing: 50, alive: true,
     },
     pendingSuccession: {
       deceasedId: player.id, deceasedName: player.name, deceasedAge: 60,

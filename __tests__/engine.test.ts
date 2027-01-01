@@ -7,7 +7,6 @@ import {
 } from '../src/engine/resourceEngine';
 import { BALANCE } from '../src/data/balance';
 import { getCrisisStatusEffects } from '../src/engine/crisisEngine';
-import { scoreAction, chooseAction } from '../src/engine/aiScoring';
 import { parseEffect } from '../src/engine/effectTokens';
 import type { CrisisState, CrisisTrackId } from '../src/models/crisis';
 import type { GameState } from '../src/state/gameStore';
@@ -51,11 +50,10 @@ const makeState = (overrides: Record<string, any> = {}) => ({
     {
       id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 42,
       skills: { rhetoric: 6, martial: 3, intrigus: 4 },
-      traits: ['ambitious'],
+      traits: [{ id: 'ambitious', source: 'birth' as const }],
       ambition: { type: 'gain_dignitas', priority: 0.7 },
       relationship: 100, familyTrust: 100,
       officeId: null,
-      inheritedTraits: [],
       ambitionIds: [],
       reputationScores: {},
     },
@@ -351,36 +349,6 @@ describe('parseEffect', () => {
   });
 });
 
-// ─── AI Scoring ──────────────────────────────────────────────────────────────
-
-describe('scoreAction', () => {
-  const aggressiveChar = {
-    id: 'npc-son', name: 'Gaius', role: 'son' as const, isPlayer: false, age: 17,
-    skills: { rhetoric: 3, martial: 5, intrigus: 2 },
-    traits: ['aggressive' as const],
-    ambition: { type: 'personal_power' as const, priority: 0.5 },
-    relationship: 70, familyTrust: 90,
-    officeId: null,
-    inheritedTraits: [],
-    ambitionIds: [],
-    reputationScores: {},
-  } as unknown as Character;
-  test('aggressive character scores filibuster above vote_for on average', () => {
-    let filibusterWins = 0;
-    const trials = 200;
-    for (let i = 0; i < trials; i++) {
-      const sf = scoreAction(aggressiveChar, 'filibuster', makeState() as any, Math.random);
-      const sv = scoreAction(aggressiveChar, 'vote_for', makeState() as any, Math.random);
-      if (sf > sv) filibusterWins++;
-    }
-    expect(filibusterWins).toBeGreaterThan(trials * 0.6);
-  });
-  test('chooseAction returns one of the available actions', () => {
-    const action = chooseAction(aggressiveChar, ['vote_for', 'vote_against', 'filibuster'], makeState() as any, Math.random);
-    expect(['vote_for', 'vote_against', 'filibuster']).toContain(action);
-  });
-});
-
 // ─── Phase 3, Chunk P3-C — regency income penalty ───────────────────────────
 
 describe('calcResourceIncome — regency (P3-C)', () => {
@@ -425,13 +393,13 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
       family: [
         { id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 42,
           skills: { rhetoric: 6, martial: 3, intrigus: 4 }, traits: [], ambition: null,
-          relationship: 100, familyTrust: 100, officeId: null, inheritedTraits: [], ambitionIds: [], reputationScores: {} },
+          relationship: 100, familyTrust: 100, officeId: null,ambitionIds: [], reputationScores: {} },
         { id: 'son-1', name: 'Gaius', role: 'son', isPlayer: false, age: 20,
           skills: { rhetoric: 4, martial: 4, intrigus: 3 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null, inheritedTraits: [], ambitionIds: [], reputationScores: {} },
+          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
         { id: 'son-2', name: 'Lucius', role: 'son', isPlayer: false, age: 10,
           skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null, inheritedTraits: [], ambitionIds: [], reputationScores: {} },
+          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,
@@ -510,10 +478,10 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
       family: [
         { id: 'spouse-1', name: 'Livia', role: 'spouse', isPlayer: false, age: 38,
           skills: { rhetoric: 2, martial: 1, intrigus: 3 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null, inheritedTraits: [], ambitionIds: [], reputationScores: {} },
+          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
         { id: 'heir-1', name: 'Gaius', role: 'son', isPlayer: false, age: 12,
           skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null, inheritedTraits: [], ambitionIds: [], reputationScores: {} },
+          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,
@@ -529,7 +497,7 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
       family: [
         { id: 'heir-1', name: 'Gaius', role: 'son', isPlayer: false, age: 12,
           skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, familyTrust: 80, officeId: null, inheritedTraits: [], ambitionIds: [], reputationScores: {} },
+          relationship: 90, familyTrust: 80, officeId: null,ambitionIds: [], reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,

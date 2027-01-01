@@ -2,11 +2,10 @@ import type { Clan } from '../models/clan';
 import { COLORS } from '../utils/theme';
 
 // ── Phase 4, Chunk P4-E ────────────────────────────────────────────────────
-// `traits` (data/traits.ts's TRAIT_DEFINITIONS ids) are hand-picked to fit
-// each leader's existing bio/skills — no skillModifiers applied here (see
-// models/clan.ts's ClanLeader.traits doc comment for why starting leaders'
-// hand-tuned skill numbers are left untouched). Junior/unestablished leaders
-// are left without a trait rather than one being invented to fill the slot.
+// `traits` (data/traits.ts ids) are hand-picked to fit each leader's bio.
+// `skills` is the base without them: a Conqueror with martial 3 shows 8.
+// Junior/unestablished leaders are left without a trait rather than one being
+// invented to fill the slot.
 
 export const STARTING_CLANS: Clan[] = [
   {
@@ -33,8 +32,8 @@ export const STARTING_CLANS: Clan[] = [
         votes: 18,
         bio: 'Patriarch of the Cornelii. Suspicious of new men and popular reforms.',
         want: 'new men kept out of the consulship',
-        skills: { rhetoric: 8, martial: 4, intrigus: 6 },
-        traits: ['father_of_senate'],
+        skills: { rhetoric: 6, martial: 4, intrigus: 6 },
+        traits: [{ id: 'father_of_senate', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor', 'aedile', 'praetor', 'consul', 'censor'],
         currentOffice: null,
         turnsLeftInOffice: null,
@@ -54,8 +53,8 @@ export const STARTING_CLANS: Clan[] = [
         votes: 12,
         bio: 'Celebrated general. Pragmatic and direct — responds well to honest dealing.',
         want: 'an army to lead against Carthage',
-        skills: { rhetoric: 5, martial: 8, intrigus: 4 },
-        traits: ['conqueror'],
+        skills: { rhetoric: 5, martial: 3, intrigus: 4 },
+        traits: [{ id: 'conqueror', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor', 'aedile', 'praetor'],
         currentOffice: 'consul',
         turnsLeftInOffice: 2,
@@ -76,7 +75,7 @@ export const STARTING_CLANS: Clan[] = [
         bio: 'High priest of Jupiter. Religious authority gives him veto over auspicious dates.',
         want: 'no public business done on an ill-omened day',
         skills: { rhetoric: 6, martial: 2, intrigus: 5 },
-        traits: ['ancient_blood'],
+        traits: [{ id: 'ancient_blood', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor'],
         currentOffice: null,
         turnsLeftInOffice: null,
@@ -128,8 +127,8 @@ export const STARTING_CLANS: Clan[] = [
         votes: 15,
         bio: 'Firebrand tribune beloved by the urban poor. Has helped your family before.',
         want: 'grain and land for the city poor',
-        skills: { rhetoric: 7, martial: 4, intrigus: 6 },
-        traits: ['silver_tongue'],
+        skills: { rhetoric: 3, martial: 4, intrigus: 6 },
+        traits: [{ id: 'silver_tongue', source: 'birth' }],
         // Served as quaestor and tribune; needs aedile next
         heldOffices: ['vigintivirate', 'quaestor', 'tribune'],
         currentOffice: null,
@@ -150,8 +149,8 @@ export const STARTING_CLANS: Clan[] = [
         votes: 10,
         bio: 'Controls Valerian trading networks. Backs whoever protects trade routes.',
         want: 'the sea lanes to Sicily kept open',
-        skills: { rhetoric: 5, martial: 3, intrigus: 7 },
-        traits: ['sharp_mind'],
+        skills: { rhetoric: 3, martial: 3, intrigus: 4 },
+        traits: [{ id: 'sharp_mind', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor', 'aedile'],
         currentOffice: null,
         turnsLeftInOffice: null,
@@ -203,8 +202,8 @@ export const STARTING_CLANS: Clan[] = [
         votes: 14,
         bio: 'Old and implacable. Has nursed a grudge against your family for two decades.',
         want: 'to see your house stay small',
-        skills: { rhetoric: 7, martial: 6, intrigus: 5 },
-        traits: ['ruthless'],
+        skills: { rhetoric: 7, martial: 6, intrigus: 2 },
+        traits: [{ id: 'ruthless', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor', 'aedile', 'praetor', 'consul'],
         currentOffice: null,
         turnsLeftInOffice: null,
@@ -225,7 +224,7 @@ export const STARTING_CLANS: Clan[] = [
         bio: 'Less hostile than his patriarch — approachable if the price is right.',
         want: 'the public contracts for his friends',
         skills: { rhetoric: 6, martial: 3, intrigus: 7 },
-        traits: ['nobilitas'],
+        traits: [{ id: 'nobilitas', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor', 'aedile', 'praetor', 'consul'],
         currentOffice: 'censor',
         turnsLeftInOffice: 4,
@@ -282,8 +281,8 @@ export const STARTING_CLANS: Clan[] = [
         votes: 16,
         bio: "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
         want: 'your house answering to him',
-        skills: { rhetoric: 8, martial: 3, intrigus: 9 },
-        traits: ['ruthless'],
+        skills: { rhetoric: 8, martial: 3, intrigus: 6 },
+        traits: [{ id: 'ruthless', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor', 'aedile', 'praetor'],
         currentOffice: null,
         turnsLeftInOffice: null,
@@ -303,8 +302,8 @@ export const STARTING_CLANS: Clan[] = [
         votes: 11,
         bio: 'Pragmatic soldier. Might be negotiated with over military matters.',
         want: 'a second command in the field',
-        skills: { rhetoric: 4, martial: 7, intrigus: 5 },
-        traits: ['soldier_born'],
+        skills: { rhetoric: 4, martial: 3, intrigus: 5 },
+        traits: [{ id: 'soldier_born', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor'],
         currentOffice: 'aedile',
         turnsLeftInOffice: 3,
@@ -325,8 +324,8 @@ export const STARTING_CLANS: Clan[] = [
         votes: 5,
         bio: 'A calculating young Claudian. Watches your family with measured suspicion.',
         want: 'the aedileship, ahead of any rival',
-        skills: { rhetoric: 5, martial: 5, intrigus: 6 },
-        traits: ['sharp_mind'],
+        skills: { rhetoric: 3, martial: 5, intrigus: 3 },
+        traits: [{ id: 'sharp_mind', source: 'birth' }],
         heldOffices: ['vigintivirate', 'quaestor'],
         currentOffice: null,
         turnsLeftInOffice: null,

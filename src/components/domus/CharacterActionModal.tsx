@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import type { Character } from '../../models/character';
+import type { Character, TraitSource } from '../../models/character';
 import { useGameStore } from '../../state/gameStore';
 import { getAmbitionDefinition } from '../../engine/ambitionEngine';
-import { TRAIT_DEFINITIONS } from '../../data/traits';
+import { getTrait } from '../../engine/traitEngine';
+import InfoTap from '../shared/InfoTap';
 import { BALANCE } from '../../data/balance';
 import { calcTrainingCost } from '../../engine/resourceEngine';
 import { isGrowingUp, getChildSkillCap } from '../../engine/inheritanceEngine';
@@ -157,32 +158,39 @@ const npc = StyleSheet.create({
 
 // ─── Trait badges ─────────────────────────────────────────────────────────────
 
+const TRAIT_SOURCE_LABELS: Record<TraitSource, string> = {
+  birth: 'Held from birth',
+  event: 'Gained from events',
+  behaviour: 'Grown from how he lives',
+};
+
 function TraitBadges({ character }: { character: Character }) {
   const [expandedTrait, setExpandedTrait] = useState<string | null>(null);
-  const allTraitIds = [...character.traits, ...character.inheritedTraits];
-  if (allTraitIds.length === 0) return null;
+  if (character.traits.length === 0) return null;
   return (
     <View style={tb.container}>
-      <Text style={tb.heading}>TRAITS</Text>
+      <InfoTap termId="trait">
+        <Text style={tb.heading}>TRAITS</Text>
+      </InfoTap>
       <View style={tb.pills}>
-        {allTraitIds.map(id => {
-          const def = TRAIT_DEFINITIONS.find(t => t.id === id);
-          const isInherited = character.inheritedTraits.includes(id);
+        {character.traits.map(({ id, source }) => {
+          const def = getTrait(id);
           const isExpanded  = expandedTrait === id;
           return (
             <View key={id}>
               <TouchableOpacity
-                style={[tb.pill, isInherited && tb.pillInherited, isExpanded && tb.pillExpanded]}
+                style={[tb.pill, isExpanded && tb.pillExpanded]}
                 onPress={() => setExpandedTrait(prev => (prev === id ? null : id))}
               >
-                {isInherited && <Text style={tb.inheritIcon}>🧬 </Text>}
-                <Text style={[tb.pillText, isInherited && tb.pillTextInherited]}>
+                {def && <Text style={tb.icon}>{def.icon} </Text>}
+                <Text style={tb.pillText}>
                   {def?.name ?? id}
                 </Text>
               </TouchableOpacity>
               {isExpanded && def && (
                 <View style={tb.detail}>
                   <Text style={tb.detailDesc}>{def.description}</Text>
+                  <Text style={tb.detailDesc}>{TRAIT_SOURCE_LABELS[source]}</Text>
                   {Object.keys(def.skillModifiers ?? {}).length > 0 && (
                     <Text style={tb.detailMods}>
                       {Object.entries(def.skillModifiers ?? {})
@@ -205,11 +213,9 @@ const tb = StyleSheet.create({
   heading:            { color: PARCHMENT.gold, fontFamily: FONTS.ui, fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', marginBottom: SPACING.xs },
   pills:              { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
   pill:               { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: PARCHMENT.border, borderRadius: RADIUS.md, paddingHorizontal: SPACING.sm, paddingVertical: 3, backgroundColor: PARCHMENT.pill },
-  pillInherited:      { borderColor: COLORS.laurel },
   pillExpanded:       { backgroundColor: PARCHMENT.pillActive },
-  inheritIcon:        { fontSize: 10 },
+  icon:               { fontSize: 10 },
   pillText:           { color: PARCHMENT.body, fontFamily: FONTS.ui, fontSize: 11 },
-  pillTextInherited:  { color: COLORS.laurel },
   detail:             { backgroundColor: 'rgba(200,168,112,0.25)', borderWidth: 1, borderColor: PARCHMENT.border, borderRadius: RADIUS.sm, padding: SPACING.sm, marginTop: SPACING.xs },
   detailDesc:         { color: PARCHMENT.body, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, marginBottom: 4 },
   detailMods:         { color: COLORS.laurel, fontFamily: FONTS.ui, fontSize: 11 },

@@ -1,4 +1,5 @@
 import { effectiveSkill } from '../engine/skillEngine';
+import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
 import { create } from 'zustand';
 import type { Character, PendingSuccession, Regency, CadetBranch } from '../models/character';
@@ -1609,7 +1610,7 @@ function backfillLegacyObjectives(objectives: GameState['legacyObjectives']): Ga
  */
 function concludeTrialSession(s: GameState, trial: TrialState): Partial<GameState> {
   const opponentFound = findOpponentLeader(trial, s.clans);
-  const npcPerformance = computeNpcPerformance(opponentFound?.leader.traits ?? []);
+  const npcPerformance = computeNpcPerformance(traitIds(opponentFound?.leader));
   const playerPerformance = Math.max(
     -BALANCE.trials.performanceCap,
     Math.min(BALANCE.trials.performanceCap, trial.session?.performanceSoFar ?? 0)
@@ -3481,23 +3482,21 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const s = get();
     if (!s.pendingBirthNaming) return;
     const { role, inheritedTraits, baseSkills, parentIds } = s.pendingBirthNaming;
-    const { applyTraitModifiers } = require('../engine/inheritanceEngine');
 
-    const baseChild: import('../models/character').Character = {
+    const child: import('../models/character').Character = {
       id: `child-${s.turnNumber}-${s.family.length}`,
       name,
       role,
       isPlayer: false,
       age: 0,
       skills: baseSkills,
-      traits: [],
+      traits: heldTraits(inheritedTraits, 'birth'),
       ambition: null,
       relationship: 80,
       familyTrust: 100,
       officeId: null,
       heldOffices: [],
       corruptionScore: 0,
-      inheritedTraits: [],
       ambitionIds: [],
       reputationScores: {},
       formalImperium: 0,
@@ -3508,8 +3507,6 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       // see Character.parentIds's own doc comment.
       parentIds,
     };
-
-    const child = applyTraitModifiers(baseChild, inheritedTraits);
 
     // portrait-fixes.md Chunk 6 — a newborn is never a bespoke-override
     // character (those are the 4 fixed starting-family ids), so it always
@@ -3780,8 +3777,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // v2 ticket 45 — the dictatorship is no longer elected; a race for it has
     // no assembly to count it.
     campaigning: savedState.campaigning === 'dictator' ? null : savedState.campaigning,
-    clans: backfilledClans,
-    family: backfilledFamily,
+    clans: convertClanTraits(backfilledClans),
+    family: convertFamilyTraits(backfilledFamily),
     portraitVariantCycles: backfilledPortraitVariantCycles,
     // Campaign Map plan, Chunk C1 — the `provinces` field was renamed to
     // `cities`. A save written before this rename has a `provinces` key and

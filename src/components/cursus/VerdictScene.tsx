@@ -19,6 +19,7 @@
  * TrialSessionModal captures both client-side and passes them down.
  */
 import { effectiveSkill } from '../../engine/skillEngine';
+import { traitIds } from '../../engine/traitEngine';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Animated, TouchableWithoutFeedback } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
@@ -77,7 +78,7 @@ export default function VerdictScene({ trial, recap, consequenceLines, onContinu
   // Same deterministic inputs resolveTrialOutcome used — replaying them here
   // reproduces the exact numbers the verdict was decided on.
   const opponentRhetoric = opponentLeader ? effectiveSkill(opponentLeader, 'rhetoric') : 5;
-  const npcPerformance = computeNpcPerformance(opponentLeader?.traits ?? []);
+  const npcPerformance = computeNpcPerformance(traitIds(opponentLeader));
   const playerPerformance = recap.reduce((soFar, r) =>
     Math.max(-BALANCE.trials.performanceCap, Math.min(BALANCE.trials.performanceCap, soFar + r.swing)), 0);
   const { finalPlayer, finalNpc } = computeVerdict(trial, chargeDef.severityTier, opponentRhetoric, playerPerformance, npcPerformance);

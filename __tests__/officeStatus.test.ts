@@ -20,7 +20,6 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
     officeId: null,
     heldOffices: [],
     corruptionScore: 0,
-    inheritedTraits: [],
     ambitionIds: [],
     reputationScores: {},
     formalImperium: 0,

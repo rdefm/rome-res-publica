@@ -19,7 +19,7 @@ function resetStore(overrides: Partial<ReturnType<typeof useGameStore.getState>>
       id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 42,
       skills: { rhetoric: 6, martial: 3, intrigus: 4 }, traits: [], ambition: null,
       relationship: 100, familyTrust: 100, officeId: null, corruptionScore: 0,
-      inheritedTraits: [], ambitionIds: [], reputationScores: {},
+ambitionIds: [], reputationScores: {},
       formalImperium: 0, militaryImperium: 0, raisedLegions: [], veterans: [],
     }] as any,
     fides: 1000,
@@ -116,8 +116,7 @@ describe('actionsThisSeason — excluded actions', () => {
   test('confirmBirthNaming does not increment', () => {
     resetStore({
       pendingBirthNaming: {
-        suggestedName: 'Gaia', role: 'daughter', inheritedTraits: [],
-        baseSkills: { rhetoric: 1, martial: 1, intrigus: 1 },
+        suggestedName: 'Gaia', role: 'daughter', inheritedTraits: [], baseSkills: { rhetoric: 1, martial: 1, intrigus: 1 },
       },
     } as any);
     useGameStore.getState().confirmBirthNaming('Gaia');
