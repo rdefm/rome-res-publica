@@ -137,6 +137,8 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
         {DAY_BLOCKS.map(home => {
           const block = away ? { ...home, ...AWAY_BLOCK_TEXT[home.id] } : home;
           const options = listBlockOptions(state, block.id);
+          const studyable = options.filter(o => o.choice.option === 'study-ambition');
+          const ordinary = options.filter(o => o.choice.option !== 'study-ambition');
           const choice = plan[block.id];
           const chosen = choice ? findOption(state, block.id, choice) : null;
           // At home the evening is chosen on its own sheet, guest by guest;
@@ -248,14 +250,14 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
                 ? <OptionDetail option={chosen} />
                 : <Text style={styles.empty}>{strain ? `${block.emptyText} ${emptyStrain}` : 'Nothing here is yours to choose.'}</Text>)}
 
-              {open && options.filter(o => o.choice.option !== 'study-ambition').map(optionRow)}
-              {open && options.some(o => o.choice.option === 'study-ambition') && (
+              {open && ordinary.map(optionRow)}
+              {open && studyable.length > 0 && (
                 <>
                   <TouchableOpacity style={styles.option} onPress={() => setStudying(!studying)}>
                     <Text style={styles.title}>{STUDY_GROUP_TEXT.title}</Text>
                     <Text style={styles.detail}>{STUDY_GROUP_TEXT.detail}</Text>
                   </TouchableOpacity>
-                  {studying && options.filter(o => o.choice.option === 'study-ambition').map(optionRow)}
+                  {studying && studyable.map(optionRow)}
                 </>
               )}
               {open && away && canInvite && (

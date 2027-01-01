@@ -186,6 +186,7 @@ describe('spending a block finding out', () => {
 
   test('the character view points to it', () => {
     expect(revealAdvice({ of: 'relative', value: 60 })).toContain('spend a block');
+    expect(revealAdvice({ of: 'relative', value: 60 }, false)).not.toContain('spend a block');
   });
 
   test('an event outcome moves knowledge without giving the ambition away', () => {
@@ -194,7 +195,8 @@ describe('spending a block finding out', () => {
     expect(lines).toEqual([`You learn more of what ${son().name} wants`]);
     const patch = applyEffectString('ambition:npc-son:1', store(), { rng: always });
     expect(patch.family!.find(c => c.id === 'npc-son')!.personalAmbition).toEqual({ ...before, knowledge: 'hinted' });
-    expect(patch.pendingTraitReports!.join()).toContain(son().name);
+    expect(patch.pendingAmbitionReports!.join()).toContain(son().name);
+    expect(patch.pendingTraitReports).toBeUndefined();
     expect(describeEffects('ambition:npc-son:-1', store())).toEqual([]);
   });
 });

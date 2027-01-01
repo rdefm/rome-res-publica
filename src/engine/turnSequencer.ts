@@ -2342,8 +2342,9 @@ export function processSeason(state: GameState): {
   // What the pater has found out about what people want.
   {
     const { family, clans, notices } = passAmbitions(s.family, s.clans, stream('ambitions'), s.rngSeed);
-    s = { ...s, family, clans };
-    events.push(...notices);
+    // What events showed comes first.
+    events.push(...(s.pendingAmbitionReports ?? []), ...notices);
+    s = { ...s, family, clans, pendingAmbitionReports: [] };
   }
 
   // Follow-up cards come due last, after every death this season.

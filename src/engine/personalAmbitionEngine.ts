@@ -38,18 +38,24 @@ export function ambitionShown(person: { personalAmbition?: PersonalAmbition | nu
 
 type Closeness = { of: 'relative'; value: number } | { of: 'leader'; value: number };
 
+function chanceBy(
+  rule: { closenessFrom: number; perCloseness: number; perIntrigus: number },
+  closeness: number, paterIntrigus: number,
+): number {
+  return Math.max(0, closeness - rule.closenessFrom) * rule.perCloseness + paterIntrigus * rule.perIntrigus;
+}
+
 /** The season's chance, 0–1, of learning one step more. */
 export function revealChance(closeness: Closeness, paterIntrigus: number): number {
-  const rule = BALANCE.ambitions[closeness.of];
-  const near = Math.max(0, closeness.value - rule.closenessFrom) * rule.perCloseness;
-  return Math.min(BALANCE.ambitions.maxChance, near + paterIntrigus * rule.perIntrigus);
+  return Math.min(BALANCE.ambitions.maxChance,
+    chanceBy(BALANCE.ambitions[closeness.of], closeness.value, paterIntrigus));
 }
 
 /** The chance, 0–1, that a block spent finding out learns one step more. */
 export function studyChance(closeness: Closeness, paterIntrigus: number): number {
   const rule = BALANCE.ambitions.study[closeness.of];
-  const near = Math.max(0, closeness.value - rule.closenessFrom) * rule.perCloseness;
-  return Math.min(BALANCE.ambitions.study.maxChance, rule.base + near + paterIntrigus * rule.perIntrigus);
+  return Math.min(BALANCE.ambitions.study.maxChance,
+    rule.base + chanceBy(rule, closeness.value, paterIntrigus));
 }
 
 const STEPS: AmbitionKnowledge[] = ['unknown', 'hinted', 'known'];
@@ -73,15 +79,17 @@ export function moveKnowledge<T extends { name: string; personalAmbition?: Perso
   return { person: { ...person, personalAmbition: { ...held, knowledge } }, notice };
 }
 
-/** What the view says would reveal more. */
-export function revealAdvice(closeness: Closeness): string {
+/** What the view says would reveal more. `canStudy` is false for someone a
+ *  block cannot be spent on: a relative away from Rome, a proscribed leader. */
+export function revealAdvice(closeness: Closeness, canStudy = true): string {
   const near = closeness.value > BALANCE.ambitions[closeness.of].closenessFrom;
   const how = closeness.of === 'relative'
     ? (near ? 'The closer they are to you (loyalty), and the higher your Intrigus, the likelier.'
       : 'Their loyalty is too low for closeness to tell you anything. Only your Intrigus can.')
     : (near ? 'The higher his regard for you, and your Intrigus, the likelier.'
       : 'His regard is too low for closeness to tell you anything. Only your Intrigus can.');
-  return `Each season may show you more. ${how} You can also spend a block of your day in Rome finding out.`;
+  const study = canStudy ? ' You can also spend a block of your day in Rome finding out.' : '';
+  return `Each season may show you more. ${how}${study}`;
 }
 
 /** Old enough to want something of their own. A child born in play is growing

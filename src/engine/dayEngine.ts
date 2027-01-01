@@ -11,6 +11,7 @@ import type {
   BlockChoice, BlockId, BlockResult, DayOption, DayOptionId, PlanNotices, SeasonPlan, StrainChange, Summons, SummonsDef,
 } from '../models/day';
 import type { Bill } from '../models/bill';
+import type { ClanLeader } from '../models/clan';
 import type { RngFn } from '../utils/seededRng';
 import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import { moveReport } from './senateDebateEngine';
@@ -366,13 +367,20 @@ export function findOption(state: GameState, block: BlockId, choice: BlockChoice
 
 /** A name for a choice that can no longer be looked up among the options. */
 function lostTitle(state: GameState, choice: BlockChoice): string {
-  const son = state.family.find(c => c.id === choice.targetId);
-  const person = son ?? state.clans.flatMap(c => c.leaders).find(l => l.id === choice.targetId);
+  const relative = state.family.find(c => c.id === choice.targetId);
+  const person = relative ?? state.clans.flatMap(c => c.leaders).find(l => l.id === choice.targetId);
   return DAY_OPTION_TITLES[choice.option]
-    .replace('{son}', son?.name ?? 'your son')
+    .replace('{son}', relative?.name ?? 'your son')
     .replace('{block}', 'a voter block')
     .replace('{person}', person?.name ?? 'someone')
     .replace('{guests}', guestNames(state, choice.guestIds) || 'your guest');
+}
+
+/** A block spent finding out what is by now known. */
+function learnedAll(state: GameState, choice: BlockChoice): boolean {
+  if (choice.option !== 'study-ambition') return false;
+  return [...state.family, ...state.clans.flatMap(c => c.leaders)]
+    .some(p => p.id === choice.targetId && p.personalAmbition?.knowledge === 'known');
 }
 
 /** The plan with every choice that is no longer possible cleared, and why. */
@@ -383,7 +391,9 @@ export function reconcilePlan(state: GameState, plan: SeasonPlan): { plan: Seaso
     const choice = plan[id];
     if (!choice || findOption(state, id, choice)) continue;
     next[id] = null;
-    cleared[id] = `"${lostTitle(state, choice)}" is no longer possible, so it was cleared.`;
+    cleared[id] = learnedAll(state, choice)
+      ? `"${lostTitle(state, choice)}" is done: you know it now.`
+      : `"${lostTitle(state, choice)}" is no longer possible, so it was cleared.`;
   }
   return { plan: next, cleared };
 }
@@ -469,12 +479,12 @@ function study(state: GameState, pater: Character, targetId: string, rng: RngFn)
   if (!target) return { state, outcome: 'There was nothing more to learn.' };
   const moved = rng() < target.chance ? moveKnowledge(target.person, 1) : null;
   if (!moved) return { state, outcome: `You learned nothing new of ${target.person.name}.` };
-  const swap = <T extends { id: string }>(p: T): T => (p.id === targetId ? moved.person as unknown as T : p);
+  const move = <T extends Character | ClanLeader>(p: T): T => (p.id === targetId ? moveKnowledge(p, 1).person : p);
   return {
     state: {
       ...state,
-      family: state.family.map(swap),
-      clans: state.clans.map(clan => ({ ...clan, leaders: clan.leaders.map(swap) })),
+      family: state.family.map(move),
+      clans: state.clans.map(clan => ({ ...clan, leaders: clan.leaders.map(move) })),
     },
     outcome: moved.notice!,
   };

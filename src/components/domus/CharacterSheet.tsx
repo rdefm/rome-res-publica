@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
 import type { Character } from '../../models/character';
 import { characterStatus, officeLine, ransomOptions, trainingOptions } from '../../engine/characterViewEngine';
+import { isAtHome } from '../../engine/campEngine';
 import { canEverServe, serveBarrier } from '../../engine/officerEngine';
 import { characterPortraitSubject } from '../../engine/portraitEngine';
 import PersonSheet from '../person/PersonSheet';
@@ -98,7 +99,11 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
         {character.isPlayer
           ? <PlayerAmbitionTracker characterId={character.id} />
           : hasComeOfAge(character) && (
-            <PersonAmbition person={character} closeness={{ of: 'relative', value: character.loyalty }} />
+            <PersonAmbition
+              person={character}
+              closeness={{ of: 'relative', value: character.loyalty }}
+              canStudy={isAtHome(state, character)}
+            />
           )}
         <Actions character={character} />
       </CharacterView>

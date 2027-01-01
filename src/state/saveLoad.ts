@@ -280,6 +280,7 @@ export const SaveSchema = z.object({
   lifetimeDignitas: z.number(),
   grantedMilestoneTraits: z.array(z.string()).default([]),
   pendingTraitReports: z.array(z.string()).default([]),
+  pendingAmbitionReports: z.array(z.string()).default([]),
   legacyObjectives: z.array(z.object({
     definitionId: z.string(),
     currentValue: z.number(),

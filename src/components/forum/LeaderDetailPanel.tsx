@@ -189,7 +189,11 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
         strainCauses={recentCauses(leader, turnNumber)}
         onClose={onClose}
       >
-        <PersonAmbition person={leader} closeness={{ of: 'leader', value: leader.relationship }} />
+        <PersonAmbition
+          person={leader}
+          closeness={{ of: 'leader', value: leader.relationship }}
+          canStudy={!leader.proscribed}
+        />
 
         <SectionHeading title="WHAT YOU CAN DO" />
         <ActionRow

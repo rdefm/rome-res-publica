@@ -253,7 +253,7 @@ const ambitionSteps = colon([text('who', 'person'), int('steps')], (ctx, [who, s
   const { person, notice } = moveKnowledge(target, parseInt(steps, 10));
   if (!notice) return;
   replacePerson(ctx, person);
-  patch.pendingTraitReports = [...(patch.pendingTraitReports ?? state.pendingTraitReports ?? []), notice];
+  patch.pendingAmbitionReports = [...(patch.pendingAmbitionReports ?? state.pendingAmbitionReports ?? []), notice];
 });
 const ambitionToken: EffectTokenSpec = {
   ...ambitionSteps,

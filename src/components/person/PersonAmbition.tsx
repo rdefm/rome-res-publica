@@ -8,9 +8,10 @@ import { ambitionShown, revealAdvice, KNOWLEDGE_NAMES } from '../../engine/perso
 import { SectionHeading } from './CharacterView';
 import { COLORS, FONTS } from '../../utils/theme';
 
-export default function PersonAmbition({ person, closeness }: {
+export default function PersonAmbition({ person, closeness, canStudy }: {
   person: { personalAmbition?: PersonalAmbition | null };
   closeness: Parameters<typeof revealAdvice>[0];
+  canStudy: boolean;
 }) {
   const { knowledge, text } = ambitionShown(person);
   return (
@@ -18,7 +19,7 @@ export default function PersonAmbition({ person, closeness }: {
       <SectionHeading title="AMBITION" termId="personal-ambition" />
       <Text style={styles.step}>{KNOWLEDGE_NAMES[knowledge]}</Text>
       {!!text && <Text style={styles.text}>{text}</Text>}
-      {knowledge !== 'known' && <Text style={styles.advice}>{revealAdvice(closeness)}</Text>}
+      {knowledge !== 'known' && <Text style={styles.advice}>{revealAdvice(closeness, canStudy)}</Text>}
     </>
   );
 }

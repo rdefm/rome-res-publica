@@ -427,6 +427,8 @@ export interface GameState {
   grantedMilestoneTraits: string[];
   /** Traits gained or lost by event choices since the last season's ledger. */
   pendingTraitReports: string[];
+  /** What events have shown of people's ambitions, for the season report. */
+  pendingAmbitionReports: string[];
 
   // Patron Ladder (Feature 7)
   patronTier: PatronTier;
@@ -1410,6 +1412,7 @@ export const INITIAL_STATE: GameState = {
   legacyObjectives: initLegacyObjectives(),
   grantedMilestoneTraits: [],
   pendingTraitReports: [],
+  pendingAmbitionReports: [],
   patronTier: 0,
   lifetimeDignitas: 0,
   trials: [],
