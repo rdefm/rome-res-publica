@@ -190,7 +190,7 @@ function raiseLegion(state: GameState, consul: Consul, holderName: string, rng: 
 }
 
 /** Ends a command: its armies hold where they are, leaderless. */
-function lapse(state: GameState, command: Command): GameState {
+export function lapse(state: GameState, command: Command): GameState {
   return {
     ...state,
     armies: (state.armies ?? []).map(a => (a.commanderId === command.holderId ? { ...a, commanderId: null } : a)),

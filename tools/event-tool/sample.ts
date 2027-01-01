@@ -148,7 +148,7 @@ export function sampleCast(pkg: EventPackage, options: SampleOptions = {}): Even
   const state = sampleState(options);
   // A new family may hold nobody with the trait asked for; the preview still
   // needs names.
-  const anyone = (pkg.cast ?? []).map(r => (r.from === 'client' ? r : { ...r, trait: undefined, withoutTrait: undefined }));
+  const anyone = (pkg.cast ?? []).map(r => (r.from === 'client' ? r : { ...r, trait: undefined, withoutTrait: undefined, loyalty: undefined }));
   return fillCast(pkg.cast ?? [], state, () => 0) ?? fillCast(anyone, state, () => 0) ?? {};
 }
 

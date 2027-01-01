@@ -1,0 +1,65 @@
+{
+  "id": "evt-loy-scandal",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 8,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "minAge": 16,
+      "loyalty": "estranged"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Talk at the Fountain",
+      "body": "{kin} has been seen where nobody of this house should be, and has not troubled to hide it. By noon the women at the fountain have the story, and by evening so do your clients.",
+      "image": "forum-idle-tongues",
+      "choices": [
+        {
+          "id": "hush",
+          "label": "Pay to have the talk stop",
+          "cost": {
+            "denarii": 50
+          },
+          "success": {
+            "text": "The story dies for want of anyone willing to repeat it."
+          }
+        },
+        {
+          "id": "defend",
+          "label": "Stand beside {kin} in public",
+          "check": {
+            "base": 35,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "You walk the Forum together. {kin} had not expected it, and says so, quietly.",
+            "effects": "loyalty:{kin}:+12|fides+1"
+          },
+          "failure": {
+            "text": "You vouch for them, and the next day's story makes you a fool for it.",
+            "effects": "fides-6|loyalty:{kin}:+6"
+          }
+        },
+        {
+          "id": "disown",
+          "label": "Say openly that you do not answer for them",
+          "success": {
+            "text": "Your clients are satisfied. {kin} hears of it before dinner.",
+            "effects": "loyalty:{kin}:-8|fides+2"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -149,7 +149,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'loyalty',
     term: 'Loyalty',
-    definition: 'How far a member of your house stands by its head, from 0 to 100; the paterfamilias has none. It falls through four stages: Loyal, Wavering, Defiant and Estranged. From Wavering down every skill is reduced. A lesson from their father, an office, a post, an embassy or command of an army raise it; an heir passed over loses some, and so does everyone when one of the house is executed. Helping a relative’s personal ambition raises it too, and blocking it lowers it.',
+    definition: 'How far a member of your house stands by its head, from 0 to 100; the paterfamilias has none. It falls through four stages: Loyal, Wavering, Defiant and Estranged. From Wavering down every skill is reduced. A lesson from their father, an office, a post, an embassy or command of an army raise it; an heir passed over loses some, and so does everyone when one of the house is executed. Helping a relative’s personal ambition raises it too, and blocking it lowers it. Things that happen at home can raise or lower it, depending on how you answer.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },
@@ -191,7 +191,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'loyalty-estranged',
     term: 'Estranged',
-    definition: `Loyalty below ${BALANCE.loyalty.defiantAt}. Every skill is reduced by ${BALANCE.loyalty.skillPenalty.estranged}, and they may refuse anything asked of them.`,
+    definition: `Loyalty below ${BALANCE.loyalty.defiantAt}. Every skill is reduced by ${BALANCE.loyalty.skillPenalty.estranged}, and they may refuse anything asked of them. They bring trouble on the house: scandal, loose talk, and in the end a threat to leave it for good, which you can answer.`,
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

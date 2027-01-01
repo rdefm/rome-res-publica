@@ -352,6 +352,16 @@ export function detectPaterfamiliasDeath(
   };
 }
 
+/** Who governs for a minor heir: the pater's widow, else the eldest grown
+ *  blood kin. A woman married into the house does not rule it. */
+export function chooseRegent(family: Character[], heirId: string): Character | null {
+  const remaining = family.filter(c => c.id !== heirId);
+  const spouse = remaining.find(c => c.role === 'spouse' && c.age >= 18);
+  return spouse
+    ?? remaining.filter(c => c.age >= 18 && c.role !== 'wife').sort((a, b) => b.age - a.age)[0]
+    ?? null;
+}
+
 /** Reassigns `isPlayer`/role to `heirId`, clears the deceased's cursus
  *  history (a fresh reign starts with a clean Cursus Honorum — see
  *  gameStore.ts's `succeedPaterfamilias:` effect-string token, this
@@ -401,13 +411,7 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
   };
 
   if (heir.age < r.regencyMinorAge) {
-    const remaining = family.filter(c => c.id !== heirId);
-    const spouse = remaining.find(c => c.role === 'spouse' && c.age >= 18);
-    const eldestAdultKin = [...remaining]
-      // Blood kin only: a woman married into the house does not rule it.
-      .filter(c => c.age >= 18 && c.role !== 'wife')
-      .sort((a, b) => b.age - a.age)[0];
-    const regent = spouse ?? eldestAdultKin ?? null;
+    const regent = chooseRegent(family, heirId);
     const regency: Regency = {
       heirId,
       regentId: regent?.id ?? null,

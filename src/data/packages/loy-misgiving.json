@@ -1,0 +1,78 @@
+{
+  "id": "evt-loy-misgiving",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "minAge": 16
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Second Thoughts",
+      "body": "You have all but agreed to take a share in a cargo bound for Sicily under a shipmaster named Dexios. {kin} asks to speak before you seal it. They have heard things about Dexios that they do not like.",
+      "image": "atrium-night",
+      "choices": [
+        {
+          "id": "heed",
+          "label": "Withdraw on {kin}'s word",
+          "success": {
+            "text": "You send your regrets. {kin} tries not to look pleased.",
+            "effects": "loyalty:{kin}:+10|denarii-20"
+          }
+        },
+        {
+          "id": "overrule",
+          "label": "Overrule {kin} and buy in",
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "intrigus",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "The ship comes home heavy. {kin} does not mention the matter again.",
+            "effects": "loyalty:{kin}:-8|denarii+60"
+          },
+          "failure": {
+            "text": "Dexios sells the cargo in another port. {kin} says nothing, carefully.",
+            "effects": "loyalty:{kin}:-8|denarii-50"
+          }
+        },
+        {
+          "id": "weigh",
+          "label": "Thank {kin} and take a smaller share",
+          "success": {
+            "text": "A small risk, a small return, and nobody proved wrong.",
+            "effects": "denarii+10"
+          }
+        },
+        {
+          "id": "accounts",
+          "label": "Have {kin} go through Dexios's accounts with you",
+          "shownIf": [
+            {
+              "type": "trait",
+              "id": "cautious",
+              "equals": true,
+              "who": "kin"
+            }
+          ],
+          "success": {
+            "text": "Two evenings over the tablets, and you both know exactly what you are buying.",
+            "effects": "loyalty:{kin}:+12|denarii+25"
+          }
+        }
+      ]
+    }
+  ]
+}

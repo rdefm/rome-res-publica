@@ -1,6 +1,7 @@
 /** Keys that events name but no picture exists for yet: their cards show none.
  *  Adding a picture under one of these names in the event tool fills it. */
 export const PENDING_IMAGES: string[] = [
+  'atrium-night',
   'atrium-well-wishers',
   'banker-ruined',
   'bread-queue-vicus',
@@ -13,6 +14,7 @@ export const PENDING_IMAGES: string[] = [
   'demagogue-rostra',
   'domus-evening-meal',
   'forum-idle-tongues',
+  'forum-crowd',
   'freedman-at-gate',
   'grain-fleet-report',
   'ledger-quaestor',
@@ -33,6 +35,7 @@ export const PENDING_IMAGES: string[] = [
   'tribune-doorstep',
   'tribune-veto-standoff',
   'unfinished-portico',
+  'tablinum-desk',
   'veteran-at-gate',
   'war-profiteer',
   'wax-ancestor-masks',

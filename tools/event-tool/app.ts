@@ -287,7 +287,9 @@ function castLimits(key: string, role: CastRole, set: (role: CastRole) => void):
     }))),
     el('div', { className: 'row' },
       number('minAge', 'Age at least', role.minAge),
-      number('maxAge', 'and at most', role.maxAge)),
+      number('maxAge', 'and at most', role.maxAge),
+      field('Loyalty this bad or worse', select(`${key}.loyalty`, role.loyalty ?? '',
+        [['', 'any'], ...Object.entries(LOYALTY_STAGE_NAMES)], v => limit('loyalty', v || undefined)))),
     byTrait,
   ];
 }

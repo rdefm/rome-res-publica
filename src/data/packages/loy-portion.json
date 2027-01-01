@@ -1,0 +1,83 @@
+{
+  "id": "evt-loy-portion",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "minAge": 16
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Request for Means",
+      "body": "{kin} waits until the last client has gone, then closes the door of the tablinum. They ask for money of their own. They are tired of coming to you for every cloak and every dinner.",
+      "image": "tablinum-desk",
+      "choices": [
+        {
+          "id": "grant",
+          "label": "Give {kin} what they ask",
+          "cost": {
+            "denarii": 50
+          },
+          "success": {
+            "text": "{kin} thanks you, and seems surprised to mean it.",
+            "effects": "loyalty:{kin}:+10"
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Refuse: the purse is the pater's",
+          "success": {
+            "text": "{kin} bows and leaves. The bow is very correct.",
+            "effects": "loyalty:{kin}:-8"
+          }
+        },
+        {
+          "id": "later",
+          "label": "Put it off until the harvest is in",
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "{kin} accepts that it is a fair answer."
+          },
+          "failure": {
+            "text": "{kin} has heard about the harvest before.",
+            "effects": "loyalty:{kin}:-5"
+          }
+        },
+        {
+          "id": "farm",
+          "label": "Offer {kin} the quiet house in the country",
+          "cost": {
+            "denarii": 20
+          },
+          "shownIf": [
+            {
+              "type": "trait",
+              "id": "content",
+              "equals": true,
+              "who": "kin"
+            }
+          ],
+          "success": {
+            "text": "A roof, a garden and nobody calling at dawn. It is more than they hoped for.",
+            "effects": "loyalty:{kin}:+14"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "evt-loy-break",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 7,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "minAge": 16,
+      "loyalty": "estranged",
+      "relation": [
+        "son",
+        "daughter",
+        "brother",
+        "sister"
+      ]
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Door of the House",
+      "body": "{kin} stands in the atrium with a travelling cloak on and two bundles by the door. The slaves have found reasons to be elsewhere. They say that they will not live under your hand any longer, and wait to hear what you have to say.",
+      "image": "atrium-night",
+      "choices": [
+        {
+          "id": "ask",
+          "label": "Ask {kin} to stay, and mean it",
+          "check": {
+            "base": 35,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "You say what should have been said long ago. The cloak comes off.",
+            "effects": "loyalty:{kin}:+30"
+          },
+          "failure": {
+            "text": "The words come out as orders. {kin} picks up the bundles and does not look back.",
+            "effects": "leaveHouse:{kin}"
+          }
+        },
+        {
+          "id": "income",
+          "label": "Settle an income on {kin} if they stay",
+          "cost": {
+            "denarii": 120
+          },
+          "success": {
+            "text": "Money is not affection, but it is a beginning. The bundles go back upstairs.",
+            "effects": "loyalty:{kin}:+25"
+          }
+        },
+        {
+          "id": "wait",
+          "label": "Ask for one more season before they decide",
+          "shownIf": [
+            {
+              "type": "trait",
+              "id": "cautious",
+              "equals": true,
+              "who": "kin"
+            }
+          ],
+          "success": {
+            "text": "{kin} was never one to rush. They agree to wait, and to listen.",
+            "effects": "loyalty:{kin}:+8"
+          }
+        },
+        {
+          "id": "go",
+          "label": "Let them go",
+          "success": {
+            "text": "The door closes. By nightfall their room is empty.",
+            "effects": "leaveHouse:{kin}"
+          }
+        }
+      ]
+    }
+  ]
+}

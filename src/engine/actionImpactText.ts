@@ -82,6 +82,7 @@ function toneOfToken({ form, name, args }: EffectToken): Tone {
       return 'good';
     case 'removeClient':
     case 'loseClient':
+    case 'leaveHouse':
     case 'createLatentSecret':
       return 'bad';
     case 'loyalty':
@@ -151,6 +152,7 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
         const name = findPerson(names, a)?.name ?? (a === 'pater' ? 'the paterfamilias' : 'your kinsman');
         return `${signed(parseInt(b, 10))} strain for ${name}`;
       }
+      case 'leaveHouse': return `${capitalize(person(a))} leaves the house for good`;
       case 'loyalty': return `${signed(parseInt(b, 10))} loyalty from ${person(a)}`;
       case 'ambition': {
         // Says only that knowledge moves, never what the ambition is.

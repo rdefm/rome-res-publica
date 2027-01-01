@@ -7,6 +7,7 @@ import type { CastMember, EventCast, EventInstance, ScheduledFollowUp } from '..
 import type { CastRole, CastTraits } from '../models/eventPackage';
 import type { RngFn } from '../utils/seededRng';
 import { traitIds } from './traitEngine';
+import { LOYALTY_STAGES, loyaltyStage } from './loyaltyEngine';
 import { EVENT_PACKAGES } from '../data/packages';
 
 function traitsFit(role: CastTraits, person: Parameters<typeof traitIds>[0]) {
@@ -23,6 +24,8 @@ function candidates(role: CastRole, state: GameState): CastMember[] {
           && (!role.relation || role.relation.includes(c.role))
           && c.age >= (role.minAge ?? 0)
           && c.age <= (role.maxAge ?? Infinity)
+          && (!role.loyalty
+            || LOYALTY_STAGES.indexOf(loyaltyStage(c.loyalty)) >= LOYALTY_STAGES.indexOf(role.loyalty))
           && traitsFit(role, c))
         .map(c => ({ source: 'family', id: c.id, name: c.name }));
     case 'client':

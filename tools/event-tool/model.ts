@@ -302,6 +302,7 @@ export function describeEffect(segment: string, name: (id: string) => string): s
   if (token === 'strain') return `${name(who)} strain ${second}`;
   if (token === 'loyalty') return `${name(who)} loyalty ${second}`;
   if (token === 'ambition') return `${name(who)} ambition knowledge ${second}`;
+  if (token === 'leaveHouse') return `${name(who)} leaves the house`;
   if (token === 'loseClient') return `${name(who)} stops being your client`;
   return segment;
 }

@@ -1,0 +1,66 @@
+{
+  "id": "evt-loy-quarrel",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "minAge": 16
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Blows in the Street",
+      "body": "{kin} has come home with a split lip after a quarrel with young Titus Fannius over something said about the house. The Fannius boy looks worse. By evening his father's steward is at your door, asking for satisfaction.",
+      "image": "forum-crowd",
+      "choices": [
+        {
+          "id": "back",
+          "label": "Take {kin}'s side and refuse satisfaction",
+          "success": {
+            "text": "You send the rival's man away. {kin} stands a little straighter.",
+            "effects": "loyalty:{kin}:+10|fides-3"
+          }
+        },
+        {
+          "id": "rebuke",
+          "label": "Make {kin} apologise",
+          "success": {
+            "text": "The apology is given through clenched teeth. The neighbours approve.",
+            "effects": "loyalty:{kin}:-8|fides+2"
+          }
+        },
+        {
+          "id": "settle",
+          "label": "Pay the other family and say nothing",
+          "cost": {
+            "denarii": 25
+          },
+          "success": {
+            "text": "The matter closes without anyone being thanked."
+          }
+        },
+        {
+          "id": "win",
+          "label": "Tell {kin} that next time they had better win",
+          "shownIf": [
+            {
+              "type": "trait",
+              "id": "aggressive",
+              "equals": true,
+              "who": "kin"
+            }
+          ],
+          "success": {
+            "text": "{kin} grins with the good side of their mouth.",
+            "effects": "loyalty:{kin}:+15|fides-4"
+          }
+        }
+      ]
+    }
+  ]
+}

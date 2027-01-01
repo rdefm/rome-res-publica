@@ -156,6 +156,13 @@ import drinkTroubleKin from './drink-trouble-kin.json';
 import drinkCureKin from './drink-cure-kin.json';
 import drinkCurePater from './drink-cure-pater.json';
 import drinkTroubleLeader from './drink-trouble-leader.json';
+import loyScandal from './loy-scandal.json';
+import loyLeak from './loy-leak.json';
+import loyBreak from './loy-break.json';
+import loyQuarrel from './loy-quarrel.json';
+import loyPortion from './loy-portion.json';
+import loyLevee from './loy-levee.json';
+import loyMisgiving from './loy-misgiving.json';
 
 // JSON imports widen string unions, so the cast goes through unknown;
 // __tests__/contentLint.test.ts validates every file against the schema.
@@ -187,4 +194,5 @@ export const EVENT_PACKAGES = [
   // City events, in the order they are drawn in.
   corruptQuartermaster, infrastructurePetition, banditRaids, wealthyLocalFeast, grainSurplus, soldiersUnrest, rivalEnvoyArrives, localFestival,
   drinkLateNights, drinkRivalCups, drinkTroubleKin, drinkCureKin, drinkCurePater, drinkTroubleLeader, drinkTroublePater,
+  loyScandal, loyLeak, loyBreak, loyQuarrel, loyPortion, loyLevee, loyMisgiving,
 ] as unknown as EventPackage[];

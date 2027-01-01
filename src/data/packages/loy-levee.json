@@ -1,0 +1,77 @@
+{
+  "id": "evt-loy-levee",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 5,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "minAge": 16
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Place at Your Side",
+      "body": "{kin} is dressed before dawn and waiting in the atrium. They ask to stand beside you at the salutatio. Your clients would see who else in this house is worth asking.",
+      "image": "morning-salutatio",
+      "choices": [
+        {
+          "id": "stand",
+          "label": "Let {kin} stand beside you",
+          "check": {
+            "base": 55,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "They learn the names quickly, and the clients notice.",
+            "effects": "loyalty:{kin}:+10|fides+1"
+          },
+          "failure": {
+            "text": "They promise a man something you cannot give, and are pleased to have been trusted all the same.",
+            "effects": "loyalty:{kin}:+8|fides-3"
+          }
+        },
+        {
+          "id": "dismiss",
+          "label": "Send {kin} back to bed",
+          "success": {
+            "text": "They go without a word, which is worse than any.",
+            "effects": "loyalty:{kin}:-8"
+          }
+        },
+        {
+          "id": "another",
+          "label": "Say there will be other mornings",
+          "success": {
+            "text": "{kin} nods and stays by the door to watch."
+          }
+        },
+        {
+          "id": "charge",
+          "label": "Give {kin} a client to manage as their own",
+          "shownIf": [
+            {
+              "type": "trait",
+              "id": "ambitious",
+              "equals": true,
+              "who": "kin"
+            }
+          ],
+          "success": {
+            "text": "It is the first thing in the house that has been theirs to win or lose.",
+            "effects": "loyalty:{kin}:+16|fides-3"
+          }
+        }
+      ]
+    }
+  ]
+}

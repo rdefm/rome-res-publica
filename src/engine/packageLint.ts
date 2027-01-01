@@ -70,6 +70,7 @@ const op = z.enum(['gt', 'lt', 'gte', 'lte', 'eq']);
 const clientType = z.enum(['muscle', 'publicSupport', 'votingSway']);
 const track = z.enum(['war', 'unrest', 'constitution', 'economy']);
 const obj = <T extends z.ZodRawShape>(shape: T) => z.object(shape).strict();
+const loyaltyStageName = z.enum(LOYALTY_STAGES as [LoyaltyStage, ...LoyaltyStage[]]);
 const traitId = z.string().refine(id => !!getTrait(id), id => ({ message: `no such trait '${id}'` }));
 
 const condition = z.discriminatedUnion('type', [
@@ -94,7 +95,7 @@ const condition = z.discriminatedUnion('type', [
   obj({ type: z.literal('trait'), id: traitId, equals: z.boolean(), who: z.string().min(1).optional() }),
   obj({ type: z.literal('strain'), op, value: z.number(), who: z.string().min(1).optional() }),
   obj({
-    type: z.literal('loyalty'), stage: z.enum(LOYALTY_STAGES as [LoyaltyStage, ...LoyaltyStage[]]),
+    type: z.literal('loyalty'), stage: loyaltyStageName,
     orWorse: z.boolean().optional(), who: z.string().min(1).optional(),
   }),
 ]);
@@ -152,6 +153,7 @@ const castRole = z.discriminatedUnion('from', [
     role, from: z.literal('family'),
     relation: z.array(z.enum(['paterfamilias', 'spouse', 'son', 'daughter', 'brother', 'sister', 'wife'])).optional(),
     minAge: z.number().optional(), maxAge: z.number().optional(),
+    loyalty: loyaltyStageName.optional(),
     trait: traitId.optional(), withoutTrait: traitId.optional(),
   }),
   obj({ role, from: z.literal('client'), clientType: clientType.optional() }),

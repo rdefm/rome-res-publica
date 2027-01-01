@@ -1,0 +1,76 @@
+{
+  "id": "evt-loy-leak",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 6,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "minAge": 16,
+      "loyalty": "estranged"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "What Was Said at Table",
+      "body": "Your freedman Philo reports that {kin} has been talking over the wine at the house of Gaius Fannius. There were sums, names, and who called here after dark. Nothing has come of it yet, but Fannius has a long memory.",
+      "image": "tablinum-desk",
+      "choices": [
+        {
+          "id": "trace",
+          "label": "Find out quietly who else heard",
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "intrigus",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "Only the one man, and he has debts you can remind him of."
+          },
+          "failure": {
+            "text": "Your questions tell them it was worth hearing.",
+            "effects": "createLatentSecret:embezzlement:1"
+          }
+        },
+        {
+          "id": "confront",
+          "label": "Have it out with {kin}",
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "It is a long night. Much of the grievance is fair, and you admit it.",
+            "effects": "loyalty:{kin}:+12"
+          },
+          "failure": {
+            "text": "{kin} walks out in the middle of it, and goes straight back to the wine.",
+            "effects": "loyalty:{kin}:-5|createLatentSecret:electoral_fraud:1"
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "Let them talk",
+          "success": {
+            "text": "You say nothing. Somebody is keeping what he heard.",
+            "effects": "createLatentSecret:impiety:1"
+          }
+        }
+      ]
+    }
+  ]
+}

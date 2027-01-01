@@ -26,6 +26,7 @@ import { applySuccession, inheritTies, listInheritance, promoteCadetToParterfami
 import { buildInheritanceBody } from '../data/successionEvents';
 import { generateLatentSecret } from './secretEngine';
 import { castFor } from './castEngine';
+import { leaveHouse } from './houseBreakEngine';
 import { reduceMisfortune } from './houseEngine';
 import { addObligation, settleObligation } from './relationshipEngine';
 import { tokenizeSegment } from './effectTokens';
@@ -417,6 +418,12 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
     patch.family = changeLoyaltyOf(
       patch.family ?? state.family, id, parseInt(amount, 10), reason ?? 'Events', state.turnNumber,
     );
+  }),
+
+  // leaveHouse:characterId — a relative breaks with the house for good, giving
+  // up every post; the pater cannot.
+  leaveHouse: colon([text('characterId', 'character')], ({ state, patch }, [id]) => {
+    Object.assign(patch, leaveHouse({ ...state, ...patch } as GameState, id));
   }),
 
   // ── Clan leaders ──────────────────────────────────────────────────────────

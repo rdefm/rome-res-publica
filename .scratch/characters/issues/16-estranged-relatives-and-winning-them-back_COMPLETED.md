@@ -15,12 +15,12 @@
 - A break with the house always comes as an event with a way to respond, never a silent removal.
 - *Aggressive*, *content*, *ambitious* and *cautious* should open or change some choices here.
 
-- [ ] Scandal, leaked secret and break-with-the-house events can happen to an Estranged relative and not to a Loyal one
-- [ ] A break can be answered, and leaves the family consistent if it happens, including heirs and posts
-- [ ] Several events let choices raise or lower one relative's loyalty, at any stage
-- [ ] An Estranged relative can be brought back to Loyal through play
-- [ ] Each of the four personality traits matters in at least one event, and its description says so
-- [ ] The commit message says what changes in play
-- [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
-- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Scandal, leaked secret and break-with-the-house events can happen to an Estranged relative and not to a Loyal one
+- [x] A break can be answered, and leaves the family consistent if it happens, including heirs and posts
+- [x] Several events let choices raise or lower one relative's loyalty, at any stage
+- [x] An Estranged relative can be brought back to Loyal through play
+- [x] Each of the four personality traits matters in at least one event, and its description says so
+- [x] The commit message says what changes in play
+- [x] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
+- [x] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors

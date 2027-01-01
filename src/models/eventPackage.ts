@@ -4,13 +4,17 @@
 // engine/packageLint.ts holds the matching runtime schema.
 
 import type { CaseValue, ConditionOperator, EventCondition, SkillName } from './event';
-import type { Character } from './character';
+import type { Character, LoyaltyStage } from './character';
 import type { BlockId } from './day';
 import type { ClientType } from './client';
 
 /** A part someone real must fill. `role` is used as {role} in text and effects. */
 export type CastRole = { role: string } & (
-  | ({ from: 'family'; relation?: Character['role'][]; minAge?: number; maxAge?: number } & CastTraits)
+  | ({
+      from: 'family'; relation?: Character['role'][]; minAge?: number; maxAge?: number;
+      /** At this loyalty stage or a worse one. */
+      loyalty?: LoyaltyStage;
+    } & CastTraits)
   | { from: 'client'; clientType?: ClientType }
   | ({ from: 'leader'; minRelationship?: number; maxRelationship?: number } & CastTraits)
 );
