@@ -2,9 +2,9 @@
 
 **What to build:** Opening any relative or leader shows the approved view: portrait, name, role, age, skills, traits and status, with actions compact beneath. It replaces the family action sheet and becomes the top of the leader sheet.
 
-**Blocked by:** 01 (approved by the design lead), 03
+**Blocked by:** 03 (01 is approved)
 
-**Relevant files:** the approved mockup in `plans/v2/mockups/`, `src/components/domus/{CharacterActionModal,CharacterCard,DomusSheet,RoomSheet}.tsx`, `src/components/forum/{LeaderDetailPanel,PersonMemory,ClanDetailZone}.tsx`, `src/components/shared/{PortraitRoundel,SkillMeter,StatBar,InfoTap,ScrollModal,DragSheet}.tsx`, `src/utils/theme.ts`
+**Relevant files:** `plans/v2/mockups/14-character-view.html` (approved), `src/components/domus/{CharacterActionModal,CharacterCard,DomusSheet,RoomSheet}.tsx`, `src/components/forum/{LeaderDetailPanel,PersonMemory,ClanDetailZone}.tsx`, `src/components/shared/{PortraitRoundel,SkillMeter,StatBar,InfoTap,ScrollModal,DragSheet}.tsx`, `src/utils/theme.ts`
 
 **Spec:** `.scratch/characters/spec.md`
 
@@ -18,6 +18,8 @@
 - [ ] Tapping a skill shows its breakdown; tapping a trait's "i" shows what it does
 - [ ] Office, posting, captivity and illness are shown
 - [ ] Opens from everywhere a person can be opened today, and every action available today is still there
+- [ ] A relative's view also offers "Send to the legions", doing what the War panel button does
+- [ ] An ill or captive person cannot be trained, and the row says why; someone who is away still can (new rule: say so in the commit message)
 - [ ] House ambitions chosen by the player stay visible
 - [ ] Trait icons and stats have spoken labels
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised

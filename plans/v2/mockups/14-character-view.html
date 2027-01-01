@@ -58,7 +58,7 @@ aside li{margin-bottom:5px}
 <div id="phone"><div id="sheet"></div></div>
 
 <aside>
-  <h2>Character view, for approval</h2>
+  <h2>Character view, approved</h2>
   <p>One layout for everyone. All names and numbers are samples. Skills, “i”, and action rows can be tapped.</p>
   <h4>PERSON</h4><div id="pick"></div>
   <h4>STATUS</h4><div id="stat"></div>
@@ -68,15 +68,14 @@ aside li{margin-bottom:5px}
   <button onclick="demo(0,{trait:0})">A trait’s “i”</button>
   <button onclick="demo(0,{act:'legion'})">Chance and reasons</button>
   <button onclick="demo(0,{act:'legion',asked:true})">A refusal</button>
-  <h4>PLEASE DECIDE</h4>
+  <h4>AGREED 2027-01-01</h4>
   <ol>
-    <li><b>“Send to the legions” on a relative.</b> Today it is only in the War panel. It is shown here as the example request; it could stay here as a shortcut or stay where it is.</li>
-    <li><b>Training and refusal.</b> Training can be refused, so each training row shows its chance. A Loyal person shows “will agree”.</li>
-    <li><b>The pater.</b> No loyalty bar. The house ambitions you choose sit where the personal ambition would.</li>
-    <li><b>Staff strain.</b> The spec gives strain to family and leaders only, so staff have none.</li>
-    <li><b>Away or ill.</b> Training stays possible, as today. Only sending them elsewhere is greyed. A captive can be asked nothing. Is that right?</li>
-    <li><b>Regard.</b> Today’s number and word are both kept, on one bar.</li>
-    <li><b>Order.</b> Actions come before “What is remembered” for a leader.</li>
+    <li>“Send to the legions” is also on a relative’s view.</li>
+    <li>Training can be refused, so each row shows the chance.</li>
+    <li>The pater has no loyalty bar. House ambitions sit where a personal ambition would.</li>
+    <li>Staff have skills, traits, ambitions and strain, like everyone else.</li>
+    <li>No training while ill or captive. Training stays possible while away.</li>
+    <li>Leader: regard number and word on one bar; actions above “What is remembered”.</li>
   </ol>
   <p>Trait effects, stage thresholds, costs and odds are placeholders, not balance proposals. Trait icons are placeholders. Training that is locked (too young, at the limit, already trained, short of Fides) is a greyed row with the reason. Staff actions are samples from the staff spec.</p>
 </aside>
@@ -122,6 +121,7 @@ const PEOPLE=[
   {n:'Intrigus',v:4,parts:[['Base',4],['Heavy Drinker',1],['Wavering',-1]]}],
  bond:{label:'Loyalty',word:'Wavering',val:52,pct:52,col:'#d4a017',note:'Does worse at everything.',
   causes:[['Wage paid late',-12,'Winter'],['Given a room of his own',6,'Spring']]},
+ strain:{v:41,word:'some',causes:'An ill omen · a difficult pupil'},
  traits:[
   ['🗣️','Silver Tongue','+4 Rhetoric. Cannot be held with Soldier Born.','From birth'],
   ['🍷','Heavy Drinker','−1 Rhetoric, +1 Intrigus. May cause trouble or fall into it. Can be cured.','Gained at an event, 262 BC'],
@@ -142,7 +142,7 @@ const STATUS=['At home','Away','Captive','Ill'];
 const STATUSTEXT=[null,
  ['Away · with the legions in Sicily','Back in Autumn. Cannot be sent elsewhere.'],
  ['Captive · held by Carthage','Ransom 120 Asses. Nothing can be asked of them.'],
- ['Ill · 2 seasons','Cannot be sent anywhere until well.']];
+ ['Ill · 2 seasons','Cannot be trained or sent anywhere until well.']];
 
 let p=0,open={},know;
 const $=i=>document.getElementById(i);
@@ -179,8 +179,8 @@ function reasons(list,verb){return list.map(r=>`<div class="line"><span>${r[0]}<
 function actions(d){
  const st=d.status,busy=st?STATUSTEXT[st][0].split(' ·')[0]:null;
  let h='<h3>WHAT YOU CAN DO</h3>';
- const train=(sk,from,chance,why,cost)=>row('train'+sk,`Train ${sk}`,st===2?'Captive: not now':`${from} → ${from+1}, base skill`,chance,cost,
-   st===2?'':why?reasons(why,'train'+sk)+(open.asked?.['train'+sk]?'<div class="reply yes"><b>“As you wish, father.”</b><div class="sm">Fides spent. Skill raised.</div></div>':''):'',st===2);
+ const train=(sk,from,chance,why,cost)=>row('train'+sk,`Train ${sk}`,st>=2?busy+': not now':`${from} → ${from+1}, base skill`,chance,cost,
+   st>=2?'':why?reasons(why,'train'+sk)+(open.asked?.['train'+sk]?'<div class="reply yes"><b>“As you wish, father.”</b><div class="sm">Fides spent. Skill raised.</div></div>':''):'',st>=2);
  if(d.tab==='Relative'){
   const why=[['Base',80],['Defiant',-40]];
   h+=train('Rhetoric',3,'35%',why.concat([['Aggressive: dislikes study',-5]]),'12 Fides');

@@ -74,7 +74,8 @@ I can take on named people as **household staff**: a tutor, a bodyguard, a stewa
 
 ### Who staff are
 
-- Staff are a new kind of person: id, name, age, role, skills, traits, loyalty, ambition, wage, whom they serve, and where they came from. They are neither family nor clients, take no client place and cannot inherit.
+- Staff are a new kind of person: id, name, age, role, skills, traits, loyalty, strain, ambition, wage, whom they serve, and where they came from.
+- Staff strain works as it does for relatives, with the same trait rules (design lead, 2027-01-01). They are neither family nor clients, take no client place and cannot inherit.
 - Lives in a new pure engine, with role definitions in data. The characters engine supplies traits, loyalty, refusal and effective skill.
 
 ### Household roles

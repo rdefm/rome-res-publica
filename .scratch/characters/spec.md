@@ -155,7 +155,7 @@ Every person who matters has a few **traits** that change what they are good at,
 
 ### Strain
 
-- Strain exists today only for the pater. It extends to every named person in a family: all members of the player's house, and all clan leaders in the other families. Agreed with the design lead on 2027-01-01.
+- Strain exists today only for the pater. It extends to every named person in a family: all members of the player's house, all clan leaders in the other families, and household staff. Agreed with the design lead on 2027-01-01.
 - For the player's relatives it comes from events, omens and hard postings. For leaders it comes from events, omens, and the offices, commands and trials they face. It eases each season.
 - It feeds the same trait rules for everyone, so a leader under long strain can also take to drink.
 - Only the pater's strain causes illness, as now. Extending illness to others needs the design lead's decision.
@@ -189,6 +189,8 @@ Every person who matters has a few **traits** that change what they are good at,
   - Traits as chips: icon, name, small "i".
   - Ambition: unknown, hint or full, with what would reveal more.
   - Actions in a compact list below. Training becomes one row per skill.
+- The approved layout is `plans/v2/mockups/14-character-view.html`. A relative's view also offers "Send to the legions".
+- A person who is ill or captive cannot be trained. A person who is away still can.
 - It replaces the family action sheet, and becomes the top of the leader sheet. Leader-only content (favours, secrets, memories) stays below it.
 
 ### Other
