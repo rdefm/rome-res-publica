@@ -27,6 +27,9 @@ export interface TraitDefinition {
   /** One of the four temperaments: given to cadets, never rolled for a
    *  generated leader. */
   temperament?: boolean;
+  /** A failing: gaining it is bad news and losing it good. Never rolled for a
+   *  generated leader. */
+  vice?: boolean;
 }
 
 export const TRAIT_DEFINITIONS: TraitDefinition[] = [
@@ -139,6 +142,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     inheritanceWeight: 0,
     skillModifiers: {},
     temperament: true,
+    exclusiveWith: ['cautious'],
   },
   {
     id: 'content',
@@ -159,6 +163,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     inheritanceWeight: 0,
     skillModifiers: {},
     temperament: true,
+    exclusiveWith: ['content'],
   },
   {
     id: 'cautious',
@@ -169,5 +174,15 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     inheritanceWeight: 0,
     skillModifiers: {},
     temperament: true,
+  },
+  {
+    id: 'heavy_drinker',
+    icon: '🍷',
+    name: 'Heavy Drinker',
+    description: 'Too fond of the cup. The tongue suffers, but men talk freely over wine.',
+    heritable: true,
+    inheritanceWeight: 0.1,
+    skillModifiers: { rhetoric: -1, intrigus: 1 },
+    vice: true,
   },
 ];

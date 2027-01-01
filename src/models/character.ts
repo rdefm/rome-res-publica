@@ -9,6 +9,8 @@ export interface HeldTrait {
   /** An id in data/traits.ts's TRAIT_DEFINITIONS. */
   id: string;
   source: TraitSource;
+  /** What gave it: an event's title, an ambition, a legacy milestone. */
+  from?: string;
 }
 
 export type AmbitionType = 'gain_dignitas' | 'protect_family' | 'personal_power';

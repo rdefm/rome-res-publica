@@ -14,6 +14,7 @@ import { isCityEvent } from '../../src/engine/cityEventTokens';
 import type { CityLimits } from '../../src/models/eventPackage';
 import type { CardView } from '../../src/engine/cardRunner';
 import { fillCast } from '../../src/engine/castEngine';
+import { TRAIT_DEFINITIONS } from '../../src/data/traits';
 import { splitEffect } from '../../src/engine/effectTokens';
 import { fillEventText } from '../../src/utils/eventText';
 import type {
@@ -26,7 +27,7 @@ import { checkPackage } from './check';
 import {
   NEW_FILE_NAME, SETTLEMENTS, addCard, addEffect, cardOfProblem, deleteCard, describeEffect, favourPeople, flowOf, formatPackage, freeId,
   newPackage, plainProblem, removeEffect, CONDITION_TYPES, newCondition, renameCard, setDinnerFavour, settleFavour, winFavour,
-  addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
+  changeTraitEffect, traitPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
 } from './model';
 import type { Settlement } from './model';
 import { publishEvent, saveDraft } from './files';
@@ -195,6 +196,20 @@ function conditionEditor(
         select(`${key}.equals`, String(c.equals), [['true', 'is there'], ['false', 'is not there']],
           v => set({ ...c, equals: v === 'true' }))];
       case 'dayChoice': return [pick('block', BLOCK_OPTIONS), pick('option', DAY_OPTIONS)];
+      case 'trait': {
+        const roles = (open!.pkg.cast ?? []).filter(r => r.from !== 'client').map(r => r.role);
+        return [
+          select(`${key}.who`, c.who ?? '', [['', 'anyone in the house'], ['pater', 'the paterfamilias'],
+            ...roles.map(r => [r, `{${r}}`] as [string, string])],
+          who => {
+            const { who: _was, ...rest } = c;
+            set(who ? { ...rest, who } : rest);
+          }),
+          select(`${key}.equals`, String(c.equals), [['true', 'has'], ['false', 'does not have']],
+            v => set({ ...c, equals: v === 'true' })),
+          pick('id', TRAIT_OPTIONS),
+        ];
+      }
       default: return [];
     }
   })();
@@ -236,10 +251,15 @@ function castLimits(key: string, role: CastRole, set: (role: CastRole) => void):
     return [field('Of type', select(`${key}.type`, role.clientType ?? '', [['', 'any'], ...CLIENT_TYPES],
       v => limit('clientType', v || undefined)))];
   }
+  const traits = (part: 'trait' | 'withoutTrait', label: string, value: string | undefined) =>
+    field(label, select(`${key}.${part}`, value ?? '', [['', 'any'], ...TRAIT_OPTIONS], v => limit(part, v || undefined)));
+  const byTrait = el('div', { className: 'row' },
+    traits('trait', 'Who has the trait', role.trait),
+    traits('withoutTrait', 'and does not have', role.withoutTrait));
   if (role.from === 'leader') {
     return [el('div', { className: 'row' },
       number('minRelationship', 'Regard for you at least (−100 to 100)', role.minRelationship),
-      number('maxRelationship', 'and at most', role.maxRelationship))];
+      number('maxRelationship', 'and at most', role.maxRelationship)), byTrait];
   }
   const relations = ['spouse', 'son', 'daughter', 'brother', 'sister'] as const;
   return [
@@ -250,6 +270,7 @@ function castLimits(key: string, role: CastRole, set: (role: CastRole) => void):
     el('div', { className: 'row' },
       number('minAge', 'Age at least', role.minAge),
       number('maxAge', 'and at most', role.maxAge)),
+    byTrait,
   ];
 }
 
@@ -275,7 +296,10 @@ const dirty = () => !!open && (open.base === undefined || formatPackage(open.pkg
 /** Ids of the other packages in the game, as the tests would see them. */
 const otherIds = () => events.filter(e => e.live && e.name !== open?.name).map(e => e.pkg.id);
 const problems = () => (open ? checkPackage(open.pkg, otherIds(), images, open.publishedId) : []);
-const personName = (id: string) => LEADERS.find(l => l.id === id)?.name ?? id;
+const TRAIT_OPTIONS: Array<[string, string]> = TRAIT_DEFINITIONS.map(t => [t.id, t.name]);
+
+const personName = (id: string) =>
+  (id === 'pater' ? 'The paterfamilias' : LEADERS.find(l => l.id === id)?.name ?? id);
 
 async function reload() {
   const state = await loadState();
@@ -471,6 +495,26 @@ function favourForms(key: string, out: Outcome) {
   ];
 }
 
+/** Forms that write trait effects. */
+function traitForm(key: string, out: Outcome) {
+  const id = `${cardId}.${key}.trait`;
+  const form = forms.get(id) ?? { who: '', trait: '' };
+  forms.set(id, form);
+  const add = (gain: boolean) => () => {
+    if (!form.who || !form.trait) return alert('Choose a person and a trait.');
+    change(() => {
+      addEffect(out, changeTraitEffect(gain, form.who, form.trait));
+      forms.delete(id);
+    });
+  };
+  const people = traitPeople(open!.pkg, LEADERS).map(p => [p.id, p.name] as [string, string]);
+  return el('div', { className: 'row' },
+    select(`${key}.twho`, form.who, [['', 'who?'], ...people], v => { form.who = v; }),
+    select(`${key}.ttrait`, form.trait, [['', 'which trait?'], ...TRAIT_OPTIONS], v => { form.trait = v; }),
+    button('Give trait', add(true), { className: 'small' }),
+    button('Take trait', add(false), { className: 'small' }));
+}
+
 function stateChanges(key: string, out: Outcome): Child[] {
   const vars = open!.pkg.state ?? [];
   if (!vars.length) return [];
@@ -515,6 +559,7 @@ function outcomeEditor(key: string, title: string, out: Outcome) {
       el('span', { title: segment }, describeEffect(segment, personName)),
       button('×', () => change(() => removeEffect(out, i)), { className: 'small', title: 'Remove' }))),
     favourForms(key, out),
+    traitForm(key, out),
     stateChanges(key, out),
     el('div', { className: 'row' },
       el('input', {

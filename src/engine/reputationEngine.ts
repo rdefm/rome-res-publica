@@ -11,9 +11,9 @@ import { heldTraits } from './traitEngine';
 
 /** 65% chance of one trait from the pool — leaves a meaningful minority of
  *  successors traitless, same texture as the starting roster. */
-function rollLeaderTrait(rng: () => number): string | null {
+export function rollLeaderTrait(rng: () => number): string | null {
   if (rng() >= 0.65) return null;
-  const pool = TRAIT_DEFINITIONS.filter(t => !t.temperament);
+  const pool = TRAIT_DEFINITIONS.filter(t => !t.temperament && !t.vice);
   return pool[Math.floor(rng() * pool.length)].id;
 }
 

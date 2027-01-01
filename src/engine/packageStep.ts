@@ -21,6 +21,7 @@ import { resolveCityEventEffect } from './cityEngine';
 import { tokenizeSegment, splitEffect } from './effectTokens';
 import { getCityDefinition } from '../data/cityDefinitions';
 import { MONEY } from '../data/terms';
+import { fillEventText } from '../utils/eventText';
 
 export interface PackageStep {
   result: CardResult;
@@ -61,6 +62,7 @@ export function stepPackage(
     ? applyEffectString(result.effects, state, {
         rng: effectRng(), previewClientName, instance,
         actorId: runContext(pkg, instance, state.family).rollerId,
+        reason: fillEventText(result.title, state),
       })
     : {} as EffectPatch;
   // A nextEvent: patch already holds the whole queue.

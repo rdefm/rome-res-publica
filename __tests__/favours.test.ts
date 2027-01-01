@@ -98,7 +98,8 @@ describe('favour effects', () => {
   test('the lint rejects an unknown person or direction', () => {
     const refs = {
       event: new Set<string>(), leader: new Set([WHO]), city: new Set<string>(),
-      enemy: new Set<string>(), client: new Set<string>(), character: new Set<string>(),
+      enemy: new Set<string>(), client: new Set<string>(), character: new Set<string>(), person: new Set<string>(),
+      trait: new Set<string>(),
     };
     expect(lintEffectString(`createObligation:${WHO}:theyOwe:Why`, refs, 'x')).toEqual([]);
     expect(lintEffectString('createObligation:nobody:theyOwe:Why', refs, 'x')).toHaveLength(1);

@@ -4,9 +4,15 @@
 
 import type { GameState } from '../state/gameStore';
 import type { CastMember, EventCast, EventInstance, ScheduledFollowUp } from '../models/event';
-import type { CastRole } from '../models/eventPackage';
+import type { CastRole, CastTraits } from '../models/eventPackage';
 import type { RngFn } from '../utils/seededRng';
+import { traitIds } from './traitEngine';
 import { EVENT_PACKAGES } from '../data/packages';
+
+function traitsFit(role: CastTraits, person: Parameters<typeof traitIds>[0]) {
+  const held = traitIds(person);
+  return (!role.trait || held.includes(role.trait)) && !(role.withoutTrait && held.includes(role.withoutTrait));
+}
 
 /** Everyone who could take the role. The player is never cast: they are "you". */
 function candidates(role: CastRole, state: GameState): CastMember[] {
@@ -16,7 +22,8 @@ function candidates(role: CastRole, state: GameState): CastMember[] {
         .filter(c => !c.isPlayer
           && (!role.relation || role.relation.includes(c.role))
           && c.age >= (role.minAge ?? 0)
-          && c.age <= (role.maxAge ?? Infinity))
+          && c.age <= (role.maxAge ?? Infinity)
+          && traitsFit(role, c))
         .map(c => ({ source: 'family', id: c.id, name: c.name }));
     case 'client':
       return state.clients
@@ -27,7 +34,8 @@ function candidates(role: CastRole, state: GameState): CastMember[] {
         .flatMap(c => c.leaders)
         .filter(l => !l.proscribed
           && l.relationship >= (role.minRelationship ?? -100)
-          && l.relationship <= (role.maxRelationship ?? 100))
+          && l.relationship <= (role.maxRelationship ?? 100)
+          && traitsFit(role, l))
         .map(l => ({ source: 'leader', id: l.id, name: l.name }));
   }
 }

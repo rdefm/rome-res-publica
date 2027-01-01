@@ -3,6 +3,7 @@
 
 import { ALL_CITIES } from '../data/cityDefinitions';
 import { STARTING_CLANS } from '../data/startingClans';
+import { TRAIT_DEFINITIONS } from '../data/traits';
 import { getForeignWarTargetEnemyId } from './cityEngine';
 import { isCityEvent } from './cityEventTokens';
 import { EVENT_PACKAGES } from '../data/packages';
@@ -19,6 +20,8 @@ export function gameEffectRefs(packageIds: string[]): LintRefs['effects'] {
     client: new Set(),
     character: new Set(),
     leader: new Set(STARTING_CLANS.flatMap(c => c.leaders.map(l => l.id))),
+    person: new Set(['pater', ...STARTING_CLANS.flatMap(c => c.leaders.map(l => l.id))]),
+    trait: new Set(TRAIT_DEFINITIONS.map(t => t.id)),
     city: new Set(ALL_CITIES.map(c => c.id)),
     enemy: new Set(['carthage', ...ALL_CITIES.map(getForeignWarTargetEnemyId)]),
   };

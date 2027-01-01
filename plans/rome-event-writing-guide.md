@@ -268,6 +268,9 @@ Effects are pipe-separated tokens in `successEffect` and `failureEffect`. The en
 | `removeClient:type` | Remove the oldest client of the given type (or the client named in the firing instance, if one is attached) |
 | `blackmail:leader-id` | Gain blackmail leverage on a clan leader |
 | `leaderRel:leader-id:±N` | Adjust relationship with a specific clan leader, clamped ±100 |
+| `addTrait:who:trait-id` / `removeTrait:who:trait-id` | Give or take a trait (`data/traits.ts`). `who` is a cast relative or leader (`{kin}`), a leader id, or `pater`. Gaining a trait removes its opposites. The season ledger reports it with the card's title. |
+
+**Traits in event packages.** A family or leader cast role may ask for `"trait": "heavy_drinker"` or `"withoutTrait": "heavy_drinker"`. A condition `{ "type": "trait", "id": "heavy_drinker", "equals": true, "who": "pater" }` asks about one person; leave `who` out to ask whether anyone in the house has it. The event's own conditions can only ask about `pater`; a card's can also name a cast role. An unknown trait fails the content check.
 
 ### 6.2 Tokens that exist but are reserved for specific systems — do not reach for these in a fresh Phase 5 event unless the brief explicitly calls for it
 

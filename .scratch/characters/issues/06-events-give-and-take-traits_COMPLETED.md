@@ -16,13 +16,13 @@
 - New event images can go on the pending list.
 - The four temperaments (aggressive, content, ambitious, cautious) exclude nothing yet, so events could give one person two opposites. Ask the design lead which pairs exclude each other. `traitEngine.traitsExclude` applies an exclusion both ways, so listing it on one side in `data/traits.ts` is enough.
 
-- [ ] An event can require a trait, cast by trait, and add or remove a trait on a cast person
-- [ ] The content check rejects an unknown trait
-- [ ] The event tool and the choice-impact text handle all of these
-- [ ] The design lead has said which temperaments exclude each other, and no event can give a person both of an excluded pair
-- [ ] Heavy Drinker can be gained, causes trouble, and can be cured through events
-- [ ] A trait gained or lost by a relative or leader is reported in the season ledger with its reason
-- [ ] The character view shows where a trait came from
-- [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
-- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] An event can require a trait, cast by trait, and add or remove a trait on a cast person
+- [x] The content check rejects an unknown trait
+- [x] The event tool and the choice-impact text handle all of these
+- [x] The design lead has said which temperaments exclude each other, and no event can give a person both of an excluded pair
+- [x] Heavy Drinker can be gained, causes trouble, and can be cured through events
+- [x] A trait gained or lost by a relative or leader is reported in the season ledger with its reason
+- [x] The character view shows where a trait came from
+- [x] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
+- [x] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors

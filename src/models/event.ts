@@ -24,6 +24,9 @@ export type EventCondition =
   | { type: 'furnishing'; id: string; equals: boolean }
   | { type: 'campaigning' }
   | { type: 'governing' }
+  /** `who` holds the trait (or, `equals: false`, does not): a cast role or
+   *  'pater'; absent asks whether anyone in the house does. */
+  | { type: 'trait'; id: string; equals: boolean; who?: string }
   /** The pater spent this block of the season on this. */
   | { type: 'dayChoice'; block: BlockId; option: DayOptionId };
 

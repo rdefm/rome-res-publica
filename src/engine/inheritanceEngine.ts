@@ -140,7 +140,8 @@ export function resolveInheritedTraits(
 
   // Mutation: 15% chance of one random heritable trait regardless of parents
   if (rng() < 0.15) {
-    const candidates = heritableTraits.filter(t => !inherited.includes(t.id));
+    // A vice runs in a family; it does not arise from nowhere.
+    const candidates = heritableTraits.filter(t => !t.vice && !inherited.includes(t.id));
     if (candidates.length > 0) {
       const pick = candidates[Math.floor(rng() * candidates.length)];
       if (!inherited.some(id => traitsExclude(id, pick.id))) {

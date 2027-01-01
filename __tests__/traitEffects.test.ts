@@ -80,7 +80,7 @@ describe('legacy milestones', () => {
 
     expect(traitIds(pater())).toContain('ancient_blood');
     expect(store().grantedMilestoneTraits).toEqual(['survival_legacy:200']);
-    expect(store().lastSeasonLedger!.traits!.join(' ')).toContain('gains the trait Ancient Blood.');
+    expect(store().lastSeasonLedger!.traits!.join(' ')).toContain('gains the trait Ancient Blood (Eternal Gens).');
     const cards = [store().activeEvent, ...store().pendingEvents].filter(e => e?.defId === 'evt-legacy-trait');
     expect(cards).toHaveLength(1);
 
@@ -118,8 +118,8 @@ describe('ambition rewards', () => {
 
     expect(traitIds(pater())).toEqual(['great_orator']);
     expect(store().lastSeasonLedger!.traits).toEqual([
-      `${pater().name} gains the trait Great Orator.`,
-      `${pater().name} loses the trait Ruthless.`,
+      `${pater().name} gains the trait Great Orator (Voice of the Republic).`,
+      `${pater().name} loses the trait Ruthless (Voice of the Republic).`,
     ]);
   });
 });

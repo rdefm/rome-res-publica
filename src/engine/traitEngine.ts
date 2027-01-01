@@ -33,7 +33,7 @@ export interface TraitChange {
  *  excludes; every change made is returned so it can be reported. */
 export function changeTrait<T extends { traits?: HeldTrait[] }>(
   person: T,
-  request: { gain: string; source: TraitSource } | { lose: string },
+  request: { gain: string; source: TraitSource; from?: string } | { lose: string },
 ): { person: T; changes: TraitChange[] } {
   const held = person.traits ?? [];
   const has = (id: string) => held.some(t => t.id === id);
@@ -46,11 +46,11 @@ export function changeTrait<T extends { traits?: HeldTrait[] }>(
     };
   }
 
-  const { gain, source } = request;
+  const { gain, source, from } = request;
   if (!getTrait(gain) || has(gain)) return { person, changes: [] };
   const lost = held.filter(t => traitsExclude(t.id, gain)).map(t => t.id);
   return {
-    person: { ...person, traits: [...held.filter(t => !lost.includes(t.id)), { id: gain, source }] },
+    person: { ...person, traits: [...held.filter(t => !lost.includes(t.id)), { id: gain, source, ...(from ? { from } : {}) }] },
     changes: [
       { traitId: gain, change: 'gained' },
       ...lost.map((traitId): TraitChange => ({ traitId, change: 'lost' })),
@@ -58,9 +58,17 @@ export function changeTrait<T extends { traits?: HeldTrait[] }>(
   };
 }
 
-export function describeTraitChange(name: string, { traitId, change }: TraitChange): string {
+export function describeTraitChange(name: string, { traitId, change }: TraitChange, reason?: string): string {
   const trait = getTrait(traitId)?.name ?? traitId;
-  return `${name} ${change === 'gained' ? 'gains' : 'loses'} the trait ${trait}.`;
+  return `${name} ${change === 'gained' ? 'gains' : 'loses'} the trait ${trait}${reason ? ` (${reason})` : ''}.`;
+}
+
+/** A relative or clan leader by id; 'pater' is the head of the house. */
+export function findTraitHolder(
+  people: { family?: Character[]; clans?: Clan[] }, who: string,
+): Character | ClanLeader | undefined {
+  return people.family?.find(c => (who === 'pater' ? c.isPlayer : c.id === who))
+    ?? people.clans?.flatMap(c => c.leaders).find(l => l.id === who);
 }
 
 /** Gives one relative a trait, with the lines that report it. */
@@ -69,13 +77,14 @@ export function giveTrait(
   characterId: string,
   traitId: string,
   source: TraitSource,
+  from?: string,
 ): { family: Character[]; reports: string[] } {
   const target = family.find(c => c.id === characterId);
   if (!target) return { family, reports: [] };
-  const { person, changes } = changeTrait(target, { gain: traitId, source });
+  const { person, changes } = changeTrait(target, { gain: traitId, source, from });
   return {
     family: family.map(c => (c.id === characterId ? person : c)),
-    reports: changes.map(c => describeTraitChange(target.name, c)),
+    reports: changes.map(c => describeTraitChange(target.name, c, from)),
   };
 }
 

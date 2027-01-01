@@ -15,6 +15,7 @@ import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
 import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { lawIdOf } from './lawEngine';
 import { splitEffect, tokenizeSegment } from './effectTokens';
+import { changeTrait, describeTraitChange, findTraitHolder, getTrait } from './traitEngine';
 import type { EffectToken } from './effectTokens';
 
 const ACTION_KEYS = new Set([
@@ -86,6 +87,12 @@ function toneOfToken({ form, name, args }: EffectToken): Tone {
     case 'leaderRel':
     case 'warScoreDelta':
       return toneOf(parseInt(b, 10));
+    case 'addTrait':
+    case 'removeTrait': {
+      const trait = getTrait(b);
+      if (!trait || trait.temperament) return 'neutral';
+      return (name === 'addTrait') !== !!trait.vice ? 'good' : 'bad';
+    }
     case 'createObligation': return b === 'theyOwe' ? 'good' : 'bad';
     case 'spendObligation': return b === 'theyOwe' ? 'bad' : 'good';
     case 'cancelObligation': return b === 'theyOwe' ? 'bad' : 'good';
@@ -104,6 +111,15 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
   const person = (id: string) => names.family?.find(c => c.id === id)?.name ?? 'your kinsman';
   const client = (id: string) => names.clients?.find(c => c.id === id)?.name ?? 'a client';
   const city = (id: string) => getCityDefinition(id)?.name ?? 'the city';
+  /** One line for the trait, and one for any it pushes out. */
+  const traitText = (who: string, traitId: string, gain: boolean) => {
+    const found = findTraitHolder(names, who);
+    const name = found?.name ?? (who === 'pater' ? 'The paterfamilias' : 'Your kinsman');
+    const changes = found
+      ? changeTrait(found, gain ? { gain: traitId, source: 'event' } : { lose: traitId }).changes
+      : [{ traitId, change: gain ? 'gained' as const : 'lost' as const }];
+    return changes.map(c => describeTraitChange(name, c).replace(/\.$/, '')).join('; ') || null;
+  };
 
   const describe = ({ form, name, args }: EffectToken): string | null => {
     if (form === 'delta') {
@@ -125,6 +141,8 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
       case 'addClient': return args.length > 1 ? `Gain a client: ${args[2]}` : 'Gain a client';
       case 'removeClient': return 'Lose a client';
       case 'loseClient': return `Lose ${client(a)} as a client`;
+      case 'addTrait': return traitText(a, b, true);
+      case 'removeTrait': return traitText(a, b, false);
       case 'familyTrust': return `${signed(parseInt(b, 10))} trust from ${person(a)}`;
       case 'blackmail': return `You gain a hold over ${leader(a)}`;
       case 'leaderRel': return `${signed(parseInt(b, 10))} regard with ${leader(a)}`;

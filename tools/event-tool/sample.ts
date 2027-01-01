@@ -139,7 +139,11 @@ export function sampleState(options: SampleOptions = {}): GameState {
 
 /** The same people every time, so the preview does not jump about. */
 export function sampleCast(pkg: EventPackage, options: SampleOptions = {}): EventCast {
-  return fillCast(pkg.cast ?? [], sampleState(options), () => 0) ?? {};
+  const state = sampleState(options);
+  // A new family may hold nobody with the trait asked for; the preview still
+  // needs names.
+  const anyone = (pkg.cast ?? []).map(r => (r.from === 'client' ? r : { ...r, trait: undefined, withoutTrait: undefined }));
+  return fillCast(pkg.cast ?? [], state, () => 0) ?? fillCast(anyone, state, () => 0) ?? {};
 }
 
 export interface FamilyOdds {

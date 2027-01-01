@@ -1,0 +1,56 @@
+{
+  "id": "evt-drink-cure-kin",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "trait": "heavy_drinker",
+      "minAge": 16
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Quiet Morning",
+      "body": "{kin} is sober, ashamed and for once willing to listen. A Greek physician says a season in the country with no wine might hold.",
+      "image": "morning-salutatio",
+      "choices": [
+        {
+          "id": "physician",
+          "label": "Send for the physician and clear the cellar",
+          "cost": {
+            "denarii": 60
+          },
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 4
+              }
+            ]
+          },
+          "success": {
+            "text": "It is an ugly season, and it works. {kin} comes home steady.",
+            "effects": "removeTrait:{kin}:heavy_drinker"
+          },
+          "failure": {
+            "text": "The physician is paid. The wine finds its way back within the month."
+          }
+        },
+        {
+          "id": "leave",
+          "label": "A cup never hurt anyone",
+          "success": {
+            "text": "By evening the shame has worn off."
+          }
+        }
+      ]
+    }
+  ]
+}

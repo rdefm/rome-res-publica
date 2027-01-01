@@ -29,6 +29,8 @@ import { addObligation, settleObligation } from './relationshipEngine';
 import { tokenizeSegment } from './effectTokens';
 import type { EffectToken, TokenForm } from './effectTokens';
 import { BALANCE } from '../data/balance';
+import { changeTrait, describeTraitChange, findTraitHolder } from './traitEngine';
+import type { ClanLeader } from '../models/clan';
 
 export interface ApplyEffectOptions {
   /** Source for any roll an effect token makes (new client name and bonus). */
@@ -38,6 +40,8 @@ export interface ApplyEffectOptions {
   /** The man who acted: personal results (corruption, skills, secrets) are
    *  his. The paterfamilias when no one else is named. */
   actorId?: string;
+  /** What is doing this, told to the player with any trait it changes. */
+  reason?: string;
 }
 
 export type EffectPatch = Partial<GameState> & { _addClient?: Client; _removeClient?: string };
@@ -51,7 +55,7 @@ interface EffectContext extends ApplyEffectOptions {
 
 /** What an argument names, for the content lint to resolve. Not checked at
  *  runtime: successor leaders and the like have generated ids. */
-export type EffectRef = 'event' | 'leader' | 'city' | 'enemy' | 'client' | 'character';
+export type EffectRef = 'event' | 'leader' | 'city' | 'enemy' | 'client' | 'character' | 'person' | 'trait';
 
 export interface ParamSpec {
   name: string;
@@ -194,6 +198,30 @@ function updateLeader(
   }));
 }
 
+/** Gives or takes a trait, for a relative ('pater' included) or a clan leader,
+ *  and notes it for the season ledger. */
+function traitToken(change: 'gain' | 'lose'): EffectTokenSpec {
+  return colon([text('who', 'person'), text('traitId', 'trait')], (ctx, [who, traitId]) => {
+    const { state, patch, reason } = ctx;
+    const people = { family: patch.family ?? state.family, clans: patch.clans ?? state.clans };
+    const target = findTraitHolder(people, who);
+    if (!target) return;
+    const { person, changes } = changeTrait(
+      target, change === 'gain' ? { gain: traitId, source: 'event', from: reason } : { lose: traitId },
+    );
+    if (!changes.length) return;
+    if (people.family.some(c => c.id === target.id)) {
+      patch.family = people.family.map(c => (c.id === target.id ? person as Character : c));
+    } else {
+      updateLeader(ctx, target.id, () => person as ClanLeader);
+    }
+    patch.pendingTraitReports = [
+      ...(patch.pendingTraitReports ?? state.pendingTraitReports ?? []),
+      ...changes.map(c => describeTraitChange(target.name, c, reason)),
+    ];
+  });
+}
+
 function updateCity(
   { state, patch }: EffectContext,
   cityId: string,
@@ -254,6 +282,10 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   martial: skillGrant('martial'),
   martialBonus: skillGrant('martial'),
   intrigus: skillGrant('intrigus'),
+
+  // addTrait:who:traitId — who is a relative, a clan leader or 'pater'.
+  addTrait: traitToken('gain'),
+  removeTrait: traitToken('lose'),
 
   // ── Cadet branch ──────────────────────────────────────────────────────────
   cadetStanding: delta(({ state, patch }, amount) => {

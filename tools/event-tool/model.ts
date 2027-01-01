@@ -13,6 +13,8 @@ import { OFFICES } from '../../src/data/offices';
 import { ALL_ASSET_DEFINITIONS } from '../../src/data/cityAssets';
 import { HOUSE_FURNISHINGS } from '../../src/data/houseFurnishings';
 import type { EventCondition } from '../../src/models/event';
+import { TRAIT_DEFINITIONS } from '../../src/data/traits';
+import { getTrait } from '../../src/engine/traitEngine';
 
 /** A name for a new event's file. */
 export const NEW_FILE_NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -291,9 +293,26 @@ export function describeEffect(segment: string, name: (id: string) => string): s
   }
   const settlement = Object.values(SETTLEMENTS).find(s => s.token === token && s.direction === second);
   if (settlement) return `${settlement.label} (${name(who)})`;
+  if (token === 'addTrait' || token === 'removeTrait') {
+    const trait = getTrait(second)?.name ?? second;
+    return `${name(who)} ${token === 'addTrait' ? 'gains' : 'loses'} ${trait}`;
+  }
   if (token === 'leaderRel') return `${name(who)} regard ${second}`;
   if (token === 'loseClient') return `${name(who)} stops being your client`;
   return segment;
+}
+
+export const changeTraitEffect = (gain: boolean, who: string, traitId: string) =>
+  `${gain ? 'addTrait' : 'removeTrait'}:${who}:${traitId}`;
+
+/** Whose traits this event can change or ask about: the paterfamilias, its
+ *  relative and leader roles, and any clan leader. */
+export function traitPeople(
+  pkg: EventPackage, leaders: Array<{ id: string; name: string }>,
+): Array<{ id: string; name: string }> {
+  const roles = (pkg.cast ?? []).filter(r => r.from !== 'client')
+    .map(r => ({ id: `{${r.role}}`, name: `{${r.role}} (cast)` }));
+  return [{ id: 'pater', name: 'The paterfamilias' }, ...roles, ...leaders];
 }
 
 /** Who a favour can be with: any clan leader, or a leader role of this event. */
@@ -387,6 +406,7 @@ export const CONDITION_TYPES: Record<EventCondition['type'], string> = {
   campaigning: 'Is standing for office',
   governing: 'Is governing a city',
   dayChoice: 'The pater spent the day',
+  trait: 'Someone has a trait',
 };
 
 /** A filled-in condition of a kind, for the writer to change. */
@@ -406,6 +426,7 @@ export function newCondition(type: EventCondition['type']): EventCondition {
     campaigning: { type: 'campaigning' },
     governing: { type: 'governing' },
     dayChoice: { type: 'dayChoice', block: 'morning', option: 'receive-clients' },
+    trait: { type: 'trait', id: TRAIT_DEFINITIONS[0].id, equals: true },
   };
   return all[type];
 }

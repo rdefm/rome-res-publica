@@ -7,7 +7,10 @@ import { parseSegment } from './effectRegistry';
 import type { EffectRef } from './effectRegistry';
 import { splitEffect } from './effectTokens';
 import { TEXT_PLACEHOLDERS } from '../utils/eventText';
-import type { CastRole, EventPackage, Outcome, PackageCard, PackageChoice } from '../models/eventPackage';
+import type {
+  CastRole, EventPackage, Outcome, PackageCard, PackageChoice, PackageCondition,
+} from '../models/eventPackage';
+import { getTrait } from './traitEngine';
 import { lintReachableStates, lintStateRefs } from './packageStateLint';
 import { modifiersOf } from './caseState';
 import { CITY_EVENT_TOKEN, isCityEvent, splitCityEffect } from './cityEventTokens';
@@ -24,7 +27,9 @@ export interface LintRefs {
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 /** Which kind of effect argument each kind of cast member can stand in for. */
-const ROLE_REF: Record<CastRole['from'], EffectRef> = { family: 'character', client: 'client', leader: 'leader' };
+const ROLE_REFS: Record<CastRole['from'], EffectRef[]> = {
+  family: ['character', 'person'], client: ['client'], leader: ['leader', 'person'],
+};
 
 /** Unknown tokens, bad arguments and references to things that don't exist.
  *  `roles` are the cast a package may name as {role}. */
@@ -48,7 +53,7 @@ export function lintEffectString(
       }
       // An undeclared role is reported with the other unfilled roles.
       const from = roles.find(r => r.role === role)?.from;
-      if (from && ROLE_REF[from] !== param.ref) {
+      if (from && !ROLE_REFS[from].includes(param.ref)) {
         problems.push(`${where}: '${segment}': '${role}' is a ${from} role, not a ${param.ref}`);
       }
     });
@@ -63,6 +68,7 @@ const op = z.enum(['gt', 'lt', 'gte', 'lte', 'eq']);
 const clientType = z.enum(['muscle', 'publicSupport', 'votingSway']);
 const track = z.enum(['war', 'unrest', 'constitution', 'economy']);
 const obj = <T extends z.ZodRawShape>(shape: T) => z.object(shape).strict();
+const traitId = z.string().refine(id => !!getTrait(id), id => ({ message: `no such trait '${id}'` }));
 
 const condition = z.discriminatedUnion('type', [
   obj({ type: z.literal('clientCount'), clientType, op, value: z.number() }),
@@ -83,6 +89,7 @@ const condition = z.discriminatedUnion('type', [
     block: z.enum(['morning', 'midday', 'afternoon', 'evening']),
     option: z.enum(DAY_OPTION_IDS),
   }),
+  obj({ type: z.literal('trait'), id: traitId, equals: z.boolean(), who: z.string().min(1).optional() }),
 ]);
 
 const caseValue = z.union([z.boolean(), z.number(), z.string()]);
@@ -138,9 +145,13 @@ const castRole = z.discriminatedUnion('from', [
     role, from: z.literal('family'),
     relation: z.array(z.enum(['paterfamilias', 'spouse', 'son', 'daughter', 'brother', 'sister'])).optional(),
     minAge: z.number().optional(), maxAge: z.number().optional(),
+    trait: traitId.optional(), withoutTrait: traitId.optional(),
   }),
   obj({ role, from: z.literal('client'), clientType: clientType.optional() }),
-  obj({ role, from: z.literal('leader'), minRelationship: z.number().optional(), maxRelationship: z.number().optional() }),
+  obj({
+    role, from: z.literal('leader'), minRelationship: z.number().optional(), maxRelationship: z.number().optional(),
+    trait: traitId.optional(), withoutTrait: traitId.optional(),
+  }),
 ]);
 
 const choice = obj({
@@ -349,6 +360,23 @@ function lintCityEvent(pkg: EventPackage, cities: Set<string>): string[] {
   return problems;
 }
 
+/** A trait condition may only ask about 'pater' or, on a card, a cast relative
+ *  or leader; the event's own conditions are read before anyone is cast. */
+function lintTraitWho(pkg: EventPackage): string[] {
+  const roles = (pkg.cast ?? []).filter(r => r.from !== 'client').map(r => r.role);
+  const check = (where: string, condition: PackageCondition, allowed: string[]) =>
+    (condition.type === 'trait' && condition.who !== undefined && !allowed.includes(condition.who)
+      ? [`${where}: a trait condition cannot ask about '${condition.who}'`] : []);
+  return [
+    ...pkg.conditions.flatMap(c => check(pkg.id, c, ['pater'])),
+    ...pkg.cards.flatMap(card => card.choices.flatMap(choice => [
+      ...(choice.shownIf ?? []),
+      ...(choice.requires ?? []).map(r => r.condition),
+      ...modifiersOf(choice.check).flatMap(m => (m.type === 'condition' ? [m.condition] : [])),
+    ].flatMap(c => check(`${pkg.id} › ${card.id} › ${choice.id}`, c, ['pater', ...roles])))),
+  ];
+}
+
 /** Every problem in one package, each naming the package and where it is. */
 export function lintPackage(raw: unknown, refs: LintRefs): string[] {
   const name = (raw as { id?: string } | null)?.id ?? '(no id)';
@@ -393,6 +421,7 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
     unfilled(`${name} › favour`, [pkg.favour.label, pkg.favour.gains]);
   }
 
+  problems.push(...lintTraitWho(pkg));
   problems.push(...lintCaseFile(pkg));
   problems.push(...lintCityEvent(pkg, refs.effects.city));
 

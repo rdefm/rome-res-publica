@@ -1,0 +1,52 @@
+{
+  "id": "evt-drink-cure-pater",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "trait",
+      "id": "heavy_drinker",
+      "equals": true,
+      "who": "pater"
+    }
+  ],
+  "weight": 4,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Morning After",
+      "body": "You wake with a dry mouth and no memory of what you promised, or to whom. Your household will not meet your eye.",
+      "image": "morning-salutatio",
+      "choices": [
+        {
+          "id": "swear",
+          "label": "Swear off unmixed wine before the household gods",
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "martial",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "You keep the oath through the season, and then find you no longer miss it.",
+            "effects": "removeTrait:pater:heavy_drinker"
+          },
+          "failure": {
+            "text": "You keep the oath for nine days."
+          }
+        },
+        {
+          "id": "shrug",
+          "label": "A Roman is allowed his cup",
+          "success": {
+            "text": "The cup is waiting at dusk."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "evt-drink-trouble-kin",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 6,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "trait": "heavy_drinker",
+      "minAge": 16
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Broken Jars",
+      "body": "{kin} drank until the tavern keeper sent for help. There is a broken counter, a bruised freedman and a crowd that knows the family name.",
+      "image": "forum-idle-tongues",
+      "choices": [
+        {
+          "id": "pay",
+          "label": "Pay for the damage and for silence",
+          "cost": {
+            "denarii": 40
+          },
+          "success": {
+            "text": "The keeper counts the coins and forgets the name."
+          }
+        },
+        {
+          "id": "plead",
+          "label": "Go yourself and talk the crowd round",
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 4
+              }
+            ]
+          },
+          "success": {
+            "text": "By noon it is a funny story, and you are the one who told it.",
+            "effects": "fides+2"
+          },
+          "failure": {
+            "text": "They listen politely and repeat every word.",
+            "effects": "fides-5"
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Let {kin} answer for it",
+          "success": {
+            "text": "{kin} answers for it, loudly and badly.",
+            "effects": "fides-4|lifetimeDignitas-2"
+          }
+        }
+      ]
+    }
+  ]
+}

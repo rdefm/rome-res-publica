@@ -197,7 +197,7 @@ function Traits({ traits, ofHouse }: { traits: HeldTrait[]; ofHouse: boolean }) 
           <Text style={styles.italic}>{def.description}</Text>
           {!!mods && <Text style={styles.small}>{mods}</Text>}
           {!!season && <Text style={styles.small}>{season} each season</Text>}
-          <Text style={styles.small}>{TRAIT_SOURCE_LABELS[held.source]}</Text>
+          <Text style={styles.small}>{TRAIT_SOURCE_LABELS[held.source]}{held.from ? `: ${held.from}` : ''}</Text>
         </View>
       )}
     </>

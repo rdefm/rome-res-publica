@@ -1924,7 +1924,7 @@ export function processSeason(state: GameState): {
     events.push(`Ambition complete: "${def.title}". Rewards applied.`);
     const recipientId = a.assignedCharacterId ?? s.family.find(c => c.isPlayer)?.id;
     if (r.traitId && recipientId) {
-      const given = giveTrait(s.family, recipientId, r.traitId, 'ambition');
+      const given = giveTrait(s.family, recipientId, r.traitId, 'ambition', def.title);
       s = { ...s, family: given.family };
       reportTraits(given.reports);
     }
@@ -2343,5 +2343,8 @@ export function processSeason(state: GameState): {
   // What will take a block of the coming season, known before it is planned.
   s = { ...s, summonses: dealSummonses(s, stream('summons')) };
 
-  return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitReports };
+  // Traits changed by event choices during the season are told first.
+  const traitNews = [...(s.pendingTraitReports ?? []), ...traitReports];
+  s = { ...s, pendingTraitReports: [] };
+  return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitNews };
 }

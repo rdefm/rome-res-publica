@@ -149,6 +149,13 @@ import shpSibylResolution from './shp-sibyl-resolution.json';
 import shpGrainShortage from './shp-grain-shortage.json';
 import shpGrainSyndicate from './shp-grain-syndicate.json';
 import shpGrainReckoning from './shp-grain-reckoning.json';
+import drinkTroublePater from './drink-trouble-pater.json';
+import drinkLateNights from './drink-late-nights.json';
+import drinkRivalCups from './drink-rival-cups.json';
+import drinkTroubleKin from './drink-trouble-kin.json';
+import drinkCureKin from './drink-cure-kin.json';
+import drinkCurePater from './drink-cure-pater.json';
+import drinkTroubleLeader from './drink-trouble-leader.json';
 
 // JSON imports widen string unions, so the cast goes through unknown;
 // __tests__/contentLint.test.ts validates every file against the schema.
@@ -179,4 +186,5 @@ export const EVENT_PACKAGES = [
   rivalsAgentFailed, rivalsAgentIgnored, gracchanMoment, senateCannotAct, republicTrembles,
   // City events, in the order they are drawn in.
   corruptQuartermaster, infrastructurePetition, banditRaids, wealthyLocalFeast, grainSurplus, soldiersUnrest, rivalEnvoyArrives, localFestival,
+  drinkLateNights, drinkRivalCups, drinkTroubleKin, drinkCureKin, drinkCurePater, drinkTroubleLeader, drinkTroublePater,
 ] as unknown as EventPackage[];

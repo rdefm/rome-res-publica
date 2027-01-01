@@ -11,6 +11,8 @@ import { fillCast } from './castEngine';
 import { furnishingsInUse } from './houseEngine';
 import { BALANCE } from '../data/balance';
 import { familyHolds } from './officeTerms';
+import { findTraitHolder, traitIds } from './traitEngine';
+import type { EventCast } from '../models/event';
 
 // ─── Event check skill (July 2026 fixes, Chunk D) ────────────────────────────
 // The effective skill (skillEngine) plus what clients and assets add, which
@@ -71,7 +73,8 @@ function evalOp(value: number, op: ConditionOperator, target: number): boolean {
 
 // ─── Single condition evaluator ──────────────────────────────────────────────
 
-export function evalCondition(cond: EventCondition, state: GameState): boolean {
+/** `cast` is the running event's, for conditions that ask about a role. */
+export function evalCondition(cond: EventCondition, state: GameState, cast?: EventCast): boolean {
   switch (cond.type) {
     case 'clientCount': {
       const count = state.clients.filter(c => c.type === cond.clientType).length;
@@ -127,6 +130,11 @@ export function evalCondition(cond: EventCondition, state: GameState): boolean {
     }
     case 'dayChoice': {
       return state.seasonPlan?.[cond.block]?.option === cond.option;
+    }
+    case 'trait': {
+      const asked = cond.who === undefined ? state.family
+        : [findTraitHolder(state, cast?.[cond.who]?.id ?? cond.who)];
+      return asked.some(p => traitIds(p).includes(cond.id)) === cond.equals;
     }
   }
 }

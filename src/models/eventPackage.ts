@@ -10,10 +10,16 @@ import type { ClientType } from './client';
 
 /** A part someone real must fill. `role` is used as {role} in text and effects. */
 export type CastRole = { role: string } & (
-  | { from: 'family'; relation?: Character['role'][]; minAge?: number; maxAge?: number }
+  | ({ from: 'family'; relation?: Character['role'][]; minAge?: number; maxAge?: number } & CastTraits)
   | { from: 'client'; clientType?: ClientType }
-  | { from: 'leader'; minRelationship?: number; maxRelationship?: number }
+  | ({ from: 'leader'; minRelationship?: number; maxRelationship?: number } & CastTraits)
 );
+
+/** Traits a person must hold, or must not, to take a role. */
+export interface CastTraits {
+  trait?: string;
+  withoutTrait?: string;
+}
 
 /** A variable the event holds while it runs. A flag or choice with no `start`
  *  is rolled when the event starts: the run's truth. */

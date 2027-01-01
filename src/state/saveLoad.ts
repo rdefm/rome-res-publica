@@ -163,7 +163,7 @@ export const SaveSchema = z.object({
     // were merged; gameStore.loadGame converts it.
     traits: z.array(z.union([
       z.string(),
-      z.object({ id: z.string(), source: z.enum(['birth', 'event', 'behaviour', 'legacy', 'ambition']) }),
+      z.object({ id: z.string(), source: z.enum(['birth', 'event', 'behaviour', 'legacy', 'ambition']), from: z.string().optional() }),
     ])).optional(),
     inheritedTraits: z.array(z.string()).optional(),
     officeId: z.string().nullable().optional(),
@@ -271,6 +271,7 @@ export const SaveSchema = z.object({
   portraitVariantCycles: z.record(z.string(), z.array(z.number())).default({}),
   lifetimeDignitas: z.number(),
   grantedMilestoneTraits: z.array(z.string()).default([]),
+  pendingTraitReports: z.array(z.string()).default([]),
   legacyObjectives: z.array(z.object({
     definitionId: z.string(),
     currentValue: z.number(),

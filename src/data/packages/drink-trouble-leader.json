@@ -1,0 +1,62 @@
+{
+  "id": "evt-drink-trouble-leader",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 4,
+  "cast": [
+    {
+      "role": "lord",
+      "from": "leader",
+      "trait": "heavy_drinker"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Wine in the Forum",
+      "body": "{lord} has come down to the Forum still drunk from the night before and is telling anyone who will listen what others say in private. People are beginning to gather.",
+      "image": "forum-idle-tongues",
+      "choices": [
+        {
+          "id": "shield",
+          "label": "Take an arm and walk him home",
+          "success": {
+            "text": "{lord} remembers enough to be grateful.",
+            "effects": "leaderRel:{lord}:8"
+          }
+        },
+        {
+          "id": "listen",
+          "label": "Stand close and listen",
+          "success": {
+            "text": "You learn something useful. {lord} later learns you were there.",
+            "effects": "grantGroundwork:{lord}:0.25|leaderRel:{lord}:-5"
+          }
+        },
+        {
+          "id": "confront",
+          "label": "Tell him frankly what the wine is doing to him",
+          "check": {
+            "base": 30,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "success": {
+            "text": "He hears it, and for once he acts on it.",
+            "effects": "removeTrait:{lord}:heavy_drinker|leaderRel:{lord}:4"
+          },
+          "failure": {
+            "text": "He will not be lectured in public.",
+            "effects": "leaderRel:{lord}:-8"
+          }
+        }
+      ]
+    }
+  ]
+}

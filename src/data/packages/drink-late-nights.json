@@ -1,0 +1,47 @@
+{
+  "id": "evt-drink-late-nights",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 3,
+  "cast": [
+    {
+      "role": "kin",
+      "from": "family",
+      "relation": [
+        "son",
+        "brother"
+      ],
+      "minAge": 17,
+      "withoutTrait": "heavy_drinker"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Late Nights",
+      "body": "{kin} has found friends who keep a good cellar and late hours. The steward reports three mornings this month that began at noon.",
+      "image": "domus-evening-meal",
+      "choices": [
+        {
+          "id": "indulge",
+          "label": "The young must have their evenings",
+          "success": {
+            "text": "The evenings grow longer, and soon {kin} does not need the friends for them.",
+            "effects": "addTrait:{kin}:heavy_drinker"
+          }
+        },
+        {
+          "id": "forbid",
+          "label": "Shut the door at nightfall, and pay someone to see it stays shut",
+          "cost": {
+            "fides": 3
+          },
+          "success": {
+            "text": "{kin} sulks for a month. It passes."
+          }
+        }
+      ]
+    }
+  ]
+}

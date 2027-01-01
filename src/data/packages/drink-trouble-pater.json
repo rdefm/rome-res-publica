@@ -1,0 +1,63 @@
+{
+  "id": "evt-drink-trouble-pater",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "trait",
+      "id": "heavy_drinker",
+      "equals": true,
+      "who": "pater"
+    }
+  ],
+  "weight": 5,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Words Over Wine",
+      "body": "Last night, deep in the jar, you said what you think of a great many people. One of them has a freedman who was listening.",
+      "image": "domus-evening-meal",
+      "choices": [
+        {
+          "id": "gifts",
+          "label": "Send a gift before the story travels",
+          "cost": {
+            "denarii": 40
+          },
+          "success": {
+            "text": "The gift is accepted, and the remark is never heard of again."
+          }
+        },
+        {
+          "id": "deny",
+          "label": "Deny every word",
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "intrigus",
+                "perPoint": 4
+              }
+            ]
+          },
+          "success": {
+            "text": "The freedman is doubted and you are not."
+          },
+          "failure": {
+            "text": "There was more than one listener.",
+            "effects": "fides-5|lifetimeDignitas-2"
+          }
+        },
+        {
+          "id": "bear",
+          "label": "Let them talk",
+          "success": {
+            "text": "They do, for most of the season.",
+            "effects": "fides-4"
+          }
+        }
+      ]
+    }
+  ]
+}

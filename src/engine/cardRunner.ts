@@ -75,6 +75,8 @@ export interface CardResult {
   caseState: CaseState;
   /** The outcome's result text, filled. */
   text?: string;
+  /** The card's title, filled. */
+  title: string;
 }
 
 /** What a running event adds to a card, beyond its cast and state. */
@@ -105,16 +107,16 @@ function findCard(pkg: EventPackage, cardId: string | undefined): PackageCard | 
   return pkg.cards.find(c => c.id === id);
 }
 
-function holds(condition: PackageCondition, state: GameState, caseState: CaseState): boolean {
-  return isStateCondition(condition) ? stateHolds(condition, caseState) : evalCondition(condition, state);
+function holds(condition: PackageCondition, state: GameState, caseState: CaseState, cast?: EventCast): boolean {
+  return isStateCondition(condition) ? stateHolds(condition, caseState) : evalCondition(condition, state, cast);
 }
 
-const shown = (choice: PackageChoice, state: GameState, caseState: CaseState) =>
-  (choice.shownIf ?? []).every(c => holds(c, state, caseState));
+const shown = (choice: PackageChoice, state: GameState, caseState: CaseState, cast?: EventCast) =>
+  (choice.shownIf ?? []).every(c => holds(c, state, caseState, cast));
 
-function factor(mod: CheckModifier, state: GameState, caseState: CaseState): OddsFactor | null {
+function factor(mod: CheckModifier, state: GameState, caseState: CaseState, cast?: EventCast): OddsFactor | null {
   if (mod.type === 'condition') {
-    return holds(mod.condition, state, caseState) ? { label: mod.label, bonus: mod.bonus } : null;
+    return holds(mod.condition, state, caseState, cast) ? { label: mod.label, bonus: mod.bonus } : null;
   }
   const player = state.family.find(c => c.isPlayer);
   const value = getEventCheckSkill(player, mod.skill, state);
@@ -137,12 +139,14 @@ function assessThreshold(check: ThresholdCheck, state: GameState, rollerId?: str
   };
 }
 
-const assess = (check: PackageCheck, state: GameState, caseState: CaseState, rollerId?: string): Assessment =>
-  ('atLeast' in check ? assessThreshold(check, state, rollerId) : assessChance(check, state, caseState));
+const assess = (
+  check: PackageCheck, state: GameState, caseState: CaseState, rollerId?: string, cast?: EventCast,
+): Assessment =>
+  ('atLeast' in check ? assessThreshold(check, state, rollerId) : assessChance(check, state, caseState, cast));
 
-function assessChance(check: ChanceCheck, state: GameState, caseState: CaseState): Assessment {
+function assessChance(check: ChanceCheck, state: GameState, caseState: CaseState, cast?: EventCast): Assessment {
   const factors = [
-    ...check.modifiers.map(m => factor(m, state, caseState)).filter((f): f is OddsFactor => f !== null),
+    ...check.modifiers.map(m => factor(m, state, caseState, cast)).filter((f): f is OddsFactor => f !== null),
     ...judgementPenalties(state.family.find(c => c.isPlayer)),
   ];
   const total = factors.reduce((sum, f) => sum + f.bonus, check.base);
@@ -182,7 +186,7 @@ function lockReason(
   if (choice.lead && pkg.caseFile && !freeCaseBlocks(state, pkg.caseFile.blocks).length) {
     return 'No time is left for it this season.';
   }
-  const unmet = choice.requires?.find(r => !holds(r.condition, state, caseState));
+  const unmet = choice.requires?.find(r => !holds(r.condition, state, caseState, cast));
   if (unmet) return unmet.reason;
   const favour = favourFrom(choice.cost, state, cast);
   if (favour && !openObligation(state.obligations, favour.id, 'theyOwe')) return `${favour.name} owes you no favour.`;
@@ -197,7 +201,7 @@ function lockReason(
 function choiceTerms(
   pkg: EventPackage, card: PackageCard, state: GameState, caseState: CaseState, cast?: EventCast,
 ) {
-  const terms = card.choices.filter(c => shown(c, state, caseState)).map(choice => {
+  const terms = card.choices.filter(c => shown(c, state, caseState, cast)).map(choice => {
     const paid = impliedPayment(pkg, card, choice);
     return { choice, paid, locked: lockReason(pkg, choice, paid, state, caseState, cast) };
   });
@@ -233,7 +237,7 @@ export function viewCard(
     meter: meterView(pkg, card, caseState),
     card: { ...card, title: named(card.title), body: named(body) },
     choices: choiceTerms(pkg, card, state, caseState, cast).map(({ choice, paid, locked }) => {
-      const assessed = choice.check ? assess(choice.check, state, caseState, rollerId) : undefined;
+      const assessed = choice.check ? assess(choice.check, state, caseState, rollerId, cast) : undefined;
       return {
         id: choice.id,
         label: named(choice.label),
@@ -267,7 +271,7 @@ export function resolveChoice(
   if (!terms || terms.locked) return null;
   const { choice } = terms;
 
-  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState, rollerId).odds;
+  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState, rollerId, cast).odds;
   const outcome = succeeded ? choice.success : choice.failure ?? {};
   // The other cost keys are effect token names, so a cost is just a negative amount.
   const { favour, ...amounts } = choice.cost ?? {};
@@ -279,5 +283,6 @@ export function resolveChoice(
     succeeded, effects, nextCardId: outcome.next, followUp: outcome.followUp,
     caseState: applyChanges(pkg, caseState, outcome.changes),
     text: outcome.text === undefined ? undefined : namer(pkg, cast, values)(outcome.text),
+    title: namer(pkg, cast, values)(card!.title),
   };
 }

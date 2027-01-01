@@ -100,7 +100,7 @@ export function grantMilestoneTraits(state: GameState): { state: GameState; repo
       const granted = s.grantedMilestoneTraits ?? [];
       if (!traitId || !obj.milestonesReached.includes(ms.threshold) || granted.includes(key)) continue;
 
-      const given = giveTrait(s.family, pater.id, traitId, 'legacy');
+      const given = giveTrait(s.family, pater.id, traitId, 'legacy', ms.label);
       reports.push(...given.reports);
       s = { ...s, family: given.family, grantedMilestoneTraits: [...granted, key] };
       if (given.reports.length > 0) {
