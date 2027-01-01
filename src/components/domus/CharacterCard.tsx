@@ -1,3 +1,4 @@
+import { effectiveSkill } from '../../engine/skillEngine';
 import React from 'react';
 import { View, Text, ImageBackground, TouchableOpacity, StyleSheet } from 'react-native';
 import type { Character } from '../../models/character';
@@ -67,7 +68,7 @@ export default function CharacterCard({ character, selected, onPress }: Characte
             </View>
             <Text style={styles.stats}>
               {(['rhetoric', 'martial', 'intrigus'] as const)
-                .map(sk => `${sk.slice(0, 3).toUpperCase()} ${character.skills[sk]}`)
+                .map(sk => `${sk.slice(0, 3).toUpperCase()} ${effectiveSkill(character, sk)}`)
                 .join('  ')}
             </Text>
           </View>

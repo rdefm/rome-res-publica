@@ -31,6 +31,7 @@ React Native / Expo mobile grand-strategy game. TypeScript throughout. Single Zu
 | New season-end effect | `engine/turnSequencer.ts` |
 | Income/economy formulas | `engine/resourceEngine.ts` |
 | New random event | `data/packages/` (event tool: `npm run events:tool`); `models/eventPackage.ts` + `engine/packageLint.ts` for a new condition shape |
+| Reading a relative's or leader's skill | `engine/skillEngine.ts` (`effectiveSkill`; read `.skills` only for training, growth and inheritance) |
 | New office action | `data/offices.ts` + `engine/officeActionEngine.ts` |
 | New bill | `data/billTemplates.ts` |
 | New effect-string token | `engine/effectRegistry.ts` |

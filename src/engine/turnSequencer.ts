@@ -1,3 +1,4 @@
+import { effectiveSkill } from './skillEngine';
 import { deriveRng, type RngFn, type RngStream } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Client, ClientType } from '../models/client';
@@ -142,7 +143,7 @@ export function buildTriumphBill(
 ): Bill {
   const characterId = character.id;
   // Base support: 10 + half the character's martial skill (proxy for military reputation)
-  const baseSupport = 10 + Math.round(character.skills.martial / 2);
+  const baseSupport = 10 + Math.round(effectiveSkill(character, 'martial') / 2);
 
   return {
     id: `triumph-${characterId}-${state.year}`,
@@ -1987,7 +1988,7 @@ export function processSeason(state: GameState): {
       const opponentFound = findOpponentLeader(trial, s.clans);
 
       const npcStrength = opponentFound
-        ? trial.npcStrength + computeOpponentPrepGrowth(opponentFound.leader.skills.intrigus, opponentFound.clan.influence)
+        ? trial.npcStrength + computeOpponentPrepGrowth(effectiveSkill(opponentFound.leader, 'intrigus'), opponentFound.clan.influence)
         : trial.npcStrength;
       const juryLean = computeJuryLean(s.clans, s.familyReputations);
       const grownTrial: TrialState = { ...trial, npcStrength, juryLean };

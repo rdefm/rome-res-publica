@@ -30,3 +30,7 @@
 ## Comments
 
 Found while mocking up (ticket 01): the store has `payRansom`, `negotiateRansom` and `refuseRansom`, but no screen calls them, so a captive relative has no choices today. 2027-01-01: the design lead decided the character view offers them (see the checklist).
+
+## Notes from ticket 02
+
+- The old training buttons (`CharacterActionModal.tsx`, `Train Rhetoric (N)`) still show the base skill, as training cost and caps do. Once traits change skills it will differ from the skill shown elsewhere, so the new training rows must make clear which number is which.

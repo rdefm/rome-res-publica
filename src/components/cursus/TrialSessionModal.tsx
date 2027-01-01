@@ -22,6 +22,7 @@
  *    `s.log` just before the resolving call vs. just after brackets exactly
  *    the narration resolveTrialOutcome/checkCalumnia pushed for this trial.
  */
+import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useRef, useState } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -132,7 +133,7 @@ export default function TrialSessionModal() {
               {activeTrial.seat === 'defense' ? `vs. ${opponentLeader?.name ?? 'the accuser'}` : `vs. ${defendantName}`}
             </Text>
             <Text style={styles.speakerLine}>
-              {speaker?.name ?? 'Your speaker'} argues the case — Rhetoric {speaker?.skills.rhetoric ?? 0}, Intrigus {speaker?.skills.intrigus ?? 0}
+              {speaker?.name ?? 'Your speaker'} argues the case — Rhetoric {effectiveSkill(speaker, 'rhetoric')}, Intrigus {effectiveSkill(speaker, 'intrigus')}
             </Text>
 
             <View style={styles.beatCounter}>

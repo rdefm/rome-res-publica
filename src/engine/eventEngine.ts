@@ -1,4 +1,5 @@
 import type { RngFn } from '../utils/seededRng';
+import { effectiveSkill, type SkillHolder, type SkillName } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import type { EventCondition, ConditionOperator, EventInstance } from '../models/event';
 import type { ClientType } from '../models/client';
@@ -11,7 +12,9 @@ import { furnishingsInUse } from './houseEngine';
 import { BALANCE } from '../data/balance';
 import { familyHolds } from './officeTerms';
 
-// ─── Effective skill (July 2026 fixes, Chunk D) ──────────────────────────────
+// ─── Event check skill (July 2026 fixes, Chunk D) ────────────────────────────
+// The effective skill (skillEngine) plus what clients and assets add, which
+// counts in event checks only.
 // clientEngine's rolled rhetoricalBonus/martialBonus and assetEngine's
 // rhetoricalBonus/martialBonus/intrigusBonus were computed and aggregated but
 // never actually added to any skill check anywhere in the engine — this was
@@ -23,15 +26,15 @@ const SKILL_BONUS_KEY: Record<'rhetoric' | 'martial' | 'intrigus', 'rhetoricalBo
   intrigus: 'intrigusBonus',
 };
 
-export function getEffectiveSkill(
-  baseSkill: number,
-  skill: 'rhetoric' | 'martial' | 'intrigus',
+export function getEventCheckSkill(
+  person: SkillHolder | undefined,
+  skill: SkillName,
   state: GameState
 ): number {
   const bonusKey = SKILL_BONUS_KEY[skill];
   const clientBonus = computeTotalClientBonuses(state.clients)[bonusKey] ?? 0;
   const assetBonus = computeTotalAssetBonuses(state.ownedAssets)[bonusKey] ?? 0;
-  return baseSkill + clientBonus + assetBonus;
+  return effectiveSkill(person, skill) + clientBonus + assetBonus;
 }
 
 // ─── Notice event injection (P2-B) ───────────────────────────────────────────

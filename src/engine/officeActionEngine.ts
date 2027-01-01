@@ -9,6 +9,7 @@
  *   CursusScreen                (for gate-locked button rendering)
  */
 
+import { effectiveSkill, type SkillName } from './skillEngine';
 import { rngInt, type RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { OfficeAction, OfficeActionGate, CrossTabConsequence } from '../models/office';
@@ -132,7 +133,7 @@ function evaluateGateItem(
 
   switch (gate.type) {
     case 'skill': {
-      const skillVal = (character.skills as unknown as Record<string, number>)[gate.key] ?? 0;
+      const skillVal = effectiveSkill(character, gate.key as SkillName);
       const pass = evaluateOp(skillVal, gate.op, numVal);
       return { pass, reason: `Requires ${gate.key} ${gate.op} ${numVal} (current: ${skillVal})` };
     }
@@ -477,7 +478,7 @@ export function resolveOfficeAction(
       // In an office action, 'player' is the man using the office.
       const rollerId = sc.characterId === 'player' ? characterId : sc.characterId;
       const char = state.family.find(c => c.id === rollerId);
-      const skillVal = char ? ((char.skills as unknown as Record<string, number>)[sc.skill] ?? 0) : 0;
+      const skillVal = effectiveSkill(char, sc.skill);
       const roll = rngInt(rng, 1, 10);
       success = roll + skillVal >= sc.difficulty;
     }

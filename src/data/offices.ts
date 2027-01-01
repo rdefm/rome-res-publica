@@ -1,3 +1,4 @@
+import { effectiveSkill } from '../engine/skillEngine';
 import type { Office, OfficeAction } from '../models/office';
 import { BALANCE } from './balance';
 import { attemptAudit, calcAuditChance } from '../engine/secretEngine';
@@ -119,7 +120,7 @@ export const OFFICES: Office[] = [
           if (alreadyTargeted) return { logMsg: `You already hold a Secret on ${target.name}.` };
 
           const actingCharacter = state.family.find((c) => c.id === characterId);
-          const chance = calcAuditChance(actingCharacter?.skills.intrigus ?? 0, target.corruptionScore);
+          const chance = calcAuditChance(effectiveSkill(actingCharacter, 'intrigus'), target.corruptionScore);
 
           const secret = attemptAudit(target, chance, state.turnNumber, rng);
           if (secret) {

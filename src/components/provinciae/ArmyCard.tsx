@@ -8,6 +8,7 @@
 // character picker. Combine is a callback only — picking a partner army
 // needs cross-army visibility only the parent (RegionSheet) has.
 
+import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView, ViewStyle, TextStyle } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
@@ -133,7 +134,7 @@ export default function ArmyCard({
       >
         <Text style={styles.commanderIcon}>{isLeaderless ? '—' : '★'}</Text>
         <Text style={[styles.commanderText, isLeaderless && styles.commanderTextEmpty]}>
-          {commander ? `${commander.name} · Martial ${commander.skills.martial}/10` : 'No commander — cannot attack'}
+          {commander ? `${commander.name} · Martial ${effectiveSkill(commander, 'martial')}/10` : 'No commander — cannot attack'}
         </Text>
         {canManage && <Text style={styles.commanderChange}>{isLeaderless ? 'Assign' : 'Change'}</Text>}
       </TouchableOpacity>
@@ -275,7 +276,7 @@ export default function ArmyCard({
                   onPress={() => { onAssignCommander(character.id); setCommanderPickerOpen(false); }}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.pickRowText}>{character.name} · Martial {character.skills.martial}/10</Text>
+                  <Text style={styles.pickRowText}>{character.name} · Martial {effectiveSkill(character, 'martial')}/10</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>

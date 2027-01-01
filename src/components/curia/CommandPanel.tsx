@@ -1,5 +1,6 @@
 // The consuls' commands (v2 ticket 44): who holds each, its officer posts,
 // petitioning a consul, and answering petitions as one.
+import { effectiveSkill } from '../../engine/skillEngine';
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
@@ -76,7 +77,7 @@ function CommandCard({ command }: { command: Command }) {
         }
         return (
           <View key={man.id} style={styles.man}>
-            <Text style={styles.manName}>{man.name} · Martial {man.skills.martial}</Text>
+            <Text style={styles.manName}>{man.name} · Martial {effectiveSkill(man, 'martial')}</Text>
             {open.map(kind => (
               <View key={kind} style={styles.buttons}>
                 {ours ? (

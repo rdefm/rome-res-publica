@@ -22,7 +22,7 @@ export type OfficeId =
  * gateAny[] entries use OR logic — at least one must pass.
  *
  * Gate types:
- *   skill       — character.skills[key] op value
+ *   skill       — effective skill [key] op value (engine/skillEngine)
  *   resource    — state field by dot-notation (e.g. 'rome.plebs') op value
  *   flag        — state.flags[key] op value
  *   asset       — ownedAssets has definitionId===key at currentTier >= value

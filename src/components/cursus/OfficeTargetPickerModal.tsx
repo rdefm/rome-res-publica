@@ -12,6 +12,7 @@
 //   'clan'     — every clan.
 //   'province' — every city/province.
 
+import { effectiveSkill } from '../../engine/skillEngine';
 import React from 'react';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
@@ -64,7 +65,7 @@ export default function OfficeTargetPickerModal({
               );
               const disabled = isAudit && alreadyHeld;
               const chance = isAudit
-                ? calcAuditChance(actingCharacter?.skills.intrigus ?? 0, leader.corruptionScore)
+                ? calcAuditChance(effectiveSkill(actingCharacter, 'intrigus'), leader.corruptionScore)
                 : null;
 
               return (

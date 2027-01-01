@@ -71,6 +71,7 @@
 //      untouched. Battles not tied to a province campaign (e.g. sandbox)
 //      simply don't feed it, gracefully.
 
+import { effectiveSkill } from '../skillEngine';
 import type { RngFn } from '../../utils/seededRng';
 import type { Character, CaptivityState } from '../../models/character';
 import type { TroopUnit, TroopType } from '../../models/troop';
@@ -247,7 +248,8 @@ export function getEligibleFamilyCaptains(
  *  note 4. Floors at 0, never negative. */
 export function effectiveMartial(character: Character, flags: Record<string, boolean | number>): number {
   const wounded = !!flags[`wounded-cooldown-${character.id}`];
-  return wounded ? Math.max(0, character.skills.martial - BALANCE.battle.wounds.martialPenalty) : character.skills.martial;
+  const martial = effectiveSkill(character, 'martial');
+  return wounded ? Math.max(0, martial - BALANCE.battle.wounds.martialPenalty) : martial;
 }
 
 export interface LegateOffer {

@@ -7,8 +7,8 @@
  * gameStore.ts's answerTrialBeat/fastResolveTrialSession call the rest.
  */
 
+import { effectiveSkill, type SkillHolder } from './skillEngine';
 import type { TrialBeat, BeatResponse, BeatPrepRequirement, TrialState, TrialApproach } from '../models/trial';
-import type { Character } from '../models/character';
 import { TRIAL_BEATS } from '../data/trialBeats';
 import { BALANCE } from '../data/balance';
 
@@ -22,12 +22,12 @@ import { BALANCE } from '../data/balance';
  */
 export function evaluateBeatResponse(
   response: BeatResponse,
-  speaker: Pick<Character, 'skills'>,
+  speaker: SkillHolder,
   trial: TrialState
 ): { succeeded: boolean; swing: number } {
   let succeeded: boolean;
   if (response.kind === 'stat') {
-    const skillVal = response.skill ? speaker.skills[response.skill] : 0;
+    const skillVal = response.skill ? effectiveSkill(speaker, response.skill) : 0;
     succeeded = skillVal >= (response.difficulty ?? 0);
   } else if (response.kind === 'prep') {
     succeeded = response.requires ? checkPrepRequirement(response.requires, trial) : false;
@@ -61,7 +61,7 @@ function checkPrepRequirement(req: BeatPrepRequirement, trial: TrialState): bool
  *  hand — never better, never worse. */
 export function pickBestResponse(
   beat: TrialBeat,
-  speaker: Pick<Character, 'skills'>,
+  speaker: SkillHolder,
   trial: TrialState
 ): { response: BeatResponse; succeeded: boolean; swing: number } {
   let best: { response: BeatResponse; succeeded: boolean; swing: number } | null = null;

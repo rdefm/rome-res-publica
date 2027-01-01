@@ -42,9 +42,9 @@ describe('fixed skill checks', () => {
   });
 
   test('tests the man named, not the paterfamilias', () => {
-    const kinsman = { ...player, id: 'kin', isPlayer: false, skills: { ...player.skills, rhetoric: rhetoric + 5 } };
+    const kinsman = { ...player, id: 'kin', isPlayer: false, skills: { ...player.skills, rhetoric: rhetoric + 2 } };
     const state = { ...INITIAL_STATE, family: [...INITIAL_STATE.family, kinsman] } as GameState;
-    const view = viewCard(fixed(rhetoric + 5), 'a', state, undefined, {}, { rollerId: 'kin' })!;
+    const view = viewCard(fixed(rhetoric + 2), 'a', state, undefined, {}, { rollerId: 'kin' })!;
     expect(view.choices[0].odds).toBe(100);
   });
 

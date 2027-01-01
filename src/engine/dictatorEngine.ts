@@ -3,6 +3,7 @@
 // consul. A consul of the house chooses for himself; otherwise the other
 // consuls' man of most merit is named, on the Senate's advice. Pure.
 
+import { effectiveSkill } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import type { CrisisState } from '../models/crisis';
 import type { Character } from '../models/character';
@@ -63,7 +64,7 @@ export function dictatorCandidates(state: NamingState, namingConsulId?: string):
       && !(state.campaigning && c.id === state.campaigningCharacterId))
     .map(c => ({
       id: c.id, owner: 'player' as const, name: c.name,
-      merit: merit(c.skills.martial, state.lifetimeDignitas) + regard * D.meritPerRegard,
+      merit: merit(effectiveSkill(c, 'martial'), state.lifetimeDignitas) + regard * D.meritPerRegard,
     }));
 
   const theirs = state.clans.flatMap(clan => clan.leaders
@@ -71,7 +72,7 @@ export function dictatorCandidates(state: NamingState, namingConsulId?: string):
       && !commanding.has(l.id))
     .map(l => ({
       id: l.id, owner: 'rome_rival' as const, name: l.name,
-      merit: merit(l.skills.martial, clan.influence),
+      merit: merit(effectiveSkill(l, 'martial'), clan.influence),
     })));
 
   return [...ours, ...theirs].sort((a, b) => b.merit - a.merit);

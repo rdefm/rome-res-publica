@@ -4,6 +4,7 @@
  * Each move comes with what it changes and what it risks. Pure.
  */
 
+import { effectiveSkill } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import type { OfficeId } from '../models/office';
 import type { ClanLeader } from '../models/clan';
@@ -201,7 +202,7 @@ export function speechOptions(state: CampaignState, raceId: ContestId): SpeechOp
     .sort((a, b) => b.relationship - a.relationship)
     .slice(0, cfg.maxFriends);
   const factors = [
-    { label: `Rhetoric ${speaker.skills.rhetoric}`, bonus: speaker.skills.rhetoric * cfg.oddsPerRhetoric },
+    { label: `Rhetoric ${effectiveSkill(speaker, 'rhetoric')}`, bonus: effectiveSkill(speaker, 'rhetoric') * cfg.oddsPerRhetoric },
     ...friends.map(f => ({ label: `${f.name} speaks for you`, bonus: cfg.oddsPerFriend })),
   ];
   const bonus = factors.reduce((sum, f) => sum + f.bonus, 0);

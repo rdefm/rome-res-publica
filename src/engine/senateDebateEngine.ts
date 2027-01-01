@@ -4,6 +4,7 @@
 // neither) stay silent. The house is deadlocked whatever he does; the matter
 // goes on to the people.
 
+import { effectiveSkill } from './skillEngine';
 import { BALANCE } from '../data/balance';
 import { MAMERTINE_DEBATE, MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
 import type { DebateSide, SenateMove, SenateMoveChoice } from '../models/senate';
@@ -13,7 +14,7 @@ import type { RngFn } from '../utils/seededRng';
 /** Chance in percent that the house hears the pater well. */
 export function speakOdds(state: GameState): number {
   const R = BALANCE.senateDebate.speak;
-  const rhetoric = state.family.find(c => c.isPlayer)?.skills.rhetoric ?? 0;
+  const rhetoric = effectiveSkill(state.family.find(c => c.isPlayer), 'rhetoric');
   return Math.max(R.min, Math.min(R.max, R.base + rhetoric * R.perRhetoric));
 }
 

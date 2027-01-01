@@ -1,6 +1,7 @@
 // Orbis: the Map (region and city sheets), Armies (legions, muster, officers,
 // campaigns) and Holdings (cities, governorships, diplomacy).
 
+import { effectiveSkill } from '../engine/skillEngine';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -146,7 +147,7 @@ export default function ProvinciaeScreen() {
   const governorCharacter   = governorCharacterId
     ? family.find(c => c.id === governorCharacterId)
     : null;
-  const governorMartial = governorCharacter?.skills.martial ?? 0;
+  const governorMartial = effectiveSkill(governorCharacter, 'martial');
 
   const recruitedClientIds = clients
     .filter(c => c.isProvincialClient)

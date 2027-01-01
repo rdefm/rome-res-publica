@@ -1,3 +1,4 @@
+import { effectiveSkill } from './skillEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type {
@@ -536,7 +537,7 @@ export function checkForeignWarDeclarations(
 }
 
 function governorMartial(city: CityState, family: GameState['family']): number {
-  return family.find(c => c.id === city.playerGovernor?.characterId)?.skills.martial ?? 0;
+  return effectiveSkill(family.find(c => c.id === city.playerGovernor?.characterId), 'martial');
 }
 
 /** About what the cities will send in this season, before anything happens to

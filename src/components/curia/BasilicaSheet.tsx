@@ -6,6 +6,7 @@
 // convention — DossierPanel/LeaderDetailPanel — not prop-drilled like the
 // older ProvinceSheet).
 
+import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
@@ -48,10 +49,10 @@ function AgentPickerModal({
             <TouchableOpacity
               key={c.id}
               style={pk.row}
-              onPress={() => { onPick(c.id, c.skills.intrigus); onClose(); }}
+              onPress={() => { onPick(c.id, effectiveSkill(c, 'intrigus')); onClose(); }}
             >
               <Text style={pk.rowLabel}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
-              <Text style={pk.rowSub}>+{gatherEvidenceBonus(c.skills.intrigus)} · Intrigus {c.skills.intrigus}</Text>
+              <Text style={pk.rowSub}>+{gatherEvidenceBonus(effectiveSkill(c, 'intrigus'))} · Intrigus {effectiveSkill(c, 'intrigus')}</Text>
             </TouchableOpacity>
           ))}
           <TouchableOpacity style={pk.cancelBtn} onPress={onClose}>
@@ -294,7 +295,7 @@ export default function BasilicaSheet({ trialId, onClose }: { trialId: string; o
         <Text style={s.groupLabel}>SPEAKER</Text>
         <TouchableOpacity style={s.speakerBtn} disabled={locked} onPress={() => setSpeakerPickerOpen(true)}>
           <Text style={s.speakerName}>{speaker?.name ?? 'Unknown'}</Text>
-          <Text style={s.speakerSub}>Rhetoric {speaker?.skills.rhetoric ?? 0} {locked ? '' : '· change'}</Text>
+          <Text style={s.speakerSub}>Rhetoric {effectiveSkill(speaker, 'rhetoric')} {locked ? '' : '· change'}</Text>
         </TouchableOpacity>
 
         {/* Logos */}
@@ -339,7 +340,7 @@ export default function BasilicaSheet({ trialId, onClose }: { trialId: string; o
               label="Prepare an Oration"
               description={verbDesc('prepare_oration')}
               cost={`−${BALANCE.trials.prep.prepareOrationCostFides} 🤝`}
-              effectPreview={`+${prepareOrationBonus(speaker?.skills.rhetoric ?? 0)} · Used ${orationUses}/${BALANCE.trials.prep.prepareOrationMaxUses}`}
+              effectPreview={`+${prepareOrationBonus(effectiveSkill(speaker, 'rhetoric'))} · Used ${orationUses}/${BALANCE.trials.prep.prepareOrationMaxUses}`}
               disabled={locked || orationUses >= BALANCE.trials.prep.prepareOrationMaxUses || fides < BALANCE.trials.prep.prepareOrationCostFides}
               onPress={() => prepareTrialOration(trial.id)}
             />
@@ -415,7 +416,7 @@ export default function BasilicaSheet({ trialId, onClose }: { trialId: string; o
                 onPress={() => { setTrialSpeaker(trial.id, c.id); setSpeakerPickerOpen(false); }}
               >
                 <Text style={pk.rowLabel}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
-                <Text style={pk.rowSub}>Rhetoric {c.skills.rhetoric}</Text>
+                <Text style={pk.rowSub}>Rhetoric {effectiveSkill(c, 'rhetoric')}</Text>
               </TouchableOpacity>
             ))}
             <TouchableOpacity style={pk.cancelBtn} onPress={() => setSpeakerPickerOpen(false)}>

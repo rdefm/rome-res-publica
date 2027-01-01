@@ -2,6 +2,7 @@
 // Handles the Senate's escalating reaction to an unsanctioned personal levy.
 // Phase sequence: null → debate → censure → hostis → consular_army
 
+import { effectiveSkill } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import { calcEffectiveForce, getLocalSupportModifier } from './troopEngine';
 import { buildTrialState } from './trialEngine';
@@ -236,7 +237,7 @@ export function tickSenateResponse(
       }
       const commander = army.commanderId ? state.family.find(c => c.id === army.commanderId) : null;
       const effectiveForce = Math.round(
-        armyStrength(army) * (1 + (commander?.skills.martial ?? 0) / 10) * getLocalSupportModifier(localSupport),
+        armyStrength(army) * (1 + effectiveSkill(commander, 'martial') / 10) * getLocalSupportModifier(localSupport),
       );
 
       if (effectiveForce >= response.consularArmyStrength) {
@@ -251,7 +252,7 @@ export function tickSenateResponse(
       const allTroops = character
         ? [...character.raisedLegions, ...character.veterans]
         : [];
-      const commanderMartial = character?.skills.martial ?? 0;
+      const commanderMartial = effectiveSkill(character, 'martial');
       const effectiveForce = calcEffectiveForce(allTroops, commanderMartial, localSupport);
 
       if (effectiveForce >= response.consularArmyStrength) {

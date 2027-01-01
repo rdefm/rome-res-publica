@@ -1,3 +1,4 @@
+import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView } from 'react-native';
 import type { ClanLeader } from '../../models/clan';
@@ -43,7 +44,7 @@ function IntelPickerModal({
             <Text style={ip.empty}>No adult family member available to send.</Text>
           )}
           {eligible.map(c => {
-            const chance = gatherChance(c.skills.intrigus, groundwork);
+            const chance = gatherChance(effectiveSkill(c, 'intrigus'), groundwork);
             return (
               <TouchableOpacity
                 key={c.id}
@@ -52,7 +53,7 @@ function IntelPickerModal({
               >
                 <View style={ip.rowInner}>
                   <Text style={ip.rowName}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
-                  <Text style={ip.rowSub}>Intrigus {c.skills.intrigus}</Text>
+                  <Text style={ip.rowSub}>Intrigus {effectiveSkill(c, 'intrigus')}</Text>
                 </View>
                 <Text style={ip.rowChance}>{Math.round(chance * 100)}%</Text>
               </TouchableOpacity>

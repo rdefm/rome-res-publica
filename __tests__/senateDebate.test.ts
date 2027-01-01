@@ -87,7 +87,9 @@ describe('asking to speak', () => {
       family: store().family.map(c => (c.isPlayer ? { ...c, skills: { ...c.skills, rhetoric } } : c)),
     });
     expect(at(4)).toBe(R.speak.base + 4 * R.speak.perRhetoric);
-    expect(at(100)).toBe(R.speak.max);
+    // 10 is the most a skill can count for, which stays under the cap on the odds.
+    expect(at(10)).toBe(R.speak.base + 10 * R.speak.perRhetoric);
+    expect(at(100)).toBe(at(10));
   });
 
   test('is a seeded check against the shown odds', () => {

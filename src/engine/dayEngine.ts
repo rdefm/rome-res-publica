@@ -3,6 +3,7 @@
  * the season's plan leads to. Pure.
  */
 
+import { effectiveSkill } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import type { Character, CharacterSkills } from '../models/character';
 import type {
@@ -46,7 +47,7 @@ function lessonFor(father: Character, son: Character): keyof CharacterSkills | n
   const cap = isGrowingUp(son) ? getChildSkillCap(son.age) : BALANCE.training.skillCap;
   const open = (Object.keys(SKILL_LABELS) as (keyof CharacterSkills)[])
     .filter(k => son.skills[k] < cap)
-    .sort((a, b) => (father.skills[b] - son.skills[b]) - (father.skills[a] - son.skills[a]));
+    .sort((a, b) => (effectiveSkill(father, b) - son.skills[b]) - (effectiveSkill(father, a) - son.skills[a]));
   return open[0] ?? null;
 }
 
@@ -200,7 +201,7 @@ function canvassOptions(state: GameState): DayOption[] {
 export function accountsShare(pater: Character): number {
   const r = BALANCE.day.accounts;
   return Math.min(r.maxShare,
-    r.baseShare + pater.skills.rhetoric * r.sharePerRhetoric + pater.skills.intrigus * r.sharePerIntrigus);
+    r.baseShare + effectiveSkill(pater, 'rhetoric') * r.sharePerRhetoric + effectiveSkill(pater, 'intrigus') * r.sharePerIntrigus);
 }
 
 export function accountsBonus(income: number, share: number): number {

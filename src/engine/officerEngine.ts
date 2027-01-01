@@ -2,6 +2,7 @@
 // Who may hold a post under a consul, how a petition is weighed, and the
 // record of who has served. Pure; every roll takes its rng.
 
+import { effectiveSkill } from './skillEngine';
 import type { Character } from '../models/character';
 import type { ClanLeader } from '../models/clan';
 import type { Command, OfficerPost, OfficerPostKind } from '../models/command';
@@ -74,7 +75,7 @@ export function petitionOdds(
   const leader = findLeader(state.clans, command.holderId);
   if (!leader) return 0;
   const chance = P.baseChance
-    + character.skills.martial * P.perMartial
+    + effectiveSkill(character, 'martial') * P.perMartial
     + leader.relationship * P.perRegard
     + Math.min(P.familyCap, state.lifetimeDignitas * P.perDignitas)
     + Math.min(P.serviceCap, (character.warService?.length ?? 0) * P.perServiceYear)

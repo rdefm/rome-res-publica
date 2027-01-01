@@ -9,6 +9,7 @@
  * `TrialState` via `buildTrialState`. No store access.
  */
 
+import { effectiveSkill } from './skillEngine';
 import { noteScandal } from './censorEngine';
 import type { RngFn } from '../utils/seededRng';
 import type {
@@ -322,7 +323,7 @@ export function resolveTrialOutcome(
   let counterSuit: TrialState | null = null;
 
   const chargeDef = TRIAL_CHARGE_DEFS[trial.charge];
-  const opponentRhetoric = opponentFound?.leader.skills.rhetoric ?? 5;
+  const opponentRhetoric = opponentFound ? effectiveSkill(opponentFound.leader, 'rhetoric') : 5;
   const { outcome, differential } = computeVerdict(trial, chargeDef.severityTier, opponentRhetoric, playerPerformance, npcPerformance);
   const cons = OUTCOME_CONSEQUENCES[outcome];
   const defendant = trial.defendant;

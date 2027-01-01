@@ -8,6 +8,7 @@
  * (P4-B). No store access, no React/UI imports.
  */
 
+import { effectiveSkill } from './skillEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Secret, SecretType, SecretSubject, SecretHolder, PendingSecretDemand, LatentSecret } from '../models/secret';
@@ -201,7 +202,7 @@ export function attemptGather(
     return { success: false, secret: null, groundwork: currentGroundwork, revealedSecretId: null };
   }
 
-  const chance = gatherChance(agent.skills.intrigus, currentGroundwork);
+  const chance = gatherChance(effectiveSkill(agent, 'intrigus'), currentGroundwork);
   if (roll >= chance) {
     const groundwork = Math.min(
       BALANCE.secrets.groundworkCap,
@@ -447,7 +448,7 @@ export function latentSecretDiscoveryTick(
     });
     if (eligibleLeaders.length === 0) continue;
 
-    const weights = eligibleLeaders.map(l => Math.max(0.1, l.skills.intrigus));
+    const weights = eligibleLeaders.map(l => Math.max(0.1, effectiveSkill(l, 'intrigus')));
     const total = weights.reduce((a, b) => a + b, 0);
     let roll = rng() * total;
     let chosen = eligibleLeaders[eligibleLeaders.length - 1];
@@ -873,7 +874,7 @@ function buildSecretTrial(state: GameState, secret: Secret, leader: ClanLeader, 
       : BALANCE.trials.npcInitiatedDelay),
     initialNpcStrength: claudius
       ? BALANCE.secrets.claudius.trialSeed
-      : Math.min(100, leader.skills.intrigus * 2 + (accused?.corruptionScore ?? 0) / 2),
+      : Math.min(100, effectiveSkill(leader, 'intrigus') * 2 + (accused?.corruptionScore ?? 0) / 2),
     consumedSecretIds: [secret.id],
     speakerId: state.family.find(c => c.isPlayer)?.id ?? characterId,
   });

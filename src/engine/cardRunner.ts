@@ -11,7 +11,7 @@ import type {
 import type { CaseState, EventCast, EventInstance } from '../models/event';
 import type { Character } from '../models/character';
 import type { RngFn } from '../utils/seededRng';
-import { evalCondition, getEffectiveSkill, officeEventMan } from './eventEngine';
+import { evalCondition, getEventCheckSkill, officeEventMan } from './eventEngine';
 import { CODE_EVENTS } from '../data/codeEvents';
 import { applyChanges, isStateCondition, startState, stateHolds } from './caseState';
 import { fillRoles } from './castEngine';
@@ -117,7 +117,7 @@ function factor(mod: CheckModifier, state: GameState, caseState: CaseState): Odd
     return holds(mod.condition, state, caseState) ? { label: mod.label, bonus: mod.bonus } : null;
   }
   const player = state.family.find(c => c.isPlayer);
-  const value = getEffectiveSkill(player?.skills[mod.skill] ?? 0, mod.skill, state);
+  const value = getEventCheckSkill(player, mod.skill, state);
   return { label: `${SKILL_LABELS[mod.skill]} ${value}`, bonus: value * mod.perPoint };
 }
 
@@ -129,7 +129,7 @@ interface Assessment {
 
 function assessThreshold(check: ThresholdCheck, state: GameState, rollerId?: string): Assessment {
   const roller = state.family.find(c => c.id === rollerId) ?? state.family.find(c => c.isPlayer);
-  const value = getEffectiveSkill(roller?.skills[check.skill] ?? 0, check.skill, state);
+  const value = getEventCheckSkill(roller, check.skill, state);
   return {
     odds: value >= check.atLeast ? 100 : 0,
     factors: [],

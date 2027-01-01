@@ -3,6 +3,7 @@
  * rows and sections need the player. Pure: derives everything from game state.
  */
 
+import { effectiveSkill, type SkillName } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import type { Character } from '../models/character';
 import type { Client, ClientType } from '../models/client';
@@ -73,7 +74,9 @@ function memberSummary(state: GameState, c: Character): string {
     parts.push(`Strain ${c.strain ?? 0}${watch}`);
     if (c.illSeasons) parts.push('Ill');
   } else if (isGrowingUp(c)) {
-    const [skill, level] = Object.entries(c.skills).sort((a, b) => b[1] - a[1])[0];
+    const [skill, level] = (Object.keys(c.skills) as SkillName[])
+      .map(k => [k, effectiveSkill(c, k)] as const)
+      .sort((a, b) => b[1] - a[1])[0];
     parts.push(`${capitalise(skill)} ${level}`);
     if (canBeTaught(state, c)) parts.push('can be taught');
   }

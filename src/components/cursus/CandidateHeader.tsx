@@ -9,6 +9,7 @@
 // this component takes selected/onSelect as props, it doesn't read/write a
 // store field.
 
+import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
@@ -105,9 +106,9 @@ export default function CandidateHeader({ selected, onSelect }: CandidateHeaderP
             </View>
 
             <View style={styles.skillsRow}>
-              <SkillMeter label="RHE" value={character.skills.rhetoric} color={COLORS.gold} glossaryTermId="rhetoric" />
-              <SkillMeter label="MAR" value={character.skills.martial} color={COLORS.crimson} glossaryTermId="martial" />
-              <SkillMeter label="INT" value={character.skills.intrigus} color={COLORS.senateBlue} glossaryTermId="intrigus" />
+              <SkillMeter label="RHE" value={effectiveSkill(character, 'rhetoric')} color={COLORS.gold} glossaryTermId="rhetoric" />
+              <SkillMeter label="MAR" value={effectiveSkill(character, 'martial')} color={COLORS.crimson} glossaryTermId="martial" />
+              <SkillMeter label="INT" value={effectiveSkill(character, 'intrigus')} color={COLORS.senateBlue} glossaryTermId="intrigus" />
             </View>
           </View>
 

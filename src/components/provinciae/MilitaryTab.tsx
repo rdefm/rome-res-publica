@@ -4,6 +4,7 @@
 // option, revolt status, campaign history, and (Military Overhaul M8) the
 // set-piece battle system's army roster for units stationed here.
 
+import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useState } from 'react';
 import {
   View,
@@ -151,7 +152,7 @@ export default function MilitaryTab({
                   <View>
                     <Text style={styles.volunteerName}>{char.name}</Text>
                     <Text style={styles.volunteerStats}>
-                      Martial {char.skills.martial}/10 · Age {char.age}
+                      Martial {effectiveSkill(char, 'martial')}/10 · Age {char.age}
                     </Text>
                   </View>
                   {selectedVolunteerId === char.id && (
@@ -403,7 +404,7 @@ function WarRoom({
       <View style={styles.commanderBadge}>
         <Text style={styles.commanderLabel}>COMMANDER</Text>
         <Text style={styles.commanderName}>
-          {commander?.name ?? 'Unknown'} · Martial {commander?.skills.martial ?? 0}/10
+          {commander?.name ?? 'Unknown'} · Martial {effectiveSkill(commander, 'martial')}/10
         </Text>
         <Text style={styles.campaignType}>{campaignTypeLabel(campaign.type)}</Text>
       </View>
@@ -552,7 +553,7 @@ function VolunteerSection({
         >
           <Text style={styles.volunteerName}>{char.name}</Text>
           <Text style={styles.volunteerStats}>
-            Age {char.age} · Martial {char.skills.martial}/10
+            Age {char.age} · Martial {effectiveSkill(char, 'martial')}/10
           </Text>
         </TouchableOpacity>
       ))}

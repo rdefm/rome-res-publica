@@ -7,6 +7,7 @@
 // ClanLeader stats. No store/React access; every function that rolls takes an
 // explicit rng (design invariant 3).
 
+import { effectiveSkill } from './skillEngine';
 import type { Army, ArmyUnit, MovementOrder } from '../models/army';
 import type { RegionId, TheatreState } from '../models/theatre';
 import type { CityState } from '../models/city';
@@ -222,7 +223,7 @@ export function profileForCarthageArmy(army: Army): GeneralProfile {
  *  resolver, never the tactical battle screen, so nothing reads them. */
 export function deriveNpcRomanProfile(leader: ClanLeader): GeneralProfile {
   const ai = BALANCE.campaign.ai;
-  const martial = leader.skills.martial;
+  const martial = effectiveSkill(leader, 'martial');
   const aggression = (martial / 10) * 0.8;
   const caution = (10 - martial) / 10;
   // "hold/advance from a personality trait if one exists" (plan text,

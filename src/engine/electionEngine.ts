@@ -1,3 +1,4 @@
+import { effectiveSkill } from './skillEngine';
 import type { RngFn } from '../utils/seededRng';
 import { getBlockStandings, outsiderWeight, type StandingState } from './standingEngine';
 import { EMPTY_EFFORT, calledFavourPull, effortOf, pledgedIds, raceOf, runningRace } from './campaignMovesEngine';
@@ -65,7 +66,7 @@ export function calcNpcElectionScore(npc: ClanLeader, clanInfluence: number, off
   const prestige  = highest ? (OFFICE_PRESTIGE[highest] ?? 0) : 0;
   const clanBonus = Math.round(clanInfluence * 0.2);
   const rankMultiplier = officeId ? (RIVAL_STRENGTH_BY_OFFICE_RANK[officeId] ?? 1.0) : 1.0;
-  return Math.round((20 + npc.skills.rhetoric * 3 + prestige + clanBonus) * rankMultiplier);
+  return Math.round((20 + effectiveSkill(npc, 'rhetoric') * 3 + prestige + clanBonus) * rankMultiplier);
 }
 
 // ─── Generate rivals (display) ────────────────────────────────────────────────
@@ -138,7 +139,7 @@ export function tickNpcCareers(clans: Clan[], seasonIndex: number, rng: RngFn): 
 
       const advanceChance = clamp(
         0.05, 0.75,
-        0.30 + leader.skills.rhetoric * 0.025 + (clan.influence / 100) * 0.20
+        0.30 + effectiveSkill(leader, 'rhetoric') * 0.025 + (clan.influence / 100) * 0.20
       );
 
       if (rng() < advanceChance) {

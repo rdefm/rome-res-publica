@@ -23,6 +23,7 @@
 // field" tactical option alongside this one; it does not need to change this
 // function's shape or signature.
 
+import { effectiveSkill } from './skillEngine';
 import type { Army, ArmyUnit } from '../models/army';
 import type { RegionId, TheatreState, Controller } from '../models/theatre';
 import type { CityState } from '../models/city';
@@ -75,9 +76,9 @@ function seatCityFor(regionId: RegionId): string | null {
 function commanderMartial(commanderId: string | null, family: Character[], clans: Clan[]): number {
   if (!commanderId) return 0;
   const familyMember = family.find(c => c.id === commanderId);
-  if (familyMember) return familyMember.skills.martial;
+  if (familyMember) return effectiveSkill(familyMember, 'martial');
   const leader = clans.flatMap(c => c.leaders).find(l => l.id === commanderId);
-  if (leader) return leader.skills.martial;
+  if (leader) return effectiveSkill(leader, 'martial');
   const general = ENEMY_GENERALS[commanderId];
   if (general) return general.martial;
   return 0;

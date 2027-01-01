@@ -1,5 +1,5 @@
 import { rollClientBonus, computeTotalClientBonuses } from '../src/engine/clientEngine';
-import { getEffectiveSkill, pickRandomEvent, evalCondition, isEventEligible, getEventPackage } from '../src/engine/eventEngine';
+import { getEventCheckSkill, pickRandomEvent, evalCondition, isEventEligible, getEventPackage } from '../src/engine/eventEngine';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import type { ClientType, Client } from '../src/models/client';
@@ -130,13 +130,14 @@ describe('computeTotalClientBonuses', () => {
   });
 });
 
-describe('getEffectiveSkill', () => {
+describe('getEventCheckSkill', () => {
   test('adds what clients bring to the base skill', () => {
     const state = makeState({
       clients: [{ id: 'c1', name: 'Test Client', type: 'provincial', flavourTitle: '', flavourText: '', bonus: { intrigusBonus: 3 }, acquiredTurn: 1 }],
     });
-    expect(getEffectiveSkill(4, 'intrigus', makeState() as any)).toBe(4);
-    expect(getEffectiveSkill(4, 'intrigus', state as any)).toBe(7);
+    const man = { skills: { rhetoric: 4, martial: 4, intrigus: 4 } };
+    expect(getEventCheckSkill(man, 'intrigus', makeState() as any)).toBe(4);
+    expect(getEventCheckSkill(man, 'intrigus', state as any)).toBe(7);
   });
 });
 

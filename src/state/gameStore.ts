@@ -1,3 +1,4 @@
+import { effectiveSkill } from '../engine/skillEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
 import { create } from 'zustand';
 import type { Character, PendingSuccession, Regency, CadetBranch } from '../models/character';
@@ -2299,7 +2300,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const speechFidesCost = bill.speechGravitasCost ?? BALANCE.senate.speechFidesCostDefault;
     if (s.fides < speechFidesCost) return;
     const player = s.family.find((c) => c.isPlayer);
-    const rhetoric = player?.skills.rhetoric ?? 0;
+    const rhetoric = effectiveSkill(player, 'rhetoric');
     const roll = actionRng(`speech:${bill.name}`)();
     const success = roll < 0.4 + rhetoric * 0.06;
     const baseDelta = direction === 'for'
@@ -2747,7 +2748,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const agent = s.family.find(c => c.id === agentId);
     if (!agent) return;
 
-    const result = attemptDiscredit(secret, agent.skills.intrigus, actionRng(`discredit:${secretId}`)());
+    const result = attemptDiscredit(secret, effectiveSkill(agent, 'intrigus'), actionRng(`discredit:${secretId}`)());
     const label = turnLabel(s);
     set({
       fides: s.fides - BALANCE.secrets.discreditCostFides,
@@ -3257,7 +3258,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({
       fides: s.fides - cost,
       trials: s.trials.map(t =>
-        t.id === trialId ? { ...t, playerPrep: applyGatherEvidence(t.playerPrep, agent.skills.intrigus) } : t
+        t.id === trialId ? { ...t, playerPrep: applyGatherEvidence(t.playerPrep, effectiveSkill(agent, 'intrigus')) } : t
       ),
       log: [...s.log, mkLog(label, `${agent.name} gathers evidence for the trial.`, 'good')],
       ...bumpActions(s),
@@ -3335,7 +3336,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     set({
       fides: s.fides - BALANCE.trials.prep.prepareOrationCostFides,
       trials: s.trials.map(t =>
-        t.id === trialId ? { ...t, playerPrep: applyPrepareOration(t.playerPrep, speaker.skills.rhetoric) } : t
+        t.id === trialId ? { ...t, playerPrep: applyPrepareOration(t.playerPrep, effectiveSkill(speaker, 'rhetoric')) } : t
       ),
       log: [...s.log, mkLog(label, `${speaker.name} rehearses the oration.`, 'good')],
       ...bumpActions(s),
@@ -4083,7 +4084,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // descriptive-only (bonus: {} below, always empty): computeTotalClientBonuses
     // reads exactly these ClientBonus keys (gold/fides feed resourceEngine's
     // season income calc; rhetoricalBonus/martialBonus/intrigusBonus now feed
-    // eventEngine.getEffectiveSkill's skill checks), so populating it here
+    // eventEngine.getEventCheckSkill's skill checks), so populating it here
     // makes every provincial client's stated bonus real. auctoritas has no
     // skill-check consumer anywhere in the engine (SkillCheck only ever
     // checks rhetoric/martial/intrigus) — left out, same as it's always been.
@@ -4130,7 +4131,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!a || !b) return;
 
     const martialOf = (commanderId: string | null) =>
-      commanderId ? (s.family.find(c => c.id === commanderId)?.skills.martial ?? 0) : 0;
+      commanderId ? effectiveSkill(s.family.find(c => c.id === commanderId), 'martial') : 0;
 
     const merged = engineCombineArmies(a, b, martialOf(a.commanderId), martialOf(b.commanderId), `army-${Date.now()}`);
     if (!merged) return;
@@ -4463,7 +4464,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const romeRoster: Record<string, number> = {};
     const romeCommanderCharacter = s.family.find(c => c.id === romeArmy.commanderId);
     // A plan laid in camp counts as martial here as it does when delegated.
-    const commanderMartial = (romeCommanderCharacter?.skills.martial ?? 0) + planBonus(romeArmy);
+    const commanderMartial = effectiveSkill(romeCommanderCharacter, 'martial') + planBonus(romeArmy);
     if (romeCommanderCharacter) romeRoster[romeCommanderCharacter.id] = commanderMartial;
     for (const c of captains) romeRoster[c.characterId] = c.martial;
     const romeHand = drawStratagemHand(commanderMartial, romeUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
@@ -4805,7 +4806,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (s.fides < BALANCE.war.ransom.negotiateFidesCost) return;
 
     const player = s.family.find(c => c.isPlayer);
-    const result = resolveRansomChoice(s.family, characterId, 'negotiate', player?.skills.intrigus ?? 0);
+    const result = resolveRansomChoice(s.family, characterId, 'negotiate', effectiveSkill(player, 'intrigus'));
     if (s.denarii + result.denariiDelta < 0) return; // can't afford even the (possibly halved) ransom
 
     const label = turnLabel(s);
@@ -4863,7 +4864,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
     const attackerUnits = musterArmy(attackerCharacter);
     const captains = getEligibleFamilyCaptains(s.family, player.id, s.flags);
-    const attackerRoster: Record<string, number> = { [player.id]: player.skills.martial };
+    const attackerRoster: Record<string, number> = { [player.id]: effectiveSkill(player, 'martial') };
     for (const c of captains) attackerRoster[c.characterId] = c.martial;
 
     const terrain = BALANCE.battle.terrains.open_plain;
@@ -4873,7 +4874,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // from the battle seed) so they don't overlap the battle's own internal
     // round-by-round RNG stream (battleEngine.makeContinuedRng reconstructs
     // makeSeededRng(seed) fresh and fast-forwards rngCallsConsumed draws).
-    const attackerHand = drawStratagemHand(player.skills.martial, attackerUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
+    const attackerHand = drawStratagemHand(effectiveSkill(player, 'martial'), attackerUnits, terrain, makeSeededRng(seed ^ 0x51ed270b));
     const defenderArmy = buildSandboxDefenderArmy();
     const generalProfile = ENEMY_GENERAL_LIST[Math.floor(sandboxRng() * ENEMY_GENERAL_LIST.length)];
     const defenderHand = drawStratagemHand(generalProfile.martial, defenderArmy, terrain, makeSeededRng(seed ^ 0x2545f491));
@@ -5186,7 +5187,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const troops = commander
       ? [...commander.raisedLegions, ...commander.veterans].filter(t => t.musterProvinceId === provinceId)
       : [];
-    const result = resolveCampaignSeason(allocation, commander?.skills.martial ?? 0, troops,
+    const result = resolveCampaignSeason(allocation, effectiveSkill(commander, 'martial'), troops,
       city.localSupport, actionRng(`campaign:commit:${provinceId}`));
 
     const progress = Math.min(100, campaign.campaignProgress + result.progressDelta);
@@ -5255,7 +5256,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     if (!volunteer || volunteer.resolved || volunteer.decisionsResolved !== decisionIndex) return;
 
     const character = s.family.find(c => c.id === volunteer.characterId);
-    const martial = character?.skills.martial ?? 0;
+    const martial = effectiveSkill(character, 'martial');
 
     // Safe:  50% base + 4% per martial point → martial 10 = 90%
     // Risk:  35% base + 6% per martial point → martial 10 = 95%, but lower floor

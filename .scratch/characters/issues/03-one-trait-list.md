@@ -25,3 +25,8 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Notes from ticket 02
+
+- `effectiveSkill` (`src/engine/skillEngine.ts`) keeps the total between 0 and 10, so a skill above 10 now counts as 10. Event grants (`effectRegistry.skillGrant`) can still push a base above 10. Whether to cap the grant is not decided.
+- `SkillPart.source` and `SkillHolder` are where traits join the breakdown.

@@ -1,3 +1,4 @@
+import { effectiveSkill } from '../../engine/skillEngine';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
@@ -117,7 +118,7 @@ function DiscreditPickerModal({
               onPress={() => { discreditSecret(secret.id, c.id); onClose(); }}
             >
               <Text style={pk.rowLabel}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
-              <Text style={pk.rowSub}>{Math.round(discreditChance(c.skills.intrigus) * 100)}% · Intrigus {c.skills.intrigus}</Text>
+              <Text style={pk.rowSub}>{Math.round(discreditChance(effectiveSkill(c, 'intrigus')) * 100)}% · Intrigus {effectiveSkill(c, 'intrigus')}</Text>
             </TouchableOpacity>
           ))}
           <TouchableOpacity style={pk.cancelBtn} onPress={onClose}>

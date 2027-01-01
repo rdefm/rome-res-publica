@@ -27,6 +27,7 @@
 // startSandboxBattle's existing precedent — there's no other reliably-wired
 // "which army is on campaign" signal to hook into.
 
+import { effectiveSkill } from './skillEngine';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { WarState, WarScale, TreatyState, TreatyTerm, WarPhase, WarTerminalOutcome } from '../models/war';
@@ -458,7 +459,7 @@ export function buildTreatyBill(war: WarState, termIds: string[], state: GameSta
  *  from this file; importing back would create a circular module
  *  dependency. Kept in sync by hand (small, stable shape). */
 export function buildWarTriumphBill(character: GameState['family'][0], state: GameState, war: WarState): Bill {
-  const baseSupport = 10 + Math.round(character.skills.martial / 2);
+  const baseSupport = 10 + Math.round(effectiveSkill(character, 'martial') / 2);
   return {
     id: `triumph-${character.id}-${state.year}`,
     name: `Triumph for ${character.name}`,

@@ -1,3 +1,4 @@
+import { effectiveSkill } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import { computeTotalAssetBonuses } from './assetEngine';
 import { computeLegacyBonuses } from './legacyEngine';
@@ -133,9 +134,9 @@ export function calcResourceIncome(state: GameState): {
   // meaningful, not just paterfamilias's.
   const bestOtherRhetoric = state.family
     .filter(c => !c.isPlayer && c.age >= BALANCE.income.bestOtherRhetoricMinAge)
-    .reduce((best, c) => Math.max(best, c.skills.rhetoric), 0);
+    .reduce((best, c) => Math.max(best, effectiveSkill(c, 'rhetoric')), 0);
   const baseIncome =
-    (paterfamilias?.skills.rhetoric ?? 0) * BALANCE.income.paterfamiliasRhetoricMultiplier
+    effectiveSkill(paterfamilias, 'rhetoric') * BALANCE.income.paterfamiliasRhetoricMultiplier
     + bestOtherRhetoric * BALANCE.income.bestOtherRhetoricMultiplier;
 
   // Step 2: Patron tier multiplier
