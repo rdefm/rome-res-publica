@@ -5066,7 +5066,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         { ...defenderInput, deployment: defenderDeployment },
         terrain, seed,
       );
-      set({ activeBattle: battleState, activeBattleSetup: null, activeBattleBridgeCtx: bridgeCtx });
+      // The wings count once the battle is joined, not while he is only placed.
+      const family = Object.values(attackerDeployment.lanes).reduce(
+        (house, { captainId }) =>
+          actedFor(house, captainId, 'command', s.turnNumber, BALANCE.loyalty.wingShare),
+        s.family,
+      );
+      set({ family, activeBattle: battleState, activeBattleSetup: null, activeBattleBridgeCtx: bridgeCtx });
     } catch (e) {
       const label = turnLabel(s);
       set({ log: [...s.log, mkLog(label, `Invalid deployment: ${(e as Error).message}`, 'bad')] });

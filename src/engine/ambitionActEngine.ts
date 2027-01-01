@@ -21,19 +21,20 @@ const THE_ACT: Record<AmbitionAct, string> = {
   intrigue: 'the secret errand',
 };
 
-export function feelsAbout(person: Character, act: AmbitionAct, turn: number): Character {
+/** `share` scales the change for a lesser form of the act. */
+export function feelsAbout(person: Character, act: AmbitionAct, turn: number, share = 1): Character {
   const held = person.personalAmbition;
   const def = held && PERSONAL_AMBITIONS.find(a => a.id === held.id);
   if (def?.helps.includes(act)) {
-    return changeLoyalty(person, BALANCE.loyalty.ambitionHelped, `Welcomed ${THE_ACT[act]}`, turn);
+    return changeLoyalty(person, Math.round(BALANCE.loyalty.ambitionHelped * share), `Welcomed ${THE_ACT[act]}`, turn);
   }
   if (def?.hurts.includes(act)) {
-    return changeLoyalty(person, BALANCE.loyalty.ambitionHurt, `Resented ${THE_ACT[act]}`, turn);
+    return changeLoyalty(person, Math.round(BALANCE.loyalty.ambitionHurt * share), `Resented ${THE_ACT[act]}`, turn);
   }
   return person;
 }
 
 /** `feelsAbout` for one relative of a family, by id. */
 export const actedFor = (
-  family: Character[], id: string | null | undefined, act: AmbitionAct, turn: number,
-): Character[] => family.map(c => (c.id === id ? feelsAbout(c, act, turn) : c));
+  family: Character[], id: string | null | undefined, act: AmbitionAct, turn: number, share = 1,
+): Character[] => family.map(c => (c.id === id ? feelsAbout(c, act, turn, share) : c));

@@ -1836,6 +1836,9 @@ export const BALANCE = {
     /** Something done to or for a relative that helps or hurts what they want. */
     ambitionHelped: 5,
     ambitionHurt: -8,
+    /** The share of those felt for leading only a wing in battle, against
+     *  commanding the army. Placeholder. */
+    wingShare: 0.5,
     /** The newest causes kept for the character view. */
     causesKept: 5,
   },

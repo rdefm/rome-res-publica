@@ -238,3 +238,21 @@ describe('service, command and intrigue', () => {
     expect(state()).toMatchObject({ bills, fides, log });
   });
 });
+
+describe('leading a wing', () => {
+  test.each([
+    ['own-power', BALANCE.loyalty.ambitionHelped],
+    ['safe-house', BALANCE.loyalty.ambitionHurt],
+  ])('is felt by a man with %s, less than commanding', (id, full) => {
+    fresh({ loyalty: 50, personalAmbition: { id, knowledge: 'known' } });
+    state().startSandboxBattle();
+    const { attackerInput, defenderInput } = state().activeBattleSetup!;
+    const { lanes } = attackerInput.deployment;
+    const deployment = { ...attackerInput.deployment, lanes: { ...lanes, left: { ...lanes.left, captainId: son().id } } };
+    state().commitDeployment(deployment, defenderInput.deployment);
+    expect(state().activeBattle).not.toBeNull();
+    const felt = son().loyalty! - 50;
+    expect(Math.sign(felt)).toBe(Math.sign(full));
+    expect(Math.abs(felt)).toBeLessThan(Math.abs(full));
+  });
+});

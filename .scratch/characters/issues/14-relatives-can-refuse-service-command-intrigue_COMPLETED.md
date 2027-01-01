@@ -29,3 +29,4 @@
 - Built. Command and intrigue get one answer a season whatever the army or target; each officer post kind is answered on its own, as each office is. Numbers are placeholders in `BALANCE.requests`.
 - Design lead's answer: battle wing captains and ambassador postings ask too. A captaincy is a `command` request; an embassy is its own, with the numbers of office, one answer a season whatever the city.
 - Seen, not fixed: the "Volunteer as Captain" list on a revolt (`MilitaryTab`) offers every member of the house, children and women included.
+- Design lead: leading a wing counts towards the captain's ambition, less than commanding the army (`BALANCE.loyalty.wingShare`, placeholder), once the battle is joined. It brings no command loyalty bonus and does not count towards a milestone such as holding a command.
