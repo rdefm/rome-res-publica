@@ -13,7 +13,7 @@ import type { GameState } from '../state/gameStore';
 import type { Secret, SecretType, SecretSubject, SecretHolder, PendingSecretDemand, LatentSecret } from '../models/secret';
 import type { ClanLeader, LeaderBias } from '../models/clan';
 import type { BillType } from '../models/bill';
-import type { ChargeId } from '../models/trial';
+import type { ChargeId, TrialState } from '../models/trial';
 import type { Character, PersonalityTrait } from '../models/character';
 import { SECRET_TYPE_DEFS, SECRET_TYPES, SECRET_CLASS_BY_TYPE, TRAIT_TYPE_BIAS } from '../data/secretDefinitions';
 import { CLAUDIUS_ARC_SECRET_ID, CLAUDIUS_LEADER_ID } from '../data/claudiusArc';
@@ -816,40 +816,93 @@ export function resolveSecretDemand(
   // Criminal — exposure queues a trial through the unified TrialState
   // pipeline (Phase 4, P4-C). Only one active trial at a time (matches
   // shouldTriggerTrial's own invariant) — if one is already pending, the
-  // Secret is still exposed but no duplicate trial is queued.
-  const secretsExposed = state.secrets.map(s => s.id === secret.id ? { ...s, status: 'exposed' as const, discovered: true } : s);
-  const alreadyOnTrial = (state.trials ?? []).some(t => t.status !== 'resolved');
+  // charge waits on the Secret until fileWaitingCharge can file it.
   const criminalSubject = secret.subject;
-  if (alreadyOnTrial || criminalSubject.kind !== 'family') {
+  if (criminalSubject.kind !== 'family') {
     return {
-      patch: { secrets: secretsExposed },
-      logMsg: `You defy them. ${secret.flavorText} The evidence is loose in Rome now — sooner or later, someone will use it.`,
+      patch: { secrets: exposeSecret(state.secrets, secret.id) },
+      logMsg: `You defy them. ${secret.flavorText} The evidence is loose in Rome now.`,
+    };
+  }
+  if (hasOpenTrial(state)) {
+    return {
+      patch: { secrets: exposeSecret(state.secrets, secret.id, leaderFound.id) },
+      logMsg: `You defy them. ${secret.flavorText} The courts are busy: ${leaderFound.name} will bring the charge once they are free.`,
     };
   }
 
   const accused = state.family.find(c => c.id === criminalSubject.characterId);
-  // Same seeding formula as turnSequencer's other NPC-initiated triggers
-  // (leader intrigus + accused corruption), not the player-filing formula
-  // (secretEvidenceBase × potency) — this trial is NPC-initiated, not filed.
-  const initialNpcStrength = Math.min(100, leaderFound.skills.intrigus * 2 + (accused?.corruptionScore ?? 0) / 2);
-  const charge = mapSecretTypeToTrialCharge(secret.type);
-  const newTrial = buildTrialState({
-    id: `trial-${Date.now()}`,
-    seat: 'defense',
-    charge,
-    chargeSource: 'secret',
-    prosecutor: { kind: 'leader', leaderId: leaderFound.id },
-    defendant: { kind: 'family', characterId: criminalSubject.characterId },
-    filedSeason: state.turnNumber,
-    startsSeason: state.turnNumber + BALANCE.trials.npcInitiatedDelay,
-    initialNpcStrength,
-    consumedSecretIds: [secret.id],
-    speakerId: state.family.find(c => c.isPlayer)?.id ?? criminalSubject.characterId,
-  });
+  const newTrial = buildSecretTrial(state, secret, leaderFound, criminalSubject.characterId);
   return {
-    patch: { secrets: secretsExposed, trials: [...(state.trials ?? []), newTrial] },
-    logMsg: `You defy them. ${secret.flavorText} ${leaderFound.name} brings formal charges of ${charge} against ${accused?.name ?? 'your family'}.`,
+    patch: { secrets: exposeSecret(state.secrets, secret.id), trials: [...(state.trials ?? []), newTrial] },
+    logMsg: `You defy them. ${secret.flavorText} ${leaderFound.name} brings formal charges of ${newTrial.charge} against ${accused?.name ?? 'your family'}.`,
   };
+}
+
+// ─── Charges a defied Secret brings ──────────────────────────────────────────
+
+export function hasOpenTrial(state: GameState): boolean {
+  return (state.trials ?? []).some(t => t.status !== 'resolved');
+}
+
+function exposeSecret(secrets: Secret[], secretId: string, waitingProsecutorId?: string): Secret[] {
+  return secrets.map(s => s.id === secretId
+    ? { ...s, status: 'exposed' as const, discovered: true, waitingProsecutorId }
+    : s
+  );
+}
+
+/** The trial `leader` brings on a defied criminal Secret, filed this season.
+ *  The Claudius arc's charge has its own gentler seed and shorter delay
+ *  (BALANCE.secrets.claudius — "the trial the whole phase points at"); every
+ *  other one uses the NPC-initiated formula (leader intrigus + accused
+ *  corruption), not the player-filing one. */
+function buildSecretTrial(state: GameState, secret: Secret, leader: ClanLeader, characterId: string): TrialState {
+  const claudius = secret.id === CLAUDIUS_ARC_SECRET_ID;
+  const accused = state.family.find(c => c.id === characterId);
+  return buildTrialState({
+    id: claudius ? `trial-claudius-${state.turnNumber}` : `trial-${secret.id}-${state.turnNumber}`,
+    seat: 'defense',
+    charge: claudius ? 'peculatus' : mapSecretTypeToTrialCharge(secret.type),
+    chargeSource: 'secret',
+    prosecutor: { kind: 'leader', leaderId: leader.id },
+    defendant: { kind: 'family', characterId },
+    filedSeason: state.turnNumber,
+    startsSeason: state.turnNumber + (claudius
+      ? BALANCE.secrets.claudius.startsDelaySeasons
+      : BALANCE.trials.npcInitiatedDelay),
+    initialNpcStrength: claudius
+      ? BALANCE.secrets.claudius.trialSeed
+      : Math.min(100, leader.skills.intrigus * 2 + (accused?.corruptionScore ?? 0) / 2),
+    consumedSecretIds: [secret.id],
+    speakerId: state.family.find(c => c.isPlayer)?.id ?? characterId,
+  });
+}
+
+/**
+ * Files one charge that has been waiting for the courts, if they are free. A
+ * charge whose accused is gone, or whose prosecutor is gone or proscribed, is
+ * dropped.
+ */
+export function fileWaitingCharge(state: GameState): { patch: Partial<GameState>; logMsg: string | null } {
+  if (hasOpenTrial(state)) return { patch: {}, logMsg: null };
+
+  let secrets = state.secrets ?? [];
+  for (const secret of secrets) {
+    if (!secret.waitingProsecutorId || secret.subject.kind !== 'family') continue;
+    const { characterId } = secret.subject;
+    const leader = state.clans.flatMap(c => c.leaders).find(l => l.id === secret.waitingProsecutorId);
+    const accused = state.family.find(c => c.id === characterId);
+    secrets = secrets.map(s => s.id === secret.id ? { ...s, waitingProsecutorId: undefined } : s);
+    if (!leader || leader.proscribed || !accused) continue;
+
+    const newTrial = buildSecretTrial(state, secret, leader, characterId);
+    return {
+      patch: { secrets, trials: [...(state.trials ?? []), newTrial] },
+      logMsg: `⚖️ The courts are free: ${leader.name} brings formal charges of ${newTrial.charge} against ${accused.name}.`,
+    };
+  }
+  return { patch: secrets === state.secrets ? {} : { secrets }, logMsg: null };
 }
 
 // ─── The Claudius arc — defiance (Phase 4, Chunk P4-G) ───────────────────────
@@ -860,13 +913,8 @@ export interface ResolveClaudiusDefianceResult {
 }
 
 /**
- * The Claudius charge card's mechanical payload — the same shape as resolveSecretDemand's
- * criminal-defy branch above (expose the Secret, file a peculatus trial
- * through the unified TrialState pipeline), but deliberately NOT that
- * function: this trial's initialNpcStrength is the soft-tuned
- * BALANCE.secrets.claudius.trialSeed, not the general NPC-initiated formula
- * (leader.intrigus × 2 + accused.corruption / 2) — "the trial
- * the whole phase points at" needs its own, gentler seed. Clears
+ * The Claudius charge card's mechanical payload — resolveSecretDemand's
+ * criminal-defy branch for the arc Secret. Clears
  * pendingSecretDemand/claudiusPatience itself (unlike resolveSecretDemand,
  * whose caller owns that) since this is invoked from a distinct defId-keyed
  * special case (gameStore.resolveEvent), not the shared demand-choice path.
@@ -880,41 +928,21 @@ export function resolveClaudiusDefiance(state: GameState): ResolveClaudiusDefian
 
   const subjectCharacterId = secret.subject.characterId;
   const accused = state.family.find(c => c.id === subjectCharacterId);
-  const secretsExposed = state.secrets.map(s => s.id === secret.id ? { ...s, status: 'exposed' as const, discovered: true } : s);
-  const alreadyOnTrial = (state.trials ?? []).some(t => t.status !== 'resolved');
+  const cleared = { pendingSecretDemand: null, claudiusPatience: null };
 
-  if (alreadyOnTrial) {
+  if (hasOpenTrial(state)) {
     return {
-      patch: { secrets: secretsExposed, pendingSecretDemand: null, claudiusPatience: null },
-      logMsg: `${leader.name}'s charge is entered into the record, but another matter already occupies the courts — it waits its turn.`,
+      patch: { ...cleared, secrets: exposeSecret(state.secrets, secret.id, leader.id) },
+      logMsg: `${leader.name}'s charge is entered into the record, but another matter occupies the courts. It will be heard once they are free.`,
     };
   }
 
-  const newTrial = buildTrialState({
-    id: `trial-claudius-${state.turnNumber}`,
-    seat: 'defense',
-    charge: 'peculatus',
-    chargeSource: 'secret',
-    prosecutor: { kind: 'leader', leaderId: leader.id },
-    defendant: { kind: 'family', characterId: subjectCharacterId },
-    filedSeason: state.turnNumber,
-    // Phase 5, Chunk P5-H — Claudius's own delay, not the shared
-    // BALANCE.trials.npcInitiatedDelay (every other NPC-initiated trial
-    // still uses that one). See BALANCE.secrets.claudius's own comment for
-    // why: his steep growth rate needed less time to compound, not just a
-    // lower starting seed.
-    startsSeason: state.turnNumber + BALANCE.secrets.claudius.startsDelaySeasons,
-    initialNpcStrength: BALANCE.secrets.claudius.trialSeed,
-    consumedSecretIds: [secret.id],
-    speakerId: state.family.find(c => c.isPlayer)?.id ?? subjectCharacterId,
-  });
-
+  const newTrial = buildSecretTrial(state, secret, leader, subjectCharacterId);
   return {
     patch: {
-      secrets: secretsExposed,
+      ...cleared,
+      secrets: exposeSecret(state.secrets, secret.id),
       trials: [...(state.trials ?? []), newTrial],
-      pendingSecretDemand: null,
-      claudiusPatience: null,
     },
     logMsg: `${leader.name} brings formal charges of peculatus against ${accused?.name ?? 'your family'}.`,
   };

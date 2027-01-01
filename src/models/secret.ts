@@ -66,6 +66,10 @@ export interface Secret {
   /** GameState.turnNumber the holder last acted with this Secret (a demand
    *  firing) — gates BALANCE.secrets.npcAi.npcUseCooldownSeasons between uses. */
   lastActedSeason?: number;
+  /** Set when the family defied the holder while a trial was already open: the
+   *  leader who will bring this charge once the courts are free. Cleared when
+   *  secretEngine.fileWaitingCharge files it. */
+  waitingProsecutorId?: string;
 }
 
 /**

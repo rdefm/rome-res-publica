@@ -28,8 +28,18 @@ The ordinary criminal-secret defiance in `resolveSecretDemand` does much the sam
 
 ## Done when
 
-- [ ] Defying Claudius during another trial leads to his trial once that one is resolved
-- [ ] The same holds when his patience runs out
-- [ ] The `so-be-it` card and the log say what happens
-- [ ] A save with a charge waiting loads and still files it
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Defying Claudius during another trial leads to his trial once that one is resolved
+- [x] The same holds when his patience runs out
+- [x] The `so-be-it` card and the log say what happens
+- [x] A save with a charge waiting loads and still files it
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Decided and built
+
+- The charge waits and is filed at season end once no trial is open. Ordinary criminal secrets do the same.
+- It is dropped if the accused has left the family, or the prosecutor is gone or proscribed.
+- Charges already lost in existing saves stay lost.
+
+## Still open
+
+- Filing happens at season end only, so a prosecution the player files mid-season, after the old trial closes, delays the waiting charge again. This can be repeated.

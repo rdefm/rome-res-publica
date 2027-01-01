@@ -81,6 +81,7 @@ import {
   scanNpcSecretDecisions,
   isDeterred,
   resolveClaudiusDefiance,
+  fileWaitingCharge,
 } from './secretEngine';
 import { CLAUDIUS_ARC_SECRET_ID, CLAUDIUS_LEADER_ID, CLAUDIUS_CLAN_ID } from '../data/claudiusArc';
 import { MAMERTINE_SUMMONS_ID } from '../data/senateDebate';
@@ -2040,6 +2041,14 @@ export function processSeason(state: GameState): {
 
     s = { ...s, trials: updatedTrials };
     events.push(...sessionEvents);
+  }
+
+  // A charge the family's defiance left waiting goes in ahead of any new one,
+  // after this season's sessions have had the chance to free the courts.
+  if (!s.pendingSuccession && !s.pendingEpilogue) {
+    const { patch, logMsg } = fileWaitingCharge(s);
+    s = { ...s, ...patch };
+    if (logMsg) events.push(logMsg);
   }
 
   // 16. Trial trigger check (Phase 4, P4-C — builds a TrialState now; the

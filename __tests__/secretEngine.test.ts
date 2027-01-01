@@ -19,6 +19,7 @@ import {
   scanNpcSecretDecisions,
   resolveSecretDemand,
   resolveClaudiusDefiance,
+  fileWaitingCharge,
 } from '../src/engine/secretEngine';
 import { CLAUDIUS_ARC_SECRET_ID, CLAUDIUS_LEADER_ID, CLAUDIUS_CLAN_ID } from '../src/data/claudiusArc';
 import { BALANCE } from '../src/data/balance';
@@ -815,6 +816,24 @@ describe('resolveSecretDemand', () => {
     expect(patch.trials).toBeUndefined();
     const updatedSecret = (patch.secrets as Secret[]).find(s => s.id === 's1')!;
     expect(updatedSecret.status).toBe('exposed');
+    expect(updatedSecret.waitingProsecutorId).toBe('leader-1');
+  });
+
+  test('an ordinary waiting charge is filed with its holder as prosecutor', () => {
+    const leader = makeLeader({ id: 'leader-1' });
+    const secret = makeSecret({
+      id: 's1', type: 'embezzlement', holder: 'leader-1', subject: { kind: 'family', characterId: 'pc-1' },
+      status: 'exposed', waitingProsecutorId: 'leader-1',
+    });
+    const state = makeState({
+      clans: [makeClan({ leaders: [leader] })], secrets: [secret],
+      trials: [], family: [makeCharacter({ id: 'pc-1' })], turnNumber: 20,
+    });
+
+    const trial = (fileWaitingCharge(state).patch.trials as TrialState[])[0];
+    expect(trial.prosecutor).toEqual({ kind: 'leader', leaderId: 'leader-1' });
+    expect(trial.charge).toBe('peculatus');
+    expect(trial.startsSeason).toBe(20 + BALANCE.trials.npcInitiatedDelay);
   });
 
   test('unknown secret/leader is a safe no-op', () => {
@@ -875,6 +894,52 @@ describe('resolveClaudiusDefiance', () => {
     expect(patch.pendingSecretDemand).toBeNull();
     expect(patch.claudiusPatience).toBeNull();
     expect(logMsg).toContain('peculatus');
+  });
+
+  test('with the courts busy, the charge waits and is filed once they are free', () => {
+    const state = makeState({
+      clans: [makeClan({ id: CLAUDIUS_CLAN_ID, leaders: [claudiusLeader()] })],
+      secrets: [claudiusSecret()],
+      family: [makeCharacter({ id: 'pc-1' })],
+      trials: [{ id: 't1', status: 'preparing' } as unknown as TrialState],
+      turnNumber: 12,
+    });
+    const waiting = { ...state, ...resolveClaudiusDefiance(state).patch };
+
+    expect(fileWaitingCharge(waiting).patch).toEqual({});
+
+    const freed = { ...waiting, trials: [], turnNumber: 15 };
+    const { patch, logMsg } = fileWaitingCharge(freed);
+    const trial = (patch.trials as TrialState[])[0];
+    expect(trial.charge).toBe('peculatus');
+    expect(trial.prosecutor).toEqual({ kind: 'leader', leaderId: CLAUDIUS_LEADER_ID });
+    expect(trial.npcStrength).toBe(BALANCE.secrets.claudius.trialSeed);
+    expect(trial.startsSeason).toBe(15 + BALANCE.secrets.claudius.startsDelaySeasons);
+    expect(trial.consumedSecretIds).toEqual([CLAUDIUS_ARC_SECRET_ID]);
+    expect(logMsg).toContain('peculatus');
+    expect(fileWaitingCharge({ ...freed, ...patch, trials: [] }).patch.trials).toBeUndefined();
+  });
+
+  test('a proscribed prosecutor\'s waiting charge is dropped', () => {
+    const state = makeState({
+      clans: [makeClan({ id: CLAUDIUS_CLAN_ID, leaders: [claudiusLeader({ proscribed: true })] })],
+      secrets: [claudiusSecret({ status: 'exposed', waitingProsecutorId: CLAUDIUS_LEADER_ID })],
+      family: [makeCharacter({ id: 'pc-1' })],
+      trials: [],
+    });
+    expect(fileWaitingCharge(state).patch.trials).toBeUndefined();
+  });
+
+  test('a waiting charge is dropped if the accused is no longer in the family', () => {
+    const state = makeState({
+      clans: [makeClan({ id: CLAUDIUS_CLAN_ID, leaders: [claudiusLeader()] })],
+      secrets: [claudiusSecret({ status: 'exposed', waitingProsecutorId: CLAUDIUS_LEADER_ID })],
+      family: [makeCharacter({ id: 'heir' })],
+      trials: [],
+    });
+    const { patch } = fileWaitingCharge(state);
+    expect(patch.trials).toBeUndefined();
+    expect((patch.secrets as Secret[])[0].waitingProsecutorId).toBeUndefined();
   });
 
   test('does not queue a second trial while one is already pending, but still exposes and clears state', () => {

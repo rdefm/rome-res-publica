@@ -6,6 +6,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { useGameStore } from '../src/state/gameStore';
+import { saveProvider } from '../src/state/saveLoad';
+import { processSeason } from '../src/engine/turnSequencer';
+import type { TrialState } from '../src/models/trial';
 import { getEventPackage } from '../src/engine/eventEngine';
 import { viewCard } from '../src/engine/cardRunner';
 import { lintPackage } from '../src/engine/packageLint';
@@ -44,6 +47,32 @@ describe('the Claudius arc', () => {
     store().resolveEvent('so-be-it');
     expect(store().pendingSecretDemand).toBeNull();
     expect(store().trials.some(t => t.consumedSecretIds?.includes(CLAUDIUS_ARC_SECRET_ID))).toBe(true);
+  });
+
+  test('a charge defied while the courts are busy survives a save and is filed at season end', async () => {
+    const busy = { id: 't1', status: 'preparing', startsSeason: 99, defendant: { kind: 'family', characterId: 'pc-1' } } as unknown as TrialState;
+    useGameStore.setState({ activeEvent: demand, pendingSecretDemand: pendingDemand, trials: [busy] });
+    store().resolveEvent('defy');
+    store().resolveEvent('so-be-it');
+    expect(store().trials).toEqual([busy]);
+
+    await saveProvider.save(store());
+    store().loadGame((await saveProvider.load())!);
+    useGameStore.setState({ trials: [] });
+
+    const { nextState, events } = processSeason(store());
+    expect(nextState.trials.filter(t => t.consumedSecretIds?.includes(CLAUDIUS_ARC_SECRET_ID))).toHaveLength(1);
+    expect(events.some(e => e.includes('The courts are free'))).toBe(true);
+  });
+
+  test('patience running out while the courts are busy leaves the charge waiting', () => {
+    const busy = { id: 't1', status: 'preparing', startsSeason: 99, defendant: { kind: 'family', characterId: 'pc-1' } } as unknown as TrialState;
+    useGameStore.setState({ claudiusPatience: 1, trials: [busy] });
+    const waiting = processSeason(store()).nextState;
+    expect(waiting.claudiusPatience).toBeNull();
+
+    const { nextState } = processSeason({ ...waiting, trials: [] });
+    expect(nextState.trials.filter(t => t.consumedSecretIds?.includes(CLAUDIUS_ARC_SECRET_ID))).toHaveLength(1);
   });
 
   test('a save holding the old defiance event opens on the charge card', () => {

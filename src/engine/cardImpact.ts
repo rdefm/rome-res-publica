@@ -9,7 +9,7 @@ import { describeEffectLines, toneOf } from './actionImpactText';
 import type { EffectLine } from './actionImpactText';
 import { splitEffect, tokenizeSegment } from './effectTokens';
 import { CITY_EVENT_TOKEN, isCityEvent, splitCityEffect } from './cityEventTokens';
-import { computeExtortionDrain, computeLeverageBillSupportDelta } from './secretEngine';
+import { computeExtortionDrain, computeLeverageBillSupportDelta, hasOpenTrial } from './secretEngine';
 import { CLAUDIUS_ARC_SECRET_ID } from '../data/claudiusArc';
 import { fillRoles } from './castEngine';
 import { failedThisYear, sideFixed } from './assemblyEngine';
@@ -154,7 +154,7 @@ export function codeLines(pkgId: string, choiceId: string, state: GameState): Ef
   const bad = (text: string): EffectLine => ({ text, tone: 'bad' });
   const good = (text: string): EffectLine => ({ text, tone: 'good' });
   const neutral = (text: string): EffectLine => ({ text, tone: 'neutral' });
-  const onTrial = (state.trials ?? []).some(t => t.status !== 'resolved');
+  const onTrial = hasOpenTrial(state);
   const nothingLeft = [neutral('The matter is closed: nothing changes')];
 
   if (claudius && choiceId === 'wait') {
@@ -164,8 +164,7 @@ export function codeLines(pkgId: string, choiceId: string, state: GameState): Ef
   if (claudius && choiceId === 'so-be-it') {
     const held = state.secrets?.find(s => s.id === CLAUDIUS_ARC_SECRET_ID && s.status === 'held');
     if (held?.subject.kind !== 'family') return nothingLeft;
-    // With the courts busy the engine exposes the secret and files no trial.
-    return [bad(onTrial ? 'The charge is made public, but no trial follows' : 'You must answer the charge in court')];
+    return [bad(onTrial ? 'You must answer the charge once the present trial is over' : 'You must answer the charge in court')];
   }
 
   const demand = state.pendingSecretDemand;
@@ -201,9 +200,10 @@ export function codeLines(pkgId: string, choiceId: string, state: GameState): Ef
   }
   const accused = secret.subject.kind === 'family'
     ? state.family.find(c => c.id === (secret.subject as { characterId: string }).characterId) : undefined;
-  return [bad(!onTrial && accused
-    ? `${accused.name} is charged and must stand trial`
-    : 'The evidence is loose in Rome and may be used later')];
+  if (!accused) return [bad('The evidence is loose in Rome')];
+  return [bad(onTrial
+    ? `${accused.name} will be charged once the present trial is over`
+    : `${accused.name} is charged and must stand trial`)];
 }
 
 /** The house's side on Messana can no longer be set (effectRegistry ignores it). */
