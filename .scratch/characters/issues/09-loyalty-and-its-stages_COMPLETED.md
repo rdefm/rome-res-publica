@@ -19,15 +19,15 @@ Loyalty replaces family trust; the unused family relationship score is folded in
 
 Clan leaders keep regard and get no loyalty. Defiant and Estranged take their own effects in tickets 13 and 16. The adoption directive says "Family trust suffers" and does no such thing: correct its text.
 
-- [ ] Every relative shows loyalty, stage and latest causes; the pater shows none
-- [ ] A Wavering governor, candidate and agent each do worse than a Loyal one from the same seed
-- [ ] The skill breakdown names the loyalty penalty
-- [ ] Each rule above changes the loyalty of exactly the people it names
-- [ ] An event can require a loyalty stage and change loyalty, and the event tool, content check and choice-impact text handle it
-- [ ] An existing save loads with its trust as loyalty
-- [ ] The commit message says what changes in play
-- [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
-- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Every relative shows loyalty, stage and latest causes; the pater shows none
+- [x] A Wavering governor, candidate and agent each do worse than a Loyal one from the same seed
+- [x] The skill breakdown names the loyalty penalty
+- [x] Each rule above changes the loyalty of exactly the people it names
+- [x] An event can require a loyalty stage and change loyalty, and the event tool, content check and choice-impact text handle it
+- [x] An existing save loads with its trust as loyalty
+- [x] The commit message says what changes in play
+- [x] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
+- [x] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 - From ticket 04: the approved mockup shows the latest causes on the loyalty or regard bar. The character view has no causes for a leader's regard, because nothing records them. Build the causes line for both.
