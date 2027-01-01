@@ -74,10 +74,11 @@ export interface CampaignState {
   commanderCharacterId: string | null; // null = NPC commander (light officer system)
   campaignProgress: number;   // 0–100
   enemyStrength: number;      // 0–100
-  turnsElapsed: number;
+  turnsElapsed: number;       // seasons the War Room has had; counted at season end
+  committedTurn?: number;     // turnNumber of the last War Room commit
   localSupportBonus: boolean; // true if family Local Support ≥ 40 in province
   resolved: boolean;
-  outcome: 'victory' | 'strategic_win' | 'stalemate' | 'defeat' | null;
+  outcome: 'victory' | 'strategic_win' | 'pyrrhic' | 'stalemate' | 'defeat' | null;
 }
 
 export interface CityState {

@@ -1730,6 +1730,20 @@ export const BALANCE = {
     tickChance: 0.25,
   },
 
+  // ─── The War Room: a campaign led by a man of the house ─────────────────────
+  // PLACEHOLDERS apart from maxSeasons, until the design lead sets real numbers.
+  warRoom: {
+    /** Seasons to reach 100 progress before the campaign is lost. */
+    maxSeasons: 6,
+    /** Troop strength every commander levies locally; 10 is a ×1 rate. */
+    baseLevyStrength: 10,
+    officerProgressPerSuccess: 10,
+    /** Enemy strength left at victory: at or under these it is decisive, or
+     *  plain. Above both it is pyrrhic. */
+    decisiveEnemyMax: 20,
+    victoryEnemyMax: 50,
+  },
+
   // ─── The pater's day ────────────────────────────────────────────────────────
   // PLACEHOLDERS — what each block choice gains, until the design lead sets
   // real numbers.

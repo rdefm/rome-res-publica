@@ -1,6 +1,6 @@
 // src/components/provinciae/MilitaryTab.tsx
 // Renders inside CitySheet's MILITARY tab.
-// Shows: active campaign War Room, pending commander election, officer volunteer
+// Shows: active campaign War Room, officer volunteer
 // option, revolt status, campaign history, and (Military Overhaul M8) the
 // set-piece battle system's army roster for units stationed here.
 
@@ -22,7 +22,8 @@ import type { Character } from '../../models/character';
 import type { TroopUnit } from '../../models/troop';
 import type { Veterancy } from '../../models/battle';
 import type { CampaignAllocation } from '../../engine/campaignEngine';
-import { getOfficerDecisions } from '../../engine/campaignEngine';
+import { MANPOWER, MORALE, campaignSeasonCost, getOfficerDecisions, officerCandidates } from '../../engine/campaignEngine';
+import { MONEY } from '../../data/terms';
 // Military Overhaul M8 — pulled directly via useGameStore rather than
 // threaded through props (CitySheet.tsx already does this for
 // musterVeterans; this is the smaller diff and matches that precedent).
@@ -71,6 +72,7 @@ export default function MilitaryTab({
   const flags = useGameStore(s => s.flags);
   const disbandTroops = useGameStore(s => s.disbandTroops);
   const payDonative = useGameStore(s => s.payDonative);
+  const turnNumber = useGameStore(s => s.turnNumber);
   const rosterOwners = family
     .map(c => ({ character: c, troops: [...c.raisedLegions, ...c.veterans].filter(t => t.musterProvinceId === province.id) }))
     .filter(o => o.troops.length > 0);
@@ -187,6 +189,7 @@ export default function MilitaryTab({
           morale={morale}
           playerDenarii={playerDenarii}
           playerFides={playerFides}
+          committed={campaign.committedTurn === turnNumber}
           onSetManpower={setManpower}
           onSetStrategy={setStrategy}
           onSetMorale={setMorale}
@@ -197,7 +200,7 @@ export default function MilitaryTab({
       {/* ── Officer decisions resolved — waiting for season end ───────────── */}
       {officerVolunteer?.resolved && campaign && !campaign.resolved && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>⚔ SUPPRESSION IN PROGRESS</Text>
+          <Text style={styles.sectionTitle}>⚔ OFFICER’S TERM SERVED</Text>
           <Text style={styles.commanderName}>
             {officerVolunteer.characterName} · Officer assignment complete
           </Text>
@@ -205,7 +208,9 @@ export default function MilitaryTab({
             All decisions made. Successes: {officerVolunteer.successCount}/3.
           </Text>
           <Text style={styles.electionHint}>
-            {officerVolunteer.successCount >= 2
+            {campaign.commanderCharacterId !== null
+              ? 'Each of his successes advances the campaign.'
+              : officerVolunteer.successCount >= 2
               ? 'Your officer performed well. The campaign will conclude at the end of the season.'
               : officerVolunteer.successCount === 1
               ? 'A mixed performance. The campaign outcome is uncertain.'
@@ -226,8 +231,9 @@ export default function MilitaryTab({
       )}
 
       {/* ── No officer yet — offer to volunteer ───────────────────────────── */}
-      {campaign && !officerVolunteer && campaign.commanderCharacterId !== null && (        <VolunteerSection
-          family={family}
+      {campaign && !campaign.resolved && !officerVolunteer && campaign.commanderCharacterId !== null && (
+        <VolunteerSection
+          candidates={officerCandidates(family, campaign.commanderCharacterId)}
           onVolunteer={(charId) => onVolunteerOfficer(province.id, charId)}
         />
       )}
@@ -363,6 +369,7 @@ function WarRoom({
   morale,
   playerDenarii,
   playerFides,
+  committed,
   onSetManpower,
   onSetStrategy,
   onSetMorale,
@@ -375,16 +382,22 @@ function WarRoom({
   morale: CampaignAllocation['morale'];
   playerDenarii: number;
   playerFides: number;
+  committed: boolean;
   onSetManpower: (v: CampaignAllocation['manpower']) => void;
   onSetStrategy: (v: CampaignAllocation['strategy']) => void;
   onSetMorale: (v: CampaignAllocation['morale']) => void;
   onCommit: () => void;
 }) {
   const commander = family.find(c => c.id === campaign.commanderCharacterId);
+  const cost = campaignSeasonCost({ manpower, strategy, morale });
+  const affordable = playerDenarii >= cost.denarii && playerFides >= cost.fides;
+  const blocked = committed || !affordable;
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>⚔ WAR ROOM</Text>
+      <InfoTap termId="war-room">
+        <Text style={styles.sectionTitle}>⚔ WAR ROOM</Text>
+      </InfoTap>
 
       {/* Commander info */}
       <View style={styles.commanderBadge}>
@@ -421,8 +434,8 @@ function WarRoom({
           label="MANPOWER"
           options={[
             { id: 'press',    label: 'Press (free)' },
-            { id: 'standard', label: 'Levy (20g)' },
-            { id: 'elite',    label: 'Elite (50g)' },
+            { id: 'standard', label: `Levy (${MANPOWER.standard.gold} ${MONEY.title})` },
+            { id: 'elite',    label: `Elite (${MANPOWER.elite.gold} ${MONEY.title})` },
           ]}
           selected={manpower}
           onSelect={(v) => onSetManpower(v as CampaignAllocation['manpower'])}
@@ -440,20 +453,30 @@ function WarRoom({
         <AllocationRow
           label="MORALE"
           options={[
-            { id: 'pay',   label: 'Pay (30g)' },
-            { id: 'rally', label: 'Rally (10 Grav)' },
+            { id: 'pay',   label: `Pay (${MORALE.pay.gold} ${MONEY.title})` },
+            { id: 'rally', label: `Rally (${MORALE.rally.fides} Fides)` },
             { id: 'loot',  label: 'Let Loot' },
           ]}
           selected={morale}
           onSelect={(v) => onSetMorale(v as CampaignAllocation['morale'])}
         />
 
-        <TouchableOpacity style={styles.commitBtn} onPress={onCommit} activeOpacity={0.75}>
-          <Text style={styles.commitBtnText}>COMMIT SEASON</Text>
+        <TouchableOpacity
+          style={[styles.commitBtn, blocked && styles.btnDisabled]}
+          onPress={onCommit}
+          disabled={blocked}
+          activeOpacity={0.75}
+        >
+          <Text style={styles.commitBtnText}>
+            {committed ? 'SEASON COMMITTED' : affordable ? 'COMMIT SEASON' : 'CANNOT AFFORD THIS'}
+          </Text>
         </TouchableOpacity>
       </>
 
-      <Text style={styles.turnCounter}>Season {campaign.turnsElapsed + 1}</Text>
+      <Text style={styles.turnCounter}>
+        Season {campaign.turnsElapsed + 1} of {BALANCE.warRoom.maxSeasons} — the campaign is lost if
+        progress is short of 100 when the last one ends.
+      </Text>
     </View>
   );
 }
@@ -507,22 +530,20 @@ function OfficerPanel({
 }
 
 function VolunteerSection({
-  family,
+  candidates,
   onVolunteer,
 }: {
-  family: Character[];
+  candidates: Character[];
   onVolunteer: (characterId: string) => void;
 }) {
-  const eligible = family.filter(c => c.age >= 18 && c.officeId !== 'tribune');
-
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>🛡 VOLUNTEER AS OFFICER</Text>
       <Text style={styles.sectionDesc}>
         Send a family member to serve under the campaign commander. They will face
-        3 decision points and return with Martial experience and potentially a veteran trait.
+        3 decision points, and each success advances the campaign.
       </Text>
-      {eligible.map(char => (
+      {candidates.map(char => (
         <TouchableOpacity
           key={char.id}
           style={styles.volunteerCard}
@@ -535,7 +556,7 @@ function VolunteerSection({
           </Text>
         </TouchableOpacity>
       ))}
-      {eligible.length === 0 && (
+      {candidates.length === 0 && (
         <Text style={styles.emptyDesc}>No eligible family members available.</Text>
       )}
     </View>
@@ -626,6 +647,7 @@ function outcomeLabel(outcome: CampaignState['outcome']): string {
   const labels: Record<NonNullable<CampaignState['outcome']>, string> = {
     victory:       '⚔ Victory — Enemy destroyed',
     strategic_win: '⚔ Strategic victory — Objectives secured',
+    pyrrhic:       '⚔ Pyrrhic victory — Objectives secured at great cost',
     stalemate:     '⚔ Stalemate — No decision reached',
     defeat:        '⚔ Defeat — Forces routed',
   };

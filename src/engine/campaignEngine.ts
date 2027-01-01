@@ -1,21 +1,15 @@
 // ─── Campaign Engine ──────────────────────────────────────────────────────────
-// Handles military campaign resolution for both the Medium (Commander) system
-// and the Light (Officer volunteer) system.
-//
-// Chunk T8 removed this file's old commander-election
-// pair (generateCommanderCandidates/resolveCommanderElection, CommanderElectionResult)
-// — confirmed zero callers repo-wide (MilitaryTab.tsx's UI for it was fed a
-// permanently-null province-scoped CommanderElectionState from
-// ProvinciaeScreen.tsx and never actually rendered). Commands now pass to the consuls
-// (engine/commandEngine.ts).
+// A campaign led by a man of the house (the War Room: one commit a season until
+// progress reaches 100 or the seasons run out), the officer volunteer's three
+// decisions, and the governors' lot.
 
 import { rngInt, type RngFn } from '../utils/seededRng';
-import type { CampaignState } from '../models/city';
-import type { GameState } from '../state/gameStore';
+import type { CampaignState, CityState } from '../models/city';
 import type { Character } from '../models/character';
-import type { TroopUnit } from '../models/troop';
+import type { GameState } from '../state/gameStore';
 import { calcEffectiveForce, promoteVeterans } from './troopEngine';
 import { MONEY } from '../data/terms';
+import { BALANCE } from '../data/balance';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -34,20 +28,10 @@ export interface CampaignSeasonResult {
   enemyDelta: number;
   goldCost: number;
   fidesCost: number;
-  eventCardId: string | null;
   logMsg: string;
 }
 
-export interface CampaignResolution {
-  outcome: 'decisive_victory' | 'victory' | 'pyrrhic' | 'defeat' | 'catastrophic';
-  dignitasDelta: number;
-  corruptionDelta: number;
-  relationshipDelta: number;
-  triumphAvailable: boolean;
-  updatedTroops: TroopUnit[];   // troop state after campaign outcome applied
-  catastrophic: boolean;         // true when defeat margin < −30
-  logMsg: string;
-}
+export type WarRoomOutcome = 'victory' | 'strategic_win' | 'pyrrhic' | 'defeat';
 
 export interface OfficerRollResult {
   decisionIndex: number; // 0, 1, or 2
@@ -64,110 +48,67 @@ function clamp(min: number, max: number, val: number): number {
   return Math.min(max, Math.max(min, val));
 }
 
-// ─── Medium Campaign: Season Allocation ──────────────────────────────────────
+/** A campaign the house commands that is still being fought. */
+export function houseCampaignOpen(campaign: CampaignState | null | undefined): campaign is CampaignState {
+  return !!campaign && !campaign.resolved && campaign.commanderCharacterId !== null;
+}
+
+// ─── Officers ────────────────────────────────────────────────────────────────
+
+/** Who of the house may serve as officer; a commander cannot serve under himself. */
+export function officerCandidates(family: Character[], commanderCharacterId: string | null): Character[] {
+  return family.filter(c => c.age >= 18 && c.officeId !== 'tribune' && c.id !== commanderCharacterId);
+}
+
+// ─── War Room: Season Allocation ─────────────────────────────────────────────
+
+export const MANPOWER: Record<ManpowerChoice, { gold: number; progress: number }> = {
+  press:    { gold: 0,  progress: 10 },
+  standard: { gold: 20, progress: 10 },
+  elite:    { gold: 50, progress: 23 },
+  numidian: { gold: 60, progress: 28 },
+};
+
+const STRATEGY: Record<StrategyChoice, { progress: number; enemy: number; risk: number }> = {
+  advance: { progress: 20, enemy: 0,   risk: 10 },
+  probe:   { progress: 10, enemy: 0,   risk: 0 },
+  fortify: { progress: 5,  enemy: -15, risk: 0 },
+};
+
+export const MORALE: Record<MoraleChoice, { gold: number; fides: number; progress: number }> = {
+  pay:   { gold: 30, fides: 0,  progress: 15 },
+  rally: { gold: 0,  fides: 10, progress: 10 },
+  loot:  { gold: 0,  fides: 0,  progress: 8 },
+};
+
+export function campaignSeasonCost(a: CampaignAllocation): { denarii: number; fides: number } {
+  return { denarii: MANPOWER[a.manpower].gold + MORALE[a.morale].gold, fides: MORALE[a.morale].fides };
+}
 
 /**
- * Resolves one season of an active Commander campaign based on allocation decisions.
+ * Resolves one season of the house's campaign from the allocation.
  * Returns deltas to apply to CampaignState and GameState.
  */
 export function resolveCampaignSeason(
-  campaign: CampaignState,
   allocation: CampaignAllocation,
   commanderMartial: number,  // 0–10
-  commanderTroops: TroopUnit[],
+  commanderTroops: { strength: number }[],
   localSupportForPlayer: number,
-  hasNumidianCavalryClient: boolean,
   rng: RngFn,
 ): CampaignSeasonResult {
-  let progressDelta = 0;
-  let enemyDelta = 0;
-  let goldCost = 0;
-  let fidesCost = 0;
-  let riskFactor = 0;
+  const { denarii: goldCost, fides: fidesCost } = campaignSeasonCost(allocation);
+  const strategy = STRATEGY[allocation.strategy];
+  const force = calcEffectiveForce(
+    commanderTroops, commanderMartial, localSupportForPlayer, BALANCE.warRoom.baseLevyStrength,
+  );
+  const progressDelta = Math.round(
+    (MANPOWER[allocation.manpower].progress + strategy.progress + MORALE[allocation.morale].progress)
+    * (force / 10),
+  );
 
-  // ── Manpower ──────────────────────────────────────────────────────────────
-  switch (allocation.manpower) {
-    case 'press':
-      progressDelta += 10;
-      break;
-    case 'standard':
-      goldCost += 20;
-      progressDelta += 10;
-      break;
-    case 'elite':
-      goldCost += 50;
-      progressDelta += 8;
-      progressDelta += 15; // quality bonus
-      break;
-    case 'numidian':
-      if (hasNumidianCavalryClient) {
-        goldCost += 60;
-        progressDelta += 8;
-        progressDelta += 20; // elite Numidian option
-      } else {
-        // Fallback to elite if client not available
-        goldCost += 50;
-        progressDelta += 23;
-      }
-      break;
-  }
-
-  // ── Strategy ──────────────────────────────────────────────────────────────
-  switch (allocation.strategy) {
-    case 'advance':
-      progressDelta += 20;
-      riskFactor += 10;
-      break;
-    case 'probe':
-      progressDelta += 10;
-      break;
-    case 'fortify':
-      progressDelta += 5;
-      enemyDelta -= 15; // reduce enemy next season
-      break;
-  }
-
-  // ── Morale ────────────────────────────────────────────────────────────────
-  switch (allocation.morale) {
-    case 'pay':
-      goldCost += 30;
-      progressDelta += 15;
-      break;
-    case 'rally':
-      fidesCost += 10;
-      progressDelta += 10;
-      break;
-    case 'loot':
-      // free, morale boost but relationship hit handled in store
-      progressDelta += 8;
-      break;
-  }
-
-  // ── Effective force multiplier ────────────────────────────────────────────
-  // Replaces the old martialMult + localSupportBonus system.
-  // effectiveForce combines troop strength, commander martial, and local support.
-  const effectiveForce = calcEffectiveForce(commanderTroops, commanderMartial, localSupportForPlayer);
-  const forceMult = effectiveForce / 10;  // normalise to a 0–N multiplier
-  progressDelta = Math.round(progressDelta * forceMult);
-
-  // ── Risk roll: chance of enemy counter-push ────────────────────────────────
-  if (riskFactor > 0 && rng() * 100 < riskFactor) {
-    enemyDelta += rngInt(rng, 5, 15);
-  }
-
-  // ── Event card ────────────────────────────────────────────────────────────
-  // QA Audit Fix Plan, Chunk D — data/campaignEvents.ts (the event-card
-  // CONTENT this id was meant to look up) is deleted: confirmed dead,
-  // MilitaryTab.tsx's card UI could never render (CampaignState.activeEventId,
-  // this function's only real write target, was never actually wired to any
-  // caller — resolveCampaignSeason itself has zero call sites repo-wide,
-  // superseded by campaignResolver.ts's newer, differently-named function of
-  // the same name). eventCardId is computed and returned below but nothing
-  // reads it. Left in place rather than also deleted — that's a materially
-  // bigger, unapproved excision of this file's whole "Medium (Commander)
-  // campaign" resolution path, flagged separately, not this chunk's call.
-  // ~30% chance per season.
-  const eventCardId = rng() < 0.30 ? pickCampaignEventId(campaign.type, rng) : null;
+  // Risk roll: chance of an enemy counter-push
+  let enemyDelta = strategy.enemy;
+  if (strategy.risk > 0 && rng() * 100 < strategy.risk) enemyDelta += rngInt(rng, 5, 15);
 
   const logParts: string[] = [];
   if (goldCost > 0) logParts.push(`−${goldCost} ${MONEY.title}`);
@@ -176,98 +117,80 @@ export function resolveCampaignSeason(
   if (enemyDelta < 0) logParts.push(`Enemy −${Math.abs(enemyDelta)}`);
   if (enemyDelta > 0) logParts.push(`Enemy +${enemyDelta}`);
 
-  return {
-    progressDelta,
-    enemyDelta,
-    goldCost,
-    fidesCost,
-    eventCardId,
-    logMsg: logParts.join(', '),
-  };
+  return { progressDelta, enemyDelta, goldCost, fidesCost, logMsg: logParts.join(', ') };
 }
 
-// ─── Medium Campaign: Final Resolution ───────────────────────────────────────
+// ─── War Room: Final Resolution ──────────────────────────────────────────────
+
+/** The grade of a campaign won, by what is left of the enemy. */
+export function victoryGrade(enemyStrength: number): WarRoomOutcome {
+  if (enemyStrength <= BALANCE.warRoom.decisiveEnemyMax) return 'victory';
+  return enemyStrength <= BALANCE.warRoom.victoryEnemyMax ? 'strategic_win' : 'pyrrhic';
+}
+
+const AFTERMATH: Record<WarRoomOutcome, {
+  headline: string;
+  dignitas: number;
+  corruption: number;
+  relationship: number;
+  veterans: Parameters<typeof promoteVeterans>[1];
+}> = {
+  victory:       { headline: '⚔ DECISIVE VICTORY',    dignitas: 20,  corruption: 0,  relationship: 15,  veterans: 'decisive_victory' },
+  strategic_win: { headline: '⚔ Victory',             dignitas: 10,  corruption: 0,  relationship: 8,   veterans: 'victory' },
+  pyrrhic:       { headline: '⚔ Pyrrhic Victory',     dignitas: 2,   corruption: 0,  relationship: 3,   veterans: 'pyrrhic' },
+  defeat:        { headline: '⚔ DEFEAT',              dignitas: -15, corruption: 10, relationship: -10, veterans: 'defeat' },
+};
+
+const clamp100 = (n: number) => clamp(0, 100, n);
 
 /**
- * Called when a campaign reaches its terminal condition. Produces the final
- * outcome and state deltas based on the margin between effective force and
- * enemy strength, with ±15 random noise.
+ * Closes the house's campaign in a city: its outcome, the revolt, the
+ * commander's name and cohorts there, and any officer's place.
  */
-export function resolveCampaignOutcome(
-  campaign: CampaignState,
-  effectiveForce: number,
-  commanderTroops: TroopUnit[],
-  rng: RngFn,
-): CampaignResolution {
-  let outcome: CampaignResolution['outcome'];
-  let dignitasDelta = 0;
-  let corruptionDelta = 0;
-  let relationshipDelta = 0;
-  let triumphAvailable = false;
-  let catastrophic = false;
+export function concludeCampaign(
+  state: Pick<GameState, 'cities' | 'family' | 'lifetimeDignitas'>,
+  cityId: string,
+  outcome: WarRoomOutcome,
+): { patch: Pick<GameState, 'cities' | 'family' | 'lifetimeDignitas'>; logMsg: string } {
+  const city = state.cities.find(c => c.id === cityId) as CityState;
+  const campaign = city.activeCampaign as CampaignState;
+  const aftermath = AFTERMATH[outcome];
+  const won = outcome !== 'defeat';
 
-  const noise = (rng() * 30) - 15;  // ±15 random noise
-  const margin = effectiveForce - campaign.enemyStrength + noise;
+  const family = state.family.map(character => {
+    if (character.id !== campaign.commanderCharacterId) return character;
+    const here = [...character.raisedLegions, ...character.veterans].filter(t => t.musterProvinceId === cityId);
+    const after = new Map(promoteVeterans(here, aftermath.veterans).map(t => [t.id, t]));
+    // A cohort absent from `after` deserted.
+    const apply = (troops: typeof here) => troops.flatMap(t =>
+      t.musterProvinceId !== cityId ? [t] : after.has(t.id) ? [after.get(t.id)!] : []);
+    return {
+      ...character,
+      corruptionScore: clamp100(character.corruptionScore + aftermath.corruption),
+      raisedLegions: apply(character.raisedLegions),
+      veterans: apply(character.veterans),
+    };
+  });
 
-  if (margin > 30) {
-    outcome = 'decisive_victory';
-    dignitasDelta = 20;
-    relationshipDelta = 15;
-    triumphAvailable = true;
-  } else if (margin >= 10) {
-    outcome = 'victory';
-    dignitasDelta = 10;
-    relationshipDelta = 8;
-  } else if (margin >= 0) {
-    outcome = 'pyrrhic';
-    dignitasDelta = 2;
-    relationshipDelta = 3;
-  } else if (margin >= -30) {
-    outcome = 'defeat';
-    dignitasDelta = -15;
-    corruptionDelta = 10;
-    relationshipDelta = -10;
-  } else {
-    outcome = 'catastrophic';
-    dignitasDelta = -25;
-    corruptionDelta = 20;
-    relationshipDelta = -20;
-    catastrophic = true;
-  }
+  const cities = state.cities.map(c => c.id !== cityId ? c : {
+    ...c,
+    revoltActive: won ? false : c.revoltActive,
+    relationshipScore: clamp100(c.relationshipScore + aftermath.relationship),
+    activeCampaign: {
+      ...campaign,
+      campaignProgress: won ? 100 : campaign.campaignProgress,
+      resolved: true,
+      outcome,
+    },
+    officerVolunteer: null,
+  });
 
-  // Map CampaignResolution outcome to promoteVeterans outcome type
-  const veteranOutcome: Parameters<typeof promoteVeterans>[1] =
-    outcome === 'decisive_victory' ? 'decisive_victory'
-    : outcome === 'victory'        ? 'victory'
-    : outcome === 'pyrrhic'        ? 'pyrrhic'
-    : outcome === 'catastrophic'   ? 'catastrophic'
-    : 'defeat';
-
-  const updatedTroops = promoteVeterans(commanderTroops, veteranOutcome);
-
-  const outcomeLabels: Record<CampaignResolution['outcome'], string> = {
-    decisive_victory: '⚔ DECISIVE VICTORY! The enemy is utterly broken.',
-    victory:          '⚔ Victory. The campaign objectives are secured.',
-    pyrrhic:          '⚔ Pyrrhic Victory. Objectives met — at great cost.',
-    defeat:           '⚔ DEFEAT. Your forces are routed.',
-    catastrophic:     '⚔ CATASTROPHE. Your army is destroyed.',
-  };
-
-  const rewardParts: string[] = [];
-  if (dignitasDelta > 0) rewardParts.push(`+${dignitasDelta} Dignitas`);
-  if (dignitasDelta < 0) rewardParts.push(`${dignitasDelta} Dignitas`);
-  if (corruptionDelta > 0) rewardParts.push(`+${corruptionDelta} Corruption`);
-  if (triumphAvailable) rewardParts.push('Triumph available in the Senate');
-
+  const dignitas = aftermath.dignitas > 0 ? `+${aftermath.dignitas}` : `${aftermath.dignitas}`;
+  const where = cityId.replace(/_/g, ' ');
   return {
-    outcome,
-    dignitasDelta,
-    corruptionDelta,
-    relationshipDelta,
-    triumphAvailable,
-    updatedTroops,
-    catastrophic,
-    logMsg: `${outcomeLabels[outcome]}${rewardParts.length ? ' — ' + rewardParts.join(', ') : ''}`,
+    patch: { cities, family, lifetimeDignitas: Math.max(0, state.lifetimeDignitas + aftermath.dignitas) },
+    logMsg: `${aftermath.headline} in ${where} — ${dignitas} Dignitas`
+      + (aftermath.corruption ? `, +${aftermath.corruption} Corruption` : ''),
   };
 }
 
@@ -393,17 +316,4 @@ export function attemptRigLot(intrigusSkill: number, rng: RngFn): boolean {
   // intrigus 0–10 → 15–75% success
   const chance = clamp(0.15, 0.75, 0.15 + intrigusSkill * 0.06);
   return rng() < chance;
-}
-
-// ─── Campaign Event Picker ────────────────────────────────────────────────────
-
-function pickCampaignEventId(campaignType: CampaignState['type'], rng: RngFn): string {
-  const pools: Record<CampaignState['type'], string[]> = {
-    conquest:       ['supply_shortage', 'local_guides', 'ambush', 'desertion', 'divine_omen'],
-    defence:        ['rally_citizens', 'supply_surge', 'ambush', 'reinforcements', 'divine_omen'],
-    suppression:    ['civilian_appeal', 'desertion', 'supply_shortage', 'local_intel'],
-    allied_support: ['local_guides', 'allied_reinforcements', 'political_complications', 'divine_omen'],
-  };
-  const pool = pools[campaignType];
-  return pool[Math.floor(rng() * pool.length)];
 }

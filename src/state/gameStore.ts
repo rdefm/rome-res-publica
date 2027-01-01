@@ -31,6 +31,9 @@ import { makeSenateMove } from '../engine/senateDebateEngine';
 import { outsideSeat } from '../engine/censorEngine';
 import { calcLevyCost } from '../engine/troopEngine';
 import {
+  campaignSeasonCost, concludeCampaign, houseCampaignOpen, resolveCampaignSeason, victoryGrade, type CampaignAllocation,
+} from '../engine/campaignEngine';
+import {
   calcConsularArmyStrength,
   calcConsularArmyArrivalTurn,
 } from '../engine/senateResponseEngine';
@@ -987,6 +990,8 @@ export interface GameActions {
   payDonative: (characterId: string) => void;
   updateLocalSupportForPlayer: (provinceId: string, delta: number) => void;
   startCampaign: (provinceId: string, type: CampaignState['type']) => void;
+  /** The War Room: one allocation a season on a campaign the house commands. */
+  commitCampaignSeason: (provinceId: string, allocation: CampaignAllocation) => void;
   volunteerOfficer: (provinceId: string, characterId: string) => void;
   resolveOfficerDecision: (provinceId: string, decisionIndex: number, tookRisk: boolean) => void;
 
@@ -5169,12 +5174,53 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     });
   },
 
+  commitCampaignSeason: (provinceId, allocation) => {
+    const s = get();
+    const city = s.cities.find(p => p.id === provinceId);
+    const campaign = city?.activeCampaign;
+    if (!city || !houseCampaignOpen(campaign) || campaign.committedTurn === s.turnNumber) return;
+    const cost = campaignSeasonCost(allocation);
+    if (s.denarii < cost.denarii || s.fides < cost.fides) return;
+
+    const commander = s.family.find(c => c.id === campaign.commanderCharacterId);
+    const troops = commander
+      ? [...commander.raisedLegions, ...commander.veterans].filter(t => t.musterProvinceId === provinceId)
+      : [];
+    const result = resolveCampaignSeason(allocation, commander?.skills.martial ?? 0, troops,
+      city.localSupport, actionRng(`campaign:commit:${provinceId}`));
+
+    const progress = Math.min(100, campaign.campaignProgress + result.progressDelta);
+    const enemyStrength = Math.min(100, Math.max(0, campaign.enemyStrength + result.enemyDelta));
+    const cities = s.cities.map(p => p.id !== provinceId ? p : {
+      ...p,
+      activeCampaign: { ...campaign, campaignProgress: progress, enemyStrength, committedTurn: s.turnNumber },
+    });
+    const ended = progress >= 100
+      ? concludeCampaign({ ...s, cities }, provinceId, victoryGrade(enemyStrength))
+      : null;
+
+    const label = turnLabel(s);
+    set({
+      cities,
+      ...ended?.patch,
+      denarii: s.denarii - cost.denarii,
+      fides: s.fides - cost.fides,
+      log: [
+        ...s.log,
+        mkLog(label, `Campaign in ${provinceId.replace(/_/g, ' ')}: ${result.logMsg}.`, 'neutral'),
+        ...(ended ? [mkLog(label, ended.logMsg, 'good')] : []),
+      ],
+      ...bumpActions(s),
+      ...bumpSpend(s, cost),
+    });
+  },
+
   volunteerOfficer: (provinceId, characterId) => {
     const s = get();
     const city = s.cities.find(p => p.id === provinceId);
     if (!city?.activeCampaign) return;
     const character = s.family.find(c => c.id === characterId);
-    if (!character) return;
+    if (!character || characterId === city.activeCampaign.commanderCharacterId) return;
 
     const volunteer: OfficerVolunteerState = {
       campaignId:        city.activeCampaign.id,
@@ -5230,16 +5276,34 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       resolved,
     };
 
+    // On the house's own campaign a success is progress made at once.
+    const campaign = city?.activeCampaign;
+    const progress = success && houseCampaignOpen(campaign)
+      ? Math.min(100, campaign.campaignProgress + BALANCE.warRoom.officerProgressPerSuccess)
+      : null;
+
+    const cities = s.cities.map(p => p.id !== provinceId ? p : {
+      ...p,
+      officerVolunteer: updatedVolunteer,
+      activeCampaign: progress === null ? p.activeCampaign : { ...p.activeCampaign!, campaignProgress: progress },
+    });
+    const ended = progress !== null && progress >= 100
+      ? concludeCampaign({ ...s, cities }, provinceId, victoryGrade(campaign!.enemyStrength))
+      : null;
+
     const label = turnLabel(s);
     set({
-      cities: s.cities.map(p =>
-        p.id === provinceId ? { ...p, officerVolunteer: updatedVolunteer } : p
-      ),
-      log: [...s.log, mkLog(
-        label,
-        `${volunteer.characterName} — officer decision ${newDecisionsResolved}/3: ${success ? 'success' : 'failed'}.`,
-        success ? 'good' : 'bad',
-      )],
+      cities,
+      ...ended?.patch,
+      log: [
+        ...s.log,
+        mkLog(
+          label,
+          `${volunteer.characterName} — officer decision ${newDecisionsResolved}/3: ${success ? 'success' : 'failed'}.`,
+          success ? 'good' : 'bad',
+        ),
+        ...(ended ? [mkLog(label, ended.logMsg, 'good')] : []),
+      ],
       ...bumpActions(s),
     });
   },

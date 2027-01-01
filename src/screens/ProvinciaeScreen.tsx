@@ -110,6 +110,7 @@ export default function ProvinciaeScreen() {
   const seekAmbassadorPosting    = useGameStore(s => s.seekAmbassadorPosting);
   const recruitProvincialClient  = useGameStore(s => s.recruitCityClient);
   const startCampaign            = useGameStore(s => s.startCampaign);
+  const commitCampaignSeason     = useGameStore(s => s.commitCampaignSeason);
   const volunteerOfficer         = useGameStore(s => s.volunteerOfficer);
   const resolveOfficerDecision   = useGameStore(s => s.resolveOfficerDecision);
   const combineArmies            = useGameStore(s => s.combineArmies);
@@ -373,7 +374,7 @@ export default function ProvinciaeScreen() {
               onProposeIncorporation={(provinceId) => proposeIncorporationBill(provinceId)}
               onProposeDeclareWar={(provinceId) => proposeDeclareWarBill(provinceId)}
               onStartCampaign={(provinceId, type) => startCampaign(provinceId, type)}
-              onCommitCampaignSeason={() => {}}
+              onCommitCampaignSeason={commitCampaignSeason}
               onVolunteerOfficer={(provinceId, charId) => volunteerOfficer(provinceId, charId)}
               onResolveOfficerDecision={(provinceId, idx, risk) => resolveOfficerDecision(provinceId, idx, risk)}
             />

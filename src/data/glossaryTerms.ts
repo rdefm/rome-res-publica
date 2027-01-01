@@ -1,3 +1,4 @@
+import { BALANCE } from './balance';
 import type { SheetRef, TabName, TabSection } from '../models/agenda';
 import { ALLIANCES, MONEY } from './terms';
 
@@ -730,6 +731,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'veterancy',
     term: 'Veterancy',
     definition: 'A unit\'s battle experience tier — raw, trained, veteran, or legendary — earned by surviving set-piece battles (legendary also requires a crushing victory). Higher tiers fight harder and hold morale better.',
+    relatedTab: 'Orbis',
+    relatedSection: 'armies',
+  },
+  {
+    id: 'war-room',
+    term: 'War Room',
+    definition: `Where a campaign led by a man of your house is fought. You commit one plan a season. The campaign is won at 100 progress and lost if it is short of that after ${BALANCE.warRoom.maxSeasons} seasons. The less enemy strength remains at victory, the greater the victory; a pyrrhic one earns no Triumph.`,
     relatedTab: 'Orbis',
     relatedSection: 'armies',
   },

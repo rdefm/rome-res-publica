@@ -30,8 +30,16 @@ So a campaign the house commands does not progress from the War Room.
 
 ## Done when
 
-- [ ] A campaign the house commands can reach an outcome in ordinary play
-- [ ] No control on the military tab does nothing
-- [ ] The Orbis campaign row is gold when the War Room, or its replacement, waits on the player, and not otherwise
-- [ ] A save with such a campaign under way loads and can finish it
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] A campaign the house commands can reach an outcome in ordinary play
+- [x] No control on the military tab does nothing
+- [x] The Orbis campaign row is gold when the War Room, or its replacement, waits on the player, and not otherwise
+- [x] A save with such a campaign under way loads and can finish it
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Decided (2027-01-01)
+
+- The War Room is wired: one commit a season, won at 100 progress, lost after 6 seasons; enemy strength left grades the victory.
+- Officers stay on the house's campaigns; each success adds progress. The row stays gold while a place is open.
+- Every commander gets a provincial levy; cohorts add to it.
+
+Loose ends: ticket 20.

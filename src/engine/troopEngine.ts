@@ -22,12 +22,13 @@ export function getLocalSupportModifier(localSupport: number): number {
  * the commander's martial skill and local support in the province.
  */
 export function calcEffectiveForce(
-  troops: TroopUnit[],
+  troops: { strength: number }[],
   commanderMartial: number,
   localSupport: number,
+  baseStrength = 0,
 ): number {
   const localMod = getLocalSupportModifier(localSupport);
-  const rawStrength = troops.reduce((sum, t) => sum + t.strength, 0);
+  const rawStrength = troops.reduce((sum, t) => sum + t.strength, baseStrength);
   return Math.round(rawStrength * (1 + commanderMartial / 10) * localMod);
 }
 

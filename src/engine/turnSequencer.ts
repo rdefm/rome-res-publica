@@ -66,6 +66,7 @@ import { computeTotalAssetBonuses } from './assetEngine';
 import { computeHouseBonuses, tickRoof, tickTabernaFires, tickHousehold, getSpoilsBonus, reduceHouseLoss, getIllnessReduction, tickStores } from './houseEngine';
 import { tickAllCities } from './cityEngine';
 import { applyTroopAttrition, calcMilitaryImperium } from './troopEngine';
+import { concludeCampaign, houseCampaignOpen } from './campaignEngine';
 import { noteScandal, tickCensors } from './censorEngine';
 import { processWarSeason, classifyTerminalOutcome, computeRipeness } from './warEngine';
 import { tickSenateResponse } from './senateResponseEngine';
@@ -1170,11 +1171,8 @@ export function processSeason(state: GameState): {
   // +5/season while a character personally commands an unresolved
   // activeCampaign (the existing abstract campaign system's closest analog
   // to "on campaign, same commander" for the new set-piece muster — see
-  // musterEngine.ts's header comment for the fuller reconciliation, incl.
-  // the caveat that the personal-commander campaign flow is currently
-  // stubbed at the UI layer and so a started campaign never resolves —
-  // this tick still fires correctly off activeCampaign's own fields
-  // regardless). Otherwise idle decay toward 50, once per year only
+  // musterEngine.ts's header comment for the fuller reconciliation).
+  // Otherwise idle decay toward 50, once per year only
   // (Winter -> Spring rollover), same cadence as every other yearly-only
   // system in this file (see crossedNewYear above). Applies to BOTH
   // raisedLegions and veterans, unlike 9d's attrition (veterans only).
@@ -1338,6 +1336,22 @@ export function processSeason(state: GameState): {
     s = { ...s, cities: updatedCities };
   }
 
+  // 9g-ii. The War Room's season limit: a campaign the house commands that has
+  // not reached 100 progress in time is lost.
+  for (const city of s.cities) {
+    const campaign = city.activeCampaign;
+    if (!houseCampaignOpen(campaign)) continue;
+    const turnsElapsed = campaign.turnsElapsed + 1;
+    s = {
+      ...s,
+      cities: s.cities.map(c => (c.id === city.id ? { ...c, activeCampaign: { ...campaign, turnsElapsed } } : c)),
+    };
+    if (turnsElapsed < BALANCE.warRoom.maxSeasons) continue;
+    const ended = concludeCampaign(s, city.id, 'defeat');
+    s = { ...s, ...ended.patch };
+    events.push(ended.logMsg);
+  }
+
   // 9h. Triumph bill trigger (Chunk 1C) ────────────────────────────────────────
   // After campaign resolution: check each city for a completed victory.
   // If found and threshold conditions met, push a Triumph bill to the Senate queue.
@@ -1346,7 +1360,7 @@ export function processSeason(state: GameState): {
       const campaign = city.activeCampaign;
       // Requires: resolved, non-defeat outcome, has a named commander
       if (!campaign?.resolved || !campaign.commanderCharacterId) continue;
-      if (campaign.outcome === 'defeat' || campaign.outcome === 'stalemate') continue;
+      if (campaign.outcome !== 'victory' && campaign.outcome !== 'strategic_win') continue;
 
       const character = s.family.find(c => c.id === campaign.commanderCharacterId);
       if (!character) continue;

@@ -3,6 +3,7 @@
  * rows and sections need the player. Pure: derives everything from game state.
  */
 
+import { houseCampaignOpen, officerCandidates } from './campaignEngine';
 import type { GameState } from '../state/gameStore';
 import type { AgendaItem, OrbisSection, OrbisSheetRef } from '../models/agenda';
 import type { Army } from '../models/army';
@@ -123,16 +124,19 @@ function campaignRows(state: GameState): OrbisRow[] {
       cohorts > 0 && `${plural(cohorts, 'cohort')} of yours`,
     ].filter(Boolean);
     if (parts.length === 0) return [];
-    // What the military tab offers: decisions to make, or a place for an officer.
+    // What the military tab offers: a revolt to answer, the War Room's season to
+    // commit, officer decisions to make, or a place for an officer.
     const campaign = city.activeCampaign;
     const deciding = !!city.officerVolunteer && !city.officerVolunteer.resolved;
-    const canVolunteer = !!campaign && !campaign.resolved && campaign.commanderCharacterId !== null
-      && !city.officerVolunteer && state.family.some(c => c.age >= 18 && c.officeId !== 'tribune');
+    const commanded = houseCampaignOpen(campaign);
+    const uncommitted = commanded && campaign.committedTurn !== state.turnNumber;
+    const canVolunteer = houseCampaignOpen(campaign) && !city.officerVolunteer
+      && officerCandidates(state.family, campaign.commanderCharacterId).length > 0;
     return [{
       sheet: { kind: 'city' as const, id: city.id, tab: 'military' as const },
       title: cityName(city.id),
       summary: parts.join(' · '),
-      hot: city.revoltActive || deciding || canVolunteer,
+      hot: (city.revoltActive && !campaign) || uncommitted || deciding || canVolunteer,
     }];
   });
 }
