@@ -116,6 +116,7 @@ import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
 import { rollStrain, strainSources, passStrain } from './strainEngine';
 import { passBehaviour } from './behaviourEngine';
+import { passAmbitions } from './personalAmbitionEngine';
 import type { BlockResult } from '../models/day';
 import { MONEY } from '../data/terms';
 
@@ -2336,6 +2337,13 @@ export function processSeason(state: GameState): {
     const { family, clans, reports } = passBehaviour(s.family, s.clans);
     s = { ...s, family, clans };
     reportTraits(reports);
+  }
+
+  // What the pater has found out about what people want.
+  {
+    const { family, clans, notices } = passAmbitions(s.family, s.clans, stream('ambitions'));
+    s = { ...s, family, clans };
+    events.push(...notices);
   }
 
   // Follow-up cards come due last, after every death this season.

@@ -41,7 +41,7 @@ function makeState(overrides: Record<string, any> = {}) {
         traits: [{ id: 'ambitious', source: 'birth' as const }],
         relationship: 100, loyalty: 100,
         officeId: null,
-ambitionIds: [], reputationScores: {},
+reputationScores: {},
       },
     ],
     bills: [], clans: [], clients: [], ownedAssets: [], ambitions: [],

@@ -60,7 +60,7 @@ describe('the guest list', () => {
   test("shows each person's want and standing", () => {
     const guests = guestList(store());
     expect(guests.length).toBeGreaterThan(3);
-    for (const g of guests) expect(g.want && g.standing).toBeTruthy();
+    for (const g of guests) expect(g.standing).toBeTruthy();
   });
 
   test('says who is already in debt to whom', () => {

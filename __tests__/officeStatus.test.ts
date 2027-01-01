@@ -14,13 +14,11 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
     age: 40,
     skills: { rhetoric: 5, martial: 5, intrigus: 5 },
     traits: [],
-    ambition: null,
-    
+
     loyalty: 100,
     officeId: null,
     heldOffices: [],
     corruptionScore: 0,
-    ambitionIds: [],
     reputationScores: {},
     formalImperium: 0,
     militaryImperium: 0,

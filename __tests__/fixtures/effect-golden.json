@@ -6893,12 +6893,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -6922,12 +6920,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 80,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -7000,7 +6996,6 @@
       "rank": "patrician",
       "votes": 18,
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
-      "want": "new men kept out of the consulship",
       "skills": {
        "rhetoric": 6,
        "martial": 4,
@@ -7044,7 +7039,6 @@
       "rank": "patrician",
       "votes": 12,
       "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
-      "want": "an army to lead against Carthage",
       "skills": {
        "rhetoric": 5,
        "martial": 3,
@@ -7086,7 +7080,6 @@
       "rank": "patrician",
       "votes": 8,
       "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
-      "want": "no public business done on an ill-omened day",
       "skills": {
        "rhetoric": 6,
        "martial": 2,
@@ -7126,7 +7119,6 @@
       "rank": "patrician",
       "votes": 5,
       "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
-      "want": "a first office, and men to vote for him",
       "skills": {
        "rhetoric": 5,
        "martial": 6,
@@ -7161,7 +7153,6 @@
       "rank": "patrician",
       "votes": 15,
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
-      "want": "grain and land for the city poor",
       "skills": {
        "rhetoric": 3,
        "martial": 4,
@@ -7202,7 +7193,6 @@
       "rank": "patrician",
       "votes": 10,
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
-      "want": "the sea lanes to Sicily kept open",
       "skills": {
        "rhetoric": 3,
        "martial": 3,
@@ -7243,7 +7233,6 @@
       "rank": "patrician",
       "votes": 4,
       "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
-      "want": "to be elected quaestor",
       "skills": {
        "rhetoric": 6,
        "martial": 3,
@@ -7287,7 +7276,6 @@
       "rank": "patrician",
       "votes": 14,
       "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
-      "want": "to see your house stay small",
       "skills": {
        "rhetoric": 7,
        "martial": 6,
@@ -7330,7 +7318,6 @@
       "rank": "patrician",
       "votes": 9,
       "bio": "Less hostile than his patriarch — approachable if the price is right.",
-      "want": "the public contracts for his friends",
       "skills": {
        "rhetoric": 6,
        "martial": 3,
@@ -7373,7 +7360,6 @@
       "rank": "patrician",
       "votes": 6,
       "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
-      "want": "a war in which to win a name",
       "skills": {
        "rhetoric": 4,
        "martial": 6,
@@ -7417,7 +7403,6 @@
       "rank": "patrician",
       "votes": 16,
       "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
-      "want": "your house answering to him",
       "skills": {
        "rhetoric": 8,
        "martial": 3,
@@ -7459,7 +7444,6 @@
       "rank": "plebeian",
       "votes": 11,
       "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
-      "want": "a second command in the field",
       "skills": {
        "rhetoric": 4,
        "martial": 3,
@@ -7499,7 +7483,6 @@
       "rank": "patrician",
       "votes": 5,
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
-      "want": "the aedileship, ahead of any rival",
       "skills": {
        "rhetoric": 3,
        "martial": 5,
@@ -7558,17 +7541,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 5,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -7592,17 +7568,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -7626,17 +7595,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -7660,12 +7622,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -7689,17 +7649,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -8916,17 +8869,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -8950,17 +8896,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -8984,17 +8923,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9018,12 +8950,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9047,17 +8977,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9107,17 +9030,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9141,17 +9057,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9175,17 +9084,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9209,12 +9111,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9238,17 +9138,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9622,17 +9515,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9656,17 +9542,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9690,17 +9569,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9724,12 +9596,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -9753,17 +9623,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11154,17 +11017,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 2,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11188,17 +11044,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11222,17 +11071,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11256,12 +11098,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11285,17 +11125,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11324,17 +11157,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 4,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11358,17 +11184,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11392,17 +11211,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11426,12 +11238,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11455,17 +11265,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11497,17 +11300,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 6,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11531,17 +11327,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11565,17 +11354,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11599,12 +11381,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11628,17 +11408,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11670,17 +11443,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 8,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11704,17 +11470,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11738,17 +11497,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11772,12 +11524,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -11801,17 +11551,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -19097,17 +18840,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -19131,17 +18867,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -19165,17 +18894,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -19199,12 +18921,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -19228,17 +18948,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -20855,17 +20568,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -20889,17 +20595,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -20923,17 +20622,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -20957,12 +20649,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -20986,17 +20676,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -21072,7 +20755,6 @@
       "rank": "patrician",
       "votes": 18,
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
-      "want": "new men kept out of the consulship",
       "skills": {
        "rhetoric": 6,
        "martial": 4,
@@ -21116,7 +20798,6 @@
       "rank": "patrician",
       "votes": 12,
       "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
-      "want": "an army to lead against Carthage",
       "skills": {
        "rhetoric": 5,
        "martial": 3,
@@ -21158,7 +20839,6 @@
       "rank": "patrician",
       "votes": 8,
       "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
-      "want": "no public business done on an ill-omened day",
       "skills": {
        "rhetoric": 6,
        "martial": 2,
@@ -21198,7 +20878,6 @@
       "rank": "patrician",
       "votes": 5,
       "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
-      "want": "a first office, and men to vote for him",
       "skills": {
        "rhetoric": 5,
        "martial": 6,
@@ -21233,7 +20912,6 @@
       "rank": "patrician",
       "votes": 15,
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
-      "want": "grain and land for the city poor",
       "skills": {
        "rhetoric": 3,
        "martial": 4,
@@ -21274,7 +20952,6 @@
       "rank": "patrician",
       "votes": 10,
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
-      "want": "the sea lanes to Sicily kept open",
       "skills": {
        "rhetoric": 3,
        "martial": 3,
@@ -21315,7 +20992,6 @@
       "rank": "patrician",
       "votes": 4,
       "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
-      "want": "to be elected quaestor",
       "skills": {
        "rhetoric": 6,
        "martial": 3,
@@ -21359,7 +21035,6 @@
       "rank": "patrician",
       "votes": 14,
       "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
-      "want": "to see your house stay small",
       "skills": {
        "rhetoric": 7,
        "martial": 6,
@@ -21402,7 +21077,6 @@
       "rank": "patrician",
       "votes": 9,
       "bio": "Less hostile than his patriarch — approachable if the price is right.",
-      "want": "the public contracts for his friends",
       "skills": {
        "rhetoric": 6,
        "martial": 3,
@@ -21445,7 +21119,6 @@
       "rank": "patrician",
       "votes": 6,
       "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
-      "want": "a war in which to win a name",
       "skills": {
        "rhetoric": 4,
        "martial": 6,
@@ -21489,7 +21162,6 @@
       "rank": "patrician",
       "votes": 16,
       "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
-      "want": "your house answering to him",
       "skills": {
        "rhetoric": 8,
        "martial": 3,
@@ -21531,7 +21203,6 @@
       "rank": "plebeian",
       "votes": 11,
       "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
-      "want": "a second command in the field",
       "skills": {
        "rhetoric": 4,
        "martial": 3,
@@ -21571,7 +21242,6 @@
       "rank": "patrician",
       "votes": 5,
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
-      "want": "the aedileship, ahead of any rival",
       "skills": {
        "rhetoric": 3,
        "martial": 5,
@@ -21630,17 +21300,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -21664,17 +21327,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "protect_family",
-     "priority": 0.8
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "survive_dynasty"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -21698,17 +21354,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "personal_power",
-     "priority": 0.5
-    },
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "first_consul"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -21732,12 +21381,10 @@
       "source": "birth"
      }
     ],
-    "ambition": null,
     "loyalty": 90,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -21761,17 +21408,10 @@
       "source": "birth"
      }
     ],
-    "ambition": {
-     "type": "gain_dignitas",
-     "priority": 0.7
-    },
     "loyalty": 100,
     "officeId": null,
     "heldOffices": [],
     "corruptionScore": 0,
-    "ambitionIds": [
-     "wealthy_house"
-    ],
     "reputationScores": {},
     "formalImperium": 0,
     "militaryImperium": 0,
@@ -21847,7 +21487,6 @@
       "rank": "patrician",
       "votes": 18,
       "bio": "Patriarch of the Cornelii. Suspicious of new men and popular reforms.",
-      "want": "new men kept out of the consulship",
       "skills": {
        "rhetoric": 6,
        "martial": 4,
@@ -21891,7 +21530,6 @@
       "rank": "patrician",
       "votes": 12,
       "bio": "Celebrated general. Pragmatic and direct — responds well to honest dealing.",
-      "want": "an army to lead against Carthage",
       "skills": {
        "rhetoric": 5,
        "martial": 3,
@@ -21933,7 +21571,6 @@
       "rank": "patrician",
       "votes": 8,
       "bio": "High priest of Jupiter. Religious authority gives him veto over auspicious dates.",
-      "want": "no public business done on an ill-omened day",
       "skills": {
        "rhetoric": 6,
        "martial": 2,
@@ -21973,7 +21610,6 @@
       "rank": "patrician",
       "votes": 5,
       "bio": "Young son of the military hero. Eager to prove himself on the cursus honorum.",
-      "want": "a first office, and men to vote for him",
       "skills": {
        "rhetoric": 5,
        "martial": 6,
@@ -22008,7 +21644,6 @@
       "rank": "patrician",
       "votes": 15,
       "bio": "Firebrand tribune beloved by the urban poor. Has helped your family before.",
-      "want": "grain and land for the city poor",
       "skills": {
        "rhetoric": 3,
        "martial": 4,
@@ -22049,7 +21684,6 @@
       "rank": "patrician",
       "votes": 10,
       "bio": "Controls Valerian trading networks. Backs whoever protects trade routes.",
-      "want": "the sea lanes to Sicily kept open",
       "skills": {
        "rhetoric": 3,
        "martial": 3,
@@ -22090,7 +21724,6 @@
       "rank": "patrician",
       "votes": 4,
       "bio": "Brilliant young lawyer with populist sympathies. The next generation of Valerian influence.",
-      "want": "to be elected quaestor",
       "skills": {
        "rhetoric": 6,
        "martial": 3,
@@ -22134,7 +21767,6 @@
       "rank": "patrician",
       "votes": 14,
       "bio": "Old and implacable. Has nursed a grudge against your family for two decades.",
-      "want": "to see your house stay small",
       "skills": {
        "rhetoric": 7,
        "martial": 6,
@@ -22177,7 +21809,6 @@
       "rank": "patrician",
       "votes": 9,
       "bio": "Less hostile than his patriarch — approachable if the price is right.",
-      "want": "the public contracts for his friends",
       "skills": {
        "rhetoric": 6,
        "martial": 3,
@@ -22220,7 +21851,6 @@
       "rank": "patrician",
       "votes": 6,
       "bio": "Ambitious and impatient. Not yet bound by old grudges — could be peeled away.",
-      "want": "a war in which to win a name",
       "skills": {
        "rhetoric": 4,
        "martial": 6,
@@ -22264,7 +21894,6 @@
       "rank": "patrician",
       "votes": 16,
       "bio": "Rome's most feared advocate. Holds evidence of a past transgression by your family.",
-      "want": "your house answering to him",
       "skills": {
        "rhetoric": 8,
        "martial": 3,
@@ -22306,7 +21935,6 @@
       "rank": "plebeian",
       "votes": 11,
       "bio": "Pragmatic soldier. Might be negotiated with over military matters.",
-      "want": "a second command in the field",
       "skills": {
        "rhetoric": 4,
        "martial": 3,
@@ -22346,7 +21974,6 @@
       "rank": "patrician",
       "votes": 5,
       "bio": "A calculating young Claudian. Watches your family with measured suspicion.",
-      "want": "the aedileship, ahead of any rival",
       "skills": {
        "rhetoric": 3,
        "martial": 5,

@@ -15,7 +15,7 @@ import PersonSheet from '../person/PersonSheet';
 import CharacterView, { ActionRow, SectionHeading } from '../person/CharacterView';
 import { recentCauses } from '../../engine/strainEngine';
 import { leaderOfficeLine, leaderStatus } from '../../engine/characterViewEngine';
-import { wantOf } from '../../engine/relationshipEngine';
+import PersonAmbition from '../person/PersonAmbition';
 import InfoTap from '../shared/InfoTap';
 import PersonMemory from './PersonMemory';
 import { BIAS_LABELS } from '../../data/terms';
@@ -189,8 +189,7 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
         strainCauses={recentCauses(leader, turnNumber)}
         onClose={onClose}
       >
-        <SectionHeading title="AMBITION" termId="ambition" />
-        <Text style={ld.want}>Wants {wantOf(leader)}.</Text>
+        <PersonAmbition person={leader} closeness={{ of: 'leader', value: leader.relationship }} />
 
         <SectionHeading title="WHAT YOU CAN DO" />
         <ActionRow
@@ -259,7 +258,6 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
 
 const ld = StyleSheet.create({
   lean: { color: COLORS.parchmentMid, fontFamily: FONTS.ui, fontSize: 11 },
-  want: { color: COLORS.parchmentDark, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12 },
   bio: { color: PARCHMENT_TEXT.muted, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, marginVertical: SPACING.sm, lineHeight: 17 },
   secretsLine: { color: PARCHMENT_TEXT.gold, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 11, marginBottom: SPACING.sm },
 });

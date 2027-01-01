@@ -1,11 +1,9 @@
 // A relative's character view: their ambition and what can be done with them.
 
 import React, { useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
 import type { Character } from '../../models/character';
-import { getAmbitionDefinition } from '../../engine/ambitionEngine';
 import { characterStatus, officeLine, ransomOptions, trainingOptions } from '../../engine/characterViewEngine';
 import { canEverServe, serveBarrier } from '../../engine/officerEngine';
 import { characterPortraitSubject } from '../../engine/portraitEngine';
@@ -14,8 +12,9 @@ import CharacterView, { ActionRow, SectionHeading } from '../person/CharacterVie
 import { recentCauses, dangerText } from '../../engine/strainEngine';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import ConfirmModal from '../shared/ConfirmModal';
+import PersonAmbition from '../person/PersonAmbition';
 import PlayerAmbitionTracker from './PlayerAmbitionTracker';
-import { COLORS, FONTS } from '../../utils/theme';
+import { BALANCE } from '../../data/balance';
 
 const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -26,29 +25,6 @@ function useViewState() {
     s.commands, s.clans, s.wars, s.year, s.tribuneHolder, s.gensName, s.turnNumber,
   ]));
   return useGameStore.getState();
-}
-
-function Ambition({ character }: { character: Character }) {
-  const ambitions = useGameStore(s => s.ambitions);
-  const active = ambitions
-    .filter(a => a.assignedCharacterId === character.id && a.status === 'active')
-    .flatMap(a => getAmbitionDefinition(a.definitionId) ?? []);
-  return (
-    <>
-      <SectionHeading title="AMBITION" termId="ambition" />
-      {active.map(def => (
-        <View key={def.id}>
-          <Text style={styles.title}>{def.title}</Text>
-          <Text style={styles.text}>{def.description}</Text>
-        </View>
-      ))}
-      {active.length === 0 && (
-        <Text style={styles.text}>
-          {character.ambition ? `Aspires to: ${character.ambition.type.replace(/_/g, ' ')}` : 'No current ambition'}
-        </Text>
-      )}
-    </>
-  );
 }
 
 function Actions({ character }: { character: Character }) {
@@ -121,14 +97,11 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
       >
         {character.isPlayer
           ? <PlayerAmbitionTracker characterId={character.id} />
-          : <Ambition character={character} />}
+          : character.age >= BALANCE.behaviour.adultAge && (
+            <PersonAmbition person={character} closeness={{ of: 'relative', value: character.loyalty }} />
+          )}
         <Actions character={character} />
       </CharacterView>
     </PersonSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { color: COLORS.parchmentText, fontFamily: FONTS.display, fontSize: 13 },
-  text: { color: COLORS.parchmentDark, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12 },
-});

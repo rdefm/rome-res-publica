@@ -27,3 +27,42 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+## Comments
+
+### Roster, for the design lead to check (2027-01-01)
+
+Agreed on 2027-01-01: knowledge moves by a seeded chance at each season's end, from closeness plus the pater's Intrigus, one step at a time. All numbers are placeholders (`BALANCE.ambitions`).
+
+The helps, hurts, completes and impossible data is a first guess. Nothing reads it until tickets 12 and 13.
+
+| Id | For | Wants | Helps | Hurts | Completes | Impossible |
+|---|---|---|---|---|---|---|
+| honour | any relative | the name of the house raised | office, command, embassy, marriage | nothing | house-dignitas 100 | nothing |
+| safe-house | any relative | the house kept safe | marriage | service, command, intrigue | seasons-held 12 | death-in-house |
+| own-power | man of the house | power in their own right | training, office, service, command | passed-over | holds-office consul; holds-command | age-over 60 |
+| no-new-consuls | leader | new men kept out of the consulship | nothing | office | seasons-held 20 | new-man-consul |
+| army-against-carthage | leader | an army to lead against Carthage | nothing | nothing | holds-command | age-over 60 |
+| no-ill-omened-business | leader | no public business done on an ill-omened day | nothing | nothing | seasons-held 20 | nothing |
+| first-office | leader | a first office, and men to vote for him | nothing | nothing | holds-office | nothing |
+| grain-and-land | leader | grain and land for the city poor | nothing | nothing | law-passed populist | nothing |
+| open-sea-lanes | leader | the sea lanes to Sicily kept open | nothing | nothing | war-ended true | war-ended false |
+| quaestorship | leader | to be elected quaestor | nothing | nothing | holds-office quaestor | nothing |
+| house-kept-small | leader | to see your house stay small | nothing | office, command, marriage | seasons-held 20 | house-dignitas 200 |
+| public-contracts | leader | the public contracts for his friends | nothing | nothing | holds-office censor | nothing |
+| a-name-in-war | leader | a war in which to win a name | nothing | nothing | holds-command | war-ended true |
+| house-answering | leader | your house answering to him | marriage | nothing | bound-to-house | nothing |
+| second-command | leader | a second command in the field | nothing | nothing | holds-command 2 | age-over 60 |
+| aedileship | leader | the aedileship, ahead of any rival | nothing | office | holds-office aedile | nothing |
+| old-families-first | leader | to keep the old families first in the Senate | nothing | office | seasons-held 20 | new-man-consul |
+| friend-of-plebs | leader | a name among the plebs as their friend | nothing | nothing | law-passed populist | nothing |
+| command-and-glory | leader | a command and the glory of it | nothing | nothing | holds-command | age-over 60 |
+| ancestral-rites | leader | the rites and customs of the ancestors kept | nothing | nothing | seasons-held 20 | nothing |
+| safe-trade | leader | safe seas and roads for trade | nothing | nothing | war-ended true | war-ended false |
+
+Things to check:
+
+- Relatives have only three to draw from (two for the women of the house).
+- Leader successors get the one for their bias, as their "Wants" line did before.
+- Hint texts are in `src/data/personalAmbitions.ts`.
+- Leader bios are unchanged, and some of them suggest what a leader is after.

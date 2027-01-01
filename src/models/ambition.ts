@@ -1,3 +1,6 @@
+import type { BillType } from './bill';
+import type { OfficeId } from './office';
+
 export type AmbitionScope = 'family' | 'character';
 export type AmbitionStatus = 'active' | 'completed' | 'failed' | 'expired';
 
@@ -61,4 +64,50 @@ export interface ActiveAmbition {
   turnActivated: number;
   turnCompleted?: number;
   turnsRemaining?: number;      // counts down each season if expiresInTurns set
+}
+
+// ─── Personal ambitions ──────────────────────────────────────────────────────
+// What one relative or clan leader wants for themselves, and what the player
+// has found out about it. Apart from the ambitions the player chooses, above.
+
+export type AmbitionKnowledge = 'unknown' | 'hinted' | 'known';
+
+/** As held by a person. */
+export interface PersonalAmbition {
+  /** An id in data/personalAmbitions.ts. */
+  id: string;
+  knowledge: AmbitionKnowledge;
+}
+
+/** Something done to or for a person, which can help or hurt what they want. */
+export type AmbitionAct =
+  | 'training' | 'office' | 'passed-over' | 'marriage' | 'service' | 'command' | 'embassy' | 'intrigue';
+
+/** A state of affairs that completes an ambition, or makes it impossible. */
+export type AmbitionMilestone =
+  | { type: 'holds-office'; officeId?: OfficeId }
+  | { type: 'holds-command'; times?: number }
+  | { type: 'law-passed'; billType: BillType }
+  | { type: 'war-ended'; won: boolean }
+  | { type: 'bound-to-house' }                       // married or allied to the house
+  | { type: 'new-man-consul' }                       // one of the house is consul
+  | { type: 'house-dignitas'; atLeast: number }
+  | { type: 'seasons-held'; seasons: number }        // nothing undid it for so long
+  | { type: 'death-in-house' }
+  | { type: 'age-over'; age: number };
+
+export interface PersonalAmbitionDefinition {
+  id: string;
+  /** Who can be given it: any relative, only a man of the house, or a leader. */
+  holder: 'relative' | 'man' | 'leader';
+  /** Follows "Wants". */
+  want: string;
+  /** Shown while only hinted. */
+  hint: string;
+  helps: AmbitionAct[];
+  hurts: AmbitionAct[];
+  /** Any one of these completes it. */
+  completes: AmbitionMilestone[];
+  /** Any one of these puts it out of reach. */
+  impossible: AmbitionMilestone[];
 }

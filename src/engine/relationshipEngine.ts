@@ -1,15 +1,10 @@
 // ─── Relationship engine (v2 ticket 14) ──────────────────────────────────────
-// Wants, regard and favours owed. Pure.
+// Regard and favours owed. Pure.
 
 import type { ClanLeader } from '../models/clan';
 import type { GameState } from '../state/gameStore';
 import type { Obligation, ObligationDirection } from '../models/relationship';
-import { LEADER_WANTS_BY_BIAS } from '../data/leaderWants';
 import { BALANCE } from '../data/balance';
-
-export function wantOf(leader: ClanLeader): string {
-  return leader.want ?? LEADER_WANTS_BY_BIAS[leader.bias];
-}
 
 /** The score in words. */
 export function regardFor(score: number): string {

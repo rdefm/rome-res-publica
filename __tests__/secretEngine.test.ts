@@ -35,8 +35,8 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
   return {
     id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 44,
     skills: { rhetoric: 6, martial: 4, intrigus: 5 },
-    traits: [], ambition: null, loyalty: 100,
-    officeId: null, heldOffices: [], corruptionScore: 0,    ambitionIds: [], reputationScores: {},
+    traits: [], loyalty: 100,
+    officeId: null, heldOffices: [], corruptionScore: 0,    reputationScores: {},
     formalImperium: 0, militaryImperium: 0, raisedLegions: [], veterans: [],
     ...overrides,
   };

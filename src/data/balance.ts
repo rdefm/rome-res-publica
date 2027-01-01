@@ -1879,6 +1879,16 @@ export const BALANCE = {
     drink: { warnAt: 2, gainAt: 4 },
   },
 
+  // ─── Personal ambitions (engine/personalAmbitionEngine.ts) ────────────────
+  // ALL PLACEHOLDERS. The season's chance of learning one step more is
+  // (closeness above `closenessFrom`) × perCloseness + the pater's Intrigus ×
+  // perIntrigus. Closeness is loyalty for a relative, regard for a leader.
+  ambitions: {
+    relative: { closenessFrom: 45, perCloseness: 0.004, perIntrigus: 0.02 },
+    leader: { closenessFrom: 0, perCloseness: 0.002, perIntrigus: 0.01 },
+    maxChance: 0.6,
+  },
+
   // ─── The season's events ────────────────────────────────────────────────────
   // PLACEHOLDERS. The scheduler aims for one or two events a season; cards
   // that come due from earlier choices count toward that.

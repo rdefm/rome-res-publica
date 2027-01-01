@@ -1,4 +1,4 @@
-// Ticket 14 — wants, and favours owed and owing.
+// Ticket 14 — favours owed and owing.
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -7,11 +7,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
 import { EVENT_PACKAGES } from '../src/data/packages';
-import { STARTING_CLANS } from '../src/data/startingClans';
 import { viewCard } from '../src/engine/cardRunner';
 import { applyEffectString } from '../src/engine/resourceEngine';
 import { lintPackage, lintEffectString } from '../src/engine/packageLint';
-import { isFading, memoryWith, wantOf } from '../src/engine/relationshipEngine';
+import { isFading, memoryWith } from '../src/engine/relationshipEngine';
 import { BALANCE } from '../src/data/balance';
 import type { EventPackage } from '../src/models/eventPackage';
 
@@ -63,13 +62,6 @@ const view = () => viewCard(PKG, undefined, store(), store().activeEvent!.cast)!
 beforeAll(() => { EVENT_PACKAGES.push(PKG); });
 afterAll(() => { EVENT_PACKAGES.splice(EVENT_PACKAGES.indexOf(PKG), 1); });
 beforeEach(() => { store().startGame('standard'); });
-
-describe('wants', () => {
-  test('every starting leader states one, and a generated leader still has one', () => {
-    for (const leader of STARTING_CLANS.flatMap(c => c.leaders)) expect(leader.want).toBeTruthy();
-    expect(wantOf({ ...STARTING_CLANS[0].leaders[0], want: undefined })).toBeTruthy();
-  });
-});
 
 describe('favour effects', () => {
   test('create records who owes whom, why and when', () => {

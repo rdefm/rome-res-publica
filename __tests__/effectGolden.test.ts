@@ -20,8 +20,9 @@ const FIXTURE = path.join(__dirname, 'fixtures', 'effect-golden.json');
 /** Mid-range values and one of everything a token can act on, so no handler
  *  is skipped or clamped into looking identical. */
 function makeState(): GameState {
-  // The fixture predates the service record; no effect token touches it.
-  const family = INITIAL_STATE.family.map(({ warService: _record, ...c }) => c);
+  // The fixture predates the service record and personal ambitions; no effect
+  // token here touches either.
+  const family = INITIAL_STATE.family.map(({ warService: _record, personalAmbition: _want, ...c }) => c);
   const player = family.find(c => c.isPlayer)!;
   const client = (type: string) => ({
     id: `client-${type}`, name: `The ${type}`, type, flavourTitle: '', flavourText: '',
@@ -29,6 +30,9 @@ function makeState(): GameState {
   });
   return {
     ...INITIAL_STATE,
+    clans: INITIAL_STATE.clans.map(clan => ({
+      ...clan, leaders: clan.leaders.map(({ personalAmbition: _want, ...l }) => l),
+    })),
     turnNumber: 10,
     fides: 100,
     denarii: 1000,

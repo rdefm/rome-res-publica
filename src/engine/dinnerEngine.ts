@@ -16,7 +16,8 @@ import { evalCondition } from './eventEngine';
 import { fillCast, fillRoles } from './castEngine';
 import { judgementPenalties } from './strainEngine';
 import { getTableBonuses } from './houseEngine';
-import { addObligation, openObligation, regardFor, wantOf } from './relationshipEngine';
+import { addObligation, openObligation, regardFor } from './relationshipEngine';
+import { ambitionShown } from './personalAmbitionEngine';
 import { adjustReputation, computeReputationDelta } from './reputationEngine';
 import { addPledge, pledgedIds, runningRaces } from './campaignMovesEngine';
 
@@ -24,7 +25,8 @@ export interface Guest {
   id: string;
   name: string;
   title: string;
-  want: string;
+  /** What is known of his ambition; null while nothing is. */
+  ambition: string | null;
   standing: string;
   /** The favour open between him and the house, if any. */
   owed?: string;
@@ -63,7 +65,7 @@ export function guestList(state: GameState): Guest[] {
     id: l.id,
     name: l.name,
     title: l.title,
-    want: wantOf(l),
+    ambition: ambitionShown(l).text,
     standing: regardFor(l.relationship),
     owed: openObligation(state.obligations, l.id, 'youOwe') ? 'You owe him a favour.'
       : openObligation(state.obligations, l.id, 'theyOwe') ? 'He owes you a favour.'

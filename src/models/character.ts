@@ -1,5 +1,6 @@
 import { TroopUnit } from './troop';
 import type { OfficeId } from './office';
+import type { PersonalAmbition } from './ambition';
 
 export type PersonalityTrait = 'aggressive' | 'content' | 'ambitious' | 'cautious';
 /** How a person came by a trait. */
@@ -23,8 +24,6 @@ export interface StrainCause {
 export type BehaviourId = 'drink';
 /** Seasons counted towards each. */
 export type BehaviourCounts = Partial<Record<BehaviourId, number>>;
-
-export type AmbitionType = 'gain_dignitas' | 'protect_family' | 'personal_power';
 
 // ─── Military Overhaul M4 — captivity status ─────────────────────────────────
 // Wounded status is deliberately NOT a Character field — see musterEngine.ts's
@@ -53,11 +52,6 @@ export interface CharacterSkills {
   intrigus: number;   // 0–10. Corruption shield, blackmail, intelligence.
 }
 
-export interface AmbitionGoal {
-  type: AmbitionType;
-  priority: number; // 0–1
-}
-
 export interface Character {
   id: string;
   name: string;
@@ -74,7 +68,9 @@ export interface Character {
   /** Every trait he holds. Their skill changes are worked out live
    *  (engine/skillEngine.ts); `skills` is the base without them. */
   traits: HeldTrait[];
-  ambition: AmbitionGoal | null;
+  /** What they want for themselves, and what the player knows of it. Never the
+   *  pater's: his are the ones the player chooses. */
+  personalAmbition?: PersonalAmbition | null;
   /** 0–100, to the pater. His own is not used: he has none. */
   loyalty: number;
   /** What has lately moved it, newest first. */
@@ -93,7 +89,6 @@ export interface Character {
    *  getOfficeStatus and secretEngine's provincial_plunder eligibility gate. */
   heldOffices: OfficeId[];
   corruptionScore: number;                      // 0–100, triggers prosecution risk
-  ambitionIds: string[];                        // active ambition IDs (Feature 3)
   reputationScores: Record<string, number>;     // clanId → -100 to 100 (Feature 2)
 
   // Imperium fields

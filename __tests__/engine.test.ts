@@ -51,10 +51,8 @@ const makeState = (overrides: Record<string, any> = {}) => ({
       id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 42,
       skills: { rhetoric: 6, martial: 3, intrigus: 4 },
       traits: [{ id: 'ambitious', source: 'birth' as const }],
-      ambition: { type: 'gain_dignitas', priority: 0.7 },
       relationship: 100, loyalty: 100,
       officeId: null,
-      ambitionIds: [],
       reputationScores: {},
     },
   ],
@@ -392,14 +390,14 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
     return makeState({
       family: [
         { id: 'pc-1', name: 'Marcus', role: 'paterfamilias', isPlayer: true, age: 42,
-          skills: { rhetoric: 6, martial: 3, intrigus: 4 }, traits: [], ambition: null,
-          relationship: 100, loyalty: 100, officeId: null,ambitionIds: [], reputationScores: {} },
+          skills: { rhetoric: 6, martial: 3, intrigus: 4 }, traits: [],
+          relationship: 100, loyalty: 100, officeId: null,reputationScores: {} },
         { id: 'son-1', name: 'Gaius', role: 'son', isPlayer: false, age: 20,
-          skills: { rhetoric: 4, martial: 4, intrigus: 3 }, traits: [], ambition: null,
-          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          skills: { rhetoric: 4, martial: 4, intrigus: 3 }, traits: [],
+          relationship: 90, loyalty: 80, officeId: null,reputationScores: {} },
         { id: 'son-2', name: 'Lucius', role: 'son', isPlayer: false, age: 10,
-          skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [],
+          relationship: 90, loyalty: 80, officeId: null,reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,
@@ -478,11 +476,11 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
     const state = makeState({
       family: [
         { id: 'spouse-1', name: 'Livia', role: 'spouse', isPlayer: false, age: 38,
-          skills: { rhetoric: 2, martial: 1, intrigus: 3 }, traits: [], ambition: null,
-          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          skills: { rhetoric: 2, martial: 1, intrigus: 3 }, traits: [],
+          relationship: 90, loyalty: 80, officeId: null,reputationScores: {} },
         { id: 'heir-1', name: 'Gaius', role: 'son', isPlayer: false, age: 12,
-          skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [],
+          relationship: 90, loyalty: 80, officeId: null,reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,
@@ -497,8 +495,8 @@ describe('applyEffectString — succeedPaterfamilias: token', () => {
     const state = makeState({
       family: [
         { id: 'heir-1', name: 'Gaius', role: 'son', isPlayer: false, age: 12,
-          skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [], ambition: null,
-          relationship: 90, loyalty: 80, officeId: null,ambitionIds: [], reputationScores: {} },
+          skills: { rhetoric: 1, martial: 1, intrigus: 1 }, traits: [],
+          relationship: 90, loyalty: 80, officeId: null,reputationScores: {} },
       ],
       pendingSuccession: {
         deceasedId: 'pc-1', deceasedName: 'Marcus', deceasedAge: 60,

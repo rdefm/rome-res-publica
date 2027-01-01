@@ -1,4 +1,5 @@
 import { changeLoyaltyOf, changeRegard, convertFamilyLoyalty } from '../engine/loyaltyEngine';
+import { assignAmbitions, convertAmbitions } from '../engine/personalAmbitionEngine';
 import { effectiveSkill } from '../engine/skillEngine';
 import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
@@ -1842,8 +1843,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const rngSeed = newRunSeed();
     const baseClans  = (stateOverrides.clans as Clan[] | undefined) ?? INITIAL_STATE.clans;
     const baseFamily = (stateOverrides.family as Character[] | undefined) ?? INITIAL_STATE.family;
-    const { clans: startingClans, family: startingFamily, cycles: portraitVariantCycles } =
+    const { clans: portraitClans, family: portraitFamily, cycles: portraitVariantCycles } =
       assignStartingPortraitVariants(baseClans, baseFamily, deriveRng(rngSeed, 0, 'portraits'));
+    const { clans: startingClans, family: startingFamily } =
+      assignAmbitions(portraitFamily, portraitClans, deriveRng(rngSeed, 0, 'ambitions'));
 
     set({
       ...INITIAL_STATE,
@@ -2868,16 +2871,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       !(a.status === 'active' && a.scope === scope &&
         (scope !== 'character' || a.assignedCharacterId === assignedCharacterId))
     );
-    const newFamily = assignedCharacterId
-      ? s.family.map(c =>
-          c.id === assignedCharacterId
-            ? { ...c, ambitionIds: [...c.ambitionIds.filter(id => id !== definitionId), definitionId] }
-            : c
-        )
-      : s.family;
     set({
       ambitions: [...survivingAmbitions, newAmbition],
-      family: newFamily,
       pendingAmbitionScopes: s.pendingAmbitionScopes.filter(sc => sc !== scope),
     });
   },
@@ -3497,12 +3492,10 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       age: 0,
       skills: baseSkills,
       traits: heldTraits(inheritedTraits, 'birth'),
-      ambition: null,
       loyalty: 100,
       officeId: null,
       heldOffices: [],
       corruptionScore: 0,
-      ambitionIds: [],
       reputationScores: {},
       formalImperium: 0,
       militaryImperium: 0,
@@ -3775,6 +3768,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       deriveRng(savedState.rngSeed, savedState.turnNumber, 'portraits'),
     );
 
+    const converted = convertAmbitions(
+      convertFamilyLoyalty(convertFamilyTraits(backfilledFamily)), convertClanTraits(backfilledClans),
+    );
+    const people = assignAmbitions(
+      converted.family, converted.clans, deriveRng(savedState.rngSeed, savedState.turnNumber, 'ambitions'),
+    );
+
     set({
     ...INITIAL_STATE,
     ...savedState,
@@ -3782,8 +3782,8 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     // v2 ticket 45 — the dictatorship is no longer elected; a race for it has
     // no assembly to count it.
     campaigning: savedState.campaigning === 'dictator' ? null : savedState.campaigning,
-    clans: convertClanTraits(backfilledClans),
-    family: convertFamilyLoyalty(convertFamilyTraits(backfilledFamily)),
+    clans: people.clans,
+    family: people.family,
     portraitVariantCycles: backfilledPortraitVariantCycles,
     // Campaign Map plan, Chunk C1 — the `provinces` field was renamed to
     // `cities`. A save written before this rename has a `provinces` key and

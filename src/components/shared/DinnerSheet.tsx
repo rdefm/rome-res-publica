@@ -96,7 +96,7 @@ export default function DinnerSheet({ onClose, byLetter = false, block = 'evenin
                   <Text style={styles.detail}>{on ? (byLetter ? '✓ chosen' : '✓ invited') : byLetter ? 'write' : 'invite'}</Text>
                 </View>
                 <Text style={styles.detail}>{guest.title} · {guest.standing}</Text>
-                <Text style={styles.want}>Wants {guest.want}.</Text>
+                <Text style={styles.want}>{guest.ambition ?? 'What he wants is not known.'}</Text>
                 {guest.owed && <Text style={styles.detail}>{guest.owed}</Text>}
               </TouchableOpacity>
 

@@ -161,6 +161,10 @@ export const SaveSchema = z.object({
     behaviour: z.record(z.string(), z.number()).optional(),
     illSeasons: z.number().optional(),
     warService: z.array(z.number()).optional(),
+    personalAmbition: z.object({
+      id: z.string(),
+      knowledge: z.enum(['unknown', 'hinted', 'known']),
+    }).nullable().optional(),
     loyalty: z.number().optional(),
     loyaltyCauses: z.array(z.object({ text: z.string(), amount: z.number(), turn: z.number() })).optional(),
     // A plain string, and `inheritedTraits`, are the shape before the two lists

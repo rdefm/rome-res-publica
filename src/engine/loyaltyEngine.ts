@@ -39,8 +39,17 @@ function noted(causes: StandingCause[] | undefined, text: string, amount: number
 export function changeLoyalty(person: Character, delta: number, text: string, turn: number): Character {
   if (person.isPlayer) return person;
   const after = Math.max(0, Math.min(100, person.loyalty + delta));
-  if (after === person.loyalty) return person;
-  return { ...person, loyalty: after, loyaltyCauses: noted(person.loyaltyCauses, text, after - person.loyalty, turn) };
+  const before = person.loyalty;
+  if (after === before) return person;
+  // One who falls to Defiant closes up: a step of what was learned is lost.
+  const defiant = LOYALTY_STAGES.indexOf('defiant');
+  const closedUp = LOYALTY_STAGES.indexOf(loyaltyStage(person.loyalty)) < defiant
+    && LOYALTY_STAGES.indexOf(loyaltyStage(after)) >= defiant;
+  const held = person.personalAmbition;
+  if (closedUp && held) {
+    person = { ...person, personalAmbition: { ...held, knowledge: held.knowledge === 'known' ? 'hinted' : 'unknown' } };
+  }
+  return { ...person, loyalty: after, loyaltyCauses: noted(person.loyaltyCauses, text, after - before, turn) };
 }
 
 /** `changeLoyalty` for one relative of a family, by id. */

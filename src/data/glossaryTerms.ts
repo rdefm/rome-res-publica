@@ -35,6 +35,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'family',
   },
   {
+    id: 'personal-ambition',
+    term: 'Personal ambition',
+    definition: 'The one thing a grown relative or a clan leader wants for themselves. It starts Unknown, is then Hinted, and then Known. Each season may show you more: closeness helps (a relative’s loyalty, a leader’s regard), and so does your Intrigus, and your own family is easier to read. A relative who falls to Defiant takes it back one step. The ambitions you choose for your house are separate, and always yours to see.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
     id: 'ambassador',
     term: 'Ambassador',
     definition: 'A family member posted to a province without governor authority. Ambassadors build rapport, gather intelligence, recruit provincial clients, and arrange cultural exchanges — one action per season.',
