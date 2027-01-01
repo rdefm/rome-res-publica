@@ -14,6 +14,7 @@ import {
   calcRomeStats,
   calcRomeStatModifiers,
 } from './resourceEngine';
+import type { SeasonLedger } from '../models/ledger';
 import {
   calcIndividualEscalation,
   calcCascadeDeltas,
@@ -181,6 +182,8 @@ export function processSeason(state: GameState): {
   censors: string[];
   /** Trait bonuses paid and traits gained or lost, for the season ledger. */
   traits: string[];
+  /** The staff's part in the season's money, for the season ledger. */
+  staffPay?: SeasonLedger['staffPay'];
 } {
   const events: string[] = [];
   const traitReports: string[] = [];
@@ -847,12 +850,19 @@ export function processSeason(state: GameState): {
   }
 
   // 7. Resource income
-  const { fides: finalFides, denarii: finalDenarii, plebsDelta, traits } = calcHouseholdIncome(s);
+  const {
+    fides: finalFides, denarii: finalDenarii, plebsDelta, traits, steward, wages,
+  } = calcHouseholdIncome(s);
+  // Then the staff's wages, as far as the purse reaches.
+  const wagesPaid = Math.min(wages, Math.max(0, s.denarii + finalDenarii));
+  const staffPay = s.staff?.length
+    ? { income: finalDenarii - (steward?.gain ?? 0), steward, wagesPaid }
+    : undefined;
 
   s = {
     ...s,
     fides:   s.fides   + finalFides,
-    denarii: s.denarii + finalDenarii,
+    denarii: s.denarii + finalDenarii - wagesPaid,
     imperium: s.imperium + traits.imperium,
     lifetimeDignitas: s.lifetimeDignitas + traits.lifetimeDignitas,
   };
@@ -2385,5 +2395,5 @@ export function processSeason(state: GameState): {
   // Traits changed by event choices during the season are told first.
   const traitNews = [...(s.pendingTraitReports ?? []), ...traitReports];
   s = { ...s, pendingTraitReports: [] };
-  return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitNews };
+  return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitNews, staffPay };
 }

@@ -9,7 +9,8 @@ import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
 import { searchBarrier, searchBlock } from '../src/engine/staffEngine';
 import { describeDomus } from '../src/engine/domusSummaryEngine';
-import { senateClosed, strainForecast } from '../src/engine/dayEngine';
+import { listBlockOptions, senateClosed, strainForecast } from '../src/engine/dayEngine';
+import { calcHouseholdIncome } from '../src/engine/resourceEngine';
 import { effectiveSkill } from '../src/engine/skillEngine';
 import { loyaltyStage } from '../src/engine/loyaltyEngine';
 import { getTrait, traitsExclude } from '../src/engine/traitEngine';
@@ -200,5 +201,89 @@ describe('hiring', () => {
     store().loadGame((await saveProvider.load())!);
     expect(store().staff).toEqual([]);
     expect(store().staffSearches).toEqual([]);
+  });
+});
+
+// Ticket 03 — the steward earns, and wages are paid.
+describe('the steward\'s gain and the wages', () => {
+  const hire = () => {
+    search();
+    store().hireStaff(candidates()[0].id);
+    return store().staff[0];
+  };
+  const forecast = () => calcHouseholdIncome(store());
+
+  it('adds the gain to the forecast and takes the wage, and reports what was received', () => {
+    const bare = forecast().denarii;
+    const person = hire();
+    const gain = effectiveSkill(person, 'intrigus') * S.stewardGainPerIntrigus;
+    expect(forecast()).toMatchObject({
+      denarii: bare + gain, steward: { name: person.name, gain }, wages: person.wage,
+    });
+
+    store().endSeason();
+    const pay = store().lastSeasonLedger!.staffPay!;
+    expect(pay).toEqual({ income: bare, steward: { name: person.name, gain }, wagesPaid: person.wage });
+  });
+
+  it('moves the purse by the gain less the wage', () => {
+    newGame();
+    store().endSeason();
+    const without = store().denarii;
+    newGame();
+    const person = hire();
+    useGameStore.setState({ denarii: 500, caseWork: [] });
+    store().endSeason();
+    expect(store().denarii - without).toBe(forecast().steward!.gain - person.wage);
+  });
+
+  it('brings less from a Wavering steward than a Loyal one', () => {
+    hire();
+    const loyal = forecast().steward!.gain;
+    useGameStore.setState({
+      staff: store().staff.map(x => ({ ...x, loyalty: BALANCE.loyalty.waveringAt })),
+    });
+    expect(loyaltyStage(store().staff[0].loyalty)).toBe('wavering');
+    expect(forecast().steward!.gain).toBeLessThan(loyal);
+  });
+
+  it('changes the forecast at once on dismissal or replacement', () => {
+    const bare = forecast().denarii;
+    const old = hire();
+    search('morning');
+    const next = { ...candidates()[0], skills: { ...old.skills, intrigus: 0 }, traits: [], wage: old.wage + 1 };
+    useGameStore.setState({ staffSearches: [{ role: 'steward', candidates: [next] }] });
+    store().hireStaff(next.id, true);
+    expect(forecast()).toMatchObject({ denarii: bare, wages: next.wage });
+    store().dismissStaff(next.id);
+    expect(forecast()).toMatchObject({ denarii: bare, wages: 0, steward: undefined });
+  });
+
+  it('pays no more than the purse holds', () => {
+    const person = hire();
+    useGameStore.setState({
+      denarii: 0, staff: [{ ...person, wage: 10_000 }],
+    });
+    const income = forecast().denarii;
+    store().endSeason();
+    expect(store().lastSeasonLedger!.staffPay!.wagesPaid).toBe(Math.max(0, income));
+  });
+
+  it('names the steward in the letter home', () => {
+    const paterId = store().family.find(c => c.isPlayer)!.id;
+    const [first, ...rest] = store().cities;
+    useGameStore.setState({
+      cities: [{
+        ...first,
+        playerGovernor: {
+          characterId: paterId,
+          policy: { taxation: 'standard', development: 'maintain', security: 'standard_garrison' },
+        },
+      } as typeof first, ...rest],
+    });
+    const title = () => listBlockOptions(store(), 'evening').find(o => o.choice.option === 'letter-accounts')!.title;
+    expect(title()).toBe('Instruct your steward');
+    const person = hire();
+    expect(title()).toBe(`Instruct ${person.name}`);
   });
 });

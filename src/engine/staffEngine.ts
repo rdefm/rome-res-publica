@@ -12,6 +12,9 @@ import { STAFF_ROLES, STAFF_TRAITS, type StaffRoleDef } from '../data/staffRoles
 import { rngInt, type RngFn } from '../utils/seededRng';
 import { caseWorkOn, freeCaseBlocks, freePater, middayHeld, paterAtHome, paterAway } from './dayEngine';
 import { traitsExclude } from './traitEngine';
+import { stewardGain, wagesDue } from './staffPay';
+
+export { wagesDue };
 
 /** The blocks a search can be made in, the first preferred. */
 export const SEARCH_BLOCKS: BlockId[] = ['afternoon', 'morning', 'midday'];
@@ -23,7 +26,12 @@ export const roleNoun = (id: HouseholdRoleId) => staffRole(id)!.name.toLowerCase
 
 export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(s => s.role === role);
 
-export const wagesDue = (staff: Staff[]) => staff.reduce((sum, s) => sum + s.wage, 0);
+/** Whom or what this one serves, with what it brings. */
+export function staffServes(person: Staff): string {
+  const serves = staffRole(person.role)!.serves;
+  const gain = stewardGain(person);
+  return gain ? `${serves} · +${gain} ${MONEY.title} a season` : serves;
+}
 
 /** The blocks a search could still take this season. In Rome or away, where it
  *  is done by letter; not by a captive. */

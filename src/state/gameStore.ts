@@ -2236,7 +2236,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   endSeason: () => {
     const s = get();
-    const { nextState, events, blockResults, censors, traits } = processSeason(s);
+    const { nextState, events, blockResults, censors, traits, staffPay } = processSeason(s);
     const seasonEvents = [...events];
 
     let finalState = nextState;
@@ -2285,6 +2285,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       ...(paterAfter ? { strain: { before: paterBefore!.strain ?? 0, after: paterAfter.strain ?? 0 } } : {}),
       censors,
       traits,
+      ...(staffPay ? { staffPay } : {}),
       earnedLaurels: [], // patched below, after epilogue detection (P5-F)
     };
 

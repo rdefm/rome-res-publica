@@ -55,6 +55,14 @@ export interface SeasonLedger {
   earnedLaurels: string[];
   /** The censors' warnings and rulings this season. */
   censors: string[];
+  /** The household's income, what the steward added and what the staff were
+   *  paid. Absent when the house has no staff. */
+  staffPay?: {
+    /** Without the steward's gain. */
+    income: number;
+    steward?: { name: string; gain: number };
+    wagesPaid: number;
+  };
   /** Trait bonuses paid and traits gained or lost. Absent from ledgers saved
    *  before they were reported. */
   traits?: string[];

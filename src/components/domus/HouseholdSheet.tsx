@@ -11,7 +11,10 @@ import type { DomusSheetRef } from '../../models/agenda';
 import { STAFF_ROLES, type StaffRoleDef } from '../../data/staffRoles';
 import { BALANCE } from '../../data/balance';
 import { MONEY } from '../../data/terms';
-import { findCandidate, roleHolder, roleNoun, searchBarrier, searchBlock, staffRole, wagesDue } from '../../engine/staffEngine';
+import {
+  findCandidate, roleHolder, roleNoun, searchBarrier, searchBlock, staffRole, staffServes, wagesDue,
+} from '../../engine/staffEngine';
+import { stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { effectiveSkill } from '../../engine/skillEngine';
 import { getTrait } from '../../engine/traitEngine';
@@ -63,7 +66,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
         <View style={styles.cardText}>
           <Text style={styles.small}>{role.name.toUpperCase()}</Text>
           <Text style={styles.name}>{person.name}</Text>
-          <Text style={styles.small}>{role.serves}</Text>
+          <Text style={styles.small}>{staffServes(person)}</Text>
         </View>
         <Text style={styles.small}>{person.wage} a season</Text>
       </TouchableOpacity>
@@ -134,6 +137,12 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
               {SKILLS.map(s => <Line key={s.id} label={s.label} value={String(effectiveSkill(c, s.id))} />)}
               <InfoTap termId="wage"><Text style={styles.small}>Wage</Text></InfoTap>
               <Text style={styles.value}>{c.wage} a season</Text>
+              {c.role === 'steward' && (
+                <>
+                  <Text style={styles.small}>Would bring</Text>
+                  <Text style={styles.value}>+{stewardGain(c)} a season</Text>
+                </>
+              )}
               {c.traits.map(t => (
                 <TouchableOpacity
                   key={t.id}
@@ -174,6 +183,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           <Text style={styles.colName}>{person.name}</Text>
           {SKILLS.map(s => <Line key={s.id} label={s.label} value={String(effectiveSkill(person, s.id))} />)}
           <Line label="Wage" value={String(person.wage)} />
+          {person.role === 'steward' && <Line label="Income" value={`+${stewardGain(person)}`} />}
           <Line label="Loyalty" value={String(person.loyalty)} />
         </View>
       );

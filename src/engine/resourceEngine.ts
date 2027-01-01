@@ -1,4 +1,5 @@
 import { effectiveSkill } from './skillEngine';
+import { stewardGain, wagesDue } from './staffPay';
 import { traitBonusTotals, type TraitBonuses } from './traitEngine';
 import type { GameState } from '../state/gameStore';
 import { computeTotalAssetBonuses } from './assetEngine';
@@ -258,22 +259,34 @@ export function calcResourceIncome(state: GameState): {
 
 /** What the house is paid at season's end: `calcResourceIncome` with the legacy
  *  and trait bonuses on top. Provincial income is paid apart from it
- *  (cityEngine). Trait bonuses are flat: no multiplier touches them. */
+ *  (cityEngine). Trait bonuses and the steward's gain are flat: no multiplier
+ *  touches them. */
 export function calcHouseholdIncome(state: GameState): {
   fides: number;
+  /** All that comes in, the steward's gain with it. Wages are not taken off. */
   denarii: number;
   plebsDelta: number;
   /** What traits pay. Their Fides is already in `fides`. */
   traits: TraitBonuses;
+  /** The steward and what they add; their gain is already in `denarii`. */
+  steward?: { name: string; gain: number };
+  /** Owed to the household staff at season's end. */
+  wages: number;
 } {
   const traits = traitBonusTotals(state.family);
   const { fidesIncome, denariiIncome, plebsDelta } = calcResourceIncome(state);
   const { flatBonus = {}, resourceMultiplier = {} } = computeLegacyBonuses(state.legacyObjectives);
+  const staff = state.staff ?? [];
+  const holder = staff.find(x => x.role === 'steward');
+  const steward = holder && { name: holder.name, gain: stewardGain(holder) };
   return {
     fides:   Math.round((fidesIncome   + (flatBonus.fides ?? 0)) * (resourceMultiplier.fides ?? 1)) + traits.fides,
-    denarii: Math.round((denariiIncome + (flatBonus.gold  ?? 0)) * (resourceMultiplier.gold  ?? 1)),
+    denarii: Math.round((denariiIncome + (flatBonus.gold  ?? 0)) * (resourceMultiplier.gold  ?? 1))
+      + (steward?.gain ?? 0),
     plebsDelta,
     traits,
+    steward,
+    wages: wagesDue(staff),
   };
 }
 

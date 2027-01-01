@@ -256,13 +256,20 @@ export function expectedSeasonAsses(state: GameState): number {
 
 const percent = (share: number) => `${Number((share * 100).toFixed(1))}%`;
 
+/** A letter about the accounts is written to the steward by name, if there is
+ *  one. */
+function accountsTitle(state: GameState, id: DayOptionId): string {
+  const steward = id === 'letter-accounts' && state.staff.find(x => x.role === 'steward');
+  return steward ? `Instruct ${steward.name}` : DAY_OPTION_TITLES[id];
+}
+
 function accountsOption(
   state: GameState, pater: Character, id: 'accounts' | 'letter-accounts', time: string,
 ): DayOption {
   const share = accountsShare(pater);
   const bonus = accountsBonus(expectedSeasonAsses(state), share);
   return option(
-    { option: id }, DAY_OPTION_TITLES[id],
+    { option: id }, accountsTitle(state, id),
     `${MONEY.title} +${bonus} (${percent(share)} of the season's income)`, time,
   );
 }
@@ -378,7 +385,7 @@ export function findOption(state: GameState, block: BlockId, choice: BlockChoice
 function lostTitle(state: GameState, choice: BlockChoice): string {
   const relative = state.family.find(c => c.id === choice.targetId);
   const person = relative ?? state.clans.flatMap(c => c.leaders).find(l => l.id === choice.targetId);
-  return DAY_OPTION_TITLES[choice.option]
+  return accountsTitle(state, choice.option)
     .replace('{son}', relative?.name ?? 'your son')
     .replace('{block}', 'a voter block')
     .replace('{person}', person?.name ?? 'someone')

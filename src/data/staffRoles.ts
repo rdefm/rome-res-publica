@@ -24,8 +24,7 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     id: 'steward',
     name: 'Steward',
     icon: '🔑',
-    // The income itself comes with ticket 03; say nothing it does not yet do.
-    does: 'Looks after the accounts of the house.',
+    does: 'Raises income from the house, its shops and investments.',
     intro: 'A man who can keep accounts, manage tenants and be trusted with the keys.',
     serves: 'Serves the house',
     skills: { rhetoric: [2, 6], martial: [0, 3], intrigus: [4, 8] },

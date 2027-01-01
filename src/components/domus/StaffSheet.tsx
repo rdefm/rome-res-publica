@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
-import { staffRole } from '../../engine/staffEngine';
+import { staffRole, staffServes } from '../../engine/staffEngine';
 import PersonSheet from '../person/PersonSheet';
 import CharacterView, { ActionRow, SectionHeading } from '../person/CharacterView';
 import ConfirmModal from '../shared/ConfirmModal';
@@ -30,7 +30,7 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
             <Text style={styles.line}>{role.name} · Age {person.age} · {person.origin}</Text>
           </InfoTap>,
           <InfoTap termId="wage">
-            <Text style={styles.line}>{role.serves} · wage {person.wage} a season</Text>
+            <Text style={styles.line}>{staffServes(person)} · wage {person.wage} a season</Text>
           </InfoTap>,
         ]}
         status={{ label: 'At home · free', alert: false }}

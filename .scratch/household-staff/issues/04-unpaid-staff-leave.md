@@ -25,3 +25,9 @@ The warning must leave the player a season to respond. Nobody leaves without one
 
 - Wages are paid longest in service first, stopping at the first person who cannot be paid.
 - Missed wages are not owed later. Being paid at the next season's end is what keeps someone.
+
+**Left by ticket 03:**
+
+- `processSeason` step 7 pays the wages as one sum, `min(due, purse)`. Replace it with the per-person order.
+- The season report hides a zero line, so "Wages paid" disappears when nothing can be paid. Say who went unpaid.
+- The steward's gain is worked out before the wages are paid. Take any loyalty loss for being unpaid after that, so the report still matches the forecast.

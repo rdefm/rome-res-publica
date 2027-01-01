@@ -107,14 +107,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'steward',
     term: 'Steward',
-    definition: 'The member of your household staff who looks after the accounts of the house. You keep one at a time.',
+    definition: 'The member of your household staff who looks after the accounts of the house. Each season they add to its income, more the higher their Intrigus; a steward whose loyalty wavers brings less. You keep one at a time.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },
   {
     id: 'wage',
     term: 'Wage',
-    definition: 'The Asses a member of your household staff asks for each season. Better skilled people ask more.',
+    definition: 'The Asses a member of your household staff asks for, paid when each season ends. Better skilled people ask more.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },

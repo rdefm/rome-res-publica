@@ -6,6 +6,8 @@ import { calcHouseholdIncome } from '../../engine/resourceEngine';
 import SettingsModal from './SettingsModal';
 import InfoTap from './InfoTap';
 import SeasonPlanModal from './SeasonPlanModal';
+import ForecastSheet from './ForecastSheet';
+import { MONEY } from '../../data/terms';
 import { COLORS, FONTS, SPACING, RESOURCE_BAR_HEIGHT } from '../../utils/theme';
 
 // Fides icon: reusing icon-gratia.png (clasped hands) until a dedicated
@@ -52,7 +54,11 @@ export default function ResourceBar() {
   const seasonIndex = useGameStore(s => s.seasonIndex);
   const seasonOverlayVisible = useGameStore(s => s.seasonOverlayVisible);
   const fidesIncome = useGameStore(s => calcHouseholdIncome(s).fides);
-  const denariiIncome = useGameStore(s => calcHouseholdIncome(s).denarii);
+  const denariiNet = useGameStore(s => {
+    const income = calcHouseholdIncome(s);
+    return income.denarii - income.wages;
+  });
+  const [forecastOpen, setForecastOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -82,14 +88,19 @@ export default function ResourceBar() {
               tintColor={RESOURCE_TINTS.fides}
             />
           </InfoTap>
-          <InfoTap termId="asses">
+          <TouchableOpacity
+            onPress={() => setForecastOpen(true)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`${MONEY.title} ${denarii}. Show what makes up next season`}
+          >
             <ResourceItem
               value={denarii}
-              projectedIncome={denariiIncome}
+              projectedIncome={denariiNet}
               icon={RESOURCE_ICONS.denarii}
               tintColor={RESOURCE_TINTS.denarii}
             />
-          </InfoTap>
+          </TouchableOpacity>
         </View>
 
         {/* Right — single unified box: date on left, divider, the main button on right */}
@@ -117,6 +128,8 @@ export default function ResourceBar() {
       <SettingsModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       <SeasonPlanModal visible={planOpen} onClose={() => setPlanOpen(false)} />
+
+      {forecastOpen && <ForecastSheet onClose={() => setForecastOpen(false)} />}
     </>
   );
 }

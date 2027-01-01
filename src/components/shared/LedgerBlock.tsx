@@ -66,7 +66,9 @@ export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
 
   const strain = ledger.strain && ledger.strain.before !== ledger.strain.after ? ledger.strain : null;
 
-  if (!hasAnyDelta && !strain && ledger.blocks.length === 0 && ledger.censors.length === 0 && !ledger.traits?.length) return null;
+  if (!hasAnyDelta && !strain && ledger.blocks.length === 0 && ledger.censors.length === 0 && !ledger.traits?.length && !ledger.staffPay) return null;
+
+  const pay = ledger.staffPay;
 
   return (
     <View style={styles.container}>
@@ -110,7 +112,16 @@ export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
         ))}
       </Section>
 
-      {/* Resources */}
+      {/* The household's income, and the staff's part in it */}
+      {pay && (
+        <Section>
+          <DeltaRow label="Income" value={pay.income} />
+          {pay.steward && <DeltaRow label={`${pay.steward.name}, steward`} value={pay.steward.gain} />}
+          <DeltaRow label="Wages paid" value={-pay.wagesPaid} />
+        </Section>
+      )}
+
+      {/* Resources: the season's net change */}
       <Section>
         <DeltaRow label="Fides"    value={r.fides} />
         <DeltaRow label={MONEY.title}  value={r.denarii} />

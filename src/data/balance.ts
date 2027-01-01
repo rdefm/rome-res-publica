@@ -1979,6 +1979,8 @@ export const BALANCE = {
     secondTraitChance: 0.4,
     /** A season's wage is the three base skills added up, plus the offset. */
     wage: { offset: -5, min: 3 },
+    /** Asses a season a steward adds for each point of his Intrigus. */
+    stewardGainPerIntrigus: 2,
   },
 
   // ─── The season's events ────────────────────────────────────────────────────
