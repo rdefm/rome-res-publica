@@ -22,3 +22,5 @@ Agreed with the design lead on 2027-01-01: Defiant staff may refuse a change of 
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] A save made before this ticket still loads; new save fields are in the schema
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+**Left by ticket 04:** staff loyalty lost to unpaid wages (20 a season, placeholder) never comes back on its own, so one paid after being warned stays Estranged and does worse until something here raises it. Decide whether being paid should win any back.
