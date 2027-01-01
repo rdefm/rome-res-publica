@@ -13,9 +13,11 @@
 - Build what has data now: skills with breakdown, traits, the pater's strain, leaders' regard and the existing ambition text. Tickets 07, 09 and 10 fill in the rest.
 - Leader-only content (favours, secrets, memories) stays below the view.
 - The same component must take a member of staff later.
+- Since ticket 03 the training buttons (`CharacterActionModal.tsx`) show the total skill, as everywhere else, but cost and cap go by the base skill (`person.skills`). A child with a trait can read "Martial (7)" and "capped at 6".
 
 - [ ] Matches the approved mockup, with essentials visible without scrolling on a normal phone
 - [ ] Tapping a skill shows its breakdown; tapping a trait's "i" shows what it does
+- [ ] Each training row makes clear that its cost and cap go by the base skill while the number shown is the total
 - [ ] Office, posting, captivity and illness are shown
 - [ ] Opens from everywhere a person can be opened today, and every action available today is still there
 - [ ] A relative's view also offers "Send to the legions", doing what the War panel button does
@@ -30,7 +32,3 @@
 ## Comments
 
 Found while mocking up (ticket 01): the store has `payRansom`, `negotiateRansom` and `refuseRansom`, but no screen calls them, so a captive relative has no choices today. 2027-01-01: the design lead decided the character view offers them (see the checklist).
-
-## Notes from ticket 02
-
-- The training buttons (`CharacterActionModal.tsx`) show the total, as everywhere else, but their cost and cap go by the base skill (changed in ticket 03). The new training rows must make that clear: a child with a trait can read "Martial (7)" and "capped at 6".
