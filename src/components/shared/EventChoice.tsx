@@ -7,6 +7,7 @@ import type { ChoiceView } from '../../engine/cardRunner';
 import type { EffectLine } from '../../engine/actionImpactText';
 import { COLORS, FONTS, SPACING, RADIUS, eventChoiceSelected } from '../../utils/theme';
 import EffectChips from './EffectChips';
+import { oddsText } from './oddsText';
 
 interface EventChoiceProps {
   choice: ChoiceView;
@@ -14,14 +15,10 @@ interface EventChoiceProps {
   onPress: () => void;
 }
 
-const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
-
 export default function EventChoice({ choice, selected, onPress }: EventChoiceProps) {
   const { label, locked, odds, threshold, base, factors, costText, detail, success, failure } = choice;
   const chance = threshold ? (odds ? 'Will succeed' : 'Will fail') : `${odds}%`;
-  const why = threshold ?? (base === undefined ? '' : [
-    `Base ${base}`, ...factors.map(f => `${f.label} ${signed(f.bonus)}`),
-  ].join(' · '));
+  const why = threshold ?? (base === undefined ? '' : oddsText(base, factors));
 
   return (
     <TouchableOpacity

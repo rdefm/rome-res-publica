@@ -21,6 +21,9 @@ import ElectionPanel from './ElectionPanel';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { cursusAssets } from '../../utils/cursusAssets';
 import InfoTap from '../shared/InfoTap';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 
 // ─── Action button + Office card ───────────────────────────────────────────────
 // Chunk C4 of cursus-visual-redesign-plan.md — both extracted to
@@ -41,6 +44,7 @@ function TribunePanel({ character }: { character: Character }) {
   const family = useGameStore(s => s.family);
   const declareTribuneCandidate = useGameStore(s => s.declareTribuneCandidate);
   const [modalOpen, setModalOpen] = useState(false);
+  const { replyTo, setReply } = useReply();
   // Mobile QA fix (2026-07) — same measured-size fix as OfficeCard.tsx's
   // iconBoxSize/onIconSlotLayout (see that file's comment for why): a
   // percentage/absolute-fill Image inside a stretch-height slot doesn't
@@ -144,7 +148,7 @@ function TribunePanel({ character }: { character: Character }) {
                 {isEligible && (
                   <TouchableOpacity
                     style={tp.declareBtn}
-                    onPress={() => declareTribuneCandidate(character.id)}
+                    onPress={() => setReply(character.id, declareTribuneCandidate(character.id))}
                   >
                     <Text style={tp.declareBtnText}>DECLARE</Text>
                   </TouchableOpacity>
@@ -162,6 +166,13 @@ function TribunePanel({ character }: { character: Character }) {
                 <Text style={tp.tapHint}>Tap for powers ›</Text>
                 <StatusSeal status={tribuneStatus} reason={tribuneReason} />
               </View>
+
+              {isEligible && (
+                <AgreementNote
+                  agreement={agreementOdds(character, { kind: 'office', officeId: 'tribune' }) ?? undefined}
+                  reply={replyTo(character.id)}
+                />
+              )}
 
               {/* Current holder view */}
               {isHolder && (

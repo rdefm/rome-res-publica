@@ -19,6 +19,8 @@ import { getChildSkillCap, isGrowingUp } from './inheritanceEngine';
 import { calcTrainingCost } from './resourceEngine';
 import { rollTraining } from './houseEngine';
 import { effectiveSkill } from './skillEngine';
+import { agreementOdds } from './requestEngine';
+import type { Agreement } from '../models/request';
 
 export const SKILLS: { id: keyof CharacterSkills; label: string }[] = [
   { id: 'rhetoric', label: 'Rhetoric' },
@@ -109,6 +111,8 @@ export interface TrainingOption {
   detail: string;
   cost: string;
   disabled: boolean;
+  /** The chance they agree; absent for the pater and for a row that cannot be asked. */
+  agreement?: Agreement;
 }
 
 /** One row per skill. Cost and cap go by the base skill; the totals are given
@@ -143,6 +147,7 @@ export function trainingOptions(state: GameState, c: Character): TrainingOption[
       detail: blocked ?? `${step}. ${chance}% to succeed; Fides spent either way`,
       cost: atCap ? 'MAX' : `${cost} Fides`,
       disabled: blocked !== null,
+      agreement: blocked === null ? agreementOdds(c, { kind: 'train', skill: id }) ?? undefined : undefined,
     };
   });
 }

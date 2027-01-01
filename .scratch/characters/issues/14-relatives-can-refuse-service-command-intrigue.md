@@ -22,3 +22,7 @@
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 - From ticket 09: an office, officer post, embassy or army command raises loyalty by `BALANCE.loyalty.office`. Nothing in the game appoints a governor yet; whatever does so later should raise it too. An army commander can be removed and named again for the bonus each time: the design lead has been asked whether to limit that.
+
+## Comments
+
+- From ticket 13: add the new requests to `engine/requestEngine.ts` and `BALANCE.requests.traits`; the four traits' descriptions name only training and office so far. Open for the design lead: a lesson from the pater (`teach-son`, `letter-son` in `dayEngine`) raises a son's skill without asking, so a Defiant son cannot refuse it.

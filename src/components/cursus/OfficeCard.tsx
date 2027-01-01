@@ -23,6 +23,9 @@ import { getOfficeStatus } from '../../engine/officeStatus';
 import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import StatusSeal from '../shared/StatusSeal';
 import InfoTap from '../shared/InfoTap';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
+import { agreementOdds } from '../../engine/requestEngine';
 import { cursusAssets } from '../../utils/cursusAssets';
 import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/theme';
 import OfficeActionsModal from './OfficeActionsModal';
@@ -69,6 +72,7 @@ function OfficeCard({
 
   const office = OFFICES.find((o) => o.id === officeId)!;
   const isPlayer = character.isPlayer;
+  const { replyTo, setReply } = useReply();
 
   const { status, reason } = getOfficeStatus(character, office, {
     heldOffices, campaigning, campaigningCharacterId, tribuneCandidateId,
@@ -80,7 +84,7 @@ function OfficeCard({
 
   function handleDeclare() {
     if (isPlayer) declareCampaign(officeId);
-    else declareFamilyCampaign(character.id, officeId);
+    else setReply(character.id, declareFamilyCampaign(character.id, officeId));
   }
 
   // Co-consul indicator: shown inside the Consul card when player holds it
@@ -154,6 +158,13 @@ function OfficeCard({
                 <Text style={rung.tapHint}>Tap for powers ›</Text>
                 <StatusSeal status={status} reason={reason} />
               </View>
+
+              {showApplyBtn && canApply && (
+                <AgreementNote
+                  agreement={agreementOdds(character, { kind: 'office', officeId }) ?? undefined}
+                  reply={replyTo(character.id)}
+                />
+              )}
 
               {officeId === 'dictator' && <DictatorNaming />}
 

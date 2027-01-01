@@ -4,6 +4,7 @@ import { actedFor } from '../engine/ambitionActEngine';
 import { effectiveSkill } from '../engine/skillEngine';
 import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
+import { refusalOf } from '../engine/requestEngine';
 import { create } from 'zustand';
 import type { Character, PendingSuccession, Regency, CadetBranch } from '../models/character';
 import type { Bill, ActiveLaw } from '../models/bill';
@@ -786,7 +787,8 @@ export interface GameActions {
 
   // Domus
   selectCharacter: (id: string) => void;
-  trainCharacter: (characterId: string, skill: keyof Character['skills']) => void;
+  /** The reply if the relative refuses, or null. */
+  trainCharacter: (characterId: string, skill: keyof Character['skills']) => string | null;
   /** Set or empty (null) one block of the day. An unavailable choice is ignored. */
   setBlockChoice: (block: BlockId, choice: BlockChoice | null) => void;
   /** Stay away from a refusable summons, or think better of it. */
@@ -857,7 +859,8 @@ export interface GameActions {
   giveGrain: (clientId: string) => void;
 
   // Cursus — family member campaigns
-  declareFamilyCampaign: (characterId: string, officeId: OfficeId) => void;
+  /** The reply if the relative refuses, or null. */
+  declareFamilyCampaign: (characterId: string, officeId: OfficeId) => string | null;
 
   // Ambitions
   selectAmbition: (definitionId: string, scope: 'family' | 'character', assignedCharacterId?: string) => void;
@@ -1120,7 +1123,8 @@ export interface GameActions {
    * Declare a family member as Tribune of the Plebs candidate.
    * Blocked if the character already holds another office, or if tribuneHolder is set.
    */
-  declareTribuneCandidate: (characterId: string) => void;
+  /** The reply if the relative refuses, or null. */
+  declareTribuneCandidate: (characterId: string) => string | null;
 
   /** Dismiss the office action result modal. */
   clearOfficeActionResult: () => void;
@@ -2204,11 +2208,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const s = get();
     const { rollTraining } = require('../engine/houseEngine');
     const char = s.family.find((c) => c.id === characterId);
-    if (!char) return;
+    if (!char) return null;
     // Every bar to training (season, age, cap, Fides, illness, captivity) is
     // the one the character view shows.
     const row = trainingOptions(s, char).find(r => r.skill === skill);
-    if (!row || row.disabled) return;
+    if (!row || row.disabled) return null;
+    const refused = refusalOf(s, char, { kind: 'train', skill });
+    if (refused) return refused;
     const currentLevel = char.skills[skill];
     const targetLevel = currentLevel + 1;
     const cost = calcTrainingCost(currentLevel);
@@ -2238,6 +2244,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       ...bumpActions(s),
       ...bumpSpend(s, { fides: cost }),
     });
+    return null;
   },
 
   commissionLaudatio: () => {
@@ -3592,8 +3599,11 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   declareFamilyCampaign: (characterId, officeId) => {
     const s = get();
-    if (s.tribuneCandidateId === characterId || officeId === 'dictator') return;
-    if (s.family.find(c => c.id === characterId)?.officeId) return;
+    if (s.tribuneCandidateId === characterId || officeId === 'dictator') return null;
+    const candidate = s.family.find(c => c.id === characterId);
+    if (candidate?.officeId) return null;
+    const refused = candidate ? refusalOf(s, candidate, { kind: 'office', officeId }) : null;
+    if (refused) return refused;
     const label = turnLabel(s);
     set({
       campaigning: officeId,
@@ -3603,6 +3613,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
       campaignEfforts: clearEffort(s, 'magistracy').campaignEfforts,
       log: [...s.log, mkLog(label, `Family member declared campaign for ${officeId}.`, 'neutral')],
     });
+    return null;
   },
 
   nameDictator: (candidateId) => {
@@ -3704,31 +3715,34 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const character = s.family.find(c => c.id === characterId);
     if (!character) {
       console.warn(`[declareTribuneCandidate] Character ${characterId} not found.`);
-      return;
+      return null;
     }
 
     if (s.familyRank === 'patrician') {
       console.warn('[declareTribuneCandidate] A patrician cannot be Tribune of the Plebs.');
-      return;
+      return null;
     }
 
     // Block: character already holds another office.
     if (character.officeId) {
       console.warn(`[declareTribuneCandidate] ${character.name} already holds an office.`);
-      return;
+      return null;
     }
 
     // Block: no man stands in both races.
     if (s.campaigning && s.campaigningCharacterId === characterId) {
       console.warn(`[declareTribuneCandidate] ${character.name} is already standing for office.`);
-      return;
+      return null;
     }
 
     // Block: a candidacy is already pending
     if (s.tribuneCandidateId !== null) {
       console.warn(`[declareTribuneCandidate] Tribune candidacy already pending for ${s.tribuneCandidateId}`);
-      return;
+      return null;
     }
+
+    const refused = refusalOf(s, character, { kind: 'office', officeId: 'tribune' });
+    if (refused) return refused;
 
     const label = turnLabel(s);
 
@@ -3745,6 +3759,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         ),
       ],
     });
+    return null;
   },
 
   clearOfficeActionResult: () => set({ lastOfficeActionResult: null }),

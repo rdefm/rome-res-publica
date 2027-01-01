@@ -154,6 +154,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'house',
   },
   {
+    id: 'agreement',
+    term: 'Agreement',
+    definition: 'A member of your house asked to train or stand for office may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses.',
+    relatedTab: 'Domus',
+    relatedSection: 'house',
+  },
+  {
     id: 'loyalty-loyal',
     term: 'Loyal',
     definition: `Loyalty of ${BALANCE.loyalty.loyalAt} or more. They do their work as well as they are able.`,
@@ -170,14 +177,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'loyalty-defiant',
     term: 'Defiant',
-    definition: `Loyalty from ${BALANCE.loyalty.defiantAt} to ${BALANCE.loyalty.waveringAt - 1}. Every skill is reduced by ${BALANCE.loyalty.skillPenalty.defiant}.`,
+    definition: `Loyalty from ${BALANCE.loyalty.defiantAt} to ${BALANCE.loyalty.waveringAt - 1}. Every skill is reduced by ${BALANCE.loyalty.skillPenalty.defiant}, and they may refuse anything asked of them.`,
     relatedTab: 'Domus',
     relatedSection: 'house',
   },
   {
     id: 'loyalty-estranged',
     term: 'Estranged',
-    definition: `Loyalty below ${BALANCE.loyalty.defiantAt}. Every skill is reduced by ${BALANCE.loyalty.skillPenalty.estranged}.`,
+    definition: `Loyalty below ${BALANCE.loyalty.defiantAt}. Every skill is reduced by ${BALANCE.loyalty.skillPenalty.estranged}, and they may refuse anything asked of them.`,
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

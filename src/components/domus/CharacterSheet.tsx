@@ -13,6 +13,8 @@ import CharacterView, { ActionRow, SectionHeading } from '../person/CharacterVie
 import { recentCauses, dangerText } from '../../engine/strainEngine';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import ConfirmModal from '../shared/ConfirmModal';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
 import PersonAmbition from '../person/PersonAmbition';
 import PlayerAmbitionTracker from './PlayerAmbitionTracker';
 import { hasComeOfAge } from '../../engine/personalAmbitionEngine';
@@ -31,6 +33,7 @@ function useViewState() {
 function Actions({ character }: { character: Character }) {
   const state = useViewState();
   const [confirmingRefusal, setConfirmingRefusal] = useState(false);
+  const { replyTo, setReply } = useReply();
   const ransom = ransomOptions(state, character);
   const ransomActions = { pay: state.payRansom, negotiate: state.negotiateRansom };
   const offersService = !character.isPlayer && canEverServe(character);
@@ -46,8 +49,11 @@ function Actions({ character }: { character: Character }) {
           onPress={() => (choice === 'refuse' ? setConfirmingRefusal(true) : ransomActions[choice](character.id))}
         />
       ))}
-      {trainingOptions(state, character).map(({ skill, ...row }) => (
-        <ActionRow key={skill} {...row} onPress={() => state.trainCharacter(character.id, skill)} />
+      {trainingOptions(state, character).map(({ skill, agreement, ...row }) => (
+        <React.Fragment key={skill}>
+          <ActionRow {...row} onPress={() => setReply(skill, state.trainCharacter(character.id, skill))} />
+          <AgreementNote agreement={agreement} reply={replyTo(skill)} />
+        </React.Fragment>
       ))}
       {offersService && (
         <ActionRow

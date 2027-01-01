@@ -21,6 +21,7 @@
 // Every other group's numbers live here directly and are imported by the
 // engine/store code that uses them.
 
+import type { RequestType } from '../models/request';
 import {
   PLAYER_BASE_SCORE,
   CANVASS_MIN_RELATIONSHIP,
@@ -1837,6 +1838,25 @@ export const BALANCE = {
     ambitionHurt: -8,
     /** The newest causes kept for the character view. */
     causesKept: 5,
+  },
+
+  // ─── Requests a relative can refuse (engine/requestEngine.ts) ─────────────
+  // ALL PLACEHOLDERS, in percent.
+  requests: {
+    /** Where the chance of agreement starts. Below 100 they may refuse anything. */
+    baseByStage: { loyal: 100, wavering: 100, defiant: 60, estranged: 30 },
+    ambitionHelps: 25,
+    ambitionHurts: -35,
+    /** By trait id, then by what is asked. */
+    traits: {
+      aggressive: { 'train-martial': 20, 'train-rhetoric': -20 },
+      content: { 'train-rhetoric': -10, 'train-martial': -10, 'train-intrigus': -10, office: -35 },
+      ambitious: { 'train-rhetoric': 10, 'train-martial': 10, 'train-intrigus': 10, office: 20 },
+      cautious: { 'train-martial': -20, office: -20 },
+    } as Record<string, Partial<Record<RequestType, number>>>,
+    minChance: 5,
+    /** The most a Defiant or Estranged one can reach. */
+    maxRefusableChance: 95,
   },
 
   // ─── Strain ─────────────────────────────────────────────────────────────────
