@@ -189,7 +189,12 @@ export default function ClanDetailZone({ clan }: {
       </ParchmentCard>
 
       {selectedLeader && (
-        <LeaderDetailPanel leader={selectedLeader} clanId={clan.id} />
+        <LeaderDetailPanel
+          key={selectedLeader.id}
+          leader={selectedLeader}
+          clanId={clan.id}
+          onClose={() => selectLeader(null)}
+        />
       )}
     </>
   );

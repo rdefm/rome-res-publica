@@ -1,6 +1,6 @@
 // ─── PersonMemory (v2 ticket 14) ─────────────────────────────────────────────
-// What a named person wants, how they regard the house, and what is remembered
-// between them. Sits on the parchment of LeaderDetailPanel.
+// What is remembered between a named person and the house. Sits at the foot of
+// LeaderDetailPanel's sheet.
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -8,7 +8,7 @@ import type { ClanLeader } from '../../models/clan';
 import type { Obligation } from '../../models/relationship';
 import { useGameStore } from '../../state/gameStore';
 import { senateMemory } from '../../engine/senateDebateEngine';
-import { wantOf, regardFor, isFading, memoryWith } from '../../engine/relationshipEngine';
+import { isFading, memoryWith } from '../../engine/relationshipEngine';
 import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import InfoTap from '../shared/InfoTap';
 import { FONTS, SPACING, COLORS } from '../../utils/theme';
@@ -33,9 +33,6 @@ export default function PersonMemory({ leader, clanId }: { leader: ClanLeader; c
 
   return (
     <View style={pm.container}>
-      <Text style={pm.line}>Wants {wantOf(leader)}.</Text>
-      <Text style={pm.line}>Regard: <Text style={pm.strong}>{regardFor(leader.relationship)}</Text></Text>
-
       <InfoTap termId="favours">
         <Text style={pm.heading}>WHAT IS REMEMBERED</Text>
       </InfoTap>
@@ -59,8 +56,6 @@ export default function PersonMemory({ leader, clanId }: { leader: ClanLeader; c
 
 const pm = StyleSheet.create({
   container: { marginBottom: SPACING.sm },
-  line: { color: PARCHMENT_TEXT.heading, fontFamily: FONTS.body, fontSize: 12, lineHeight: 17 },
-  strong: { fontWeight: '700' },
   heading: { color: PARCHMENT_TEXT.gold, fontFamily: FONTS.display, fontSize: 11, fontWeight: '700', marginTop: SPACING.sm },
   empty: { color: PARCHMENT_TEXT.muted, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12 },
   row: { borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingVertical: SPACING.xs },

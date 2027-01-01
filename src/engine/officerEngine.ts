@@ -29,11 +29,22 @@ const isFighter = (c: Character): boolean =>
 
 export const hasServed = (c: Character): boolean => (c.warService?.length ?? 0) > 0;
 
-/** Whether he can be sent to serve in the ranks: the way onto the record. */
-export function canServeInRanks(state: ServiceState, character: Character): boolean {
-  return isAtWar(state) && isFighter(character) && !hasServed(character)
-    && state.tribuneHolder !== character.id;
+/** Only a man of the house can ever serve. */
+export const canEverServe = (c: Character): boolean => MALE_ROLES.includes(c.role);
+
+/** Why he cannot be sent to serve in the ranks just now, or null. */
+export function serveBarrier(state: ServiceState, character: Character): string | null {
+  if (!canEverServe(character)) return 'Only a man may serve';
+  if (character.captivity) return 'Captive: not now';
+  if (!isAtWar(state)) return 'Rome is at peace';
+  if (character.age < P.minAge) return `Too young: from ${P.minAge}`;
+  if (hasServed(character)) return 'Has served already';
+  return state.tribuneHolder === character.id ? 'A Tribune may not leave the city' : null;
 }
+
+/** Whether he can be sent to serve in the ranks: the way onto the record. */
+export const canServeInRanks = (state: ServiceState, character: Character): boolean =>
+  serveBarrier(state, character) === null;
 
 export function isSenator(state: Pick<GameState, 'senate'>, c: Character): boolean {
   if (c.isPlayer) return state.senate?.status === 'member';

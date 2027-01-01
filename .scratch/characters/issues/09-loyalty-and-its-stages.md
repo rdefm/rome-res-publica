@@ -29,3 +29,5 @@ Clan leaders keep regard and get no loyalty. Defiant and Estranged take their ow
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+- From ticket 04: the approved mockup shows the latest causes on the loyalty or regard bar. The character view has no causes for a leader's regard, because nothing records them. Build the causes line for both.

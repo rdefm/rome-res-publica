@@ -10,7 +10,11 @@ import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import { leaderPortraitSubject } from '../../engine/portraitEngine';
-import ParchmentCard, { PARCHMENT_TEXT } from '../shared/ParchmentCard';
+import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
+import PersonSheet from '../person/PersonSheet';
+import CharacterView, { ActionRow, SectionHeading } from '../person/CharacterView';
+import { leaderOfficeLine, leaderStatus } from '../../engine/characterViewEngine';
+import { wantOf } from '../../engine/relationshipEngine';
 import InfoTap from '../shared/InfoTap';
 import PersonMemory from './PersonMemory';
 import { BIAS_LABELS } from '../../data/terms';
@@ -106,81 +110,19 @@ const ip = StyleSheet.create({
   rowChance: { color: COLORS.gold, fontFamily: FONTS.ui, fontSize: 13, fontWeight: '700' },
 });
 
-// ─── ForumActionBtn ───────────────────────────────────────────────────────────
-
-export function ForumActionBtn({
-  label, cost, desc, disabled, onPress, locked, lockReason,
-}: {
-  label: string;
-  cost: string;
-  desc: string;
-  disabled: boolean;
-  onPress: () => void;
-  locked?: boolean;
-  lockReason?: string;
-}) {
-  const isDisabled = disabled || !!locked;
-
-  return (
-    <TouchableOpacity
-      style={[fab.btn, isDisabled && fab.disabled]}
-      onPress={onPress}
-      disabled={isDisabled}
-      activeOpacity={0.7}
-    >
-      <View style={fab.row}>
-        <View style={fab.labelWrap}>
-          {locked && <Text style={fab.lockIcon}>🔒 </Text>}
-          <Text style={fab.label}>{label}</Text>
-        </View>
-        <Text style={fab.cost}>{cost}</Text>
-      </View>
-      <Text style={fab.desc}>
-        {locked && lockReason ? lockReason : desc}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
-// Chunk C1b (menu aesthetics pass) — same amber-wash treatment OfficeCard.tsx's
-// CAMPAIGN button already uses on top of its own ParchmentCard (applyBtn/
-// applyBtnLocked), rather than the old flat panelElevated box. Text follows
-// onto PARCHMENT_TEXT since the effective background is now light (a
-// translucent amber tint over the card's cream parchment, not a dark panel).
-const fab = StyleSheet.create({
-  btn: {
-    backgroundColor: COLORS.amber + '22',
-    borderWidth: 1,
-    borderColor: COLORS.amber,
-    borderRadius: RADIUS.md,
-    padding: SPACING.sm,
-    marginBottom: SPACING.sm,
-    minHeight: 44,
-  },
-  disabled: {
-    backgroundColor: COLORS.border + '22',
-    borderColor: PARCHMENT_TEXT.muted,
-    opacity: 1,
-  },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  labelWrap: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  lockIcon: { fontSize: 11, marginRight: 2 },
-  label: { color: PARCHMENT_TEXT.heading, fontFamily: FONTS.display, fontSize: 14, fontWeight: '600', flex: 1 },
-  cost: { color: COLORS.fidesColor, fontFamily: FONTS.ui, fontSize: 12, fontWeight: '700' },
-  desc: { color: PARCHMENT_TEXT.muted, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, marginTop: 2 },
-});
-
 // ─── LeaderDetailPanel ────────────────────────────────────────────────────────
 
-function LeaderDetailPanel({ leader, clanId }: {
+function LeaderDetailPanel({ leader, clanId, onClose }: {
   leader: ClanLeader;
   clanId: string;
+  onClose: () => void;
 }) {
   const fides = useGameStore(s => s.fides);
   const familyReputations = useGameStore(s => s.familyReputations);
   const clans = useGameStore(s => s.clans);
   const secrets = useGameStore(s => s.secrets);
   const trials = useGameStore(s => s.trials);
+  const commands = useGameStore(s => s.commands);
   const buyInfluence = useGameStore(s => s.buyInfluence);
   const forgeAlliance = useGameStore(s => s.forgeAlliance);
   const arrangeMarriageForum = useGameStore(s => s.arrangeMarriageForum);
@@ -220,76 +162,79 @@ function LeaderDetailPanel({ leader, clanId }: {
 
   // Reputation swing scales with this leader's share of their clan's total
   // voting bloc — see engine/reputationEngine.ts computeReputationDelta.
-  const clanTotalVotes = clans.find(c => c.id === clanId)?.leaders.reduce((sum, l) => sum + l.votes, 0) ?? 0;
+  const clan = clans.find(c => c.id === clanId);
+  const clanTotalVotes = clan?.leaders.reduce((sum, l) => sum + l.votes, 0) ?? 0;
   const repFor = (relationshipDelta: number) => computeReputationDelta(relationshipDelta, leader.votes, clanTotalVotes);
 
   return (
-    <ParchmentCard style={ld.card} contentStyle={ld.container}>
-      <View style={ld.header}>
-        <View style={ld.portraitWrap}>
-          <PortraitRoundel subject={leaderPortraitSubject(leader, clanId)} size={96} frame="gold" />
-        </View>
-        <View style={ld.info}>
-          <Text style={ld.name}>{leader.name}</Text>
-          <Text style={ld.title}>{leader.title} · {leader.rank === 'patrician' ? 'Patrician' : 'Plebeian'} · Age {leader.age}</Text>
-          <Text style={ld.bio}>{leader.bio}</Text>
-        </View>
-      </View>
+    <PersonSheet onClose={onClose}>
+      <CharacterView
+        portrait={<PortraitRoundel subject={leaderPortraitSubject(leader, clanId)} size={76} frame="gold" />}
+        name={leader.name}
+        lines={[
+          `${leader.title} · ${leader.rank === 'patrician' ? 'Patrician' : 'Plebeian'} · Age ${leader.age}${clan ? ` · ${clan.name}` : ''}`,
+          `${leaderOfficeLine(leader)} · ${leader.sphere} · ${leader.votes} votes`,
+          <InfoTap termId="family-alliances">
+            <Text style={ld.lean}>Leans {BIAS_LABELS[leader.bias]}</Text>
+          </InfoTap>,
+        ]}
+        status={leaderStatus({ commands }, leader)}
+        person={leader}
+        regard={leader.relationship}
+        onClose={onClose}
+      >
+        <SectionHeading title="AMBITION" termId="ambition" />
+        <Text style={ld.want}>Wants {wantOf(leader)}.</Text>
 
-      <View style={ld.statsGrid}>
-        <Text style={ld.stat}>Sphere: <Text style={ld.statVal}>{leader.sphere}</Text></Text>
-        <InfoTap termId="family-alliances">
-          <Text style={ld.stat}>Lean: <Text style={ld.statVal}>{BIAS_LABELS[leader.bias]}</Text></Text>
-        </InfoTap>
-        <Text style={ld.stat}>Relationship: <Text style={ld.statVal}>{leader.relationship}</Text></Text>
-        <Text style={ld.stat}>Votes: <Text style={ld.statVal}>{leader.votes}</Text></Text>
-      </View>
-
-      <PersonMemory leader={leader} clanId={clanId} />
-
-      {secretsLine && <Text style={ld.secretsLine}>{secretsLine}</Text>}
-
-      <View style={ld.actions}>
-        <ForumActionBtn
-          label="Buy Influence"
+        <SectionHeading title="WHAT YOU CAN DO" />
+        <ActionRow
+          title="Buy Influence"
           cost="10 Fides"
-          desc={`Relationship +5. Reputation +${repFor(5)}.`}
+          detail={`Regard +5. Reputation +${repFor(5)}.`}
           disabled={fides < 10}
           onPress={() => buyInfluence(leader.id)}
         />
-        <ForumActionBtn
-          label="Forge Alliance"
+        <ActionRow
+          title="Forge Alliance"
           cost="20 Fides"
-          desc={`Requires Rel ≥ 30. 2-season alliance. Reputation +${repFor(12)}.`}
+          detail={`Needs regard 30. 2-season alliance. Reputation +${repFor(12)}.`}
           disabled={fides < 20 || leader.relationship < 30}
           onPress={() => forgeAlliance(leader.id)}
         />
-        <ForumActionBtn
-          label="Arrange Marriage"
+        <ActionRow
+          title={`${allianceMarriageLocked ? '🔒 ' : ''}Arrange Marriage`}
           cost="20 Fides"
-          desc={`Requires Rel ≥ 20. Standing improves. Reputation +${repFor(20)}.`}
-          disabled={fides < 20 || leader.relationship < 20}
-          locked={allianceMarriageLocked}
-          lockReason={allianceMarriageLockReason}
+          detail={allianceMarriageLocked ? allianceMarriageLockReason
+            : `Needs regard 20. Standing improves. Reputation +${repFor(20)}.`}
+          disabled={allianceMarriageLocked || fides < 20 || leader.relationship < 20}
           onPress={() => arrangeMarriageForum(leader.id)}
         />
-        <ForumActionBtn
-          label={leader.blackmail ? 'Counter Blackmail' : 'Gather Intelligence'}
+        <ActionRow
+          title={leader.blackmail ? 'Counter Blackmail' : 'Gather Intelligence'}
           cost={`${BALANCE.secrets.gatherCostFides} Fides`}
-          desc="Send a family member to dig for compromising material. Chance depends on who you send."
+          detail="Send a family member to dig for compromising material. Chance depends on who you send."
           disabled={fides < BALANCE.secrets.gatherCostFides}
           onPress={() => setIntelPickerOpen(true)}
         />
         {corruptionFilingEligible && (
-          <ForumActionBtn
-            label={trialAlreadyActive ? 'The courts are occupied' : 'File Prosecution'}
+          <ActionRow
+            title={trialAlreadyActive ? 'The courts are occupied' : 'File Prosecution'}
             cost={`${BALANCE.trials.fileCostFides} Fides`}
-            desc={`Corruption ${leader.corruptionScore ?? 0} — grounds enough to bring formal charges.`}
+            detail={`Corruption ${leader.corruptionScore ?? 0} — grounds enough to bring formal charges.`}
             disabled={fides < BALANCE.trials.fileCostFides || trialAlreadyActive}
             onPress={() => setProsecutionPickerOpen(true)}
           />
         )}
-      </View>
+
+        <Text style={ld.bio}>{leader.bio}</Text>
+        {secretsLine && (
+          <>
+            <SectionHeading title="FAVOURS AND SECRETS" />
+            <Text style={ld.secretsLine}>{secretsLine}</Text>
+          </>
+        )}
+        <PersonMemory leader={leader} clanId={clanId} />
+      </CharacterView>
 
       <IntelPickerModal
         visible={intelPickerOpen}
@@ -302,32 +247,15 @@ function LeaderDetailPanel({ leader, clanId }: {
         leaderId={leader.id}
         onClose={() => setProsecutionPickerOpen(false)}
       />
-    </ParchmentCard>
+    </PersonSheet>
   );
 }
 
-// Chunk C1b (menu aesthetics pass) — flat panelSurface View replaced with
-// ParchmentCard (see ClanGridTile.tsx's header comment for the full
-// rationale); text switched to PARCHMENT_TEXT.
 const ld = StyleSheet.create({
-  card: {
-    marginTop: SPACING.sm,
-    marginBottom: 0,
-  },
-  container: {
-    padding: SPACING.md,
-  },
-  header: { flexDirection: 'row', marginBottom: SPACING.sm },
-  portraitWrap: { marginRight: SPACING.sm },
-  info: { flex: 1 },
-  name: { color: PARCHMENT_TEXT.heading, fontFamily: FONTS.display, fontSize: 16, fontWeight: '700' },
-  title: { color: PARCHMENT_TEXT.muted, fontFamily: FONTS.ui, fontSize: 11, marginTop: 2 },
-  bio: { color: PARCHMENT_TEXT.muted, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, marginTop: 4, lineHeight: 17 },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: SPACING.sm },
-  stat: { color: PARCHMENT_TEXT.muted, fontFamily: FONTS.ui, fontSize: 11 },
-  statVal: { color: PARCHMENT_TEXT.heading, fontWeight: '600' },
+  lean: { color: COLORS.parchmentMid, fontFamily: FONTS.ui, fontSize: 11 },
+  want: { color: COLORS.parchmentDark, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12 },
+  bio: { color: PARCHMENT_TEXT.muted, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, marginVertical: SPACING.sm, lineHeight: 17 },
   secretsLine: { color: PARCHMENT_TEXT.gold, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 11, marginBottom: SPACING.sm },
-  actions: {},
 });
 
 export default LeaderDetailPanel;

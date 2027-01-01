@@ -73,6 +73,7 @@ import type { Command, OfficerPostKind } from '../models/command';
 import { spendWarChest, houseChest, recordService } from '../engine/commandEngine';
 import { nameDictator, sittingDictator, syncDictatorPower, syncRefusal } from '../engine/dictatorEngine';
 import { petitionForPost, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
+import { trainingOptions } from '../engine/characterViewEngine';
 import { processSeason, buildTriumphBill } from '../engine/turnSequencer';
 import { incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
 import { LEGACY_DEFINITIONS } from '../data/legacyDefinitions';
@@ -178,7 +179,7 @@ import { makeSeededRng } from '../utils/seededRng';
 import type { WarState } from '../models/war';
 import type { AncestorRecord, EpilogueOutcome } from '../models/epilogue';
 import { applyTreatyEffects, buildTreatyBill, getDesperationTier, phaseForYear, type TreatySide } from '../engine/warEngine';
-import { generateCadet, isGrowingUp, getChildSkillCap } from '../engine/inheritanceEngine';
+import { generateCadet } from '../engine/inheritanceEngine';
 import { caseWorkOn, findOption, middayHeld, questionClosed, senateClosed, summonsFor, reconcilePlan } from '../engine/dayEngine';
 import { ATTENDANCE_OPTIONS } from '../data/dayBlocks';
 import { planBonus } from '../engine/campEngine';
@@ -801,7 +802,7 @@ export interface GameActions {
 
   // Forum
   expandClan: (clanId: string) => void;
-  selectLeader: (leaderId: string) => void;
+  selectLeader: (leaderId: string | null) => void;
   buyInfluence: (leaderId: string) => void;
   forgeAlliance: (leaderId: string) => void;
   arrangeMarriageForum: (leaderId: string) => void;
@@ -2180,20 +2181,13 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     const { rollTraining } = require('../engine/houseEngine');
     const char = s.family.find((c) => c.id === characterId);
     if (!char) return;
-    if (s.trainedThisSeason.includes(characterId)) return;
-    // Child growth curve (2026-07) — a growing-up child can't train at all
-    // below minTrainingAge, and is capped at their current age bracket's
-    // ceiling rather than the normal adult skillCap. isGrowingUp is false
-    // for the player, every pre-existing character, and any child once
-    // they turn 18 — all of those keep exactly today's behavior below.
-    const growingUp = isGrowingUp(char);
-    if (growingUp && char.age < BALANCE.childGrowth.minTrainingAge) return;
-    const effectiveCap = growingUp ? getChildSkillCap(char.age) : BALANCE.training.skillCap;
+    // Every bar to training (season, age, cap, Fides, illness, captivity) is
+    // the one the character view shows.
+    const row = trainingOptions(s, char).find(r => r.skill === skill);
+    if (!row || row.disabled) return;
     const currentLevel = char.skills[skill];
-    if (currentLevel >= effectiveCap) return;
     const targetLevel = currentLevel + 1;
     const cost = calcTrainingCost(currentLevel);
-    if (s.fides < cost) return;
 
     // Training rolls: harder as the skill rises. Fides is spent on the attempt
     // either way — only the +1 is uncertain.

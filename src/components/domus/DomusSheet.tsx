@@ -7,7 +7,8 @@ import { useGameStore } from '../../state/gameStore';
 import { describeHouse } from '../../engine/floorplanEngine';
 import type { DomusSheetRef } from '../../models/agenda';
 import RoomSheet, { TabernaSheet } from './RoomSheet';
-import CharacterActionModal, { PlayerAmbitionTracker } from './CharacterActionModal';
+import CharacterSheet from './CharacterSheet';
+import PlayerAmbitionTracker from './PlayerAmbitionTracker';
 import FamilyTree from './FamilyTree';
 import DomesticDirectivesTray from './DomesticDirectivesTray';
 import LegatumDetail from './LegatumPanel';
@@ -35,12 +36,6 @@ function Room({ id, onOpen, onClose }: Omit<Props, 'sheet'> & { id: string }) {
       onPickPerson={personId => onOpen({ kind: 'character', id: personId })}
     />
   );
-}
-
-function Person({ id, onClose }: { id: string; onClose: () => void }) {
-  const character = useGameStore(s => s.family.find(c => c.id === id));
-  if (!character) return null;
-  return <CharacterActionModal character={character} visible onClose={onClose} />;
 }
 
 /** The family as cards, with the ancestors whose masks hang in the house. */
@@ -91,7 +86,7 @@ export default function DomusSheet({ sheet, onOpen, onClose }: Props) {
     case 'shop':
       return <TabernaSheet slot={sheet.slot} onClose={onClose} />;
     case 'character':
-      return <Person id={sheet.id} onClose={onClose} />;
+      return <CharacterSheet characterId={sheet.id} onClose={onClose} />;
     case 'tree':
       return <SummarySheet title="Family tree and ancestors" onClose={onClose}><Tree onOpen={onOpen} /></SummarySheet>;
     case 'directives':

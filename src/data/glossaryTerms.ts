@@ -140,6 +140,27 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'house',
   },
   {
+    id: 'regard',
+    term: 'Regard',
+    definition: 'What a clan leader thinks of your house, from −100 to 100. Some things can be asked of them only once it is high enough.',
+    relatedTab: 'Roma',
+    relatedSection: 'people',
+  },
+  {
+    id: 'base-skill',
+    term: 'Base Skill',
+    definition: 'A skill before traits. Training raises the base, and its cost and limit go by it. The number shown for a person is the total.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
+    id: 'captivity',
+    term: 'Captivity and Ransom',
+    definition: 'A man taken in battle can be ransomed: paid in full, or negotiated by a pater of high enough Intrigus. If you refuse, he is held until a peace that returns prisoners, and your name suffers. Nothing can be asked of a captive.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
     id: 'strain',
     term: 'Strain',
     definition: 'The toll of a busy season on the paterfamilias. Rest and empty blocks ease it. Worn down, he judges worse, and may fall ill or die.',

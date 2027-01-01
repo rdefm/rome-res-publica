@@ -273,7 +273,7 @@ export function calcHouseholdIncome(state: GameState): {
 
 // ─── Training cost (P2-C) ─────────────────────────────────────────────────────
 // Shared by gameStore.trainCharacter (validation + apply) and
-// CharacterActionModal (cost/disabled-reason display) so the two never drift.
+// characterViewEngine (cost/disabled-reason display) so the two never drift.
 
 /** Fides cost to train a skill from currentLevel to currentLevel + 1. */
 export function calcTrainingCost(currentLevel: number): number {

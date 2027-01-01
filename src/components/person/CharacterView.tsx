@@ -1,0 +1,310 @@
+// The one view of a person (plans/v2/mockups/14-character-view.html): portrait,
+// who they are, status, skills, regard and strain, and traits. The ambition and
+// actions that follow differ by who it is, and are passed in as children, so a
+// member of staff can be shown the same way. Reads nothing from the store.
+
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import type { HeldTrait, TraitSource } from '../../models/character';
+import type { PersonStatus } from '../../engine/characterViewEngine';
+import { SKILLS } from '../../engine/characterViewEngine';
+import { skillBreakdown, type SkillHolder, type SkillName } from '../../engine/skillEngine';
+import { getTrait } from '../../engine/traitEngine';
+import { regardFor } from '../../engine/relationshipEngine';
+import { dangerText } from '../../engine/strainEngine';
+import { BALANCE } from '../../data/balance';
+import InfoTap from '../shared/InfoTap';
+import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
+
+const TRAIT_SOURCE_LABELS: Record<TraitSource, string> = {
+  birth: 'Held from birth',
+  event: 'Gained from events',
+  behaviour: 'Grown from how they live',
+};
+
+const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`);
+
+export function SectionHeading({ title, termId }: { title: string; termId?: string }) {
+  const text = <Text style={styles.heading}>{title}</Text>;
+  return (
+    <View style={styles.headingWrap}>
+      {termId ? <InfoTap termId={termId}>{text}</InfoTap> : text}
+    </View>
+  );
+}
+
+export function ActionRow({ title, detail, cost, disabled, onPress }: {
+  title: string;
+  /** What it does, or why it cannot be done. */
+  detail: string;
+  cost?: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      style={[styles.row, disabled && styles.rowOff]}
+      disabled={disabled}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+    >
+      <View style={styles.rowBody}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        <Text style={styles.small}>{detail}</Text>
+      </View>
+      {!!cost && <Text style={styles.rowCost}>{cost}</Text>}
+    </TouchableOpacity>
+  );
+}
+
+function Bar({ fill, color, thin }: { fill: number; color: string; thin?: boolean }) {
+  return (
+    <View style={[styles.track, thin && styles.trackThin]}>
+      <View style={[styles.fill, { width: `${Math.max(0, Math.min(100, fill))}%`, backgroundColor: color }]} />
+    </View>
+  );
+}
+
+function Skills({ person }: { person: SkillHolder }) {
+  const [open, setOpen] = useState<SkillName | null>(null);
+  const shown = SKILLS.find(s => s.id === open);
+  const breakdown = shown && skillBreakdown(person, shown.id);
+  return (
+    <>
+      <View style={styles.skills}>
+        {SKILLS.map(({ id, label }) => {
+          const { total } = skillBreakdown(person, id);
+          const base = person.skills[id];
+          return (
+            <TouchableOpacity
+              key={id}
+              style={[styles.skill, open === id && styles.skillOn]}
+              onPress={() => setOpen(open === id ? null : id)}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} ${total}. Show how it is made up`}
+              accessibilityState={{ expanded: open === id }}
+            >
+              <Text style={[styles.skillValue, total < base && styles.bad, total > base && styles.good]}>{total}</Text>
+              <Text style={styles.skillName}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {shown && breakdown && (
+        <View style={styles.box}>
+          {breakdown.parts.map((part, i) => (
+            <View key={i} style={styles.line}>
+              <Text style={styles.lineText}>{part.label}</Text>
+              <Text style={[styles.lineValue, part.source !== 'base' && (part.value < 0 ? styles.bad : styles.good)]}>
+                {part.source === 'base' ? part.value : signed(part.value)}
+              </Text>
+            </View>
+          ))}
+          <View style={[styles.line, styles.total]}>
+            <Text style={styles.lineValue}>{shown.label}</Text>
+            <Text style={styles.lineValue}>{breakdown.total}</Text>
+          </View>
+        </View>
+      )}
+    </>
+  );
+}
+
+// The glossary ⓘ sits beside each bar, not inside it, so a screen reader can
+// reach both.
+function Regard({ value }: { value: number }) {
+  const [open, setOpen] = useState(false);
+  const word = regardFor(value);
+  return (
+    <View style={styles.bar}>
+      <View style={styles.line}>
+        <InfoTap termId="regard">
+          <Text style={styles.lineText}><Text style={styles.strong}>Regard</Text> · {word}</Text>
+        </InfoTap>
+        <Text style={styles.lineValue}>{value > 0 ? '+' + value : value}</Text>
+      </View>
+      <TouchableOpacity
+        style={styles.barTouch}
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityLabel={'Regard ' + value + ', ' + word}
+        accessibilityState={{ expanded: open }}
+      >
+        <Bar fill={(value + 100) / 2} color={value < 0 ? COLORS.terracotta : COLORS.laurel} />
+        {open && <Text style={styles.small}>Regard runs from −100 to 100.</Text>}
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function Strain({ value }: { value: number }) {
+  const { max, warnAt, dangerAt } = BALANCE.strain;
+  const word = value >= dangerAt ? 'heavy' : value >= warnAt ? 'watch it' : value > 0 ? 'some' : 'none';
+  return (
+    <View style={styles.bar}>
+      <View style={styles.line}>
+        <InfoTap termId="strain">
+          <Text style={styles.lineText}>Strain · {word}</Text>
+        </InfoTap>
+        <Text style={styles.lineValue} accessibilityLabel={'Strain ' + value + ' of ' + max + ', ' + word}>{value}</Text>
+      </View>
+      <Bar thin fill={(value / max) * 100} color={value >= warnAt ? COLORS.crimson : COLORS.parchmentMid} />
+      <Text style={styles.small}>{dangerText()}</Text>
+    </View>
+  );
+}
+
+function Traits({ traits }: { traits: HeldTrait[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const held = traits.find(t => t.id === open);
+  const def = held && getTrait(held.id);
+  const mods = Object.entries(def?.skillModifiers ?? {})
+    .map(([skill, value]) => `${signed(value as number)} ${SKILLS.find(s => s.id === skill)?.label ?? skill}`)
+    .join(' · ');
+  if (traits.length === 0) return null;
+  return (
+    <>
+      <View style={styles.chips}>
+        {traits.map(({ id }) => {
+          const trait = getTrait(id);
+          const name = trait?.name ?? id;
+          return (
+            <View key={id} style={styles.chip}>
+              {trait && <Text accessibilityLabel={`${name} icon`}>{trait.icon}</Text>}
+              <Text style={styles.chipName}>{name}</Text>
+              <TouchableOpacity
+                style={[styles.chipInfo, open === id && styles.chipInfoOn]}
+                onPress={() => setOpen(open === id ? null : id)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={`What ${name} does`}
+                accessibilityState={{ expanded: open === id }}
+              >
+                <Text style={[styles.chipInfoText, open === id && styles.chipInfoTextOn]}>i</Text>
+              </TouchableOpacity>
+            </View>
+          );
+        })}
+        <InfoTap termId="trait"><Text style={styles.small}>Traits</Text></InfoTap>
+      </View>
+      {held && def && (
+        <View style={styles.box}>
+          <Text style={styles.italic}>{def.description}</Text>
+          {!!mods && <Text style={styles.small}>{mods}</Text>}
+          <Text style={styles.small}>{TRAIT_SOURCE_LABELS[held.source]}</Text>
+        </View>
+      )}
+    </>
+  );
+}
+
+interface Props {
+  portrait: React.ReactNode;
+  name: string;
+  /** Role, age and house; then office. */
+  lines: React.ReactNode[];
+  status: PersonStatus;
+  person: SkillHolder;
+  /** A clan leader's regard for the house. */
+  regard?: number;
+  /** Only those who carry strain have it. */
+  strain?: number;
+  onClose: () => void;
+  children?: React.ReactNode;
+}
+
+export default function CharacterView({
+  portrait, name, lines, status, person, regard, strain, onClose, children,
+}: Props) {
+  return (
+    <View>
+      <View style={styles.head}>
+        {portrait}
+        <View style={styles.who}>
+          <Text style={styles.name} accessibilityRole="header">{name}</Text>
+          {lines.map((line, i) => (
+            <View key={i} style={styles.lineWrap}>
+              {typeof line === 'string' ? <Text style={styles.small}>{line}</Text> : line}
+            </View>
+          ))}
+          <Text style={[styles.status, status.alert && styles.statusAlert]}>{status.label}</Text>
+        </View>
+        <TouchableOpacity style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
+          <Text style={styles.closeText}>×</Text>
+        </TouchableOpacity>
+      </View>
+      {!!status.detail && <Text style={[styles.small, styles.bad]}>{status.detail}</Text>}
+
+      <Skills person={person} />
+      {regard !== undefined && <Regard value={regard} />}
+      {strain !== undefined && <Strain value={strain} />}
+      <Traits traits={person.traits ?? []} />
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', gap: SPACING.sm },
+  who: { flex: 1, alignItems: 'flex-start' },
+  lineWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  name: { color: COLORS.parchmentText, fontFamily: FONTS.display, fontSize: 17 },
+  status: {
+    color: COLORS.parchmentText, backgroundColor: COLORS.portraitPlaceholder, borderRadius: RADIUS.lg,
+    overflow: 'hidden', paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs / 2, marginTop: SPACING.xs,
+    fontFamily: FONTS.ui, fontSize: 11, fontWeight: '700',
+  },
+  statusAlert: { backgroundColor: COLORS.crimson, color: COLORS.marble },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  closeText: { color: COLORS.parchmentMid, fontSize: 24 },
+  small: { color: COLORS.parchmentMid, fontFamily: FONTS.ui, fontSize: 11, lineHeight: 16 },
+  italic: { color: COLORS.parchmentDark, fontFamily: FONTS.body, fontStyle: 'italic', fontSize: 12, lineHeight: 17 },
+  strong: { fontWeight: '700' },
+  bad: { color: COLORS.crimson },
+  good: { color: COLORS.laurel },
+  skills: { flexDirection: 'row', gap: SPACING.xs, marginTop: SPACING.sm },
+  skill: {
+    flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: COLORS.parchmentBorder, borderRadius: RADIUS.md,
+  },
+  skillOn: { borderColor: COLORS.crimson, borderWidth: 2 },
+  skillValue: { color: COLORS.parchmentText, fontFamily: FONTS.ui, fontSize: 20, fontWeight: '700' },
+  skillName: { color: COLORS.parchmentMid, fontFamily: FONTS.ui, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase' },
+  box: {
+    borderWidth: 1, borderColor: COLORS.parchmentBorder, borderRadius: RADIUS.md,
+    padding: SPACING.sm, marginTop: SPACING.xs,
+  },
+  line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.sm },
+  total: { borderTopWidth: 1, borderTopColor: COLORS.parchmentBorder },
+  lineText: { color: COLORS.parchmentText, fontFamily: FONTS.ui, fontSize: 12, lineHeight: 19 },
+  lineValue: { color: COLORS.parchmentText, fontFamily: FONTS.ui, fontSize: 12, fontWeight: '700' },
+  bar: { marginTop: SPACING.sm },
+  barTouch: { paddingVertical: SPACING.xs },
+  track: { height: 9, borderRadius: RADIUS.md, overflow: 'hidden', backgroundColor: COLORS.portraitPlaceholder, marginVertical: SPACING.xs / 2 },
+  trackThin: { height: 5 },
+  fill: { height: '100%' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.xs, marginTop: SPACING.sm },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, borderWidth: 1, borderColor: COLORS.goldBorder,
+    borderRadius: RADIUS.lg, paddingLeft: SPACING.sm, paddingRight: SPACING.xs, paddingVertical: SPACING.xs,
+  },
+  chipName: { color: COLORS.parchmentText, fontFamily: FONTS.bodyRegular, fontSize: 11, fontWeight: '700' },
+  chipInfo: {
+    width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: COLORS.parchmentMid,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  chipInfoOn: { backgroundColor: COLORS.parchmentText },
+  chipInfoText: { color: COLORS.parchmentText, fontFamily: FONTS.body, fontSize: 12, fontWeight: '700' },
+  chipInfoTextOn: { color: COLORS.parchment },
+  headingWrap: { flexDirection: 'row', marginTop: SPACING.md, marginBottom: SPACING.xs },
+  heading: { color: COLORS.goldBorder, fontFamily: FONTS.display, fontSize: 11, letterSpacing: 2 },
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 44, paddingVertical: SPACING.xs,
+    borderBottomWidth: 1, borderBottomColor: COLORS.parchmentBorder,
+  },
+  rowOff: { opacity: 0.5 },
+  rowBody: { flex: 1 },
+  rowTitle: { color: COLORS.parchmentText, fontFamily: FONTS.bodyRegular, fontSize: 13, fontWeight: '700' },
+  rowCost: { color: COLORS.parchmentText, fontFamily: FONTS.ui, fontSize: 12, fontWeight: '700' },
+});
