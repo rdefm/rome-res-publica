@@ -12,6 +12,7 @@ import {
 import { guestList } from '../../engine/dinnerEngine';
 import DinnerSheet from './DinnerSheet';
 import DebateSheet from './DebateSheet';
+import { traitBonusText, traitBonusTotals } from '../../engine/traitEngine';
 import { MAMERTINE_SUMMONS_ID } from '../../data/senateDebate';
 import { dangerText, strainWarning } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
@@ -54,7 +55,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
   // The options derive from much of the state, so subscribe to what would be
   // drawn and read the rest when that changes.
   useGameStore(s => JSON.stringify([
-    s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.senateMove, s.senateActed, s.caseWork, s.seasonIndex, s.year,
+    traitBonusTotals(s.family), s.seasonPlan, s.lastSeasonPlan, s.planNotices, s.summonses, s.senateMove, s.senateActed, s.caseWork, s.seasonIndex, s.year,
     DAY_BLOCKS.map(b => listBlockOptions(s, b.id)), strainForecast(s),
     LETTER_BLOCKS.map(id => s.seasonPlan[id] && findOption(s, id, s.seasonPlan[id]!)),
   ]));
@@ -76,6 +77,7 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
     : 'Choose how to spend each part of the day.';
 
   const strain = strainForecast(state);
+  const traitBonus = traitBonusText(traitBonusTotals(state.family));
   const warning = strain && strainWarning(strain);
   const emptyStrain = strainText(BALANCE.strain.emptyBlock);
 
@@ -105,6 +107,11 @@ function PlanSheet({ onClose }: { onClose: () => void }) {
       {away && (
         <InfoTap termId="camp-day">
           <Text style={styles.sub}>Away from Rome</Text>
+        </InfoTap>
+      )}
+      {!!traitBonus && (
+        <InfoTap termId="trait">
+          <Text style={styles.sub}>Your house's traits will bring {traitBonus}</Text>
         </InfoTap>
       )}
       {strain && (

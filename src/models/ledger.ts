@@ -55,4 +55,7 @@ export interface SeasonLedger {
   earnedLaurels: string[];
   /** The censors' warnings and rulings this season. */
   censors: string[];
+  /** Trait bonuses paid and traits gained or lost. Absent from ledgers saved
+   *  before they were reported. */
+  traits?: string[];
 }

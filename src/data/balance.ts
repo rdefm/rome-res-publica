@@ -40,6 +40,17 @@ export const BALANCE = {
     fadeAfterSeasons: 8,
   },
 
+  // ─── Traits (data/traits.ts) ─────────────────────────────────────────────
+  traits: {
+    /** Paid each season per holder in the player's house. Placeholders. */
+    seasonBonus: {
+      ancient_blood:    { lifetimeDignitas: 3 },
+      nobilitas:        { lifetimeDignitas: 5 },
+      father_of_senate: { fides: 5 },
+      conqueror:        { imperium: 3 },
+    },
+  },
+
   // ─── Fides income formula (resourceEngine.calcResourceIncome) ─────────────
   income: {
     /** paterfamilias.rhetoric × this = base Fides income (step 1). */

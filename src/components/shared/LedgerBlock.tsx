@@ -66,7 +66,7 @@ export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
 
   const strain = ledger.strain && ledger.strain.before !== ledger.strain.after ? ledger.strain : null;
 
-  if (!hasAnyDelta && !strain && ledger.blocks.length === 0 && ledger.censors.length === 0) return null;
+  if (!hasAnyDelta && !strain && ledger.blocks.length === 0 && ledger.censors.length === 0 && !ledger.traits?.length) return null;
 
   return (
     <View style={styles.container}>
@@ -86,6 +86,17 @@ export default function LedgerBlock({ ledger, onParchment }: LedgerBlockProps) {
             </Text>
           </InfoTap>
         )}
+      </Section>
+
+      {/* Trait bonuses paid, and traits gained or lost */}
+      <Section>
+        {(ledger.traits ?? []).map((line, i) => (
+          <InfoTap key={i} termId="trait">
+            <Text style={[styles.label, styles.blockLine, onParchment && styles.parchmentText]}>
+              {line}
+            </Text>
+          </InfoTap>
+        ))}
       </Section>
 
       {/* The censors' warnings and rulings */}

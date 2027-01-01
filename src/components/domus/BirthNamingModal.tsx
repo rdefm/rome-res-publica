@@ -89,7 +89,6 @@ export default function BirthNamingModal() {
                 const modLines: string[] = [];
                 const sm = def.skillModifiers;
                 if (sm.rhetoric)   modLines.push(`${sm.rhetoric > 0 ? '+' : ''}${sm.rhetoric} Rhetoric`);
-                if (sm.auctoritas) modLines.push(`${sm.auctoritas > 0 ? '+' : ''}${sm.auctoritas} Auctoritas`);
                 if (sm.martial)    modLines.push(`${sm.martial > 0 ? '+' : ''}${sm.martial} Martial`);
                 if (sm.intrigus)   modLines.push(`${sm.intrigus > 0 ? '+' : ''}${sm.intrigus} Intrigus`);
                 const rb = def.resourceBonuses ?? {};

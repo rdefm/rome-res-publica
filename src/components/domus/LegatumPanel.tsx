@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useGameStore } from '../../state/gameStore';
 import { LEGACY_DEFINITIONS } from '../../data/legacyDefinitions';
 import { getNextMilestone } from '../../engine/legacyEngine';
+import { getTrait } from '../../engine/traitEngine';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { PARCHMENT } from '../shared/ScrollModal';
 import InfoTap from '../shared/InfoTap';
@@ -30,7 +31,7 @@ function bonusLines(bonus: {
       lines.push(`×${v} ${keyLabel[k] ?? k} income (permanent)`);
     }
   }
-  if (bonus.unlocksTrait) lines.push(`Unlocks trait: ${bonus.unlocksTrait}`);
+  if (bonus.unlocksTrait) lines.push(`The paterfamilias gains the trait ${getTrait(bonus.unlocksTrait)?.name ?? bonus.unlocksTrait}`);
   if (bonus.unlocksAsset) lines.push(`Unlocks asset: ${bonus.unlocksAsset}`);
   return lines;
 }

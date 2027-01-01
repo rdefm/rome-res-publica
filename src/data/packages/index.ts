@@ -23,6 +23,7 @@ import warOutcomeVictory from './war-outcome-victory.json';
 import warOutcomeExhaustion from './war-outcome-exhaustion.json';
 import warOutcomeHumbled from './war-outcome-humbled.json';
 import mamertineCarried from './mamertine-carried.json';
+import legacyTrait from './legacy-trait.json';
 import mamertineRejected from './mamertine-rejected.json';
 import cadetVisit from './cadet-visit.json';
 import cadetSuccession from './cadet-succession.json';
@@ -168,7 +169,7 @@ export const EVENT_PACKAGES = [
   genMeasuredAgainstOld, genMaterfamiliasCounsel, genMaterfamiliasEcho, genAncestorMasks, endVeteransEveryCorner,
   endSenateWithoutEnemy, endHotheadNewAdventures, shpSibylOmen, shpSibylSenate, shpSibylResolution,
   shpGrainShortage, shpGrainSyndicate, shpGrainReckoning,
-  messanaAppeal, warNavalGamble, warGrainConvoyRaid, warLegateOverreach, warWearinessMurmur, warCarthaginianFeeler, warTreatyRatified, warDictatedTerms, warOutcomeVictory, warOutcomeExhaustion, warOutcomeHumbled, mamertineCarried, mamertineRejected, cadetVisit, cadetSuccession, compromiseVotes, compromiseFunds, compromiseProvince,
+  messanaAppeal, warNavalGamble, warGrainConvoyRaid, warLegateOverreach, warWearinessMurmur, warCarthaginianFeeler, warTreatyRatified, warDictatedTerms, warOutcomeVictory, warOutcomeExhaustion, warOutcomeHumbled, mamertineCarried, legacyTrait, mamertineRejected, cadetVisit, cadetSuccession, compromiseVotes, compromiseFunds, compromiseProvince,
   tenantsSeedCorn, borrowedSilver, petitionerPotter, veteransBoundary, manumission, veteransDebt, clanLeaderShort, secretDemandLeverage, secretDemandExtortion,
   successionInheritance, successionDeath, familyDeathNatural, strainIllness, successionNoHeir, successionFuneral, successionHeir, successionRegencyEnds, claudiusPrice,
   grainRiot, creditorsDemand, npcConsulOpposes, tribuneVetoRetaliation, patronTierUp, leaderDeath,

@@ -3,7 +3,7 @@ import type { OfficeId } from './office';
 
 export type PersonalityTrait = 'aggressive' | 'content' | 'ambitious' | 'cautious';
 /** How a person came by a trait. */
-export type TraitSource = 'birth' | 'event' | 'behaviour';
+export type TraitSource = 'birth' | 'event' | 'behaviour' | 'legacy' | 'ambition';
 
 export interface HeldTrait {
   /** An id in data/traits.ts's TRAIT_DEFINITIONS. */

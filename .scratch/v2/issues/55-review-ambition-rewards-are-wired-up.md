@@ -23,6 +23,11 @@ From a search of the code, not reproduced by a test:
 - `chainAmbitionId` appears to be read only by the selection screen ("Chains to new ambition"), so no chain happens.
 - `reputationPenalty` appears not to be applied on expiry.
 
+Update from characters ticket 05:
+
+- `traitId` is now granted to the ambition's person (`turnSequencer.ts` ambition tick; `__tests__/traitEffects.test.ts`).
+- `great_orator` says "Raise Rhetoric to 8" but completes on holding 80 Fides (`ambitionDefinitions.ts`). Include it in the condition check.
+
 ## Report
 
 Append under `## Comments`: one row per condition type, reward and penalty, saying whether it works, with the evidence (a test or `file:line`). For each that does not, say what the player loses and suggest a fix. Do not change game behaviour; fixes go in their own tickets once the design lead has decided, since each one changes live play.

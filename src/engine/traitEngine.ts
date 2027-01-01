@@ -22,6 +22,93 @@ export function traitsExclude(a: string, b: string): boolean {
   return !!getTrait(a)?.exclusiveWith?.includes(b) || !!getTrait(b)?.exclusiveWith?.includes(a);
 }
 
+// ─── Gaining and losing ──────────────────────────────────────────────────────
+
+export interface TraitChange {
+  traitId: string;
+  change: 'gained' | 'lost';
+}
+
+/** The one way a trait is gained or lost. Gaining one removes those it
+ *  excludes; every change made is returned so it can be reported. */
+export function changeTrait<T extends { traits?: HeldTrait[] }>(
+  person: T,
+  request: { gain: string; source: TraitSource } | { lose: string },
+): { person: T; changes: TraitChange[] } {
+  const held = person.traits ?? [];
+  const has = (id: string) => held.some(t => t.id === id);
+
+  if ('lose' in request) {
+    if (!has(request.lose)) return { person, changes: [] };
+    return {
+      person: { ...person, traits: held.filter(t => t.id !== request.lose) },
+      changes: [{ traitId: request.lose, change: 'lost' }],
+    };
+  }
+
+  const { gain, source } = request;
+  if (!getTrait(gain) || has(gain)) return { person, changes: [] };
+  const lost = held.filter(t => traitsExclude(t.id, gain)).map(t => t.id);
+  return {
+    person: { ...person, traits: [...held.filter(t => !lost.includes(t.id)), { id: gain, source }] },
+    changes: [
+      { traitId: gain, change: 'gained' },
+      ...lost.map((traitId): TraitChange => ({ traitId, change: 'lost' })),
+    ],
+  };
+}
+
+export function describeTraitChange(name: string, { traitId, change }: TraitChange): string {
+  const trait = getTrait(traitId)?.name ?? traitId;
+  return `${name} ${change === 'gained' ? 'gains' : 'loses'} the trait ${trait}.`;
+}
+
+/** Gives one relative a trait, with the lines that report it. */
+export function giveTrait(
+  family: Character[],
+  characterId: string,
+  traitId: string,
+  source: TraitSource,
+): { family: Character[]; reports: string[] } {
+  const target = family.find(c => c.id === characterId);
+  if (!target) return { family, reports: [] };
+  const { person, changes } = changeTrait(target, { gain: traitId, source });
+  return {
+    family: family.map(c => (c.id === characterId ? person : c)),
+    reports: changes.map(c => describeTraitChange(target.name, c)),
+  };
+}
+
+// ─── Season bonuses ──────────────────────────────────────────────────────────
+
+export interface TraitBonuses {
+  fides: number;
+  imperium: number;
+  lifetimeDignitas: number;
+}
+
+/** What the house's traits pay each season. `family` is the living house. */
+export function traitBonusTotals(family: Character[]): TraitBonuses {
+  const total: TraitBonuses = { fides: 0, imperium: 0, lifetimeDignitas: 0 };
+  for (const id of family.flatMap(traitIds)) {
+    const bonus = getTrait(id)?.resourceBonuses;
+    for (const key of Object.keys(total) as (keyof TraitBonuses)[]) total[key] += bonus?.[key] ?? 0;
+  }
+  return total;
+}
+
+const BONUS_LABELS: Record<keyof TraitBonuses, string> = {
+  lifetimeDignitas: 'Dignitas', fides: 'Fides', imperium: 'Imperium',
+};
+
+/** "+3 Dignitas, +5 Fides", or '' when there is nothing. */
+export function traitBonusText(bonus: Partial<TraitBonuses>): string {
+  return (Object.keys(BONUS_LABELS) as (keyof TraitBonuses)[])
+    .filter(key => bonus[key])
+    .map(key => `+${bonus[key]} ${BONUS_LABELS[key]}`)
+    .join(', ');
+}
+
 // ─── Saves from before the lists were merged ─────────────────────────────────
 // Those held trait ids as plain strings (a relative's in two lists) and had
 // each trait's skill change already written into `skills`. The old shape is

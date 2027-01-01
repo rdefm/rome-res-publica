@@ -1,5 +1,7 @@
 // ─── Trait definitions (Feature 5) ───────────────────────────────────────────
 
+import { BALANCE } from './balance';
+
 export interface TraitDefinition {
   id: string;
   name: string;
@@ -9,12 +11,13 @@ export interface TraitDefinition {
   inheritanceWeight: number; // 0–1 probability multiplier when a parent has it
   skillModifiers: Partial<{
     rhetoric: number;
-    auctoritas: number;
     martial: number;
     intrigus: number;
   }>;
+  /** Paid each season for every member of the player's house who holds it.
+   *  Nothing for a clan leader. */
   resourceBonuses?: Partial<{
-    lifetimeDignitas: number;  // flat bonus per season
+    lifetimeDignitas: number;
     fides: number;             // consolidated from the former gravitas/gratia bonuses
     imperium: number;
   }>;
@@ -63,7 +66,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     description: 'Unmovable under pressure. All endeavours pursued with relentless focus.',
     heritable: true,
     inheritanceWeight: 0.45,
-    skillModifiers: { rhetoric: 2, auctoritas: 2, martial: 2, intrigus: 2 },
+    skillModifiers: { rhetoric: 2, martial: 2, intrigus: 2 },
   },
   {
     id: 'ancient_blood',
@@ -72,8 +75,8 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     description: 'The weight of generations commands respect without a word.',
     heritable: true,
     inheritanceWeight: 0.3,
-    skillModifiers: { auctoritas: 5 },
-    resourceBonuses: { lifetimeDignitas: 3 },
+    skillModifiers: {},
+    resourceBonuses: BALANCE.traits.seasonBonus.ancient_blood,
   },
   {
     id: 'ruthless',
@@ -82,7 +85,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     description: 'Sentiment is a luxury this mind cannot afford.',
     heritable: true,
     inheritanceWeight: 0.5,
-    skillModifiers: { intrigus: 3, auctoritas: -2 },
+    skillModifiers: { intrigus: 3 },
     exclusiveWith: ['iron_will'],
   },
   {
@@ -103,7 +106,7 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     heritable: true,
     inheritanceWeight: 0.3,
     skillModifiers: { martial: 5 },
-    resourceBonuses: { imperium: 3 },
+    resourceBonuses: BALANCE.traits.seasonBonus.conqueror,
     exclusiveWith: ['silver_tongue', 'great_orator'],
   },
   {
@@ -113,8 +116,8 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     description: 'The Consular ancestry speaks louder than any speech.',
     heritable: true,
     inheritanceWeight: 0.25,
-    skillModifiers: { auctoritas: 4 },
-    resourceBonuses: { lifetimeDignitas: 5 },
+    skillModifiers: {},
+    resourceBonuses: BALANCE.traits.seasonBonus.nobilitas,
     exclusiveWith: ['ruthless'],
   },
   {
@@ -124,8 +127,8 @@ export const TRAIT_DEFINITIONS: TraitDefinition[] = [
     description: 'Earned through a lifetime of service. The chamber bends to their counsel.',
     heritable: false,
     inheritanceWeight: 0,
-    skillModifiers: { auctoritas: 3, rhetoric: 2 },
-    resourceBonuses: { fides: 5 },
+    skillModifiers: { rhetoric: 2 },
+    resourceBonuses: BALANCE.traits.seasonBonus.father_of_senate,
   },
   {
     id: 'aggressive',

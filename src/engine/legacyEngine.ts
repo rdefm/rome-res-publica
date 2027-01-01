@@ -1,5 +1,7 @@
 import { LEGACY_DEFINITIONS } from '../data/legacyDefinitions';
 import type { LegacyObjective, LegacyBonus, LegacyMilestone } from '../models/legacyObjective';
+import type { GameState } from '../state/gameStore';
+import { giveTrait } from './traitEngine';
 
 // ─── Increment a legacy objective ─────────────────────────────────────────────
 
@@ -77,6 +79,44 @@ export function getNextMilestone(obj: LegacyObjective): LegacyMilestone | null {
       .filter(m => !obj.milestonesReached.includes(m.threshold))
       .sort((a, b) => a.threshold - b.threshold)[0] ?? null
   );
+}
+
+// ─── Traits a milestone promises ─────────────────────────────────────────────
+
+/** Gives the paterfamilias the trait of every reached milestone not yet paid
+ *  out, and queues the card that tells the player. With no pater (a succession
+ *  in hand) they wait for the next call. Safe to call again. */
+export function grantMilestoneTraits(state: GameState): { state: GameState; reports: string[] } {
+  let s = state;
+  const reports: string[] = [];
+  const pater = state.family.find(c => c.isPlayer);
+  if (!pater) return { state, reports };
+
+  for (const obj of state.legacyObjectives) {
+    const def = LEGACY_DEFINITIONS.find(d => d.id === obj.definitionId);
+    for (const ms of def?.milestones ?? []) {
+      const traitId = ms.permanentBonus.unlocksTrait;
+      const key = `${obj.definitionId}:${ms.threshold}`;
+      const granted = s.grantedMilestoneTraits ?? [];
+      if (!traitId || !obj.milestonesReached.includes(ms.threshold) || granted.includes(key)) continue;
+
+      const given = giveTrait(s.family, pater.id, traitId, 'legacy');
+      reports.push(...given.reports);
+      s = { ...s, family: given.family, grantedMilestoneTraits: [...granted, key] };
+      if (given.reports.length > 0) {
+        s = {
+          ...s,
+          pendingEvents: [...s.pendingEvents, {
+            defId: 'evt-legacy-trait',
+            firedAtTurn: s.turnNumber,
+            targetCharacterId: pater.id,
+            bodyText: `The house has reached "${ms.label}". ${given.reports.join(' ')}`,
+          }],
+        };
+      }
+    }
+  }
+  return { state: s, reports };
 }
 
 // ─── Initialise objectives from definitions ───────────────────────────────────

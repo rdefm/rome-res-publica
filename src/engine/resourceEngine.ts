@@ -1,4 +1,5 @@
 import { effectiveSkill } from './skillEngine';
+import { traitBonusTotals } from './traitEngine';
 import type { GameState } from '../state/gameStore';
 import { computeTotalAssetBonuses } from './assetEngine';
 import { computeLegacyBonuses } from './legacyEngine';
@@ -256,18 +257,24 @@ export function calcResourceIncome(state: GameState): {
 }
 
 /** What the house is paid at season's end: `calcResourceIncome` with the legacy
- *  bonuses on top. Provincial income is paid apart from it (cityEngine). */
+ *  and trait bonuses on top. Provincial income is paid apart from it
+ *  (cityEngine). Trait bonuses are flat: no multiplier touches them. */
 export function calcHouseholdIncome(state: GameState): {
   fides: number;
   denarii: number;
   plebsDelta: number;
+  imperium: number;
+  lifetimeDignitas: number;
 } {
+  const traits = traitBonusTotals(state.family);
   const { fidesIncome, denariiIncome, plebsDelta } = calcResourceIncome(state);
   const { flatBonus = {}, resourceMultiplier = {} } = computeLegacyBonuses(state.legacyObjectives);
   return {
-    fides:   Math.round((fidesIncome   + (flatBonus.fides ?? 0)) * (resourceMultiplier.fides ?? 1)),
+    fides:   Math.round((fidesIncome   + (flatBonus.fides ?? 0)) * (resourceMultiplier.fides ?? 1)) + traits.fides,
     denarii: Math.round((denariiIncome + (flatBonus.gold  ?? 0)) * (resourceMultiplier.gold  ?? 1)),
     plebsDelta,
+    imperium: traits.imperium,
+    lifetimeDignitas: traits.lifetimeDignitas,
   };
 }
 

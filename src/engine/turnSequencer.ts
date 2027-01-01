@@ -1,5 +1,5 @@
 import { effectiveSkill } from './skillEngine';
-import { traitIds } from './traitEngine';
+import { giveTrait, traitBonusText, traitBonusTotals, traitIds } from './traitEngine';
 import { deriveRng, type RngFn, type RngStream } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Client, ClientType } from '../models/client';
@@ -33,7 +33,7 @@ import { applyYearlyRelationshipDecay, ageAndProcessMortality } from './reputati
 import { genderForCharacter, genderForLeader } from './portraitEngine';
 import { portraitAssets } from '../utils/portraitAssets';
 import { tickAmbitions, getAmbitionDefinition } from './ambitionEngine';
-import { incrementLegacy } from './legacyEngine';
+import { grantMilestoneTraits, incrementLegacy } from './legacyEngine';
 import {
   isBirthEligible,
   calcBirthProbability,
@@ -175,8 +175,15 @@ export function processSeason(state: GameState): {
   blockResults: BlockResult[];
   /** The censors' warnings and rulings, for the season ledger. */
   censors: string[];
+  /** Trait bonuses paid and traits gained or lost, for the season ledger. */
+  traits: string[];
 } {
   const events: string[] = [];
+  const traitReports: string[] = [];
+  const reportTraits = (lines: string[]) => {
+    traitReports.push(...lines);
+    events.push(...lines);
+  };
   let s = { ...state };
 
   // Auto-generated bill ids are sourced from state (not a module-level counter) so the
@@ -819,12 +826,17 @@ export function processSeason(state: GameState): {
   }
 
   // 7. Resource income
-  const { fides: finalFides, denarii: finalDenarii, plebsDelta } = calcHouseholdIncome(s);
+  const {
+    fides: finalFides, denarii: finalDenarii, plebsDelta, imperium: traitImperium, lifetimeDignitas: traitDignitas,
+  } = calcHouseholdIncome(s);
+  const traitBonus = traitBonusText(traitBonusTotals(s.family));
 
   s = {
     ...s,
     fides:   s.fides   + finalFides,
     denarii: s.denarii + finalDenarii,
+    imperium: s.imperium + traitImperium,
+    lifetimeDignitas: s.lifetimeDignitas + traitDignitas,
   };
 
   if (plebsDelta !== 0) {
@@ -844,6 +856,8 @@ export function processSeason(state: GameState): {
   }
 
   events.push(`Income: +${finalFides} Fides${finalDenarii > 0 ? `, +${finalDenarii} ${MONEY.title}` : ''}`);
+
+  if (traitBonus) reportTraits([`Your house's traits bring ${traitBonus}.`]);
 
   // 7b. Family House — location bonuses NOT part of calcResourceIncome's
   // Fides/Denarii shape: Palatine's flat Dignitas/season, and less-prestigious
@@ -1158,6 +1172,14 @@ export function processSeason(state: GameState): {
     for (const m of sMilestones) {
       events.push(`Legacy milestone: "${m.label}" — permanent bonus unlocked.`);
     }
+  }
+
+  // 9c. Traits that reached milestones promise. Before the deaths, so the
+  // pater who earned one receives it.
+  {
+    const milestone = grantMilestoneTraits(s);
+    s = milestone.state;
+    reportTraits(milestone.reports);
   }
 
   // 9d. Troop attrition
@@ -1902,6 +1924,12 @@ export function processSeason(state: GameState): {
       s = { ...s, familyReputations: newReps };
     }
     events.push(`Ambition complete: "${def.title}". Rewards applied.`);
+    const recipientId = a.assignedCharacterId ?? s.family.find(c => c.isPlayer)?.id;
+    if (r.traitId && recipientId) {
+      const given = giveTrait(s.family, recipientId, r.traitId, 'ambition');
+      s = { ...s, family: given.family };
+      reportTraits(given.reports);
+    }
   }
 
   for (const a of expired) {
@@ -2317,5 +2345,5 @@ export function processSeason(state: GameState): {
   // What will take a block of the coming season, known before it is planned.
   s = { ...s, summonses: dealSummonses(s, stream('summons')) };
 
-  return { nextState: s, events, blockResults: spent.results, censors: census.reports };
+  return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitReports };
 }

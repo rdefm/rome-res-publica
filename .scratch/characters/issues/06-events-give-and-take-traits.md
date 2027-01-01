@@ -11,6 +11,7 @@
 **Status:** ready-for-agent
 
 - Works for relatives and clan leaders.
+- Ticket 05 built `traitEngine.changeTrait` (gain or lose, with exclusions) and `describeTraitChange`. The season ledger has a `traits` list: `processSeason` adds to it through `reportTraits`. A trait changed by an event choice mid-season does not reach that list yet.
 - Heavy Drinker is gained here through an event. Ticket 08 adds gaining it from strain.
 - New event images can go on the pending list.
 - The four temperaments (aggressive, content, ambitious, cautious) exclude nothing yet, so events could give one person two opposites. Ask the design lead which pairs exclude each other. `traitEngine.traitsExclude` applies an exclusion both ways, so listing it on one side in `data/traits.ts` is enough.

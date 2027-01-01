@@ -75,7 +75,7 @@ import { nameDictator, sittingDictator, syncDictatorPower, syncRefusal } from '.
 import { petitionForPost, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
 import { trainingOptions } from '../engine/characterViewEngine';
 import { processSeason, buildTriumphBill } from '../engine/turnSequencer';
-import { incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
+import { grantMilestoneTraits, incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
 import { LEGACY_DEFINITIONS } from '../data/legacyDefinitions';
 import { adjustReputation, computeReputationDelta } from '../engine/reputationEngine';
 import {
@@ -421,6 +421,8 @@ export interface GameState {
 
   // Legacy Objectives (Feature 4)
   legacyObjectives: LegacyObjective[];
+  /** `objectiveId:threshold` of each milestone whose trait has been given. */
+  grantedMilestoneTraits: string[];
 
   // Patron Ladder (Feature 7)
   patronTier: PatronTier;
@@ -1398,6 +1400,7 @@ export const INITIAL_STATE: GameState = {
   familyReputations: INITIAL_FAMILY_REPUTATIONS,
   ambitions: [],
   legacyObjectives: initLegacyObjectives(),
+  grantedMilestoneTraits: [],
   patronTier: 0,
   lifetimeDignitas: 0,
   trials: [],
@@ -1855,7 +1858,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
 
   endSeason: () => {
     const s = get();
-    const { nextState, events, blockResults, censors } = processSeason(s);
+    const { nextState, events, blockResults, censors, traits } = processSeason(s);
     const seasonEvents = [...events];
 
     let finalState = nextState;
@@ -1898,11 +1901,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
         plebs:     finalState.rome.plebs     - s.rome.plebs,
         treasury:  finalState.rome.treasury  - s.rome.treasury,
       },
-      // The censors' lines have their own place in the ledger.
-      headlines: seasonEvents.filter(e => !censors.includes(e)).slice(0, 5),
+      // The censors' and traits' lines have their own places in the ledger.
+      headlines: seasonEvents.filter(e => !censors.includes(e) && !traits.includes(e)).slice(0, 5),
       blocks: blockResults,
       ...(paterAfter ? { strain: { before: paterBefore!.strain ?? 0, after: paterAfter.strain ?? 0 } } : {}),
       censors,
+      traits,
       earnedLaurels: [], // patched below, after epilogue detection (P5-F)
     };
 
@@ -3893,6 +3897,14 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     caseWork:      savedState.caseWork ?? [],
     senateActed:   savedState.senateActed ?? false,
     });
+
+    // A milestone passed before its trait was ever given pays it now. Nothing
+    // else would open the card before the next season's end, so open it here.
+    const owed = grantMilestoneTraits(get()).state;
+    if (owed !== get()) {
+      const [next, ...rest] = owed.pendingEvents;
+      set(owed.activeEvent || !next ? owed : { ...owed, activeEvent: next, pendingEvents: rest });
+    }
   },
 
   tickLastActive: () => set({ lastActiveAt: Date.now() }),

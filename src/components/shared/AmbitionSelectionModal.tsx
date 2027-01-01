@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getTrait } from '../../engine/traitEngine';
 import {
   View, Text, TouchableOpacity, StyleSheet, Modal, ScrollView,
 } from 'react-native';
@@ -20,7 +21,7 @@ function rewardSummary(def: AmbitionDefinition): string {
   if (r.lifetimeDignitas) parts.push(`+${r.lifetimeDignitas} Dignitas`);
   if (r.fides)            parts.push(`+${r.fides} Fides`);
   if (r.imperium)         parts.push(`+${r.imperium} Imperium`);
-  if (r.traitId)   parts.push(`Grants trait: ${r.traitId}`);
+  if (r.traitId)   parts.push(`Grants trait: ${getTrait(r.traitId)?.name ?? r.traitId}`);
   if (r.assetId)   parts.push(`Grants asset: ${r.assetId}`);
   if (r.chainAmbitionId) parts.push('Chains to new ambition');
   return parts.join(' · ') || 'No direct reward';

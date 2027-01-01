@@ -9,7 +9,7 @@ import type { HeldTrait, TraitSource } from '../../models/character';
 import type { PersonStatus } from '../../engine/characterViewEngine';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { skillBreakdown, type SkillHolder, type SkillName } from '../../engine/skillEngine';
-import { getTrait } from '../../engine/traitEngine';
+import { getTrait, traitBonusText } from '../../engine/traitEngine';
 import { regardFor } from '../../engine/relationshipEngine';
 import { dangerText } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
@@ -20,6 +20,8 @@ const TRAIT_SOURCE_LABELS: Record<TraitSource, string> = {
   birth: 'Held from birth',
   event: 'Gained from events',
   behaviour: 'Grown from how they live',
+  legacy: 'Earned by a legacy of the house',
+  ambition: 'Earned by an ambition fulfilled',
 };
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -155,13 +157,15 @@ function Strain({ value }: { value: number }) {
   );
 }
 
-function Traits({ traits }: { traits: HeldTrait[] }) {
+/** `ofHouse`: one of the player's house, for whom season bonuses are paid. */
+function Traits({ traits, ofHouse }: { traits: HeldTrait[]; ofHouse: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const held = traits.find(t => t.id === open);
   const def = held && getTrait(held.id);
   const mods = Object.entries(def?.skillModifiers ?? {})
     .map(([skill, value]) => `${signed(value as number)} ${SKILLS.find(s => s.id === skill)?.label ?? skill}`)
     .join(' · ');
+  const season = ofHouse ? traitBonusText(def?.resourceBonuses ?? {}) : '';
   if (traits.length === 0) return null;
   return (
     <>
@@ -192,6 +196,7 @@ function Traits({ traits }: { traits: HeldTrait[] }) {
         <View style={styles.box}>
           <Text style={styles.italic}>{def.description}</Text>
           {!!mods && <Text style={styles.small}>{mods}</Text>}
+          {!!season && <Text style={styles.small}>{season} each season</Text>}
           <Text style={styles.small}>{TRAIT_SOURCE_LABELS[held.source]}</Text>
         </View>
       )}
@@ -239,7 +244,7 @@ export default function CharacterView({
       <Skills person={person} />
       {regard !== undefined && <Regard value={regard} />}
       {strain !== undefined && <Strain value={strain} />}
-      <Traits traits={person.traits ?? []} />
+      <Traits traits={person.traits ?? []} ofHouse={regard === undefined} />
       {children}
     </View>
   );
