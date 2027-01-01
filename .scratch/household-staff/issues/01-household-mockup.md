@@ -28,4 +28,4 @@ The staff character view is already approved (characters ticket 01) and is reuse
 
 **2027-01-01, mockup ready for review.** `plans/v2/mockups/15-household.html`. Open it in a browser; the buttons beside the phone jump to each screen, and `?s=trouble` (or any screen key) links to one. **Not approved yet**, so tickets 02 to 18 stay blocked and this file is not marked complete.
 
-To review in a fresh session: open this ticket and the mockup, and answer the nine points under "Please decide" in the mockup. After approval, record it here, revise tickets 02 to 18 for any change, and rename this file `_COMPLETED`.
+To review in a fresh session: open this ticket and the mockup, and answer the points under "Please decide" in the mockup. After approval, record it here, revise tickets 02 to 18 for any change, and rename this file `_COMPLETED`.

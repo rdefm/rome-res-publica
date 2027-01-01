@@ -96,19 +96,22 @@ aside li{margin-bottom:6px}
     <li><b>Where the Household row sits.</b> Drawn under Family, after the relatives and above the family tree.</li>
     <li><b>How a search is made.</b> Drawn: a button in the Household sheet spends the block at once and the candidates are there at once. The same choice would also appear in the Season plan. The other way: plan it, and see them when the block is played.</li>
     <li><b>Where wages show in the forecast.</b> The bar shows one number today and has no breakdown. Drawn: tap Asses to open “Next season”.</li>
-    <li><b>Who is paid first</b> when money is short. Drawn: longest in your service first. Each card shows its place in the order.</li>
+    <li><b>Who is paid first</b> when money is short. Drawn: longest in your service first, stopping at the first man who cannot be paid. The other way: go on to cheaper men further down.</li>
     <li><b>Arrears.</b> Drawn: missed wages are not owed later. Being paid at the next season’s end is what keeps them.</li>
     <li><b>Which role a promoted client can take.</b> Drawn: any of the five or lieutenant, with skills set by the client’s kind (muscle is strong in Martial, and so on). Should the kind limit the choice instead?</li>
     <li><b>Provincial clients</b> cannot be promoted (assumed in ticket 12). Drawn that way.</li>
     <li><b>What helped a search.</b> Drawn: named above the candidates (a friendly leader, well-kept clients, army service).</li>
     <li><b>Client progress.</b> Drawn: “2 of 4 seasons attended” on every client in Rome, on their sheet only.</li>
+    <li><b>Hires per search.</b> Drawn: hiring one sends the other candidates away, lieutenants too.</li>
+    <li><b>Assigned to nobody.</b> Drawn: a tutor, bodyguard or adviser can be left unassigned, and is still paid.</li>
+    <li><b>Empty roles.</b> The tutor’s search is drawn; every empty place opens it here. Other roles would work the same way.</li>
   </ol>
   <p>The staff character view is the approved one (mockup 14). Only its head and the staff actions are repeated here, to show assigning, dismissing and refusal.</p>
 </aside>
 
 <script>
 const $=i=>document.getElementById(i);
-let S='row',filled=false;
+let S='row',pick=2;
 
 /* ---------- people ---------- */
 const STAFF={
@@ -120,6 +123,10 @@ const STAFF={
 const ORDER=['tutor','bodyguard','steward','adviser','spymaster'];
 const LT=[{name:'Titus Mamilius',sub:'Martial 7 · served in Sicily',wage:7,ord:6}];
 
+const CANDS=[['Kleon of Rhegion','Greek · 54',[8,1,4],8,['Silver Tongue','Pious'],false],
+    ['Livius, a freedman','Freedman · 33',[6,2,3],5,['Patient'],false],
+    ['Herakleides of Thurii','Greek · 41',[9,0,5],9,['Sharp Mind'],true]];
+
 /* ---------- frame ---------- */
 function frame(body,{sheet,title,tab='Domus',sec='FAMILY',hot=false,asses=210,net='+14',over}={}){
  const secs=tab==='Domus'?['HOUSE','FAMILY','CLIENTS']:tab==='Roma'?['SENATE','OFFICES','PEOPLE']:['MAP','ARMIES','HOLDINGS'];
@@ -128,7 +135,7 @@ function frame(body,{sheet,title,tab='Domus',sec='FAMILY',hot=false,asses=210,ne
   <div id="sections">${secs.map(s=>`<span class="${s===sec?'on':''}">${s}${s===sec&&hot?'<i class="dot"></i>':''}</span>`).join('')}</div>
   <div id="body">${body}</div>
   <div id="tabs">${['Domus','Roma','Orbis'].map(t=>`<span class="${t===tab?'on':''}">${t.toUpperCase()}</span>`).join('')}</div>
-  ${sheet?`<div id="scrim"></div><div id="sheet"><h2>${title}</h2><div id="in">${sheet}</div><button id="close" onclick="go('${S.startsWith('client')||S==='promote'?'client':'row'}')">Close</button></div>`:''}
+  ${sheet?`<div id="scrim"></div><div id="sheet"><h2>${title}</h2><div id="in">${sheet}</div><button id="close" onclick="go('${S.startsWith('client')||S==='promote'||S==='replaceB'?'client':'row'}')">Close</button></div>`:''}
   ${over?`<div id="over">${over}</div>`:''}`}
 
 const srow=(t,s,hot,to)=>`<button class="srow${hot?' hot':''}" ${to?`onclick="go('${to}')"`:''}><span class="m"><b>${t}</b><small>${s}</small></span>${hot?'<span class="dot"></span>':''}<i>›</i></button>`;
@@ -142,11 +149,11 @@ const roma=()=>`<h1 class="scr">ROMA</h1>`+srow('The consuls’ commands','Offic
 /* ---------- household sheet ---------- */
 function card(k,o={}){const p=STAFF[k];
  const cls=o.state?' '+o.state:'';
- const tag={unpaid:'UNPAID · loyalty falling',leaving:'LEAVES AT SEASON’S END if unpaid',away:'AWAY AT WAR · no household bonus'}[o.state];
- return `<button class="card${cls}" onclick="go('${o.to||'person'}')"><span class="face" aria-hidden="true">${p.ic}</span><span class="m"><span class="sm">${p.role.toUpperCase()}</span><b>${p.name}</b><span class="sm" style="${o.state==='away'?'text-decoration:line-through':''}">${o.who||p.who}</span>${tag?`<br><span class="tag ${o.state}">${tag}</span>`:''}</span><span class="sm" style="text-align:right">${p.wage} a season<br>paid ${['','1st','2nd','3rd','4th','5th'][p.ord]}</span></button>`}
+ const tag={unpaid:'UNPAID · loyalty falling',leaving:'ABOUT TO LEAVE · stays if paid',away:'AWAY AT WAR · no household bonus'}[o.state];
+ return `<button class="card${cls}" onclick="go('person')"><span class="face" aria-hidden="true">${p.ic}</span><span class="m"><span class="sm">${p.role.toUpperCase()}</span><b>${p.name}</b><span class="sm" style="${o.state==='away'?'text-decoration:line-through':''}">${o.who||p.who}</span>${tag?`<br><span class="tag ${o.state}">${tag}</span>`:''}</span><span class="sm" style="text-align:right">${p.wage} a season<br>paid ${['','1st','2nd','3rd','4th','5th'][p.ord]}</span></button>`}
 const empty=k=>`<div class="card empty"><span class="face" aria-hidden="true" style="opacity:.35">${STAFF[k].ic}</span><span class="m"><b>No ${STAFF[k].role.toLowerCase()}</b><span class="sm">${STAFF[k].does}</span></span><button class="btn" onclick="go('search')">Search</button></div>`;
 const ltCard=(l,o={})=>`<button class="card${o.state?' '+o.state:''}" onclick="go('person')"><span class="face" aria-hidden="true">⚔️</span><span class="m"><b>${l.name}</b><span class="sm">${l.sub}</span>${o.state==='away'?'<br><span class="tag away">AWAY · prefect under Ap. Claudius</span>':''}</span><span class="sm" style="text-align:right">${l.wage} a season<br>paid 6th</span></button>`;
-const lts=(list)=>`<h3>LIEUTENANTS ⓘ</h3>${list||'<div class="sm" style="margin-bottom:6px">None. A lieutenant is a soldier in your service who can take an officer’s post.</div>'}<button class="btn" onclick="go('search')" style="width:100%">Search for a lieutenant · a block and 20 Asses</button>`;
+const lts=(list)=>`<h3>LIEUTENANTS ⓘ</h3>${list||'<div class="sm" style="margin-bottom:6px">None. A lieutenant is a soldier in your service who can take an officer’s post.</div>'}<button class="btn" onclick="go('searchLt')" style="width:100%">Search for a lieutenant · a block and 20 Asses</button>`;
 const head=(w)=>`<div class="sm" style="margin-bottom:8px">Wages ${w} Asses a season · a search costs a block and 20 Asses</div>`;
 
 /* ---------- character head ---------- */
@@ -156,68 +163,77 @@ const act=(t,s,r,to,off)=>`<button class="row${off?' off':''}" ${off?'disabled':
 /* ---------- screens ---------- */
 const SCREENS={
 row:['Household row, no mark','Domus → Family. No gold: nothing needs you.',()=>frame(family('3 of 5 roles · 1 lieutenant · wages 28',false,'part'))],
-rowHot:['Household row, gold mark','Gold border and dot when someone is unpaid, about to leave, or candidates are waiting. The summary says which.',()=>frame(family('<span class="bad" style="color:#d9635a">Sosias will leave unless paid</span> · 1 unpaid',true,'trouble'),{hot:true,asses:9,net:'-35'})
+rowHot:['Household row, gold mark','Gold border and dot when someone is unpaid, about to leave, or candidates are waiting. The summary says which.',()=>frame(family('<span class="bad" style="color:#d9635a">Sosias is about to leave</span> · 3 unpaid',true,'trouble'),{hot:true,asses:9,net:'-36'})
   ],
 rowCand:['Row: candidates waiting','The gold mark while candidates wait. They leave at the season’s end.',()=>frame(family('3 tutors waiting · gone at season’s end',true,'search3'),{hot:true})],
 empty:['Sheet, empty','Five places, each saying what it does.',()=>frame(family('No staff',false,'empty'),{title:'Household',sheet:head(0)+ORDER.map(empty).join('')+lts()})],
 part:['Sheet, partly filled','',()=>frame(bg(),{title:'Household',sheet:head(28)+card('tutor')+card('bodyguard')+card('steward')+empty('adviser')+empty('spymaster')+lts(ltCard(LT[0]))})],
 full:['Sheet, full','“Paid 1st…” is the order wages are paid if money runs short.',()=>frame(bg(),{title:'Household',sheet:head(47)+ORDER.map(k=>card(k)).join('')+lts(ltCard(LT[0]))})],
-trouble:['Unpaid, leaving, away','Unpaid: gold edge and label. About to leave: red frame. Away at war: grey-blue, bonus struck through.',()=>frame(family('Sosias will leave unless paid · 1 unpaid',true,'trouble'),{hot:true,asses:9,net:'-35',title:'Household',sheet:
-  `<div class="warn" style="margin:0 0 8px">⚠ Wages of 47 are due at season’s end and you will have 21. Philon and Sosias will be paid, and Sosias stays. The other four will not be.</div>`
+trouble:['Unpaid, leaving, away','Unpaid: gold edge and label. About to leave: red frame. Away at war: grey-blue, bonus struck through.',()=>frame(family('Sosias is about to leave · 3 unpaid',true,'trouble'),{hot:true,asses:9,net:'-36',title:'Household',sheet:
+  `<div class="warn" style="margin:0 0 8px">⚠ Wages of 47 are due at season’s end and you will have 20. Philon and Sosias will be paid, and Sosias stays. The other four will not be.</div>`
   +card('tutor')+card('steward',{state:'leaving'})+card('bodyguard',{state:'unpaid'})+card('adviser',{state:'unpaid'})+card('spymaster',{state:'unpaid'})
   +lts(ltCard(LT[0],{state:'away'}))})],
-away:['A bodyguard away at war','He holds a post, so he guards nobody until he is home.',()=>frame(bg(),{title:'Household',sheet:head(47)+card('tutor')+card('bodyguard',{state:'away',who:'Guards Lucius · +2 Martial'})+card('steward')+card('adviser')+card('spymaster')+lts(ltCard(LT[0]))})],
+away:['A bodyguard away at war','He holds a post, so he guards nobody until he is home.',()=>frame(bg(),{title:'Household',sheet:head(47)+card('tutor')+card('bodyguard',{state:'away'})+card('steward')+card('adviser')+card('spymaster')+lts(ltCard(LT[0]))})],
 
 search:['Search: the cost','Before anything is spent.',()=>frame(bg(),{title:'Search for a tutor',sheet:
   `<div class="it">A learned freedman, or a Greek from southern Italy. Few houses in Rome keep such a man.</div>
   <div class="box"><div class="line"><span>Cost</span><b>1 block and 20 Asses</b></div><div class="line"><span>You will see</span><b>3 candidates</b></div><div class="line"><span>They wait until</span><b>season’s end</b></div></div>
-  <div class="box"><div class="sm">Would bring better candidates:</div><div class="line"><span>Fabius is friendly</span><b class="good">helps</b></div><div class="line"><span>Two clients well looked after</span><b class="good">helps</b></div><div class="line"><span>Army service in the house</span><span class="sm">not for a tutor</span></div></div>
+  <div class="box"><div class="sm">Would bring better candidates:</div><div class="line"><span>Fabius is friendly</span><b class="good">helps</b></div><div class="line"><span>Two clients well looked after</span><b class="good">helps</b></div><div class="line"><span>Army service in the house</span><span class="sm">none yet</span></div></div>
   <button class="ask" onclick="go('search3')">SEARCH</button>`})],
 search3:['Candidates compared','Skill, wage and visible traits side by side. One has something hidden. All can be turned down.',()=>frame(bg(),{title:'Three tutors',sheet:
   `<div class="sm" style="margin-bottom:6px">Better for: Fabius’s goodwill, two well-kept clients. Gone at season’s end.</div><div class="cols">`
-  +[['Philon of Tarentum','Greek · 54',[8,1,4],8,['Silver Tongue','Pious'],false],
-    ['Livius, a freedman','Freedman · 33',[6,2,3],5,['Patient'],false],
-    ['Herakleides of Thurii','Greek · 41',[9,0,5],9,['Sharp Mind'],true]].map(c=>
-   `<div class="col"><b class="n">${c[0]}</b><span class="sm">${c[1]}</span>${['Rhetoric','Martial','Intrigus'].map((s,i)=>`<div class="line"><span>${s}</span><b>${c[2][i]}</b></div>`).join('')}<div class="line" style="border-top:1px solid #b8a070"><span>Wage</span><b>${c[3]}</b></div>${c[4].map(t=>`<span class="trait">${t} ⓘ</span>`).join('')}${c[5]?'<span class="unclear">Something is not clear</span>':''}<button class="btn" onclick="go('replace')">Hire</button></div>`).join('')
+  +CANDS.map((c,n)=>
+   `<div class="col"><b class="n">${c[0]}</b><span class="sm">${c[1]}</span>${['Rhetoric','Martial','Intrigus'].map((s,i)=>`<div class="line"><span>${s}</span><b>${c[2][i]}</b></div>`).join('')}<div class="line" style="border-top:1px solid #b8a070"><span>Wage</span><b>${c[3]}</b></div>${c[4].map(t=>`<span class="trait">${t} ⓘ</span>`).join('')}${c[5]?'<span class="unclear">Something is not clear</span>':''}<button class="btn" onclick="pick=${n};go('replace')">Hire</button></div>`).join('')
   +`</div><button class="plain" onclick="go('row')">Turn them all down</button><div class="sm" style="text-align:center;margin-top:4px">The block and the Asses are not returned.</div>`})],
-replace:['Hiring into a filled role','Asked before anyone is sent away.',()=>frame(bg(),{title:'Replace your tutor?',sheet:
+replace:['Hiring into a filled role','Asked before anyone is sent away.',()=>{const c=CANDS[pick],short=c[0].split(/,| of /)[0];frame(bg(),{title:'Replace your tutor?',sheet:
   `<div class="it">You have a tutor. A house keeps one.</div>
   <div class="cols" style="grid-template-columns:1fr 1fr;margin-top:8px"><div class="col"><span class="sm">LEAVES</span><b class="n">Philon of Tarentum</b><div class="line"><span>Rhetoric</span><b>8</b></div><div class="line"><span>Wage</span><b>8</b></div><div class="line"><span>Loyalty</span><b>52</b></div></div>
-  <div class="col"><span class="sm">ARRIVES</span><b class="n">Herakleides of Thurii</b><div class="line"><span>Rhetoric</span><b>9</b></div><div class="line"><span>Wage</span><b>9</b></div><div class="line"><span>Loyalty</span><b>60</b></div><span class="unclear">Something is not clear</span></div></div>
-  <div class="box"><div class="sm">Herakleides takes over Lucius’s lessons. The other candidates leave.</div></div>
-  <button class="ask" onclick="go('full')">HIRE HERAKLEIDES</button><button class="plain" onclick="go('search3')">Keep Philon</button>`})],
+  <div class="col"><span class="sm">ARRIVES</span><b class="n">${c[0]}</b><div class="line"><span>Rhetoric</span><b>${c[2][0]}</b></div><div class="line"><span>Wage</span><b>${c[3]}</b></div><div class="line"><span>Loyalty</span><b>60</b></div>${c[5]?'<span class="unclear">Something is not clear</span>':''}</div></div>
+  <div class="box"><div class="sm">${short} takes over Lucius’s lessons. The other candidates leave.</div></div>
+  <button class="ask" onclick="go('full')">HIRE ${short.toUpperCase()}</button><button class="plain" onclick="go('search3')">Keep Philon</button>`})}],
+
+searchLt:['Search for a lieutenant','The same cost. Several may be kept.',()=>frame(bg(),{title:'Search for a lieutenant',sheet:
+  `<div class="it">An old soldier who can take an officer’s post.</div>
+  <div class="box"><div class="line"><span>Cost</span><b>1 block and 20 Asses</b></div><div class="line"><span>You will see</span><b>3 candidates</b></div><div class="line"><span>They wait until</span><b>season’s end</b></div></div>
+  <button class="ask" onclick="go('ltCands')">SEARCH</button>`})],
+ltCands:['Lieutenants compared','No one is replaced: a lieutenant takes no role place.',()=>frame(bg(),{title:'Three soldiers',sheet:
+  `<div class="cols">`+[['Aulus Caedicius',[1,8,2],9,'Aggressive'],['Manius Otacilius',[3,6,2],6,'Cautious'],['Spurius Carvilius',[2,7,4],8,'Ambitious']].map(c=>`<div class="col"><b class="n">${c[0]}</b><span class="sm">Has served</span>${['Rhetoric','Martial','Intrigus'].map((k,i)=>`<div class="line"><span>${k}</span><b>${c[1][i]}</b></div>`).join('')}<div class="line" style="border-top:1px solid #b8a070"><span>Wage</span><b>${c[2]}</b></div><span class="trait">${c[3]} ⓘ</span><button class="btn" onclick="go('full')">Hire</button></div>`).join('')+`</div><button class="plain" onclick="go('row')">Turn them all down</button>`})],
+replaceB:['Promotion into a filled role','The same question as for a hire.',()=>frame(`<h1 class="scr">DOMUS SERGIA</h1>`,{sec:'CLIENTS',title:'Replace your bodyguard?',sheet:
+  `<div class="cols" style="grid-template-columns:1fr 1fr"><div class="col"><span class="sm">LEAVES</span><b class="n">Gnaeus Vettius</b><div class="line"><span>Martial</span><b>6</b></div><div class="line"><span>Wage</span><b>7</b></div></div><div class="col"><span class="sm">ARRIVES</span><b class="n">Quintus Afer</b><div class="line"><span>Martial</span><b>6</b></div><div class="line"><span>Wage</span><b>6</b></div></div></div>
+  <div class="box"><div class="sm">Quintus takes over guarding Lucius.</div></div>
+  <button class="ask" onclick="go('full')">REPLACE VETTIUS</button><button class="plain" onclick="go('promote')">Keep Vettius</button>`})],
 
 person:['Staff actions','From the approved character view: move, dismiss, learn the ambition.',()=>frame(bg(),{title:'Philon of Tarentum',sheet:
   who(STAFF.tutor,'Tutor · 54 · teaches Lucius · wage 8 a season','At home · free')
   +`<h3>WHAT YOU CAN DO</h3>`+act('Change whom he teaches','Now: Lucius','free','assign')+act('Dismiss','Ends the wage','','dismiss')+act('Find out what he wants','Talk with him','a block','person')})],
 assign:['Assign a tutor','Only the young can be taught. Others are greyed with the reason.',()=>frame(bg(),{title:'Whom shall Philon teach?',sheet:
-  act('Lucius · 19 ✓','Now · lesson odds 85%','current','assign')+act('Marcus the younger · 9','Lesson odds 60% → 85%','free','assigned')
+  act('Lucius · 19 ✓','Now · lesson odds 95%','current','assign')+act('Marcus the younger · 9','Lesson odds 85% → 95%','free','assigned')
   +act('Aurelia · 38','Too old for lessons','','',true)+act('Nobody','He waits; you still pay him','','assigned')})],
 assigned:['Reassigned','The bonus moves at once.',()=>frame(bg(),{title:'Philon of Tarentum',sheet:
   who(STAFF.tutor,'Tutor · 54 · teaches Marcus the younger · wage 8 a season','At home · free')
-  +`<div class="box"><div class="line"><span>Marcus the younger, lesson odds</span><b class="good">60% → 85%</b></div><div class="line"><span>Lucius, lesson odds</span><b class="bad">85% → 60%</b></div></div>`})],
+  +`<div class="box"><div class="line"><span>Marcus the younger, lesson odds</span><b class="good">85% → 95%</b></div><div class="line"><span>Lucius, lesson odds</span><b class="bad">95% → 85%</b></div></div>`})],
 assignB:['Assign a bodyguard or adviser','Anyone in the family, including you. Same list for the adviser, showing Rhetoric.',()=>frame(bg(),{title:'Whom shall Vettius guard?',sheet:
   act('Marcus (you)','Martial 3 → 5','free','assignB')+act('Lucius ✓','Now · Martial 10','current','assignB')+act('Aurelia','Martial 1 → 3','free','assignB')+act('Gaius','Captive in Carthage','','',true)+act('Nobody','He waits; you still pay him','','assignB')})],
 refuse:['A refusal','Only the Defiant. Odds and reasons first, nothing spent.',()=>frame(bg(),{title:'Move Vettius to Aurelia?',sheet:
-  `<div class="box"><div class="line"><span>Chance he agrees</span><b>45%</b></div><div class="line"><span>Base</span><b>80</b></div><div class="line"><span>Defiant</span><b class="bad">−40</b></div><div class="line"><span>Devoted to Lucius</span><b class="bad">−5</b></div><div class="line"><span>Wages paid on time</span><b class="good">+10</b></div></div>
+  `<div class="box"><div class="line"><span>Chance he agrees</span><b>25%</b></div><div class="line"><span>Base, as he is Defiant</span><b>60</b></div><div class="line"><span>It goes against what he wants</span><b class="bad">−35</b></div></div>
   <div class="box" style="border-left:4px solid #8b1a1a"><b style="font:700 13px Georgia">“I swore to keep the boy. Find the lady another man.”</b><div class="sm">Nothing was spent. The answer stands until next season unless the odds change.</div></div>`})],
 dismiss:['Dismissing','What ends, said before.',()=>frame(bg(),{title:'Dismiss Philon?',sheet:
-  `<div class="box"><div class="line"><span>Lucius, lesson odds</span><b class="bad">85% → 60%</b></div><div class="line"><span>Wages a season</span><b class="good">47 → 39</b></div></div><div class="warn">He will not come back.</div>
+  `<div class="box"><div class="line"><span>Lucius, lesson odds</span><b class="bad">95% → 85%</b></div><div class="line"><span>Wages a season</span><b class="good">47 → 39</b></div></div><div class="warn">He will not come back.</div>
   <button class="ask" onclick="go('part')">DISMISS HIM</button><button class="plain" onclick="go('person')">Keep him</button>`})],
 
 skill:['Bonus: skill breakdown','The staff member is named. Away, his line stays but counts nothing.',()=>frame(bg(),{title:'Lucius Sergius Silus',sheet:
   `<h3 style="margin-top:0">MARTIAL · AT HOME</h3><div class="box"><div class="line"><span>Base</span><b>4</b></div><div class="line"><span>Soldier Born</span><b class="good">+4</b></div><div class="line"><span>Vettius, bodyguard</span><b class="good">+2</b></div><div class="line sum"><span>Martial (never above 10)</span><b>10</b></div></div>
   <h3>MARTIAL · WHILE VETTIUS IS AT WAR</h3><div class="box"><div class="line"><span>Base</span><b>4</b></div><div class="line"><span>Soldier Born</span><b class="good">+4</b></div><div class="line"><span class="sm">Vettius, bodyguard: away with the army</span><span class="sm">+0</span></div><div class="line sum"><span>Martial</span><b>8</b></div></div>
-  <h3>A HIDDEN TRAIT ON A CANDIDATE OR HIRE</h3><div class="box"><div class="line"><span>Base</span><b>6</b></div><div class="line"><span>Sharp Mind</span><b class="good">+3</b></div><div class="line"><span class="it">Something is not clear</span><b>−1</b></div><div class="line sum"><span>Rhetoric</span><b>8</b></div></div>`})],
+  <h3>A HIDDEN TRAIT ON A CANDIDATE OR HIRE</h3><div class="box"><div class="line"><span>Base · <span class="it">something is not clear</span></span><b>7</b></div><div class="line"><span>Sharp Mind</span><b class="good">+2</b></div><div class="line sum"><span>Rhetoric</span><b>9</b></div></div>`})],
 lesson:['Bonus: lesson odds','The Season plan’s lesson choice.',()=>frame(bg(),{title:'Season plan · morning',sheet:
-  `<div class="card"><span class="m"><b>Teach Lucius the sword</b><span class="sm">Martial +1 · 85% chance · The lesson may not take</span><div class="line sm"><span>Base 60 · Lesson corner +10 · Philon, tutor +15</span></div></span></div>`})],
-odds:['Bonus: political odds','The adviser’s Rhetoric is inside the skill; the direct help is its own line. Speeches, canvassing, favours, petitions.',()=>frame(roma(),{tab:'Roma',sec:'OFFICES',title:'Petition for military tribune',sheet:
-  `<div class="box"><div class="line"><span>Chance Ap. Claudius grants it</span><b>58%</b></div><div class="line"><span>Base</span><b>30</b></div><div class="line"><span>Martial 10</span><b class="good">+20</b></div><div class="line"><span>His regard −30</span><b class="bad">−6</b></div><div class="line"><span>Your Dignitas</span><b class="good">+6</b></div><div class="line"><span>Decimus, adviser</span><b class="good">+8</b></div></div>
-  <div class="sm" style="margin-top:6px">The same line appears only for the person he advises.</div>
+  `<div class="card"><span class="m"><b>Teach Lucius the sword</b><span class="sm">Martial +1 · 95% chance · The lesson may not take</span><div class="line sm"><span>Base 60 · A corner for lessons +25 · Philon, tutor +10</span></div></span></div>`})],
+odds:['Bonus: political odds','The adviser’s Rhetoric is inside the skill; the direct help is its own line. Speeches, canvassing, favours, petitions.',()=>frame(roma(),{tab:'Roma',sec:'OFFICES',title:'Lucius: military tribune',sheet:
+  `<div class="box"><div class="line"><span>Chance Ap. Claudius grants it</span><b>76%</b></div><div class="line"><span>Base</span><b>20</b></div><div class="line"><span>Lucius’s Martial 10</span><b class="good">+40</b></div><div class="line"><span>His regard −30</span><b class="bad">−8</b></div><div class="line"><span>Your Dignitas</span><b class="good">+6</b></div><div class="line"><span>A year’s service</span><b class="good">+5</b></div><div class="line"><span>Military tribune</span><b class="good">+5</b></div><div class="line"><span>Decimus, adviser</span><b class="good">+8</b></div></div>
+  <div class="sm" style="margin-top:6px">Here Decimus advises Lucius. The line appears only for the person advised.</div>
   <h3>LEARNING AN AMBITION</h3><div class="box"><div class="line"><span>Chance you learn more</span><b>70%</b></div><div class="line"><span>Base 45 · Decimus, adviser +15 · Teucer, spymaster +10</span></div></div>`})],
 intel:['Bonus: espionage and attacks','Spymaster on gathering and in your Intrigus; bodyguard on an attack.',()=>frame(roma(),{tab:'Roma',sec:'PEOPLE',title:'Gather intelligence',sheet:
-  `<div class="box"><div class="line"><span>Marcus (you) · Intrigus 6</span><b>61%</b></div><div class="line sm"><span>Base 4 · Teucer, spymaster +2 in the skill</span></div><div class="line sm"><span>Teucer’s net: +8% to the odds</span></div></div>
-  <h3>AN ATTACK ON YOU (EVENT CHOICE)</h3><div class="box"><div class="line"><b>Face them in the street</b><b>66%</b></div><div class="line sm"><span>Martial 5 · Vettius at your side +15</span></div></div>`})],
+  `<div class="box"><div class="line"><span>Marcus (you) · Intrigus 6</span><b>69%</b></div><div class="line sm"><span>Intrigus: own 4 · Teucer, spymaster +2</span></div><div class="line sm"><span>Base 25 · Intrigus 6 +36 · Teucer’s network +8</span></div></div>
+  <h3>AN ATTACK ON YOU, IF VETTIUS GUARDS YOU</h3><div class="box"><div class="line"><b>Face them in the street</b><b>66%</b></div><div class="line sm"><span>Martial 5, with his +2 · Vettius at your side +15</span></div></div><div class="sm">Guarding someone else, as now, he changes nothing here.</div>`})],
 forecast:['Income: forecast','Tap Asses in the bar. The steward and wages are their own lines.',()=>frame(bg(),{title:'Next season',sheet:
   `<div class="box"><div class="line"><span>House, shops, investments</span><b class="good">+49</b></div><div class="line"><span>Sosias, steward</span><b class="good">+12</b></div><div class="line"><span>Wages (6)</span><b class="bad">−47</b></div><div class="line sum"><span>Asses</span><b class="good">+14</b></div></div>
   <div class="sm" style="margin-top:6px">Provinces are paid apart, as now.</div>
@@ -225,10 +241,10 @@ forecast:['Income: forecast','Tap Asses in the bar. The steward and wages are th
 report:['Income: season report','Wages, the steward, and who went unpaid or left.',()=>frame(bg(),{over:
   `<h2 style="text-align:center;color:#c9a84c">Autumn ends</h2><div class="it" style="color:#9c8e7e;text-align:center;margin-bottom:10px">Philon records the season.</div>
   <div class="line" style="color:#d9635a">Sosias has gone. He was warned unpaid last season and was not paid.</div>
-  <div class="line">Decimus Aufidius and Teucer went unpaid. Their loyalty falls.</div>
+  <div class="line">Vettius, Decimus Aufidius, Teucer and Titus went unpaid. Their loyalty falls.</div>
   <div class="line">Teucer says he will go unless he is paid next season.</div>
   <div class="line">Something about Herakleides comes out: he is a Heavy Drinker.</div><br>
-  <div class="line"><span>Income</span><b class="up">+49</b></div><div class="line"><span>Steward</span><b class="up">+5</b></div><div class="line"><span>Wages paid</span><b class="down">−22</b></div><div class="line"><span>Asses</span><b class="up">+32</b></div>
+  <div class="line"><span>Income</span><b class="up">+49</b></div><div class="line"><span>Steward</span><b class="up">+5</b></div><div class="line"><span>Wages paid</span><b class="down">−8</b></div><div class="line"><span>Asses</span><b class="up">+46</b></div>
   <button class="ask" onclick="go('rowHot')">CONTINUE</button>`})],
 
 client:['Client, not yet eligible','Progress on the client’s own sheet.',()=>frame(`<h1 class="scr">DOMUS SERGIA</h1>`+srow('Quintus Afer','Muscle · attended',false,'client')+srow('Numerius Plautus','Voting · waiting to be received',true),{sec:'CLIENTS',title:'Quintus Afer',sheet:
@@ -243,28 +259,28 @@ promote:['Promoting a client','Lost and gained, before agreeing. Choosing a fill
   `<div class="sm">As:</div><div>${['Bodyguard (filled)','Lieutenant','Tutor (filled)','Steward (filled)','Adviser (filled)','Spymaster (filled)'].map((r,i)=>`<span class="tag" style="margin-right:4px;${i===0?'background:#2a1f0e;color:#e8dcc8':''}">${r}</span>`).join('')}</div>
   <h3>YOU LOSE</h3><div class="box"><div class="line"><span>His client bonus, Martial +1</span><b class="bad">gone</b></div><div class="line"><span>His vote in the Assembly</span><b class="bad">gone</b></div></div>
   <h3>YOU GAIN</h3><div class="box"><div class="line"><span>Skills</span><b>Rhet 2 · Mart 6 · Intr 3</b></div><div class="line"><span>Adds to whom he guards</span><b class="good">+2 Martial</b></div><div class="line"><span>Loyalty</span><b class="good">starts at 85</b></div><div class="line"><span>A client place</span><b class="good">freed</b></div><div class="line"><span>Wage</span><b class="bad">6 a season</b></div></div>
-  <button class="ask" onclick="go('replace')">REPLACE VETTIUS WITH QUINTUS</button><button class="plain" onclick="go('clientReady')">Keep him as a client</button>`})],
+  <button class="ask" onclick="go('replaceB')">REPLACE VETTIUS WITH QUINTUS</button><button class="plain" onclick="go('clientReady')">Keep him as a client</button>`})],
 
 consul:['Officers: a consul’s posts','Roma → Offices. Kinsmen, lieutenants and staff who have served. Anyone who cannot go says why.',()=>frame(`<div class="dark"><h3>THE CONSULS’ COMMANDS ⓘ</h3><b style="font:700 13px Cinzel,Georgia">Ap. Claudius Pulcher</b><div class="sm">War chest 400 Asses · 3 seasons left</div>
-  <div class="man"><b>Titus Mamilius</b> <span class="sm">Lieutenant · Martial 7</span><br><button class="btn" onclick="go('consulDone')">Petition for tribune (52%)</button><button class="btn">As a favour (77%)</button><br><button class="btn" onclick="go('consulDone')">Petition for prefect (52%)</button><button class="btn">As a favour (77%)</button><div class="sm bad" style="color:#c09090">Legate: only a senator may be legate.</div></div>
-  <div class="man"><b>Gnaeus Vettius</b> <span class="sm">Your bodyguard · Martial 6</span><br><button class="btn">Petition for tribune (48%)</button><div class="sm">While away he gives Lucius no +2. · Chance he agrees 45% (Defiant)</div></div>
-  <div class="man"><b>Lucius</b> <span class="sm">Son · Martial 10</span><br><button class="btn">Petition for tribune (58%)</button></div>
+  <div class="man"><b>Titus Mamilius</b> <span class="sm">Lieutenant · Martial 7</span><br><button class="btn" onclick="go('consulDone')">Petition for tribune (56%)</button><button class="btn">As a favour (81%)</button><br><button class="btn" onclick="go('consulDone')">Petition for prefect (51%)</button><button class="btn">As a favour (76%)</button><div class="sm bad" style="color:#c09090">Legate: only a senator may be legate.</div></div>
+  <div class="man"><b>Gnaeus Vettius</b> <span class="sm">Your bodyguard · Martial 6</span><br><button class="btn">Petition for tribune (52%)</button><div class="sm">While away he gives Lucius no +2. · Chance he agrees 60% (Defiant)</div></div>
+  <div class="man"><b>Lucius</b> <span class="sm">Son · Martial 10</span><br><button class="btn">Petition for tribune (68%)</button></div>
   <div class="man off"><b>Sosias</b> <span class="sm">Steward</span><div class="sm">He has not served with the legions.</div></div></div>
   <button class="btn" style="color:#f0ebe0;background:#342e26" onclick="go('consulOwn')">If a man of your house is consul ›</button>`,{tab:'Roma',sec:'OFFICES'})],
 consulDone:['Officer appointed','He is away: no post or bonus at home.',()=>frame(`<div class="dark"><h3>THE CONSULS’ COMMANDS ⓘ</h3><b style="font:700 13px Cinzel,Georgia">Ap. Claudius Pulcher</b><div class="sm">Titus Mamilius: military tribune · <span class="tag away">AWAY AT WAR</span></div>
   <div class="man off"><b>Titus Mamilius</b><div class="sm">Already holds a post.</div></div></div>`,{tab:'Roma',sec:'OFFICES'})],
-consulOwn:['Officers under your own consul','Named directly; full places and refusals are said.',()=>frame(`<div class="dark"><h3>THE CONSULS’ COMMANDS ⓘ</h3><b style="font:700 13px Cinzel,Georgia">Marcus Sergius Silus</b><div class="sm">Gaius: military tribune · Publius: military tribune</div>
+consulOwn:['Officers under your own consul','Named directly; full places and refusals are said.',()=>frame(`<div class="dark"><h3>THE CONSULS’ COMMANDS ⓘ</h3><b style="font:700 13px Cinzel,Georgia">Marcus Sergius Silus</b><div class="sm">Sextus: military tribune · Publius: military tribune</div>
   <div class="man"><b>Titus Mamilius</b> <span class="sm">Lieutenant · Martial 7</span><br><button class="btn" onclick="go('consulDone')">Name prefect</button><div class="sm">Military tribune: every place is filled. Legate: only a senator may be legate.</div></div>
   <div class="man off"><b>Gnaeus Vettius</b> <span class="sm">Your bodyguard</span><div class="sm">“I will not leave the boy.” He refused this season.</div></div></div>`,{tab:'Roma',sec:'OFFICES'})],
 governor:['Officers: a governor’s campaign','Orbis → Armies, the officer place. One place.',()=>frame(`<div class="dark"><h3>🛡 VOLUNTEER AS OFFICER</h3><div class="sm">Send someone of your house to serve under the commander. They face 3 decisions, and run the risk of wounds, capture or death.</div>
   <div class="man"><b>Lucius</b> <span class="sm">Son · 19 · Martial 10/10</span><br><button class="btn">Send him</button></div>
   <div class="man"><b>Titus Mamilius</b> <span class="sm">Lieutenant · Martial 7/10</span><br><button class="btn" onclick="go('away')">Send him</button></div>
-  <div class="man"><b>Gnaeus Vettius</b> <span class="sm">Bodyguard · Martial 6/10</span><br><button class="btn" onclick="go('away')">Send him</button><div class="sm">Lucius loses +2 Martial while he is away. Chance he agrees 45%.</div></div>
+  <div class="man"><b>Gnaeus Vettius</b> <span class="sm">Bodyguard · Martial 6/10</span><br><button class="btn" onclick="go('away')">Send him</button><div class="sm">Lucius loses +2 Martial while he is away. Chance he agrees 60%.</div></div>
   <div class="man off"><b>Sosias</b><div class="sm">He has not served with the legions.</div></div>
   <div class="man off"><b>Decimus Aufidius</b><div class="sm">Already holds a post with the consul.</div></div>
   <div class="man off"><b>Gaius</b><div class="sm">Captive in Carthage.</div></div></div>`,{tab:'Orbis',sec:'ARMIES'})]
 };
-const GROUPS={'DOMUS ROW':['row','rowHot','rowCand'],'HOUSEHOLD SHEET':['empty','part','full','trouble','away'],'SEARCH AND HIRE':['search','search3','replace'],'MANAGE':['person','assign','assigned','assignB','refuse','dismiss'],'BONUSES AND MONEY':['skill','lesson','odds','intel','forecast','report'],'PROMOTE A CLIENT':['client','clientReady','promote'],'LIEUTENANTS':['consul','consulDone','consulOwn','governor']};
+const GROUPS={'DOMUS ROW':['row','rowHot','rowCand'],'HOUSEHOLD SHEET':['empty','part','full','trouble','away'],'SEARCH AND HIRE':['search','search3','replace','searchLt','ltCands'],'MANAGE':['person','assign','assigned','assignB','refuse','dismiss'],'BONUSES AND MONEY':['skill','lesson','odds','intel','forecast','report'],'PROMOTE A CLIENT':['client','clientReady','promote','replaceB'],'LIEUTENANTS':['consul','consulDone','consulOwn','governor']};
 
 function go(k){S=k;SCREENS[k][2]();
  $('note').innerHTML=`<b>${SCREENS[k][0]}.</b> ${SCREENS[k][1]}`;
