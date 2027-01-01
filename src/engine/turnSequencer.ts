@@ -113,7 +113,7 @@ import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome, freePate
 import { closeCaseSeason } from './caseEngine';
 import { tendClients } from './clientEngine';
 import type { Character } from '../models/character';
-import { rollStrain } from './strainEngine';
+import { rollStrain, strainSources, passStrain } from './strainEngine';
 import type { BlockResult } from '../models/day';
 import { MONEY } from '../data/terms';
 
@@ -212,6 +212,8 @@ export function processSeason(state: GameState): {
   // 0. The pater's day — resolved against the season the player planned in,
   // before anything moves on.
   const strain = strainForecast(s);
+  // What everyone else goes through this season, noted while they hold it.
+  const pressures = strainSources(s);
   const atHome = paterAtHome(s) !== null;
   const free = freePater(s) !== null;
   const spent = resolveSeasonPlan(s, stream('seasonPlan'));
@@ -2324,6 +2326,13 @@ export function processSeason(state: GameState): {
       };
       events.push('A conspiracy against the Dictator has been set in motion.');
     }
+  }
+
+  // Strain on everyone but the pater, after every death this season.
+  {
+    const { family, clans, notices } = passStrain(s, pressures);
+    s = { ...s, family, clans };
+    events.push(...notices);
   }
 
   // Follow-up cards come due last, after every death this season.

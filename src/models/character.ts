@@ -13,6 +13,12 @@ export interface HeldTrait {
   from?: string;
 }
 
+/** Something that raised a person's strain, and the turn it did. */
+export interface StrainCause {
+  text: string;
+  turn: number;
+}
+
 export type AmbitionType = 'gain_dignitas' | 'protect_family' | 'personal_power';
 
 // ─── Military Overhaul M4 — captivity status ─────────────────────────────────
@@ -105,9 +111,12 @@ export interface Character {
   /** The years (negative = BC) he served with the legions. Absent = never. */
   warService?: number[];
 
-  // Carried only while this character is the pater. Absent = 0.
-  /** 0–100, built by busy seasons (dayEngine.strainForecast). */
+  /** 0–100. Absent = 0. The pater's is built by his day's blocks
+   *  (dayEngine.strainForecast), everyone else's by strainEngine.passStrain. */
   strain?: number;
+  /** What has lately raised it. */
+  strainCauses?: StrainCause[];
+  // Carried only while this character is the pater. Absent = 0.
   /** Seasons of illness still to pass. */
   illSeasons?: number;
 

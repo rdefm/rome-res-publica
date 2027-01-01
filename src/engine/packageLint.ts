@@ -90,6 +90,7 @@ const condition = z.discriminatedUnion('type', [
     option: z.enum(DAY_OPTION_IDS),
   }),
   obj({ type: z.literal('trait'), id: traitId, equals: z.boolean(), who: z.string().min(1).optional() }),
+  obj({ type: z.literal('strain'), op, value: z.number(), who: z.string().min(1).optional() }),
 ]);
 
 const caseValue = z.union([z.boolean(), z.number(), z.string()]);
@@ -360,13 +361,14 @@ function lintCityEvent(pkg: EventPackage, cities: Set<string>): string[] {
   return problems;
 }
 
-/** A trait condition may only ask about 'pater' or, on a card, a cast relative
+/** A trait or strain condition may only ask about 'pater' or, on a card, a cast relative
  *  or leader; the event's own conditions are read before anyone is cast. */
-function lintTraitWho(pkg: EventPackage): string[] {
+function lintWho(pkg: EventPackage): string[] {
   const roles = (pkg.cast ?? []).filter(r => r.from !== 'client').map(r => r.role);
   const check = (where: string, condition: PackageCondition, allowed: string[]) =>
-    (condition.type === 'trait' && condition.who !== undefined && !allowed.includes(condition.who)
-      ? [`${where}: a trait condition cannot ask about '${condition.who}'`] : []);
+    ((condition.type === 'trait' || condition.type === 'strain')
+      && condition.who !== undefined && !allowed.includes(condition.who)
+      ? [`${where}: a ${condition.type} condition cannot ask about '${condition.who}'`] : []);
   return [
     ...pkg.conditions.flatMap(c => check(pkg.id, c, ['pater'])),
     ...pkg.cards.flatMap(card => card.choices.flatMap(choice => [
@@ -421,7 +423,7 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
     unfilled(`${name} › favour`, [pkg.favour.label, pkg.favour.gains]);
   }
 
-  problems.push(...lintTraitWho(pkg));
+  problems.push(...lintWho(pkg));
   problems.push(...lintCaseFile(pkg));
   problems.push(...lintCityEvent(pkg, refs.effects.city));
 

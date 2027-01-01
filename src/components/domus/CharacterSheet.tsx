@@ -11,6 +11,7 @@ import { canEverServe, serveBarrier } from '../../engine/officerEngine';
 import { characterPortraitSubject } from '../../engine/portraitEngine';
 import PersonSheet from '../person/PersonSheet';
 import CharacterView, { ActionRow, SectionHeading } from '../person/CharacterView';
+import { recentCauses, dangerText } from '../../engine/strainEngine';
 import PortraitRoundel from '../shared/PortraitRoundel';
 import ConfirmModal from '../shared/ConfirmModal';
 import PlayerAmbitionTracker from './PlayerAmbitionTracker';
@@ -22,7 +23,7 @@ const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
 function useViewState() {
   useGameStore(useShallow(s => [
     s.family, s.fides, s.denarii, s.trainedThisSeason, s.cities, s.armies,
-    s.commands, s.clans, s.wars, s.year, s.tribuneHolder, s.gensName,
+    s.commands, s.clans, s.wars, s.year, s.tribuneHolder, s.gensName, s.turnNumber,
   ]));
   return useGameStore.getState();
 }
@@ -110,7 +111,9 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
         ]}
         status={characterStatus(state, character)}
         person={character}
-        strain={character.isPlayer ? character.strain ?? 0 : undefined}
+        strain={character.strain ?? 0}
+        strainCauses={recentCauses(character, state.turnNumber)}
+        strainWarning={character.isPlayer ? dangerText() : undefined}
         onClose={onClose}
       >
         {character.isPlayer

@@ -8,7 +8,18 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
 import { listBlockOptions, strainForecast, strainText } from '../src/engine/dayEngine';
-import { rollStrain } from '../src/engine/strainEngine';
+import { rollStrain, recentCauses } from '../src/engine/strainEngine';
+import { findPerson } from '../src/engine/traitEngine';
+import { applyEffectString } from '../src/engine/resourceEngine';
+import { evalCondition } from '../src/engine/eventEngine';
+import { describeEffectLines } from '../src/engine/actionImpactText';
+import { lintPackage } from '../src/engine/packageLint';
+import { gameEffectRefs } from '../src/engine/lintRefs';
+import { ageAndProcessMortality } from '../src/engine/reputationEngine';
+import { applySuccession } from '../src/engine/inheritanceEngine';
+import { EVENT_PACKAGES } from '../src/data/packages';
+import { CONDITION_TYPES, newCondition, changeStrainEffect, describeEffect } from '../tools/event-tool/model';
+import { sampleState } from '../tools/event-tool/sample';
 import { getIllnessReduction } from '../src/engine/houseEngine';
 import { viewCard } from '../src/engine/cardRunner';
 import { generateAgenda } from '../src/engine/agendaEngine';
@@ -226,4 +237,214 @@ describe('a bench and herb beds in the garden', () => {
     furnish();
     expect(fellIll()).toBeLessThan(20);
   });
+});
+
+// Characters ticket 07 — relatives and clan leaders carry strain too.
+
+const relative = () => store().family.find(c => c.role === 'son' && c.age >= 17)!;
+const leader = () => store().clans[0].leaders[0];
+const anyone = (id: string) => findPerson(store(), id)!;
+
+const setAnyone = (id: string, patch: object) =>
+  useGameStore.setState({
+    family: store().family.map(c => (c.id === id ? { ...c, ...patch } : c)),
+    clans: store().clans.map(clan => ({
+      ...clan, leaders: clan.leaders.map(l => (l.id === id ? { ...l, ...patch } : l)),
+    })),
+  });
+
+const captive = { status: 'imprisoned' as const, demandDenarii: 1, capturedTurn: 1 };
+
+const posted = (id: string, part: 'playerGovernor' | 'playerAmbassador') =>
+  useGameStore.setState({
+    cities: store().cities.map((c, i) => (i === 0
+      ? { ...c, status: part === 'playerGovernor' ? 'incorporated' : c.status, [part]: {
+        characterId: id, policy: { taxation: 'standard', security: 'standard_garrison', development: 'maintain' },
+        corruptionAccrued: 0, personalRapport: 0, turnsServed: 0,
+        actionsUsedThisTurn: [], intelRevealed: 0,
+      } } as typeof c
+      : c)),
+  });
+
+const command = (holderId: string) => ({
+  id: 'cmd-test', holderId, holderOwner: 'rome_rival' as const, grantedSeason: 1, expiresSeason: 99,
+  battlesWon: 0, battlesLost: 0, warChest: 0, posts: [], petitions: [], refused: [],
+});
+
+const trialOf = (leaderId: string) => ({
+  id: 'trial-test', seat: 'prosecution' as const, charge: 'ambitus' as const, chargeSource: 'accusation' as const,
+  prosecutor: { kind: 'player' as const, speakerId: pater().id },
+  defendant: { kind: 'leader' as const, leaderId },
+  filedSeason: 1, startsSeason: 99,
+  playerPrep: { logos: 0, pathos: 0, ethos: 0, actionsUsed: [], witnesses: [], bribedClanIds: [], praetorBribed: false },
+  approach: 'procedure' as const, speakerId: pater().id, npcStrength: 10, juryLean: 0,
+  consumedSecretIds: [], status: 'preparing' as const, session: null,
+});
+
+describe('strain on a relative', () => {
+  const { ease, relative: rise } = BALANCE.strain;
+
+  test.each<[string, (id: string) => void, number]>([
+    ['captivity', id => setAnyone(id, { captivity: captive }), rise.captive],
+    ['governing', id => posted(id, 'playerGovernor'), rise.governor],
+    ['an embassy', id => posted(id, 'playerAmbassador'), rise.ambassador],
+    ['a command', id => useGameStore.setState({ commands: [{ ...command(id), holderOwner: 'player' }] as never }), rise.war],
+  ])('rises from %s, less the season\u2019s easing', (_source, arrange, amount) => {
+    const { id } = relative();
+    setAnyone(id, { strain: 20 });
+    arrange(id);
+    store().endSeason();
+    expect(anyone(id).strain).toBe(20 + amount - ease);
+    expect(recentCauses(anyone(id), store().turnNumber)).toHaveLength(1);
+  });
+
+  test('eases with nothing to strain him, never below zero', () => {
+    const { id } = relative();
+    setAnyone(id, { strain: 20 });
+    store().endSeason();
+    expect(anyone(id).strain).toBe(20 - ease);
+    setAnyone(id, { strain: 1 });
+    store().endSeason();
+    expect(anyone(id).strain).toBe(0);
+  });
+
+  test('never makes him ill or kills him', () => {
+    Object.assign(tune, { deathChance: 1, illnessChance: 1 });
+    const { id } = relative();
+    setAnyone(id, { strain: 100 });
+    store().endSeason();
+    expect(store().family.find(c => c.id === id)!.illSeasons ?? 0).toBe(0);
+    expect(store().family.some(c => c.id === id)).toBe(true);
+  });
+});
+
+describe('strain on a clan leader', () => {
+  const { ease, leader: rise } = BALANCE.strain;
+  const quiet = () => setAnyone(leader().id, { currentOffice: null, turnsLeftInOffice: null, strain: 20 });
+
+  test.each<[string, (id: string) => void, number]>([
+    ['office', id => setAnyone(id, { currentOffice: 'quaestor', turnsLeftInOffice: 3 }), rise.office],
+    ['a command', id => useGameStore.setState({ commands: [command(id)] as never }), rise.command],
+    ['a trial', id => useGameStore.setState({ trials: [trialOf(id)] }), rise.trial],
+  ])('rises from %s, less the season\u2019s easing', (_source, arrange, amount) => {
+    quiet();
+    const { id } = leader();
+    arrange(id);
+    store().endSeason();
+    expect(anyone(id).strain).toBe(20 + amount - ease);
+  });
+
+  test('eases with nothing to strain him', () => {
+    quiet();
+    const { id } = leader();
+    store().endSeason();
+    expect(anyone(id).strain).toBe(20 - ease);
+  });
+});
+
+describe('events and strain', () => {
+  const run = (effects: string) =>
+    useGameStore.setState(applyEffectString(effects, store(), { rng: () => 0, reason: 'A bad night' }));
+
+  test.each<[string, () => string]>([
+    ['a relative', () => relative().id],
+    ['a clan leader', () => leader().id],
+  ])('change the strain of %s, and record why', (_who, pick) => {
+    const id = pick();
+    setAnyone(id, { strain: 10 });
+    run(`strain:${id}:15`);
+    expect(anyone(id).strain).toBe(25);
+    expect(recentCauses(anyone(id), store().turnNumber)).toEqual(['A bad night']);
+    run(`strain:${id}:-200`);
+    expect(anyone(id).strain).toBe(0);
+    expect(recentCauses(anyone(id), store().turnNumber)).toEqual([]);
+  });
+
+  test('change the pater\u2019s strain, and the forecast follows', () => {
+    setPater({ strain: 10 });
+    run('strain:pater:20');
+    expect(strainForecast(store())!.before).toBe(30);
+  });
+
+  test('can require a level, of one person or anyone in the house', () => {
+    const { id } = relative();
+    setAnyone(id, { strain: 60 });
+    const asks = (who: string | undefined, value: number) =>
+      evalCondition({ type: 'strain', who, op: 'gte', value }, store());
+    expect(asks(undefined, 60)).toBe(true);
+    expect(asks(undefined, 61)).toBe(false);
+    expect(asks(id, 60)).toBe(true);
+    expect(asks('pater', 60)).toBe(false);
+    expect(evalCondition({ type: 'strain', who: 'kin', op: 'gte', value: 60 }, store(), { kin: { id } } as never)).toBe(true);
+  });
+
+  test('say what they do', () => {
+    const { id, name } = relative();
+    expect(describeEffectLines(`strain:${id}:15`, store())).toEqual([{ text: `+15 strain for ${name}`, tone: 'bad' }]);
+    expect(describeEffectLines('strain:pater:-5', store())[0].tone).toBe('good');
+  });
+
+  test('are checked for content', () => {
+    const copy: EventPackage = JSON.parse(JSON.stringify(EVENT_PACKAGES.find(p => p.id === 'evt-drink-trouble-kin')));
+    const problems = () =>
+      lintPackage(copy, { effects: gameEffectRefs([copy.id]), images: new Set([copy.cards[0].image]) });
+    copy.conditions = [{ type: 'strain', op: 'gte', value: 50 }];
+    copy.cards[0].choices[0].success.effects = 'strain:{kin}:10';
+    expect(problems()).toEqual([]);
+    copy.conditions = [{ type: 'strain', who: 'kin', op: 'gte', value: 50 }];
+    copy.cards[0].choices[0].success.effects = 'strain:{kin}:lots';
+    expect(problems()).toHaveLength(2);
+  });
+
+  test('can be written in the event tool', () => {
+    const condition = newCondition('strain');
+    expect(CONDITION_TYPES.strain).toBeTruthy();
+    expect(condition).toMatchObject({ type: 'strain', op: 'gte' });
+    expect(describeEffect(changeStrainEffect('pater', -10), () => 'the paterfamilias'))
+      .toBe('the paterfamilias strain -10');
+  });
+});
+
+test('a leader who succeeds a dead one starts with none', () => {
+  const clans = store().clans.map(clan => ({
+    ...clan, leaders: clan.leaders.map(l => ({ ...l, age: 200, strain: 80 })),
+  }));
+  const { clans: after, death } = ageAndProcessMortality(clans, () => 0);
+  const successor = after.flatMap(c => c.leaders).find(l => l.id === death!.successorId)!;
+  expect(successor.strain ?? 0).toBe(0);
+});
+
+test('an heir who becomes pater keeps his', () => {
+  const heir = store().family.find(c => c.role === 'son' && c.age >= 17)!;
+  setAnyone(heir.id, { strain: 42 });
+  const patch = applySuccession(store(), heir.id, false);
+  expect(patch.family!.find(c => c.id === heir.id)!.strain).toBe(42);
+});
+
+test('everyone\u2019s strain and its causes survive a save', async () => {
+  const son = relative().id;
+  const lord = leader().id;
+  for (const id of [son, lord]) setAnyone(id, { strain: 33, strainCauses: [{ text: 'Captivity', turn: 1 }] });
+  await saveProvider.save(store());
+  store().startGame('standard');
+  store().loadGame((await saveProvider.load())!);
+  for (const id of [son, lord]) {
+    expect(anyone(id)).toMatchObject({ strain: 33, strainCauses: [{ text: 'Captivity', turn: 1 }] });
+  }
+});
+
+test('a season\u2019s causes are gone after the season that follows it', () => {
+  const { id } = relative();
+  setAnyone(id, { strain: 40, captivity: captive });
+  store().endSeason();
+  expect(recentCauses(anyone(id), store().turnNumber)).toEqual(['Captivity']);
+  setAnyone(id, { captivity: null });
+  store().endSeason();
+  expect(recentCauses(anyone(id), store().turnNumber)).toEqual([]);
+});
+
+test('the event tool can start a playtest with strained relatives and leaders', () => {
+  const state = sampleState({ otherStrain: 60 });
+  expect(evalCondition({ type: 'strain', op: 'gte', value: 60 }, state)).toBe(true);
+  expect(state.clans[0].leaders[0].strain).toBe(60);
 });

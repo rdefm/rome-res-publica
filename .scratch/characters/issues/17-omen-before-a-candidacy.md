@@ -28,3 +28,5 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+- From ticket 07: give strain with the `strain:who:±N` effect token or `strainEngine.changeStrain`, which also records the cause the character view shows.

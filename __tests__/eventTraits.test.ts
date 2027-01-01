@@ -15,7 +15,7 @@ import { describeEffectLines } from '../src/engine/actionImpactText';
 import { lintPackage } from '../src/engine/packageLint';
 import { gameEffectRefs } from '../src/engine/lintRefs';
 import { applyEffectString } from '../src/engine/resourceEngine';
-import { traitIds, traitsExclude, findTraitHolder } from '../src/engine/traitEngine';
+import { traitIds, traitsExclude, findPerson } from '../src/engine/traitEngine';
 import { effectiveSkill } from '../src/engine/skillEngine';
 import { rollLeaderTrait } from '../src/engine/reputationEngine';
 import { resolveInheritedTraits } from '../src/engine/inheritanceEngine';
@@ -25,7 +25,7 @@ import type { CastRole } from '../src/models/eventPackage';
 
 const store = () => useGameStore.getState();
 const pkg = (id: string) => EVENT_PACKAGES.find(p => p.id === id)!;
-const person = (id: string) => findTraitHolder(store(), id)!;
+const person = (id: string) => findPerson(store(), id)!;
 const run = (effects: string) =>
   useGameStore.setState(applyEffectString(effects, store(), { rng: () => 0, reason: 'A test' }));
 

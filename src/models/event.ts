@@ -27,6 +27,8 @@ export type EventCondition =
   /** `who` holds the trait (or, `equals: false`, does not): a cast role or
    *  'pater'; absent asks whether anyone in the house does. */
   | { type: 'trait'; id: string; equals: boolean; who?: string }
+  /** `who`'s strain compared with `value`; `who` as for a trait. */
+  | { type: 'strain'; op: ConditionOperator; value: number; who?: string }
   /** The pater spent this block of the season on this. */
   | { type: 'dayChoice'; block: BlockId; option: DayOptionId };
 

@@ -1,4 +1,4 @@
-import type { HeldTrait } from './character';
+import type { HeldTrait, StrainCause } from './character';
 import type { FamilyRank } from './gameStart';
 
 export type LeaderBias = 'optimates' | 'populares' | 'military' | 'tradition' | 'commerce';
@@ -83,6 +83,10 @@ export interface ClanLeader {
    *  family Character's. Their skill changes are worked out live, so `skills`
    *  is the base without them. Optional; absent means none. */
   traits?: HeldTrait[];
+
+  /** 0–100, as Character.strain. Absent = 0. */
+  strain?: number;
+  strainCauses?: StrainCause[];
 
   // portrait-fixes.md Chunk 6 — assigned once (gameStore.startGame, or at
   // reputationEngine.generateSuccessor) via engine/portraitEngine.ts's

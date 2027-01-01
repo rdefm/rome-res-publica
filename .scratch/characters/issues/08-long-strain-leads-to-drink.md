@@ -21,3 +21,5 @@
 - [ ] A save made before this ticket still loads; new save fields are in the schema, and the save version is not raised
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+- From ticket 07: everyone but the pater changes strain in `strainEngine.passStrain`, called from `processSeason` after the season's deaths; the pater's still moves in `dayEngine`. `passStrain` already names relatives who newly reach `warnAt` or `dangerAt` in the headlines.

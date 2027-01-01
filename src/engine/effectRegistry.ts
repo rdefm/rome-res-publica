@@ -29,7 +29,8 @@ import { addObligation, settleObligation } from './relationshipEngine';
 import { tokenizeSegment } from './effectTokens';
 import type { EffectToken, TokenForm } from './effectTokens';
 import { BALANCE } from '../data/balance';
-import { changeTrait, describeTraitChange, findTraitHolder } from './traitEngine';
+import { changeTrait, describeTraitChange, findPerson } from './traitEngine';
+import { changeStrain } from './strainEngine';
 import type { ClanLeader } from '../models/clan';
 
 export interface ApplyEffectOptions {
@@ -198,29 +199,47 @@ function updateLeader(
   }));
 }
 
+/** The relatives and leaders as earlier segments have left them. */
+const peopleOf = ({ state, patch }: EffectContext) =>
+  ({ family: patch.family ?? state.family, clans: patch.clans ?? state.clans });
+
+/** Writes one of them back, whichever he is. */
+function replacePerson(ctx: EffectContext, person: Character | ClanLeader) {
+  const { family } = peopleOf(ctx);
+  if (family.some(c => c.id === person.id)) {
+    ctx.patch.family = family.map(c => (c.id === person.id ? person as Character : c));
+  } else {
+    updateLeader(ctx, person.id, () => person as ClanLeader);
+  }
+}
+
 /** Gives or takes a trait, for a relative ('pater' included) or a clan leader,
  *  and notes it for the season ledger. */
 function traitToken(change: 'gain' | 'lose'): EffectTokenSpec {
   return colon([text('who', 'person'), text('traitId', 'trait')], (ctx, [who, traitId]) => {
     const { state, patch, reason } = ctx;
-    const people = { family: patch.family ?? state.family, clans: patch.clans ?? state.clans };
-    const target = findTraitHolder(people, who);
+    const target = findPerson(peopleOf(ctx), who);
     if (!target) return;
     const { person, changes } = changeTrait(
       target, change === 'gain' ? { gain: traitId, source: 'event', from: reason } : { lose: traitId },
     );
     if (!changes.length) return;
-    if (people.family.some(c => c.id === target.id)) {
-      patch.family = people.family.map(c => (c.id === target.id ? person as Character : c));
-    } else {
-      updateLeader(ctx, target.id, () => person as ClanLeader);
-    }
+    replacePerson(ctx, person);
     patch.pendingTraitReports = [
       ...(patch.pendingTraitReports ?? state.pendingTraitReports ?? []),
       ...changes.map(c => describeTraitChange(target.name, c, reason)),
     ];
   });
 }
+
+/** Raises or lowers the strain of a relative ('pater' included) or a clan
+ *  leader. */
+const strainToken = colon([text('who', 'person'), int('delta')], (ctx, [who, amount]) => {
+  const target = findPerson(peopleOf(ctx), who);
+  if (!target) return;
+  const source = { text: ctx.reason ?? 'Events', amount: parseInt(amount, 10) };
+  replacePerson(ctx, changeStrain(target, [source], ctx.state.turnNumber));
+});
 
 function updateCity(
   { state, patch }: EffectContext,
@@ -286,6 +305,8 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   // addTrait:who:traitId — who is a relative, a clan leader or 'pater'.
   addTrait: traitToken('gain'),
   removeTrait: traitToken('lose'),
+  // strain:who:±N — who as for a trait.
+  strain: strainToken,
 
   // ── Cadet branch ──────────────────────────────────────────────────────────
   cadetStanding: delta(({ state, patch }, amount) => {

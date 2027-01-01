@@ -13,6 +13,7 @@ import { leaderPortraitSubject } from '../../engine/portraitEngine';
 import { PARCHMENT_TEXT } from '../shared/ParchmentCard';
 import PersonSheet from '../person/PersonSheet';
 import CharacterView, { ActionRow, SectionHeading } from '../person/CharacterView';
+import { recentCauses } from '../../engine/strainEngine';
 import { leaderOfficeLine, leaderStatus } from '../../engine/characterViewEngine';
 import { wantOf } from '../../engine/relationshipEngine';
 import InfoTap from '../shared/InfoTap';
@@ -120,6 +121,7 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
   const fides = useGameStore(s => s.fides);
   const familyReputations = useGameStore(s => s.familyReputations);
   const clans = useGameStore(s => s.clans);
+  const turnNumber = useGameStore(s => s.turnNumber);
   const secrets = useGameStore(s => s.secrets);
   const trials = useGameStore(s => s.trials);
   const commands = useGameStore(s => s.commands);
@@ -181,6 +183,8 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
         status={leaderStatus({ commands }, leader)}
         person={leader}
         regard={leader.relationship}
+        strain={leader.strain ?? 0}
+        strainCauses={recentCauses(leader, turnNumber)}
         onClose={onClose}
       >
         <SectionHeading title="AMBITION" termId="ambition" />

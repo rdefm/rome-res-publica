@@ -163,7 +163,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'strain',
     term: 'Strain',
-    definition: 'The toll of a busy season on the paterfamilias. Rest and empty blocks ease it. Worn down, he judges worse, and may fall ill or die.',
+    definition: 'The toll of what a person goes through. Relatives gain it from events, war, captivity, governing and embassies; clan leaders from events, office, command and trial. It eases each season. The paterfamilias is different: his follows his day\'s blocks, where rest and empty blocks ease it, and worn down he judges worse, and may fall ill or die.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

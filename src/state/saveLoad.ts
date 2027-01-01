@@ -157,6 +157,7 @@ export const SaveSchema = z.object({
     id: z.string(),
     name: z.string(),
     strain: z.number().optional(),
+    strainCauses: z.array(z.object({ text: z.string(), turn: z.number() })).optional(),
     illSeasons: z.number().optional(),
     warService: z.array(z.number()).optional(),
     // A plain string, and `inheritedTraits`, are the shape before the two lists

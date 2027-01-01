@@ -15,6 +15,7 @@ import { HOUSE_FURNISHINGS } from '../../src/data/houseFurnishings';
 import type { EventCondition } from '../../src/models/event';
 import { TRAIT_DEFINITIONS } from '../../src/data/traits';
 import { getTrait } from '../../src/engine/traitEngine';
+import { BALANCE } from '../../src/data/balance';
 
 /** A name for a new event's file. */
 export const NEW_FILE_NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -298,6 +299,7 @@ export function describeEffect(segment: string, name: (id: string) => string): s
     return `${name(who)} ${token === 'addTrait' ? 'gains' : 'loses'} ${trait}`;
   }
   if (token === 'leaderRel') return `${name(who)} regard ${second}`;
+  if (token === 'strain') return `${name(who)} strain ${second}`;
   if (token === 'loseClient') return `${name(who)} stops being your client`;
   return segment;
 }
@@ -305,9 +307,11 @@ export function describeEffect(segment: string, name: (id: string) => string): s
 export const changeTraitEffect = (gain: boolean, who: string, traitId: string) =>
   `${gain ? 'addTrait' : 'removeTrait'}:${who}:${traitId}`;
 
-/** Whose traits this event can change or ask about: the paterfamilias, its
+export const changeStrainEffect = (who: string, amount: number) => `strain:${who}:${amount}`;
+
+/** Whose traits and strain this event can change or ask about: the paterfamilias, its
  *  relative and leader roles, and any clan leader. */
-export function traitPeople(
+export function eventPeople(
   pkg: EventPackage, leaders: Array<{ id: string; name: string }>,
 ): Array<{ id: string; name: string }> {
   const roles = (pkg.cast ?? []).filter(r => r.from !== 'client')
@@ -407,6 +411,7 @@ export const CONDITION_TYPES: Record<EventCondition['type'], string> = {
   governing: 'Is governing a city',
   dayChoice: 'The pater spent the day',
   trait: 'Someone has a trait',
+  strain: 'Someone’s strain',
 };
 
 /** A filled-in condition of a kind, for the writer to change. */
@@ -427,6 +432,7 @@ export function newCondition(type: EventCondition['type']): EventCondition {
     governing: { type: 'governing' },
     dayChoice: { type: 'dayChoice', block: 'morning', option: 'receive-clients' },
     trait: { type: 'trait', id: TRAIT_DEFINITIONS[0].id, equals: true },
+    strain: { type: 'strain', op: 'gte', value: BALANCE.strain.warnAt },
   };
   return all[type];
 }

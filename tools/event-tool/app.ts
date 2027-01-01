@@ -27,7 +27,7 @@ import { checkPackage } from './check';
 import {
   NEW_FILE_NAME, SETTLEMENTS, addCard, addEffect, cardOfProblem, deleteCard, describeEffect, favourPeople, flowOf, formatPackage, freeId,
   newPackage, plainProblem, removeEffect, CONDITION_TYPES, newCondition, renameCard, setDinnerFavour, settleFavour, winFavour,
-  changeTraitEffect, traitPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
+  changeTraitEffect, changeStrainEffect, eventPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
 } from './model';
 import type { Settlement } from './model';
 import { publishEvent, saveDraft } from './files';
@@ -147,6 +147,19 @@ function cardConditionEditor(key: string, c: PackageCondition, set: (c: PackageC
     valueControl(`${key}.value`, v, c.value, value => set({ ...c, value })));
 }
 
+/** Whom a trait or strain condition asks about. */
+function whoSelect(
+  key: string, c: Extract<EventCondition, { type: 'trait' | 'strain' }>, set: (c: EventCondition) => void,
+): HTMLElement {
+  const roles = (open!.pkg.cast ?? []).filter(r => r.from !== 'client').map(r => r.role);
+  return select(`${key}.who`, c.who ?? '', [['', 'anyone in the house'], ['pater', 'the paterfamilias'],
+    ...roles.map(r => [r, `{${r}}`] as [string, string])],
+  who => {
+    const { who: _was, ...rest } = c;
+    set(who ? { ...rest, who } : rest);
+  });
+}
+
 /** A condition on the game. `type` is the picker to head it with. */
 function conditionEditor(
   key: string, c: EventCondition, set: (c: EventCondition) => void, type?: HTMLElement,
@@ -196,20 +209,13 @@ function conditionEditor(
         select(`${key}.equals`, String(c.equals), [['true', 'is there'], ['false', 'is not there']],
           v => set({ ...c, equals: v === 'true' }))];
       case 'dayChoice': return [pick('block', BLOCK_OPTIONS), pick('option', DAY_OPTIONS)];
-      case 'trait': {
-        const roles = (open!.pkg.cast ?? []).filter(r => r.from !== 'client').map(r => r.role);
-        return [
-          select(`${key}.who`, c.who ?? '', [['', 'anyone in the house'], ['pater', 'the paterfamilias'],
-            ...roles.map(r => [r, `{${r}}`] as [string, string])],
-          who => {
-            const { who: _was, ...rest } = c;
-            set(who ? { ...rest, who } : rest);
-          }),
-          select(`${key}.equals`, String(c.equals), [['true', 'has'], ['false', 'does not have']],
-            v => set({ ...c, equals: v === 'true' })),
-          pick('id', TRAIT_OPTIONS),
-        ];
-      }
+      case 'trait': return [
+        whoSelect(key, c, set),
+        select(`${key}.equals`, String(c.equals), [['true', 'has'], ['false', 'does not have']],
+          v => set({ ...c, equals: v === 'true' })),
+        pick('id', TRAIT_OPTIONS),
+      ];
+      case 'strain': return [whoSelect(key, c, set), pick('op', OPERATORS), amount()];
       default: return [];
     }
   })();
@@ -507,12 +513,34 @@ function traitForm(key: string, out: Outcome) {
       forms.delete(id);
     });
   };
-  const people = traitPeople(open!.pkg, LEADERS).map(p => [p.id, p.name] as [string, string]);
+  const people = eventPeople(open!.pkg, LEADERS).map(p => [p.id, p.name] as [string, string]);
   return el('div', { className: 'row' },
     select(`${key}.twho`, form.who, [['', 'who?'], ...people], v => { form.who = v; }),
     select(`${key}.ttrait`, form.trait, [['', 'which trait?'], ...TRAIT_OPTIONS], v => { form.trait = v; }),
     button('Give trait', add(true), { className: 'small' }),
     button('Take trait', add(false), { className: 'small' }));
+}
+
+/** Writes strain effects. */
+function strainForm(key: string, out: Outcome) {
+  const id = `${cardId}.${key}.strain`;
+  const form = forms.get(id) ?? { who: '', amount: '10' };
+  forms.set(id, form);
+  const people = eventPeople(open!.pkg, LEADERS).map(p => [p.id, p.name] as [string, string]);
+  return el('div', { className: 'row' },
+    select(`${key}.swho`, form.who, [['', 'who?'], ...people], v => { form.who = v; }),
+    el('input', {
+      type: 'number', value: form.amount, 'data-key': `${key}.samount`,
+      oninput: (e: any) => { form.amount = e.target.value; },
+    }),
+    button('Change strain', () => {
+      const amount = Math.trunc(Number(form.amount));
+      if (!form.who || !amount) return alert('Choose a person and how much; below zero eases it.');
+      change(() => {
+        addEffect(out, changeStrainEffect(form.who, amount));
+        forms.delete(id);
+      });
+    }, { className: 'small' }));
 }
 
 function stateChanges(key: string, out: Outcome): Child[] {
@@ -560,6 +588,7 @@ function outcomeEditor(key: string, title: string, out: Outcome) {
       button('×', () => change(() => removeEffect(out, i)), { className: 'small', title: 'Remove' }))),
     favourForms(key, out),
     traitForm(key, out),
+    strainForm(key, out),
     stateChanges(key, out),
     el('div', { className: 'row' },
       el('input', {
@@ -1002,6 +1031,7 @@ function wholeState(pkg: EventPackage) {
         v => set({ clients: { ...setup.clients, [type]: v } })))),
     el('div', { className: 'row' },
       startNumber('Pater’s strain', 'st.strain', setup.strain, 0, strain => set({ strain })),
+      startNumber('Everyone else’s strain', 'st.others', setup.otherStrain, 0, otherStrain => set({ otherStrain })),
       startNumber('Seasons ill', 'st.ill', setup.illSeasons, 0, illSeasons => set({ illSeasons }))),
     field('Office held', select('st.office', setup.office ?? '', [['', 'none'], ...OFFICE_OPTIONS],
       v => set({ office: v || undefined }))),

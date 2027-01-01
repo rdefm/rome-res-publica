@@ -15,7 +15,7 @@ import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
 import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { lawIdOf } from './lawEngine';
 import { splitEffect, tokenizeSegment } from './effectTokens';
-import { changeTrait, describeTraitChange, findTraitHolder, getTrait } from './traitEngine';
+import { changeTrait, describeTraitChange, findPerson, getTrait } from './traitEngine';
 import type { EffectToken } from './effectTokens';
 
 const ACTION_KEYS = new Set([
@@ -87,6 +87,8 @@ function toneOfToken({ form, name, args }: EffectToken): Tone {
     case 'leaderRel':
     case 'warScoreDelta':
       return toneOf(parseInt(b, 10));
+    case 'strain':
+      return toneOf(parseInt(b, 10), true);
     case 'addTrait':
     case 'removeTrait': {
       const trait = getTrait(b);
@@ -113,7 +115,7 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
   const city = (id: string) => getCityDefinition(id)?.name ?? 'the city';
   /** One line for the trait, and one for any it pushes out. */
   const traitText = (who: string, traitId: string, gain: boolean) => {
-    const found = findTraitHolder(names, who);
+    const found = findPerson(names, who);
     const name = found?.name ?? (who === 'pater' ? 'The paterfamilias' : 'Your kinsman');
     const changes = found
       ? changeTrait(found, gain ? { gain: traitId, source: 'event' } : { lose: traitId }).changes
@@ -143,6 +145,10 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
       case 'loseClient': return `Lose ${client(a)} as a client`;
       case 'addTrait': return traitText(a, b, true);
       case 'removeTrait': return traitText(a, b, false);
+      case 'strain': {
+        const name = findPerson(names, a)?.name ?? (a === 'pater' ? 'the paterfamilias' : 'your kinsman');
+        return `${signed(parseInt(b, 10))} strain for ${name}`;
+      }
       case 'familyTrust': return `${signed(parseInt(b, 10))} trust from ${person(a)}`;
       case 'blackmail': return `You gain a hold over ${leader(a)}`;
       case 'leaderRel': return `${signed(parseInt(b, 10))} regard with ${leader(a)}`;

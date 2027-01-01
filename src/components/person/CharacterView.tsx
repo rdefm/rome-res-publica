@@ -11,7 +11,6 @@ import { SKILLS } from '../../engine/characterViewEngine';
 import { skillBreakdown, type SkillHolder, type SkillName } from '../../engine/skillEngine';
 import { getTrait, traitBonusText } from '../../engine/traitEngine';
 import { regardFor } from '../../engine/relationshipEngine';
-import { dangerText } from '../../engine/strainEngine';
 import { BALANCE } from '../../data/balance';
 import InfoTap from '../shared/InfoTap';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
@@ -140,7 +139,7 @@ function Regard({ value }: { value: number }) {
   );
 }
 
-function Strain({ value }: { value: number }) {
+function Strain({ value, causes, warning }: { value: number; causes: string[]; warning?: string }) {
   const { max, warnAt, dangerAt } = BALANCE.strain;
   const word = value >= dangerAt ? 'heavy' : value >= warnAt ? 'watch it' : value > 0 ? 'some' : 'none';
   return (
@@ -152,7 +151,8 @@ function Strain({ value }: { value: number }) {
         <Text style={styles.lineValue} accessibilityLabel={'Strain ' + value + ' of ' + max + ', ' + word}>{value}</Text>
       </View>
       <Bar thin fill={(value / max) * 100} color={value >= warnAt ? COLORS.crimson : COLORS.parchmentMid} />
-      <Text style={styles.small}>{dangerText()}</Text>
+      {causes.length > 0 && <Text style={styles.small}>{causes.join(' · ')}</Text>}
+      {!!warning && <Text style={styles.small}>{warning}</Text>}
     </View>
   );
 }
@@ -213,14 +213,17 @@ interface Props {
   person: SkillHolder;
   /** A clan leader's regard for the house. */
   regard?: number;
-  /** Only those who carry strain have it. */
-  strain?: number;
+  strain: number;
+  /** What has lately raised it. */
+  strainCauses: string[];
+  /** What high strain does to them; only the paterfamilias suffers for it. */
+  strainWarning?: string;
   onClose: () => void;
   children?: React.ReactNode;
 }
 
 export default function CharacterView({
-  portrait, name, lines, status, person, regard, strain, onClose, children,
+  portrait, name, lines, status, person, regard, strain, strainCauses, strainWarning, onClose, children,
 }: Props) {
   return (
     <View>
@@ -243,7 +246,7 @@ export default function CharacterView({
 
       <Skills person={person} />
       {regard !== undefined && <Regard value={regard} />}
-      {strain !== undefined && <Strain value={strain} />}
+      <Strain value={strain} causes={strainCauses} warning={strainWarning} />
       <Traits traits={person.traits ?? []} ofHouse={regard === undefined} />
       {children}
     </View>

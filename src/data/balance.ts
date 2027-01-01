@@ -1821,7 +1821,7 @@ export const BALANCE = {
     },
   },
 
-  // ─── The pater's strain ─────────────────────────────────────────────────────
+  // ─── Strain ─────────────────────────────────────────────────────────────────
   // ALL PLACEHOLDERS. Consequences need the pater to have been warned when the
   // season was planned, so keep a season's likely rise under dangerAt − warnAt.
   strain: {
@@ -1847,6 +1847,12 @@ export const BALANCE = {
     /** Points taken off the odds of a check; the two stack. */
     strainPenalty: 10,
     illnessPenalty: 10,
+
+    // Everyone but the pater: relatives and clan leaders. A season adds what
+    // they go through and takes off `ease`.
+    ease: 5,
+    relative: { war: 10, captive: 12, governor: 8, ambassador: 7 },
+    leader: { office: 7, command: 10, trial: 15 },
   },
 
   // ─── The season's events ────────────────────────────────────────────────────

@@ -64,7 +64,7 @@ export function describeTraitChange(name: string, { traitId, change }: TraitChan
 }
 
 /** A relative or clan leader by id; 'pater' is the head of the house. */
-export function findTraitHolder(
+export function findPerson(
   people: { family?: Character[]; clans?: Clan[] }, who: string,
 ): Character | ClanLeader | undefined {
   return people.family?.find(c => (who === 'pater' ? c.isPlayer : c.id === who))

@@ -11,7 +11,7 @@ import { fillCast } from './castEngine';
 import { furnishingsInUse } from './houseEngine';
 import { BALANCE } from '../data/balance';
 import { familyHolds } from './officeTerms';
-import { findTraitHolder, traitIds } from './traitEngine';
+import { findPerson, traitIds } from './traitEngine';
 import type { EventCast } from '../models/event';
 
 // ─── Event check skill (July 2026 fixes, Chunk D) ────────────────────────────
@@ -73,6 +73,13 @@ function evalOp(value: number, op: ConditionOperator, target: number): boolean {
 
 // ─── Single condition evaluator ──────────────────────────────────────────────
 
+/** Whom a condition asks about: anyone in the house, or the one it names. */
+function askedPeople(who: string | undefined, state: GameState, cast?: EventCast) {
+  if (who === undefined) return state.family;
+  const named = findPerson(state, cast?.[who]?.id ?? who);
+  return named ? [named] : [];
+}
+
 /** `cast` is the running event's, for conditions that ask about a role. */
 export function evalCondition(cond: EventCondition, state: GameState, cast?: EventCast): boolean {
   switch (cond.type) {
@@ -131,11 +138,10 @@ export function evalCondition(cond: EventCondition, state: GameState, cast?: Eve
     case 'dayChoice': {
       return state.seasonPlan?.[cond.block]?.option === cond.option;
     }
-    case 'trait': {
-      const asked = cond.who === undefined ? state.family
-        : [findTraitHolder(state, cast?.[cond.who]?.id ?? cond.who)];
-      return asked.some(p => traitIds(p).includes(cond.id)) === cond.equals;
-    }
+    case 'trait':
+      return askedPeople(cond.who, state, cast).some(p => traitIds(p).includes(cond.id)) === cond.equals;
+    case 'strain':
+      return askedPeople(cond.who, state, cast).some(p => evalOp(p.strain ?? 0, cond.op, cond.value));
   }
 }
 
