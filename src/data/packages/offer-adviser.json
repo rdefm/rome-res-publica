@@ -30,7 +30,7 @@
           "id": "take",
           "label": "Take him as adviser",
           "cost": {
-            "denarii": 40
+            "denarii": 20
           },
           "success": {
             "text": "Dexikrates begins by asking who in the Senate owes whom, and listens to the answer for most of an afternoon. Choose whom he advises from the Household in Domus.",

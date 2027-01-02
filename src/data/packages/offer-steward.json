@@ -31,7 +31,7 @@
           "id": "take",
           "label": "Give him the keys and the accounts",
           "cost": {
-            "denarii": 30
+            "denarii": 20
           },
           "success": {
             "text": "By evening Abibaal has found two tenants paying less than they owe. He does not say how long he thinks it has gone on.",

@@ -30,7 +30,7 @@
           "id": "take",
           "label": "Take him in as tutor",
           "cost": {
-            "denarii": 40
+            "denarii": 20
           },
           "success": {
             "text": "Menekrates asks where the light is best, and moves his scrolls there. Choose his pupil from the Household in Domus.",

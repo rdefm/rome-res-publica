@@ -31,7 +31,7 @@
           "id": "take",
           "label": "Take him on to guard your house",
           "cost": {
-            "denarii": 30
+            "denarii": 20
           },
           "success": {
             "text": "Lykos looks over your doors and shutters before he looks at his bed. Choose whom he guards from the Household in Domus.",

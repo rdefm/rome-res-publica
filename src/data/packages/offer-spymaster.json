@@ -31,7 +31,7 @@
           "id": "take",
           "label": "Take him on, and ask no more about Rhegium",
           "cost": {
-            "denarii": 30
+            "denarii": 20
           },
           "success": {
             "text": "Minatus already knows which of your doorkeepers drinks with whose. He suggests you not ask how.",
