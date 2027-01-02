@@ -13,6 +13,7 @@
 import type { CharacterSkills, HeldTrait } from '../models/character';
 import type { Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
+import { STAFF_ROLES } from '../data/staffRoles';
 import type { SkillName } from '../models/event';
 import { getTrait } from './traitEngine';
 import { LOYALTY_STAGE_NAMES, LOYALTY_STAGES, loyaltyPenalty, loyaltyStage } from './loyaltyEngine';
@@ -46,15 +47,15 @@ export interface SkillBreakdown {
 const MIN_SKILL = 0;
 const MAX_SKILL = 10;
 
-/** What one of the staff adds to a skill of the person they serve. A bodyguard:
- *  a share of their own Martial, traits included, less a step for each stage of
- *  loyalty below Loyal. Their loyalty counts here and not also in that Martial,
- *  so that every stage tells. */
+/** What one of the staff adds to a skill of the person they serve: for the
+ *  skill their role adds, a share of their own, traits included, less a step for
+ *  each stage of loyalty below Loyal. Their loyalty counts here and not also in
+ *  their own skill, so that every stage tells. */
 export function staffSkillBonus(member: Staff, skill: SkillName): number {
-  if (member.role !== 'bodyguard' || skill !== 'martial') return 0;
+  if (STAFF_ROLES.find(r => r.id === member.role)?.adds !== skill) return 0;
   const own = effectiveSkill({ skills: member.skills, traits: member.traits }, skill);
   const stagesDown = LOYALTY_STAGES.indexOf(loyaltyStage(member.loyalty));
-  return Math.max(0, Math.round(own / BALANCE.staff.bodyguardMartialDivisor) - stagesDown);
+  return Math.max(0, Math.round(own / BALANCE.staff.skillBonusDivisor) - stagesDown);
 }
 
 /** No one (an empty post, a commander not found) has a total of 0. */

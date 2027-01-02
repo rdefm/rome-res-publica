@@ -56,21 +56,43 @@ describe('canvassing a block', () => {
       .toEqual(['attend-assembly']);
   });
 
+  test('is a roll, better for a good orator', () => {
+    const target = () => canvassTargets(store())[0];
+    const sway = (roll: number) =>
+      effortOf(canvass(store(), canvassTargetId('magistracy', 'city'), () => roll).state, 'magistracy').blockSway.city;
+    const rhetoric = (value: number) => useGameStore.setState({
+      family: store().family.map(c => (c.isPlayer ? { ...c, traits: [], skills: { ...c.skills, rhetoric: value } } : c)),
+    });
+    const { min, max } = cfg.canvass;
+
+    rhetoric(4);
+    expect(target()).toMatchObject({ min, max, factors: [] });
+    expect([sway(0), sway(0.999)]).toEqual([min, max]);
+
+    rhetoric(8);
+    expect(target()).toMatchObject({ min: min + 2, max: max + 2, factors: [{ label: 'Rhetoric 8', bonus: 2 }] });
+    expect([sway(0), sway(0.999)]).toEqual([min + 2, max + 2]);
+  });
+
   test('raises the pull in that block only', () => {
+    const { min } = canvassTargets(store())[0];
     const before = buildElection(store(), { officeId: 'quaestor', characterId: pater().id }).leans;
     const after = buildElection(
-      canvass(store(), canvassTargetId('magistracy', 'country')).state,
+      canvass(store(), canvassTargetId('magistracy', 'country'), lands).state,
       { officeId: 'quaestor', characterId: pater().id },
     ).leans;
-    expect(after.country!.player - before.country!.player).toBeCloseTo(cfg.canvassSway);
+    expect(after.country!.player - before.country!.player).toBeCloseTo(min);
     expect(after.city!.player).toBe(before.city!.player);
   });
 
   test('is carried out from the season plan', () => {
     store().setBlockChoice('midday', { option: 'canvass', targetId: 'magistracy:city' });
     useGameStore.setState({ seasonIndex: 0 });
+    const { min, max } = canvassTargets(store())[0];
     store().endSeason();
-    expect(effortOf(store(), 'magistracy').blockSway.city).toBe(cfg.canvassSway);
+    const won = effortOf(store(), 'magistracy').blockSway.city!;
+    expect(won).toBeGreaterThanOrEqual(min);
+    expect(won).toBeLessThanOrEqual(max);
   });
 });
 

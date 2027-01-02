@@ -21,6 +21,8 @@ export interface StaffRoleDef {
     /** To "teach". */
     infinitive: string;
   };
+  /** The skill they add to the one they serve. */
+  adds?: keyof CharacterSkills;
   /** The lowest and highest base skill a candidate can have. */
   skills: Record<keyof CharacterSkills, [number, number]>;
   names: string[];
@@ -48,6 +50,7 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     intro: 'A man who has used a blade, to walk beside one of your house and sleep across their door.',
     serves: 'Guards nobody',
     one: { verb: 'Guards', infinitive: 'guard' },
+    adds: 'martial',
     skills: { rhetoric: [0, 3], martial: [5, 9], intrigus: [1, 4] },
     names: ['Vettius', 'Afer', 'Baculus', 'Ursus', 'Buteo', 'Strabo', 'Naso', 'Pansa', 'Scaeva', 'Brutulus'],
     origins: ['A freedman', 'A veteran of the legions', 'A Samnite', 'A Campanian'],
@@ -62,6 +65,19 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     skills: { rhetoric: [2, 6], martial: [0, 3], intrigus: [4, 8] },
     names: ['Sosias', 'Dama', 'Nicias', 'Strato', 'Menander', 'Dion', 'Damon', 'Lysis', 'Eutychus', 'Philo'],
     origins: ['A freedman', 'A Greek from Tarentum', 'A Greek from Rhegion', 'A Greek from Thurii'],
+  },
+  {
+    id: 'adviser',
+    name: 'Adviser',
+    icon: '🗣️',
+    does: 'Adds Rhetoric to one relative, helps their political odds and reading of ambitions.',
+    intro: 'A man who has heard many assemblies and carried words between cities, to stand at the shoulder of one of your house.',
+    serves: 'Advises nobody',
+    one: { verb: 'Advises', infinitive: 'advise' },
+    adds: 'rhetoric',
+    skills: { rhetoric: [5, 9], martial: [0, 2], intrigus: [3, 7] },
+    names: ['Aufidius', 'Cossus', 'Volumnius', 'Numerius', 'Egnatius', 'Statius', 'Cineas', 'Timaeus', 'Lycon', 'Pacuvius'],
+    origins: ['A freedman', 'An old envoy from Campania', 'A Greek from Tarentum', 'A Greek from Neapolis'],
   },
 ];
 

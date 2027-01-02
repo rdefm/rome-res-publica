@@ -3,6 +3,7 @@
  * are, and what the dinner leads to. Pure.
  */
 
+import { adviserOdds } from './adviserEngine';
 import { changeRegard } from './loyaltyEngine';
 import type { GameState } from '../state/gameStore';
 import type { Clan, ClanLeader } from '../models/clan';
@@ -84,10 +85,12 @@ export function dinnerCost(guests: number): number {
 function oddsFor(state: GameState, leader: ClanLeader, byLetter: boolean, base = dinner().baseOdds) {
   // A letter carries nothing of the table.
   const table = byLetter ? [] : getTableBonuses(state.house).filter(t => t.odds);
+  const pater = state.family.find(c => c.isPlayer);
   const factors = [
     { label: regardFor(leader.relationship), bonus: Math.round(leader.relationship * dinner().oddsPerRegard) },
     ...table.map(t => ({ label: t.label, bonus: t.odds })),
-    ...judgementPenalties(state.family.find(c => c.isPlayer)),
+    ...adviserOdds(pater),
+    ...judgementPenalties(pater),
   ];
   const total = factors.reduce((sum, f) => sum + f.bonus, base);
   return { odds: Math.min(dinner().maxOdds, Math.max(dinner().minOdds, total)), factors };
@@ -163,7 +166,10 @@ export function describeDinner(
   if (!favour || favour.locked) return null;
   return {
     title: `${byLetter ? `Write to ${names}` : `Ask ${names} a favour`}: ${favour.label}`,
-    gains: `${favour.gains} (${favour.odds}% chance)`,
+    gains: [
+      `${favour.gains} (${favour.odds}% chance)`,
+      ...adviserOdds(state.family.find(c => c.isPlayer)).map(f => `${f.label} +${f.bonus}`),
+    ].join(' · '),
     costs: `${byLetter ? `Your ${block}` : costs} · you will owe him if he agrees`,
     risks: 'He may refuse',
   };

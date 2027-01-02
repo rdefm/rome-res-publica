@@ -16,6 +16,7 @@ import {
 import { assignBarrier, staffRole, tutorLessonBonus } from './staffAssign';
 import { traitsExclude } from './traitEngine';
 import { effectiveSkill, staffSkillBonus } from './skillEngine';
+import { SKILLS } from './characterViewEngine';
 import { listNames, paySplit, stewardGain, wagesDue } from './staffPay';
 import { calcHouseholdIncome } from './resourceEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
@@ -49,11 +50,11 @@ export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(
 
 /** Whom or what this one serves, with what it brings. */
 export function staffServes(person: Staff, family: Character[]): string {
-  const { serves, one } = staffRole(person.role)!;
+  const { serves, one, adds } = staffRole(person.role)!;
   const pupil = one && family.find(c => c.id === person.assignedTo);
   if (pupil) {
-    const bonus = staffSkillBonus(person, 'martial');
-    return `${one.verb} ${pupil.name}${bonus ? ` · +${bonus} Martial` : ''}`;
+    const bonus = adds ? staffSkillBonus(person, adds) : 0;
+    return `${one.verb} ${pupil.name}${bonus ? ` · +${bonus} ${skillName(adds!)}` : ''}`;
   }
   const gain = stewardGain(person);
   return gain ? `${serves} · +${gain} ${MONEY.title} a season` : serves;
@@ -71,10 +72,11 @@ export interface AssignOption {
 /** Whom one who serves a single person could be given to, and what each would
  *  gain by it. Empty for a role that serves the house. */
 export function assignOptions(state: GameState, person: Staff): AssignOption[] {
-  if (!staffRole(person.role)?.one) return [];
+  const role = staffRole(person.role);
+  if (!role?.one) return [];
   const served = state.family.find(c => c.id === person.assignedTo);
   const gain = (c: Character) => {
-    if (person.role === 'bodyguard') return martialWith(c, person);
+    if (role.adds) return skillWith(c, person);
     if (person.role !== 'tutor') return '';
     if (c.role !== 'son' || c.isPlayer) return 'No lessons to take · grows better';
     if (c.age < BALANCE.childGrowth.minTrainingAge) return 'Too young for lessons · grows better';
@@ -102,19 +104,22 @@ export function assignOptions(state: GameState, person: Staff): AssignOption[] {
 
 const percent = (chance: number) => `${Math.round(chance * 100)}%`;
 
-/** A relative's Martial without this bodyguard and with them, or, when they are
- *  being lost, the other way about. */
-function martialWith(person: Character, guard: Staff, losing = false): string {
-  const others = (person.attendants ?? []).filter(s => s.role !== guard.role);
-  const total = (attendants: Staff[]) => effectiveSkill({ ...person, attendants }, 'martial');
-  const [from, to] = [total(others), total([...others, guard])];
-  return losing ? `Martial ${to} → ${from}` : `Martial ${from} → ${to}`;
+export const skillName = (id: keyof Character['skills']) => SKILLS.find(s => s.id === id)!.label;
+
+/** A relative's skill without this member of staff and with them, or, when they
+ *  are being lost, the other way about. */
+function skillWith(person: Character, member: Staff, losing = false): string {
+  const skill = staffRole(member.role)!.adds!;
+  const others = (person.attendants ?? []).filter(s => s.role !== member.role);
+  const total = (attendants: Staff[]) => effectiveSkill({ ...person, attendants }, skill);
+  const [from, to] = [total(others), total([...others, member])];
+  return `${skillName(skill)} ${losing ? `${to} → ${from}` : `${from} → ${to}`}`;
 }
 
 /** What dismissing them would take from the one they serve, or ''. */
 export function dismissalLoss(state: GameState, person: Staff): string {
-  const guarded = person.role === 'bodyguard' && state.family.find(c => c.id === person.assignedTo);
-  if (guarded) return `${guarded.name}, ${martialWith(guarded, person, true)}. `;
+  const served = staffRole(person.role)?.adds && state.family.find(c => c.id === person.assignedTo);
+  if (served) return `${served.name}, ${skillWith(served, person, true)}. `;
   const pupil = person.role === 'tutor' && state.family.find(c => c.id === person.assignedTo);
   if (!pupil || pupil.role !== 'son' || pupil.isPlayer || pupil.age < BALANCE.childGrowth.minTrainingAge) return '';
   const without = { ...state, staff: state.staff.filter(s => s.id !== person.id) };

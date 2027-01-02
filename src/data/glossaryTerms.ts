@@ -119,6 +119,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'family',
   },
   {
+    id: 'adviser',
+    term: 'Adviser',
+    definition: 'The member of your household staff who counsels one relative, or you, and can be moved at any time at no cost. The person advised has higher Rhetoric, and a further bonus to their own speeches, canvassing, favours asked and petitions for a post. While they advise you, you are also more likely to learn what others want. Every part grows with the adviser\u2019s own Rhetoric and shrinks as their loyalty falls. A favour already owed to you is certain either way. You keep one at a time.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
     id: 'tutor',
     term: 'Tutor',
     definition: 'A learned freedman, or a Greek from southern Italy, kept to teach: a novelty in Rome. A tutor teaches one relative under eighteen at a time, and can be moved at any time at no cost. A son they teach is more likely to learn from a lesson, and any pupil is more likely to grow in skill with each year, more so the higher the tutor\u2019s Rhetoric. Once the pupil is grown, the tutor has nobody to teach. You keep one at a time.',
@@ -432,7 +439,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'campaign-moves',
     term: 'Canvassing',
-    definition: `While a kinsman stands for office, a midday can canvass one voter block, and dinner guests can be asked for their votes. Before the count you may also speak once, call in favours owed to you and bribe a block, at the risk of being seen. A house with a man in office can name an ill omen to put the count off a season.`,
+    definition: `While a kinsman stands for office, a midday can canvass one voter block, for a sway that is rolled and is better the higher your Rhetoric, and dinner guests can be asked for their votes. Before the count you may also speak once, call in favours owed to you and bribe a block, at the risk of being seen. A house with a man in office can name an ill omen to put the count off a season.`,
   },
   {
     id: 'favours',

@@ -22,3 +22,5 @@ The spymaster is never required for the espionage that exists today.
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 **From ticket 02:** only the steward is in `src/data/staffRoles.ts`, so the Household sheet shows one place. Add this role's entry there to give it its place and search (`does` text, skill ranges, names, origins), and a glossary entry under the role's id.
+
+**From ticket 07:** `revealChance` and `studyChance` already take a `help` chance, filled from `adviserEngine.adviserLearning`; add the spymaster’s there, and to the reason shown in `dayEngine.studyTargets` and `PersonAmbition`.

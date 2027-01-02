@@ -34,6 +34,7 @@ import { tutorLessonBonus, tutorOf } from './staffAssign';
 import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
 import { feelsAbout } from './ambitionActEngine';
 import { KNOWLEDGE_NAMES, getPersonalAmbition, moveKnowledge, studyChance } from './personalAmbitionEngine';
+import { adviserLearning } from './adviserEngine';
 import { calcHouseholdIncome } from './resourceEngine';
 import { estimateProvincialGold } from './cityEngine';
 
@@ -223,11 +224,18 @@ export function middayAttendance(state: GameState): Attendance | null {
  *  leaders, with the chance a block spent on each would have. */
 function studyTargets(state: GameState, pater: Character) {
   const intrigus = effectiveSkill(pater, 'intrigus');
+  const help = adviserLearning(pater);
+  // The adviser's part is what it truly adds, which the cap can trim.
+  const chances = (closeness: Parameters<typeof studyChance>[0]) => {
+    const chance = studyChance(closeness, intrigus, help?.chance);
+    const points = Math.round(chance * 100) - Math.round(studyChance(closeness, intrigus) * 100);
+    return { chance, why: help && points ? `${help.label} +${points}` : null };
+  };
   const people = [
     ...state.family.filter(c => !c.isPlayer && isAtHome(state, c))
-      .map(person => ({ person, chance: studyChance({ of: 'relative', value: person.loyalty }, intrigus) })),
+      .map(person => ({ person, ...chances({ of: 'relative', value: person.loyalty }) })),
     ...state.clans.flatMap(c => c.leaders).filter(l => !l.proscribed)
-      .map(person => ({ person, chance: studyChance({ of: 'leader', value: person.relationship }, intrigus) })),
+      .map(person => ({ person, ...chances({ of: 'leader', value: person.relationship }) })),
   ];
   return people.filter(({ person }) => {
     const held = person.personalAmbition;
@@ -237,10 +245,11 @@ function studyTargets(state: GameState, pater: Character) {
 
 /** A block spent finding out what one of them wants. */
 function studyOptions(state: GameState, pater: Character, time: string): DayOption[] {
-  return studyTargets(state, pater).map(({ person, chance }) => option(
+  return studyTargets(state, pater).map(({ person, chance, why }) => option(
     { option: 'study-ambition', targetId: person.id },
     DAY_OPTION_TITLES['study-ambition'].replace('{person}', person.name),
-    `${Math.round(chance * 100)}% chance of learning more · now ${KNOWLEDGE_NAMES[person.personalAmbition!.knowledge]}`,
+    [`${Math.round(chance * 100)}% chance of learning more`, why, `now ${KNOWLEDGE_NAMES[person.personalAmbition!.knowledge]}`]
+      .filter(Boolean).join(' · '),
     time,
     'You may learn nothing',
   ));
@@ -248,10 +257,10 @@ function studyOptions(state: GameState, pater: Character, time: string): DayOpti
 
 /** One block of one race a day, worked in the Forum. */
 function canvassOptions(state: GameState): DayOption[] {
-  return canvassTargets(state).map(({ race, block, gain }) => option(
+  return canvassTargets(state).map(({ race, block, min, max, factors }) => option(
     { option: 'canvass', targetId: canvassTargetId(race.race, block.id) },
     DAY_OPTION_TITLES.canvass.replace('{block}', `the ${block.name.toLowerCase()}`),
-    `Sway +${gain} for ${race.officeName}`,
+    [`Sway +${min} to +${max} for ${race.officeName}`, ...factors.map(f => `${f.label} +${f.bonus}`)].join(' · '),
     'Your midday',
   ));
 }
@@ -635,7 +644,7 @@ export function resolveSeasonPlan(
         outcome = s.senateActed ? 'You took your part in the business of the people.' : 'You stood among the citizens.';
         break;
       case 'canvass':
-        ({ state: s, outcome } = canvass(s, choice.targetId!));
+        ({ state: s, outcome } = canvass(s, choice.targetId!, rng));
         break;
       case 'study-ambition': {
         ({ state: s, outcome } = study(s, pater, choice.targetId!, rng));

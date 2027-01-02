@@ -201,6 +201,7 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
   clanId: string;
   onClose: () => void;
 }) {
+  const pater = useGameStore(s => s.family.find(c => c.isPlayer));
   const fides = useGameStore(s => s.fides);
   const familyReputations = useGameStore(s => s.familyReputations);
   const clans = useGameStore(s => s.clans);
@@ -277,6 +278,7 @@ function LeaderDetailPanel({ leader, clanId, onClose }: {
           person={leader}
           closeness={{ of: 'leader', value: leader.relationship }}
           canStudy={!leader.proscribed}
+          pater={pater}
         />
 
         <SectionHeading title="WHAT YOU CAN DO" />

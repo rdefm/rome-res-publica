@@ -6,6 +6,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGameStore } from '../../state/gameStore';
 import { debateTally, moveReport, speakOdds } from '../../engine/senateDebateEngine';
+import { adviserOdds } from '../../engine/adviserEngine';
 import { speakingPlace } from '../../engine/censorEngine';
 import { MAMERTINE_DEBATE } from '../../data/senateDebate';
 import { BALANCE } from '../../data/balance';
@@ -74,6 +75,9 @@ export default function DebateSheet({ onClose }: { onClose: () => void }) {
                 <TouchableOpacity key={side} style={styles.move} onPress={() => makeSenateMove({ kind: 'speak', side })}>
                   <Text style={styles.moveText}>Ask to speak {side} the aid: {odds}% to be heard well</Text>
                 </TouchableOpacity>
+              ))}
+              {adviserOdds(pater).map(f => (
+                <Text key={f.label} style={styles.turnText}>{f.label} +{f.bonus}% to be heard well</Text>
               ))}
               <Text style={styles.turnText}>
                 Crossing: the man's goodwill, and ill will from the other side.

@@ -2,6 +2,7 @@
 // Who may hold a post under a consul, how a petition is weighed, and the
 // record of who has served. Pure; every roll takes its rng.
 
+import { adviserOdds } from './adviserEngine';
 import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
 import { effectiveSkill } from './skillEngine';
 import type { Character } from '../models/character';
@@ -94,7 +95,8 @@ export function petitionOdds(
     + Math.min(P.serviceCap, (character.warService?.length ?? 0) * P.perServiceYear)
     + (openObligation(state.obligations, leader.id, 'theyOwe') ? P.owedBonus : 0)
     + (asFavour ? P.favourBonus : 0)
-    + P.postModifier[kind];
+    + P.postModifier[kind]
+    + adviserOdds(character).reduce((sum, f) => sum + f.bonus, 0) / 100;
   return Math.max(P.minChance, Math.min(P.maxChance, chance));
 }
 

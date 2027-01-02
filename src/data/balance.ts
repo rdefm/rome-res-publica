@@ -110,8 +110,9 @@ export const BALANCE = {
 
   // v2 ticket 42 — canvassing and the moves before the count. PLACEHOLDERS.
   canvassing: {
-    /** Sway a midday's canvassing wins with one block. */
-    canvassSway: 6,
+    /** Sway a midday's canvassing wins with one block: a roll, plus 1 for
+     *  every `per` points of the pater's Rhetoric above `above`. */
+    canvass: { min: 3, max: 9, rhetoric: { above: 4, per: 2 } },
     speech: {
       blockBase: 40,
       /** Speaking to everyone is harder to pull off. */
@@ -1990,9 +1991,16 @@ export const BALANCE = {
     tutorLessonPerRhetoric: 0.02,
     /** Added to the pupil's yearly chance of growing, for each point. */
     tutorGrowthPerRhetoric: 0.04,
-    /** A bodyguard adds their Martial divided by this, rounded, less 1 for
-     *  each stage of loyalty below Loyal. */
-    bodyguardMartialDivisor: 3,
+    /** A bodyguard adds their Martial, and an adviser their Rhetoric, divided
+     *  by this and rounded, less 1 for each stage of loyalty below Loyal. */
+    skillBonusDivisor: 3,
+    /** Each for a point of Rhetoric the adviser adds: points of percent on the
+     *  one advised's speeches, favours and petitions; sway on their canvassing;
+     *  and, when they advise the pater, the chance (0–1) of learning an
+     *  ambition. */
+    adviserOddsPerRhetoric: 4,
+    adviserSwayPerRhetoric: 1,
+    adviserLearnPerRhetoric: 0.075,
     /** Points of percent added to every check of an attack on the one guarded,
      *  for each point of Martial the bodyguard adds. */
     bodyguardOddsPerMartial: 5,

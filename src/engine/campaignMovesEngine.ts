@@ -4,12 +4,13 @@
  * Each move comes with what it changes and what it risks. Pure.
  */
 
+import { adviserOdds, adviserSway } from './adviserEngine';
 import { effectiveSkill } from './skillEngine';
 import type { GameState } from '../state/gameStore';
 import type { OfficeId } from '../models/office';
 import type { ClanLeader } from '../models/clan';
 import type { AssemblyId, CampaignEffort, ContestId, RaceId, SpeechTarget, VoteBlock, VoteBlockId } from '../models/vote';
-import type { RngFn } from '../utils/seededRng';
+import { rngInt, type RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
 import { OFFICES, TRIBUNE_OFFICE } from '../data/offices';
@@ -139,22 +140,44 @@ export function addPledge(state: GameState, race: RaceId, leaderId: string): Gam
 export interface CanvassTarget {
   race: ElectionRace;
   block: VoteBlock;
-  gain: number;
+  /** The least and most sway the work can bring. */
+  min: number;
+  max: number;
+  /** What is added to the roll, as this house feels it. */
+  factors: { label: string; bonus: number }[];
 }
 
 export const canvassTargetId = (race: RaceId, blockId: VoteBlockId) => `${race}:${blockId}`;
 
+/** What the pater, who does the canvassing, adds to the roll. */
+function canvassFactors(state: Pick<GameState, 'family'>) {
+  const pater = state.family.find(c => c.isPlayer);
+  const rhetoric = effectiveSkill(pater, 'rhetoric');
+  const { above, per } = BALANCE.canvassing.canvass.rhetoric;
+  const own = Math.floor(Math.max(0, rhetoric - above) / per);
+  return [...(own ? [{ label: `Rhetoric ${rhetoric}`, bonus: own }] : []), ...adviserSway(pater)];
+}
+
+const added = (factors: { bonus: number }[]) => factors.reduce((sum, f) => sum + f.bonus, 0);
+
 export function canvassTargets(state: CampaignState): CanvassTarget[] {
+  const factors = canvassFactors(state);
+  const { min, max } = BALANCE.canvassing.canvass;
   return runningRaces(state).flatMap(race => VOTE_ASSEMBLIES[race.assembly].blocks.map(block => ({
-    race, block, gain: weighted(state, race.assembly, BALANCE.canvassing.canvassSway),
+    race, block,
+    factors: factors.map(f => ({ ...f, bonus: weighted(state, race.assembly, f.bonus) })),
+    min: weighted(state, race.assembly, min + added(factors)),
+    max: weighted(state, race.assembly, max + added(factors)),
   })));
 }
 
-/** A morning's work among one block. */
-export function canvass(state: GameState, targetId: string): { state: GameState; outcome: string } {
+/** A midday's work among one block. */
+export function canvass(state: GameState, targetId: string, rng: RngFn): { state: GameState; outcome: string } {
   const target = canvassTargets(state).find(t => canvassTargetId(t.race.race, t.block.id) === targetId);
   if (!target) return { state, outcome: 'There was no one to canvass.' };
-  const { race, block, gain } = target;
+  const { race, block } = target;
+  const { min, max } = BALANCE.canvassing.canvass;
+  const gain = weighted(state, race.assembly, rngInt(rng, min, max) + added(canvassFactors(state)));
   return {
     state: withEffort(state, race.race, { blockSway: addSway(effortOf(state, race.race), [block.id], gain) }),
     outcome: `Sway with the ${block.name.toLowerCase()} ${signed(gain)} (${race.officeName}).`,
@@ -204,6 +227,7 @@ export function speechOptions(state: CampaignState, raceId: ContestId): SpeechOp
   const factors = [
     { label: `Rhetoric ${effectiveSkill(speaker, 'rhetoric')}`, bonus: effectiveSkill(speaker, 'rhetoric') * cfg.oddsPerRhetoric },
     ...friends.map(f => ({ label: `${f.name} speaks for you`, bonus: cfg.oddsPerFriend })),
+    ...adviserOdds(speaker),
   ];
   const bonus = factors.reduce((sum, f) => sum + f.bonus, 0);
   const option = (id: SpeechTarget, label: string, base: number, gain: number): SpeechOption => ({

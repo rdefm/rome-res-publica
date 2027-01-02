@@ -4,6 +4,7 @@
 // neither) stay silent. The house is deadlocked whatever he does; the matter
 // goes on to the people.
 
+import { adviserOdds } from './adviserEngine';
 import { changeRegard } from './loyaltyEngine';
 import { effectiveSkill } from './skillEngine';
 import { BALANCE } from '../data/balance';
@@ -15,8 +16,9 @@ import type { RngFn } from '../utils/seededRng';
 /** Chance in percent that the house hears the pater well. */
 export function speakOdds(state: GameState): number {
   const R = BALANCE.senateDebate.speak;
-  const rhetoric = effectiveSkill(state.family.find(c => c.isPlayer), 'rhetoric');
-  return Math.max(R.min, Math.min(R.max, R.base + rhetoric * R.perRhetoric));
+  const pater = state.family.find(c => c.isPlayer);
+  const help = adviserOdds(pater).reduce((sum, f) => sum + f.bonus, 0);
+  return Math.max(R.min, Math.min(R.max, R.base + effectiveSkill(pater, 'rhetoric') * R.perRhetoric + help));
 }
 
 /** Whether the pater has a turn to take this season. */

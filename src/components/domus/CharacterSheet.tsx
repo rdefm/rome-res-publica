@@ -133,6 +133,7 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
               person={character}
               closeness={{ of: 'relative', value: character.loyalty }}
               canStudy={isAtHome(state, character)}
+              pater={state.family.find(c => c.isPlayer)}
             />
           )}
         <Actions character={character} />

@@ -1,5 +1,6 @@
 // The consuls' commands (v2 ticket 44): who holds each, its officer posts,
 // petitioning a consul, and answering petitions as one.
+import { adviserOdds } from '../../engine/adviserEngine';
 import { effectiveSkill } from '../../engine/skillEngine';
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
@@ -99,6 +100,9 @@ function CommandCard({ command }: { command: Command }) {
                   </>
                 )}
               </View>
+            ))}
+            {!ours && adviserOdds(man).map(f => (
+              <Text key={f.label} style={styles.rowSub}>{f.label} +{f.bonus}% to a petition</Text>
             ))}
             {/* The chance is the same for every post; each is still answered on its own. */}
             <AgreementNote dark agreement={agreementOdds(man, { kind: 'post', post: open[0] })} reply={replyTo(man.id)} />

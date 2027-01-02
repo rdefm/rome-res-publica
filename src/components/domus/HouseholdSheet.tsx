@@ -13,7 +13,7 @@ import { BALANCE } from '../../data/balance';
 import { MONEY } from '../../data/terms';
 import {
   findCandidate, roleHolder, roleNoun, searchBarrier, searchBlock, shortfallText, staffRole, staffServes,
-  tutorBrings, wageShortfall, wagesDue,
+  skillName, tutorBrings, wageShortfall, wagesDue,
 } from '../../engine/staffEngine';
 import { stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
@@ -33,6 +33,12 @@ type SheetStep =
 interface Props {
   onOpen: (sheet: DomusSheetRef) => void;
   onClose: () => void;
+}
+
+/** The skill this one would add to whom they serve, as "+2 Rhetoric". */
+function addsText(person: Staff): string {
+  const skill = staffRole(person.role)!.adds!;
+  return `+${staffSkillBonus(person, skill)} ${skillName(skill)}`;
 }
 
 export default function HouseholdSheet({ onOpen, onClose }: Props) {
@@ -154,10 +160,10 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
                   <Text style={styles.value}>+{stewardGain(c)} a season</Text>
                 </>
               )}
-              {c.role === 'bodyguard' && (
+              {staffRole(c.role)!.adds && (
                 <>
                   <Text style={styles.small}>Would add</Text>
-                  <Text style={styles.value}>+{staffSkillBonus(c, 'martial')} Martial</Text>
+                  <Text style={styles.value}>{addsText(c)}</Text>
                 </>
               )}
               {c.role === 'tutor' && (
@@ -207,7 +213,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           {SKILLS.map(s => <Line key={s.id} label={s.label} value={String(effectiveSkill(person, s.id))} />)}
           <Line label="Wage" value={String(person.wage)} />
           {person.role === 'steward' && <Line label="Income" value={`+${stewardGain(person)}`} />}
-          {person.role === 'bodyguard' && <Line label="Adds Martial" value={`+${staffSkillBonus(person, 'martial')}`} />}
+          {staffRole(person.role)!.adds && <Line label="Adds" value={addsText(person)} />}
           {person.role === 'tutor' && <Line label="Lessons" value={tutorBrings(person)} />}
           <Line label="Loyalty" value={String(person.loyalty)} />
         </View>

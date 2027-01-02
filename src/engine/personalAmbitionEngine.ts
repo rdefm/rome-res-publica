@@ -14,6 +14,7 @@ import { deriveRng, type RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
 import { LEADER_AMBITION_BY_BIAS, PERSONAL_AMBITIONS } from '../data/personalAmbitions';
 import { effectiveSkill } from './skillEngine';
+import { adviserLearning } from './adviserEngine';
 import { isGrowingUp } from './inheritanceEngine';
 import { ambitionEnd, personOf, watched, type AmbitionWorld, type Holder } from './ambitionMilestoneEngine';
 
@@ -47,16 +48,16 @@ function chanceBy(
 }
 
 /** The season's chance, 0–1, of learning one step more. */
-export function revealChance(closeness: Closeness, paterIntrigus: number): number {
+export function revealChance(closeness: Closeness, paterIntrigus: number, help = 0): number {
   return Math.min(BALANCE.ambitions.maxChance,
-    chanceBy(BALANCE.ambitions[closeness.of], closeness.value, paterIntrigus));
+    chanceBy(BALANCE.ambitions[closeness.of], closeness.value, paterIntrigus) + help);
 }
 
 /** The chance, 0–1, that a block spent finding out learns one step more. */
-export function studyChance(closeness: Closeness, paterIntrigus: number): number {
+export function studyChance(closeness: Closeness, paterIntrigus: number, help = 0): number {
   const rule = BALANCE.ambitions.study[closeness.of];
   return Math.min(BALANCE.ambitions.study.maxChance,
-    rule.base + chanceBy(rule, closeness.value, paterIntrigus));
+    rule.base + chanceBy(rule, closeness.value, paterIntrigus) + help);
 }
 
 const STEPS: AmbitionKnowledge[] = ['unknown', 'hinted', 'known'];
@@ -199,13 +200,14 @@ export function passAmbitions(
   }
   const pater = family.find(c => c.isPlayer);
   const intrigus = pater ? effectiveSkill(pater, 'intrigus') : 0;
+  const help = adviserLearning(pater)?.chance;
 
   const learn = <T extends { name: string; personalAmbition?: PersonalAmbition | null }>(
     person: T, closeness: Closeness,
   ): T => {
     const held = person.personalAmbition;
     if (!held || !getPersonalAmbition(held.id) || held.knowledge === 'known') return person;
-    if (rng() >= revealChance(closeness, intrigus)) return person;
+    if (rng() >= revealChance(closeness, intrigus, help)) return person;
     const moved = moveKnowledge(person, 1);
     notices.push(moved.notice!);
     return moved.person;
