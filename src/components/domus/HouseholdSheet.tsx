@@ -16,7 +16,7 @@ import {
   searchHelps, tutorBrings, wageShortfall, wagesDue,
 } from '../../engine/staffEngine';
 import { postLine } from '../../engine/characterViewEngine';
-import { stewardGain } from '../../engine/staffPay';
+import { drawsWage, stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { effectiveSkill } from '../../engine/skillEngine';
 import { getTrait, hasHiddenTrait, knownTraits } from '../../engine/traitEngine';
@@ -90,8 +90,12 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           )}
         </View>
         <View style={styles.pay}>
-          <Text style={styles.small}>{person.wage} a season</Text>
-          <Text style={styles.small}>paid {ordinal(state.staff.indexOf(person) + 1)}</Text>
+          {drawsWage(person) ? (
+            <>
+              <Text style={styles.small}>{person.wage} a season</Text>
+              <Text style={styles.small}>paid {ordinal(state.staff.filter(drawsWage).indexOf(person) + 1)}</Text>
+            </>
+          ) : <Text style={styles.small}>no wage while held</Text>}
         </View>
       </TouchableOpacity>
     );

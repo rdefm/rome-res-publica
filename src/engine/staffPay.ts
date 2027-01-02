@@ -8,15 +8,19 @@ import { changeLoyalty, loyaltyStage } from './loyaltyEngine';
 import { feelsAbout } from './ambitionActEngine';
 import { isIdle } from './staffRoleLookup';
 
-export const wagesDue = (staff: Staff[]) => staff.reduce((sum, s) => sum + s.wage, 0);
+/** A captive draws no wage, and so can neither go unpaid nor leave for it. */
+export const drawsWage = (person: Staff) => !person.captivity;
+
+export const wagesDue = (staff: Staff[]) => staff.filter(drawsWage).reduce((sum, s) => sum + s.wage, 0);
 
 /** Who the purse reaches. Wages are paid longest in service first (the order
  *  of the list), stopping at the first that cannot be paid. */
 export function paySplit(staff: Staff[], purse: number): { paid: Staff[]; unpaid: Staff[] } {
+  const owed = staff.filter(drawsWage);
   let left = purse;
   let count = 0;
-  while (count < staff.length && staff[count].wage <= left) left -= staff[count++].wage;
-  return { paid: staff.slice(0, count), unpaid: staff.slice(count) };
+  while (count < owed.length && owed[count].wage <= left) left -= owed[count++].wage;
+  return { paid: owed.slice(0, count), unpaid: owed.slice(count) };
 }
 
 /** "A", "A and B", "A, B and C". */
@@ -51,14 +55,23 @@ export function settleWages(
     );
     return { ...after, wageState: loyaltyStage(after.loyalty) === 'estranged' ? 'leaving' : 'unpaid' };
   });
+  const settled = new Map([
+    ...paid.map(({ wageState: _, ...p }) => changeLoyalty(
+      { ...p, paidRun: (p.paidRun ?? 0) + 1 }, BALANCE.staff.paidLoyalty, 'Wages paid', turn,
+    )),
+    ...stayed,
+  ].map(p => [p.id, p]));
   return {
-    // Those paid come first in the list already, so the order is kept.
-    staff: [
-      ...paid.map(({ wageState: _, ...p }) => changeLoyalty(
-        { ...p, paidRun: (p.paidRun ?? 0) + 1 }, BALANCE.staff.paidLoyalty, 'Wages paid', turn,
-      )),
-      ...stayed,
-    ],
+    // In the order of the list, which is the order of service. A captive waits
+    // outside it all, and comes home with no warning standing.
+    staff: staff.flatMap((p): Staff[] => {
+      if (!drawsWage(p)) {
+        const { wageState: _, ...held } = p;
+        return [held];
+      }
+      const after = settled.get(p.id);
+      return after ? [after] : [];
+    }),
     wagesPaid: wagesDue(paid),
     gone,
     stayed,

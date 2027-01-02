@@ -14,6 +14,7 @@ import { applyStaffFates, battleCaptains } from '../src/engine/battle/musterEngi
 import { agreementOdds } from '../src/engine/requestEngine';
 import { ransomOptions } from '../src/engine/characterViewEngine';
 import { ageStaff } from '../src/engine/staffAssign';
+import { settleWages, wagesDue } from '../src/engine/staffPay';
 import { BALANCE } from '../src/data/balance';
 import type { Command } from '../src/models/command';
 import type { Staff } from '../src/models/staff';
@@ -120,6 +121,19 @@ describe('a lieutenant', () => {
 });
 
 describe('one held captive', () => {
+  it('draws no wage, loses nothing by it and keeps their place', () => {
+    const held = hire('lieutenant', {
+      loyalty: 10, wageState: 'leaving', captivity: { status: 'imprisoned', demandDenarii: 100, capturedTurn: 1 },
+    });
+    const free = hire('lieutenant');
+    expect(wagesDue(store().staff)).toBe(free.wage);
+    const after = settleWages(store().staff, 0, 5);
+    expect(after.staff.map(s => s.id)).toEqual([held.id, free.id]);
+    expect(after.staff[0]).toMatchObject({ loyalty: 10 });
+    expect(after.staff[0].wageState).toBeUndefined();
+    expect(after.wagesPaid).toBe(0);
+  });
+
   it('takes no gift and is not retired for age', () => {
     const lieutenant = hire('lieutenant', {
       age: 74, captivity: { status: 'imprisoned', demandDenarii: 100, capturedTurn: 1 },

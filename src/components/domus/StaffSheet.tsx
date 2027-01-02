@@ -82,7 +82,7 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
             <Text style={styles.line}>{role.name} · Age {person.age} · {person.origin}</Text>
           </InfoTap>,
           <InfoTap termId="wage">
-            <Text style={styles.line}>{staffServes(person, family)} · wage {person.wage} a season</Text>
+            <Text style={styles.line}>{staffServes(person, family)} · {person.captivity ? 'no wage while held' : `wage ${person.wage} a season`}</Text>
           </InfoTap>,
         ]}
         status={person.captivity
