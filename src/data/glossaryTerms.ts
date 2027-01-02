@@ -114,7 +114,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'promote-client',
     term: 'Taking a client into the household',
-    definition: 'A client in Rome who has been fully attended at four season ends in a row, by receiving your callers or by a gift of grain, can be taken on as household staff. One neglected season starts the count again. You give up their bonus and their vote, and their client place is freed. You gain a member of staff who starts very loyal, with skills that follow the kind of client they were, and who is paid a wage. Provincial clients are too far off to be taken on.',
+    definition: `A client in Rome who has been fully attended at ${BALANCE.clients.promoteSeasons} season ends in a row, by receiving your callers or by a gift of grain, can be taken on as household staff. One neglected season starts the count again. You give up their bonus and their vote, and their client place is freed. You gain a member of staff who starts very loyal, with skills that follow the kind of client they were, and who is paid a wage. Provincial clients are too far off to be taken on.`,
     relatedTab: 'Domus',
     relatedSection: 'clients',
   },

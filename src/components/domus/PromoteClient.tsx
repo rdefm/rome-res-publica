@@ -12,7 +12,7 @@ import { STAFF_ROLES } from '../../data/staffRoles';
 import { BALANCE } from '../../data/balance';
 import { MONEY } from '../../data/terms';
 import { roleHolder, roleNoun, staffRole, tutorBrings } from '../../engine/staffEngine';
-import { promotedStaff, promotionBarrier } from '../../engine/staffPromote';
+import { dropsCase, mayPromote, promotedStaff } from '../../engine/staffPromote';
 import { stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { effectiveSkill } from '../../engine/skillEngine';
@@ -41,8 +41,8 @@ interface Props {
 }
 
 export default function PromoteClient({ client, bonuses, vote, onPromoted }: Props) {
-  const [staff, family, clients, rngSeed, promoteClient] = useGameStore(useShallow(s =>
-    [s.staff, s.family, s.clients, s.rngSeed, s.promoteClient] as const));
+  const [staff, family, clients, cases, rngSeed, promoteClient] = useGameStore(useShallow(s =>
+    [s.staff, s.family, s.clients, s.cases, s.rngSeed, s.promoteClient] as const));
   const [step, setStep] = useState<'progress' | 'choose' | 'replace'>('progress');
   const [role, setRole] = useState<HouseholdRoleId>(
     () => (STAFF_ROLES.find(r => !roleHolder(staff, r.id)) ?? STAFF_ROLES[0]).id,
@@ -50,7 +50,7 @@ export default function PromoteClient({ client, bonuses, vote, onPromoted }: Pro
 
   const needed = BALANCE.clients.promoteSeasons;
   const seasons = client.attendedSeasons ?? 0;
-  const eligible = promotionBarrier(client) === null;
+  const eligible = mayPromote(client);
   const person = promotedStaff({ clients, rngSeed }, client.id, role)!;
   const holder = roleHolder(staff, role);
 
@@ -96,6 +96,7 @@ export default function PromoteClient({ client, bonuses, vote, onPromoted }: Pro
           <Text style={staffStyles.small}>YOU LOSE</Text>
           {bonuses.map(b => <Line key={b} label={b} value="gone" />)}
           {vote && <Line label={`Their vote: ${vote}`} value="gone" />}
+          {dropsCase({ cases, clients }, client.id) && <Line label="Their law case" value="dropped" />}
         </View>
         <View style={staffStyles.box}>
           <Text style={staffStyles.small}>YOU GAIN</Text>

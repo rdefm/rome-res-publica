@@ -29,3 +29,9 @@ The brainstorm in `.scratch/elections/issues/01-clans-people-and-spheres-of-infl
 - A promoted client can take any of the five roles or be a lieutenant, with skills set by the kind of client.
 - Provincial clients cannot be promoted.
 - Every client in Rome shows "2 of 4 seasons attended" on their own sheet only.
+
+**Open for the design lead** (found in review):
+
+- A gift only reaches a client who is waiting to be received, so after a season of receiving him no gift can keep the count going.
+- The count carries over to an heir, so a client who must be received before they will stay can still be promoted.
+- While the pater is captive the count is frozen, and grain given then counts for nothing towards it.

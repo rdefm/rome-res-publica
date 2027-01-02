@@ -9,14 +9,22 @@ import type { HouseholdRoleId, Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
 import { deriveRng, rngInt } from '../utils/seededRng';
 import { takeRole, wageFor } from './staffEngine';
+import { caseLapsed } from './caseEngine';
+import { getEventPackage } from './eventEngine';
 
-/** Why this client cannot be promoted, or null. */
-export function promotionBarrier(client: Client): string | null {
-  if (client.isProvincialClient) return 'Too far off to serve in your house.';
-  const needed = BALANCE.clients.promoteSeasons;
-  return (client.attendedSeasons ?? 0) < needed
-    ? `Not yet looked after for ${needed} seasons in a row.`
-    : null;
+/** Provincial clients are too far off; the rest must have been looked after
+ *  long enough. */
+export function mayPromote(client: Client): boolean {
+  return !client.isProvincialClient && (client.attendedSeasons ?? 0) >= BALANCE.clients.promoteSeasons;
+}
+
+/** Whether promoting them would drop an open law case of theirs. */
+export function dropsCase(state: Pick<GameState, 'cases' | 'clients'>, clientId: string): boolean {
+  const without = { ...state, clients: state.clients.filter(c => c.id !== clientId) } as GameState;
+  return state.cases.some(open => {
+    const pkg = getEventPackage(open.defId);
+    return !!pkg && caseLapsed(without, pkg) && !caseLapsed(state as GameState, pkg);
+  });
 }
 
 /** The member of staff this client would be in that role. */
@@ -53,7 +61,7 @@ export function promoteClient(
   state: GameState, clientId: string, role: HouseholdRoleId, replace: boolean,
 ): { patch: Partial<GameState>; hired: Staff; replaced?: Staff } | null {
   const client = state.clients.find(c => c.id === clientId);
-  if (!client || promotionBarrier(client)) return null;
+  if (!client || !mayPromote(client)) return null;
   const taken = takeRole(state, promotedStaff(state, clientId, role)!, replace);
   if (!taken) return null;
   const { staff, hired, replaced } = taken;

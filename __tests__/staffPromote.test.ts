@@ -8,7 +8,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import { useGameStore } from '../src/state/gameStore';
 import { saveProvider } from '../src/state/saveLoad';
 import { tendClients } from '../src/engine/clientEngine';
-import { promotedStaff, promotionBarrier } from '../src/engine/staffPromote';
+import { mayPromote, promotedStaff } from '../src/engine/staffPromote';
 import { BALANCE } from '../src/data/balance';
 import type { Client } from '../src/models/client';
 import type { Staff } from '../src/models/staff';
@@ -80,7 +80,7 @@ describe('promoting', () => {
       ],
     });
     for (const id of ['new', 'far']) {
-      expect(promotionBarrier(store().clients.find(c => c.id === id)!)).not.toBeNull();
+      expect(mayPromote(store().clients.find(c => c.id === id)!)).toBe(false);
       expect(store().promoteClient(id, 'bodyguard')).toBe(false);
     }
     expect(store().staff).toEqual([]);
