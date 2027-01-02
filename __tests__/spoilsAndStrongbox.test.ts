@@ -22,7 +22,8 @@ const won = (turn = 1) => awardSpoils(store().house, 'Lilybaeum', 'Lucius', turn
 
 beforeEach(() => {
   store().startGame('standard');
-  useGameStore.setState({ denarii: 1000, clients: [] });
+  // A fixed seed: on some, an omen holds the battle for the player's answer.
+  useGameStore.setState({ rngSeed: 1, denarii: 1000, clients: [] });
 });
 
 describe('war spoils', () => {
