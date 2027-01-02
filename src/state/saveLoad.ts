@@ -84,6 +84,7 @@ const CaseWorkSchema = z.object({
 
 const StaffSchema = z.object({
   id: z.string(),
+  assignedTo: z.string().optional(),
   name: z.string(),
   age: z.number(),
   role: RoleSchema,

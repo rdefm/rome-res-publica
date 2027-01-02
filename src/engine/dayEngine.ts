@@ -30,6 +30,7 @@ import {
   campArmies, drillMen, isAtHome, inspectTroops, planStrategy, scoutReport, sendScouts, standDownPreparations,
 } from './campEngine';
 import { getLessonBonus, getRestRelief } from './houseEngine';
+import { tutorLessonBonus, tutorOf } from './staffAssign';
 import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
 import { feelsAbout } from './ambitionActEngine';
 import { KNOWLEDGE_NAMES, getPersonalAmbition, moveKnowledge, studyChance } from './personalAmbitionEngine';
@@ -56,9 +57,27 @@ function lessonFor(father: Character, son: Character): keyof CharacterSkills | n
   return open[0] ?? null;
 }
 
-/** The chance a lesson takes in this house. */
-function lessonOdds(state: GameState): number {
-  return Math.min(1, BALANCE.day.teachSon.chance + getLessonBonus(state.house));
+/** The chance a lesson with this pupil takes, in this house. */
+export function lessonOdds(state: GameState, pupilId: string): number {
+  const tutor = tutorOf(state.staff, pupilId);
+  return Math.min(1, BALANCE.day.teachSon.chance + getLessonBonus(state.house)
+    + (tutor ? tutorLessonBonus(tutor) : 0));
+}
+
+const percentOf = (chance: number) => Math.round(chance * 100);
+
+/** What the tutor adds to this pupil's odds: less than their full bonus when
+ *  the odds top out. */
+export function tutorLessonPart(state: GameState, pupilId: string): number {
+  const untaught = { ...state, staff: state.staff.filter(s => s.role !== 'tutor') };
+  return lessonOdds(state, pupilId) - lessonOdds(untaught, pupilId);
+}
+
+/** The odds as shown, naming the tutor's part in them. */
+function lessonOddsText(state: GameState, pupilId: string): string {
+  const tutor = tutorOf(state.staff, pupilId);
+  const part = tutor ? `; ${tutor.name}, tutor +${percentOf(tutorLessonPart(state, pupilId))}` : '';
+  return `${percentOf(lessonOdds(state, pupilId))}% chance${part}`;
 }
 
 /** The pater, if he is free to spend a day anywhere. A captive is not. */
@@ -111,7 +130,7 @@ function lessonOptions(
     return [option(
       { option: id, targetId: son.id },
       DAY_OPTION_TITLES[id].replace('{son}', son.name),
-      `${SKILL_LABELS[skill]} +1 (${Math.round(lessonOdds(state) * 100)}% chance)`,
+      `${SKILL_LABELS[skill]} +1 (${lessonOddsText(state, son.id)})`,
       time,
       'The lesson may not take',
     )];
@@ -600,7 +619,7 @@ export function resolveSeasonPlan(
         // A first letter may have taught him all there was left to learn.
         if (!skill) {
           outcome = `${son.name} has nothing more to learn this year.`;
-        } else if (rng() < lessonOdds(s)) {
+        } else if (rng() < lessonOdds(s, son.id)) {
           const taught = { ...son, skills: { ...son.skills, [skill]: son.skills[skill] + 1 } };
           s = { ...s, family: s.family.map(c => (c.id === son.id ? taught : c)) };
           outcome = `${son.name}'s ${SKILL_LABELS[skill]} rose to ${effectiveSkill(taught, skill)}.`;

@@ -13,7 +13,7 @@ import { BALANCE } from '../../data/balance';
 import { MONEY } from '../../data/terms';
 import {
   findCandidate, roleHolder, roleNoun, searchBarrier, searchBlock, shortfallText, staffRole, staffServes,
-  wageShortfall, wagesDue,
+  tutorBrings, wageShortfall, wagesDue,
 } from '../../engine/staffEngine';
 import { stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
@@ -69,7 +69,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
         <View style={styles.cardText}>
           <Text style={styles.small}>{role.name.toUpperCase()}</Text>
           <Text style={styles.name}>{person.name}</Text>
-          <Text style={styles.small}>{staffServes(person)}</Text>
+          <Text style={styles.small}>{staffServes(person, state.family)}</Text>
           {wageState && (
             <Text style={[styles.tag, wageState === 'leaving' ? styles.tagLeaving : styles.tagUnpaid]}>
               {wageState === 'leaving' ? 'ABOUT TO LEAVE · stays if paid' : 'UNPAID · loyalty fell'}
@@ -154,6 +154,12 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
                   <Text style={styles.value}>+{stewardGain(c)} a season</Text>
                 </>
               )}
+              {c.role === 'tutor' && (
+                <>
+                  <Text style={styles.small}>Lessons</Text>
+                  <Text style={styles.value}>{tutorBrings(c)}</Text>
+                </>
+              )}
               {c.traits.map(t => (
                 <TouchableOpacity
                   key={t.id}
@@ -195,9 +201,12 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           {SKILLS.map(s => <Line key={s.id} label={s.label} value={String(effectiveSkill(person, s.id))} />)}
           <Line label="Wage" value={String(person.wage)} />
           {person.role === 'steward' && <Line label="Income" value={`+${stewardGain(person)}`} />}
+          {person.role === 'tutor' && <Line label="Lessons" value={tutorBrings(person)} />}
           <Line label="Loyalty" value={String(person.loyalty)} />
         </View>
       );
+      const verb = staffRole(next.role)!.one?.infinitive;
+      const served = verb && state.family.find(c => c.id === old.assignedTo);
       return sheet(`Replace your ${roleNoun(next.role)}?`, (
         <>
           <Text style={styles.italic}>You have a {roleNoun(next.role)}. A house keeps one.</Text>
@@ -205,7 +214,9 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
             {column('LEAVES', old)}
             {column('ARRIVES', next)}
           </View>
-          <Text style={styles.small}>The other candidates leave.</Text>
+          <Text style={styles.small}>
+            {served ? `${next.name} takes over, to ${verb} ${served.name}. ` : ''}The other candidates leave.
+          </Text>
           <TouchableOpacity style={styles.ask} onPress={() => { state.hireStaff(next.id, true); places(); }}>
             <Text style={styles.askText}>HIRE {next.name.toUpperCase()}</Text>
           </TouchableOpacity>

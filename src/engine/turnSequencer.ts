@@ -103,6 +103,7 @@ import { rollMusteredUnit } from './musterEngine';
 import { getRegionRelationship } from './theatreEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 import { settleWages } from './staffPay';
+import { releaseAssignments, tutorHelp } from './staffAssign';
 import type { Army } from '../models/army';
 import { tickCommands } from './commandEngine';
 import {
@@ -1681,7 +1682,9 @@ export function processSeason(state: GameState): {
     // growing-up child (see inheritanceEngine.applyChildPassiveGrowth),
     // applied at the exact same crossedNewYear gate as the age bump above
     // so it fires once per year, not once per season.
-    const aged = crossedNewYear ? applyChildPassiveGrowth(bumped, stream('childGrowth')) : bumped;
+    const aged = crossedNewYear
+      ? applyChildPassiveGrowth(bumped, stream('childGrowth'), tutorHelp(s.staff ?? []))
+      : bumped;
     let family = aged;
 
     if (!s.pendingSuccession) {
@@ -2359,6 +2362,10 @@ export function processSeason(state: GameState): {
   // Traits changed by event choices during the season are told first.
   const traitNews = [...(s.pendingTraitReports ?? []), ...traitReports];
   s = { ...s, pendingTraitReports: [] };
+  // A pupil who has grown or gone leaves the tutor with nobody, and so on.
+  const released = releaseAssignments(s.staff ?? [], s.family, state.family);
+  s = { ...s, staff: released.staff };
+  events.push(...released.notices);
   // Unpaid staff are told first, so that no long season buries it.
   events.unshift(...pay.notices);
   return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitNews, staffPay };

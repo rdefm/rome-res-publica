@@ -1,0 +1,55 @@
+// The staff who serve one relative (tutor, bodyguard, adviser): whom they can be
+// given to, what a tutor adds, and letting go of one who is grown or gone. Kept
+// apart from staffEngine so that the day and growth rules can read it. Pure.
+
+import type { Character } from '../models/character';
+import type { HouseholdRoleId, Staff } from '../models/staff';
+import { BALANCE } from '../data/balance';
+import { STAFF_ROLES, type StaffRoleDef } from '../data/staffRoles';
+import { effectiveSkill } from './skillEngine';
+import { isYoung } from './inheritanceEngine';
+
+export const staffRole = (id: HouseholdRoleId): StaffRoleDef | undefined => STAFF_ROLES.find(r => r.id === id);
+
+/** Why this relative cannot be given to one in this role, or null. */
+export function assignBarrier(role: HouseholdRoleId, person: Character): string | null {
+  if (person.captivity) return 'Captive';
+  return role === 'tutor' && !isYoung(person) ? 'Too old for a tutor' : null;
+}
+
+export const tutorOf = (staff: Staff[], pupilId: string) =>
+  staff.find(s => s.role === 'tutor' && s.assignedTo === pupilId);
+
+// By Rhetoric, so that traits and loyalty tell.
+export const tutorLessonBonus = (tutor: Staff) =>
+  effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorLessonPerRhetoric;
+
+/** The tutor's pupil and the chance they add to the pupil's yearly growth. */
+export function tutorHelp(staff: Staff[]): { pupilId: string; chance: number } | undefined {
+  const tutor = staff.find(s => s.role === 'tutor' && s.assignedTo);
+  return tutor && {
+    pupilId: tutor.assignedTo!,
+    chance: effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorGrowthPerRhetoric,
+  };
+}
+
+/** Season's end. Whoever served one who has died or left the house, or taught
+ *  one who is now grown, is left with nobody, and the player is told. `before`
+ *  is the family as the season began, for the name of one who is gone. */
+export function releaseAssignments(
+  staff: Staff[], family: Character[], before: Character[],
+): { staff: Staff[]; notices: string[] } {
+  const notices: string[] = [];
+  const kept = staff.map((person): Staff => {
+    if (!person.assignedTo) return person;
+    const served = family.find(c => c.id === person.assignedTo);
+    const grown = served && person.role === 'tutor' && !isYoung(served);
+    if (served && !grown) return person;
+    const name = served?.name ?? before.find(c => c.id === person.assignedTo)?.name;
+    const why = grown ? `${name} is grown.` : name ? `${name} is gone.` : 'Their charge is gone.';
+    notices.push(`${why} ${person.name} has nobody to ${staffRole(person.role)!.one!.infinitive}.`);
+    const { assignedTo: _, ...free } = person;
+    return free;
+  });
+  return { staff: notices.length ? kept : staff, notices };
+}

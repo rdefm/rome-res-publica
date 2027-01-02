@@ -11,8 +11,16 @@ export interface StaffRoleDef {
   does: string;
   /** Above the search's cost. */
   intro: string;
-  /** Under the name of whoever holds it. */
+  /** Under the name of whoever holds it; for a role that serves one person,
+   *  while they serve nobody. */
   serves: string;
+  /** Present when the role serves one relative at a time. */
+  one?: {
+    /** "Teaches" Lucius. */
+    verb: string;
+    /** To "teach". */
+    infinitive: string;
+  };
   /** The lowest and highest base skill a candidate can have. */
   skills: Record<keyof CharacterSkills, [number, number]>;
   names: string[];
@@ -20,6 +28,18 @@ export interface StaffRoleDef {
 }
 
 export const STAFF_ROLES: StaffRoleDef[] = [
+  {
+    id: 'tutor',
+    name: 'Tutor',
+    icon: '📜',
+    does: 'Makes one young relative’s lessons take more often and helps them grow.',
+    intro: 'A learned freedman, or a Greek from southern Italy. Few houses in Rome keep such a person, and it is still a novelty.',
+    serves: 'Teaches nobody',
+    one: { verb: 'Teaches', infinitive: 'teach' },
+    skills: { rhetoric: [5, 9], martial: [0, 2], intrigus: [1, 5] },
+    names: ['Philon', 'Kleon', 'Herakleides', 'Apollonius', 'Zenon', 'Theodoros', 'Diodoros', 'Aristarchos', 'Hermias', 'Livius'],
+    origins: ['A freedman', 'A Greek from Tarentum', 'A Greek from Rhegion', 'A Greek from Thurii'],
+  },
   {
     id: 'steward',
     name: 'Steward',

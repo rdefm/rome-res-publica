@@ -7,8 +7,8 @@
   "cards": [
     {
       "id": "start",
-      "title": "A Tutor for the Household",
-      "body": "A Greek tutor named Philocrates presents himself at the door with letters of recommendation from a household two streets over and a proposal: for a modest fee, he will take the youngest of the family in hand for an hour each morning. He speaks well. He also, your steward notes quietly, speaks well of himself rather a lot.",
+      "title": "A Greek Offers Lessons",
+      "body": "A Greek tutor named Philocrates presents himself at the door with letters of recommendation from a household two streets over and a proposal: while he is in Rome, and for a modest fee, he will give the youngest of the family an hour each morning in the Greek manner of arguing a case. Such lessons are still a curiosity here. He speaks well. He also, your steward notes quietly, speaks well of himself rather a lot.",
       "image": "portrait-paterfamilias",
       "choices": [
         {

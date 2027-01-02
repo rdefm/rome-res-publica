@@ -4,19 +4,22 @@
 
 import type { GameState } from '../state/gameStore';
 import type { BlockId } from '../models/day';
-import type { HeldTrait } from '../models/character';
+import type { Character, HeldTrait } from '../models/character';
 import type { HouseholdRoleId, Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
 import { STAFF_ROLES, STAFF_TRAITS, type StaffRoleDef } from '../data/staffRoles';
 import { rngInt, type RngFn } from '../utils/seededRng';
-import { caseWorkOn, freeCaseBlocks, freePater, middayHeld, paterAtHome, paterAway, plannedAsses } from './dayEngine';
+import {
+  caseWorkOn, freeCaseBlocks, freePater, lessonOdds, middayHeld, paterAtHome, paterAway, plannedAsses,
+} from './dayEngine';
+import { assignBarrier, staffRole, tutorLessonBonus } from './staffAssign';
 import { traitsExclude } from './traitEngine';
 import { listNames, paySplit, stewardGain, wagesDue } from './staffPay';
 import { calcHouseholdIncome } from './resourceEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 
-export { wagesDue };
+export { wagesDue, staffRole };
 
 /** When the coming wages cannot all be paid: what is due, what the purse is
  *  looked to hold after upkeep and income, and who the money reaches. */
@@ -38,18 +41,80 @@ export function shortfallText({ due, purse, paid, unpaid }: NonNullable<ReturnTy
 /** The blocks a search can be made in, the first preferred. */
 export const SEARCH_BLOCKS: BlockId[] = ['afternoon', 'morning', 'midday'];
 
-export const staffRole = (id: HouseholdRoleId): StaffRoleDef | undefined => STAFF_ROLES.find(r => r.id === id);
-
 /** A role as it reads mid-sentence. */
 export const roleNoun = (id: HouseholdRoleId) => staffRole(id)!.name.toLowerCase();
 
 export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(s => s.role === role);
 
 /** Whom or what this one serves, with what it brings. */
-export function staffServes(person: Staff): string {
-  const serves = staffRole(person.role)!.serves;
+export function staffServes(person: Staff, family: Character[]): string {
+  const { serves, one } = staffRole(person.role)!;
+  const pupil = one && family.find(c => c.id === person.assignedTo);
+  if (pupil) return `${one.verb} ${pupil.name}`;
   const gain = stewardGain(person);
   return gain ? `${serves} · +${gain} ${MONEY.title} a season` : serves;
+}
+
+export interface AssignOption {
+  /** Null for nobody. */
+  id: string | null;
+  title: string;
+  detail: string;
+  current: boolean;
+  disabled: boolean;
+}
+
+/** Whom one who serves a single person could be given to, and what each would
+ *  gain by it. Empty for a role that serves the house. */
+export function assignOptions(state: GameState, person: Staff): AssignOption[] {
+  if (!staffRole(person.role)?.one) return [];
+  const served = state.family.find(c => c.id === person.assignedTo);
+  const gain = (c: Character) => {
+    if (person.role !== 'tutor') return '';
+    if (c.role !== 'son' || c.isPlayer) return 'No lessons to take · grows better';
+    if (c.age < BALANCE.childGrowth.minTrainingAge) return 'Too young for lessons · grows better';
+    // The odds without any tutor, and with this one.
+    const others = state.staff.filter(s => s.role !== 'tutor');
+    const without = lessonOdds({ ...state, staff: others }, c.id);
+    const withThem = lessonOdds({ ...state, staff: [...others, { ...person, assignedTo: c.id }] }, c.id);
+    return `Lesson odds ${percent(without)} → ${percent(withThem)} · grows better`;
+  };
+  return [
+    ...state.family.map(c => {
+      const barrier = assignBarrier(person.role, c);
+      const current = c === served;
+      return {
+        id: c.id,
+        title: `${c.name} · ${c.age}`,
+        detail: barrier ?? (current ? `Now · ${gain(c)}` : gain(c)),
+        current,
+        disabled: barrier !== null,
+      };
+    }),
+    { id: null, title: 'Nobody', detail: 'Still paid.', current: !served, disabled: false },
+  ];
+}
+
+const percent = (chance: number) => `${Math.round(chance * 100)}%`;
+
+/** What dismissing them would take from the one they serve, or ''. */
+export function dismissalLoss(state: GameState, person: Staff): string {
+  const pupil = person.role === 'tutor' && state.family.find(c => c.id === person.assignedTo);
+  if (!pupil || pupil.role !== 'son' || pupil.isPlayer || pupil.age < BALANCE.childGrowth.minTrainingAge) return '';
+  const without = { ...state, staff: state.staff.filter(s => s.id !== person.id) };
+  return `${pupil.name}, lesson odds ${percent(lessonOdds(state, pupil.id))} → ${percent(lessonOdds(without, pupil.id))}. `;
+}
+
+/** What a tutor would add to lessons, as shown when they are compared. */
+export const tutorBrings = (person: Staff) => `+${percent(tutorLessonBonus(person))}`;
+
+/** Gives them to a relative, or to nobody. Null when that cannot be done. */
+export function assignStaff(state: GameState, staffId: string, characterId: string | null): Staff[] | null {
+  const person = state.staff.find(s => s.id === staffId);
+  if (!person || !staffRole(person.role)?.one) return null;
+  const target = state.family.find(c => c.id === characterId);
+  if (characterId !== null && (!target || assignBarrier(person.role, target) !== null)) return null;
+  return state.staff.map(s => (s === person ? { ...s, assignedTo: characterId ?? undefined } : s));
 }
 
 /** The blocks a search could still take this season. In Rome or away, where it
@@ -145,11 +210,13 @@ export function hireStaff(
   if (!hired) return null;
   const replaced = roleHolder(state.staff, hired.role);
   if (replaced && !replace) return null;
+  // A newcomer takes over whom the last one served.
+  const arrives: Staff = replaced?.assignedTo ? { ...hired, assignedTo: replaced.assignedTo } : hired;
   return {
-    hired,
+    hired: arrives,
     replaced,
     patch: {
-      staff: [...state.staff.filter(s => s !== replaced), hired],
+      staff: [...state.staff.filter(s => s !== replaced), arrives],
       staffSearches: state.staffSearches.filter(x => x.role !== hired.role),
     },
   };

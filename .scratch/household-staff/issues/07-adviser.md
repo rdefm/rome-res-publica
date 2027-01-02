@@ -25,3 +25,5 @@ Political odds means speeches, canvassing, favours and petitions made by the per
 - They can be left assigned to nobody, and are still paid.
 
 **From ticket 02:** only the steward is in `src/data/staffRoles.ts`, so the Household sheet shows one place. Add this role's entry there to give it its place and search (`does` text, skill ranges, names, origins), and a glossary entry under the role's id.
+
+**From ticket 05:** assigning and reassigning is built. Give the role entry in `src/data/staffRoles.ts` a `one` (verb and infinitive) and a "nobody" `serves` line; the sheet, store action, replacement hand-over and release on death then work. Still to add: what each person would gain in `staffEngine.assignOptions` (only the tutor has a line), the effect itself in `src/engine/staffAssign.ts`, and any bar of the role's own in `assignBarrier` (captives are already barred).

@@ -10,6 +10,8 @@ export interface Staff {
   name: string;
   age: number;
   role: HouseholdRoleId;
+  /** The one relative a tutor, bodyguard or adviser serves; none when absent. */
+  assignedTo?: string;
   /** Where they came from. */
   origin: string;
   /** The base, before traits and loyalty, as a relative's. */

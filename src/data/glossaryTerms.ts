@@ -112,6 +112,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'family',
   },
   {
+    id: 'tutor',
+    term: 'Tutor',
+    definition: 'A learned freedman, or a Greek from southern Italy, kept to teach: a novelty in Rome. A tutor teaches one relative under eighteen at a time, and can be moved at any time at no cost. A son they teach is more likely to learn from a lesson, and any pupil is more likely to grow in skill with each year, more so the higher the tutor\u2019s Rhetoric. Once the pupil is grown, the tutor has nobody to teach. You keep one at a time.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
     id: 'wage',
     term: 'Wage',
     definition: 'The Asses a member of your household staff asks for, paid when each season ends. Better skilled people ask more. If your purse cannot pay everyone, those longest in your service are paid first, stopping at the first wage you cannot meet. Each season they are paid, their loyalty rises a little; the unpaid lose it. One who falls to Estranged says they will go, and does unless paid at the next season’s end. Missed wages are not owed later.',
@@ -465,7 +472,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'lessons-at-home',
     term: 'Lessons at home',
-    definition: 'A Roman son of this time was mostly taught at home, often by his own father. A corner of the sons\u2019 bedchamber set aside for it makes each lesson more likely to take.',
+    definition: 'A Roman son of this time was mostly taught at home, often by his own father. A corner of the sons\u2019 bedchamber set aside for it makes each lesson more likely to take, and so does a tutor given to the son.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

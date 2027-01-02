@@ -164,8 +164,11 @@ export function resolveInheritedTraits(
  *  exactly like any other adult (ordinary BALANCE.training.skillCap, no more
  *  age-bracket ceiling, no more passive tick). */
 export function isGrowingUp(character: Character): boolean {
-  return !!character.parentIds && character.age < 18;
+  return !!character.parentIds && isYoung(character);
 }
+
+/** Not yet grown: young enough to have a tutor. */
+export const isYoung = (character: Pick<Character, 'age'>) => character.age < 18;
 
 /** The hard ceiling for a growing-up child's current age — limits BOTH the
  *  passive yearly tick and manual training equally. Not meaningful once
@@ -212,16 +215,25 @@ export function computeChildSkillTargets(
  *  for a +1 — this alone produces "flat" (ages 0-9, low cap of 3 reached
  *  quickly) then "ramp" (ages 10-17, higher cap of 6 gives real room to keep
  *  climbing) as an emergent effect of the two brackets, no separate curve
- *  formula needed. */
-export function applyChildPassiveGrowth(family: Character[], rng: () => number): Character[] {
+ *  formula needed.
+ *
+ *  A tutor's pupil (`taught`) has that much more chance. A young pupil who does
+ *  not grow of their own accord grows by the tutor's chance alone, toward the
+ *  age cap. */
+export function applyChildPassiveGrowth(
+  family: Character[], rng: () => number, taught?: { pupilId: string; chance: number },
+): Character[] {
   return family.map(c => {
-    if (!isGrowingUp(c)) return c;
+    const own = isGrowingUp(c);
+    const extra = taught && c.id === taught.pupilId && isYoung(c) && !c.captivity ? taught.chance : 0;
+    if (!own && !extra) return c;
     const cap = getChildSkillCap(c.age);
-    const target = computeChildSkillTargets(c, family, rng);
+    const target = own ? computeChildSkillTargets(c, family, rng) : { rhetoric: cap, martial: cap, intrigus: cap };
+    const chance = (own ? BALANCE.childGrowth.passiveGrowthChancePerYear : 0) + extra;
     const grow = (current: number, targetVal: number): number => {
       const ceiling = Math.min(cap, targetVal);
       if (current >= ceiling) return current;
-      return rng() < BALANCE.childGrowth.passiveGrowthChancePerYear ? current + 1 : current;
+      return rng() < chance ? current + 1 : current;
     };
     return {
       ...c,

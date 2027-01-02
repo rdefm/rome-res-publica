@@ -7,6 +7,7 @@ import { useGameStore } from '../../state/gameStore';
 import type { Character } from '../../models/character';
 import { characterStatus, officeLine, ransomOptions, trainingOptions } from '../../engine/characterViewEngine';
 import { isAtHome } from '../../engine/campEngine';
+import { tutorOf } from '../../engine/staffAssign';
 import { canEverServe, serveBarrier } from '../../engine/officerEngine';
 import { characterPortraitSubject } from '../../engine/portraitEngine';
 import PersonSheet from '../person/PersonSheet';
@@ -30,7 +31,7 @@ const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
 function useViewState() {
   useGameStore(useShallow(s => [
     s.family, s.fides, s.denarii, s.trainedThisSeason, s.cities, s.armies,
-    s.commands, s.clans, s.wars, s.year, s.tribuneHolder, s.gensName, s.turnNumber,
+    s.commands, s.clans, s.wars, s.year, s.tribuneHolder, s.gensName, s.turnNumber, s.staff,
   ]));
   return useGameStore.getState();
 }
@@ -93,6 +94,7 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
   const character = state.family.find(c => c.id === characterId);
   if (!character) return null;
   const marriageText = marriageLine(state, character);
+  const tutor = tutorOf(state.staff, character.id);
 
   return (
     <PersonSheet onClose={onClose}>
@@ -103,6 +105,11 @@ export default function CharacterSheet({ characterId, onClose }: { characterId: 
         lines={[
           `${character.isPlayer ? 'You · ' : ''}${capitalise(character.role)} · Age ${character.age} · Gens ${state.gensName}`,
           officeLine(state, character),
+          ...(tutor ? [
+            <InfoTap termId="tutor">
+              <Text style={styles.marriage}>Taught by {tutor.name}, tutor</Text>
+            </InfoTap>,
+          ] : []),
           ...(marriageText ? [
             <InfoTap termId="clan-marriage">
               <Text style={styles.marriage}>{marriageText}</Text>

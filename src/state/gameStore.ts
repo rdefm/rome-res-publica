@@ -16,7 +16,7 @@ import type { OfficeId, ElectionRival } from '../models/office';
 import type { Client, ClientType } from '../models/client';
 import type { EventInstance, ScheduledFollowUp, OpenCase, CaseWork } from '../models/event';
 import type { HouseholdRoleId, Staff, StaffSearch } from '../models/staff';
-import { hireStaff, searchStaff, staffRole } from '../engine/staffEngine';
+import { assignStaff, hireStaff, searchStaff, staffRole } from '../engine/staffEngine';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
 import type { OwnedHouse, BusinessType, HonouredDead } from '../models/house';
@@ -817,6 +817,8 @@ export interface GameActions {
   hireStaff: (candidateId: string, replace?: boolean) => boolean;
   turnDownStaff: (role: HouseholdRoleId) => void;
   dismissStaff: (staffId: string) => void;
+  /** Give a tutor, bodyguard or adviser to a relative, or to nobody. Free. */
+  assignStaff: (staffId: string, characterId: string | null) => void;
   /** Stay away from a refusable summons, or think better of it. */
   setSummonsDeclined: (block: BlockId, declined: boolean) => void;
   /** Take the pater's turn in the Senate. Saying nothing calls nothing. */
@@ -2550,6 +2552,12 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
   },
 
   turnDownStaff: (role) => set(s => ({ staffSearches: s.staffSearches.filter(x => x.role !== role) })),
+
+  assignStaff: (staffId, characterId) => {
+    const s = get();
+    const staff = assignStaff(s, staffId, characterId);
+    if (staff) set({ staff, ...bumpActions(s) });
+  },
 
   dismissStaff: (staffId) => {
     const s = get();

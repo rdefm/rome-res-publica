@@ -1985,6 +1985,12 @@ export const BALANCE = {
     unpaidLoyalty: 20,
     /** Loyalty won for each season's wage paid. */
     paidLoyalty: 5,
+    /** Added to the chance a lesson with the tutor's pupil takes, for each
+     *  point of the tutor's Rhetoric. */
+    tutorLessonPerRhetoric: 0.02,
+    /** Added to the pupil's yearly chance of growing, for each point. One who
+     *  does not grow of their own accord has this chance alone. */
+    tutorGrowthPerRhetoric: 0.04,
   },
 
   // ─── The season's events ────────────────────────────────────────────────────
