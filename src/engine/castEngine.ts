@@ -45,7 +45,7 @@ function candidates(role: CastRole, state: GameState): CastMember[] {
           && traitsFit(role, l))
         .map(l => ({ source: 'leader', id: l.id, name: l.name }));
     case 'staff':
-      return state.staff
+      return (state.staff ?? [])
         .filter(s => (!role.staffRole || s.role === role.staffRole)
           && loyaltyFits(role.loyalty, s.loyalty)
           && traitsFit(role, { traits: knownTraits(s.traits) }))

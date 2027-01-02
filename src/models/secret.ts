@@ -70,6 +70,8 @@ export interface Secret {
    *  leader who will bring this charge once the courts are free. Cleared when
    *  secretEngine.fileWaitingCharge files it. */
   waitingProsecutorId?: string;
+  /** The member of the household staff who sold it, by id. */
+  leakedBy?: string;
 }
 
 /**

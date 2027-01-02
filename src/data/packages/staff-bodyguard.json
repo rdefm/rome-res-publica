@@ -1,0 +1,74 @@
+{
+  "id": "evt-staff-bodyguard",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 8,
+  "cast": [
+    {
+      "role": "man",
+      "from": "staff",
+      "staffRole": "bodyguard",
+      "loyalty": "estranged"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Door Left Open",
+      "body": "The door was found standing open at dawn, and {man}'s pallet cold. Some silver is gone from the atrium. {man} comes in at noon smelling of a tavern and offers no account of the night.",
+      "image": "atrium-night",
+      "choices": [
+        {
+          "id": "bond",
+          "label": "Share a cup and hear what {man} has to say",
+          "cost": {
+            "denarii": 30
+          },
+          "success": {
+            "text": "It is an old soldier's complaint, and a fair one. You mend it.",
+            "effects": "denarii-20|loyalty:{man}:+28"
+          }
+        },
+        {
+          "id": "order",
+          "label": "Call {man} to order as a commander would",
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "martial",
+                "perPoint": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "{man} hears you out with folded arms, and sleeps elsewhere again that night.",
+            "effects": "denarii-20|loyalty:{man}:-5"
+          },
+          "success": {
+            "text": "{man} remembers what discipline was, and seems almost glad of it.",
+            "effects": "loyalty:{man}:+22"
+          }
+        },
+        {
+          "id": "dismiss",
+          "label": "Dismiss {man}",
+          "success": {
+            "text": "{man} takes a cloak and goes. The door is barred behind them.",
+            "effects": "dismissStaff:{man}"
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Overlook it",
+          "success": {
+            "text": "You count the silver that is left.",
+            "effects": "denarii-20"
+          }
+        }
+      ]
+    }
+  ]
+}

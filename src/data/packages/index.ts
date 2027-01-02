@@ -23,6 +23,11 @@ import warOutcomeVictory from './war-outcome-victory.json';
 import warOutcomeExhaustion from './war-outcome-exhaustion.json';
 import warOutcomeHumbled from './war-outcome-humbled.json';
 import mamertineCarried from './mamertine-carried.json';
+import staffAccounts from './staff-accounts.json';
+import staffLeak from './staff-leak.json';
+import staffTutor from './staff-tutor.json';
+import staffBodyguard from './staff-bodyguard.json';
+import staffAdviser from './staff-adviser.json';
 import legacyTrait from './legacy-trait.json';
 import omenRemembered from './omen-remembered.json';
 import mamertineRejected from './mamertine-rejected.json';
@@ -189,7 +194,7 @@ export const EVENT_PACKAGES = [
   genMeasuredAgainstOld, genMaterfamiliasCounsel, genMaterfamiliasEcho, genAncestorMasks, endVeteransEveryCorner,
   endSenateWithoutEnemy, endHotheadNewAdventures, shpSibylOmen, shpSibylSenate, shpSibylResolution,
   shpGrainShortage, shpGrainSyndicate, shpGrainReckoning,
-  messanaAppeal, warNavalGamble, warGrainConvoyRaid, warLegateOverreach, warWearinessMurmur, warCarthaginianFeeler, warTreatyRatified, warDictatedTerms, warOutcomeVictory, warOutcomeExhaustion, warOutcomeHumbled, mamertineCarried, legacyTrait, omenRemembered, mamertineRejected, cadetVisit, cadetSuccession, compromiseVotes, compromiseFunds, compromiseProvince,
+  messanaAppeal, warNavalGamble, warGrainConvoyRaid, warLegateOverreach, warWearinessMurmur, warCarthaginianFeeler, warTreatyRatified, warDictatedTerms, warOutcomeVictory, warOutcomeExhaustion, warOutcomeHumbled, mamertineCarried, staffAccounts, staffLeak, staffTutor, staffBodyguard, staffAdviser, legacyTrait, omenRemembered, mamertineRejected, cadetVisit, cadetSuccession, compromiseVotes, compromiseFunds, compromiseProvince,
   tenantsSeedCorn, borrowedSilver, petitionerPotter, veteransBoundary, manumission, veteransDebt, clanLeaderShort, secretDemandLeverage, secretDemandExtortion,
   successionInheritance, successionDeath, familyDeathNatural, strainIllness, successionNoHeir, successionFuneral, successionHeir, successionRegencyEnds, claudiusPrice,
   grainRiot, creditorsDemand, npcConsulOpposes, tribuneVetoRetaliation, patronTierUp, leaderDeath,

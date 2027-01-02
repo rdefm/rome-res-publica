@@ -2019,6 +2019,15 @@ export const BALANCE = {
     stewardGainPerIntrigus: 2,
     /** Loyalty lost for each season's wage not paid. */
     unpaidLoyalty: 20,
+    /** PLACEHOLDER. What one who is Estranged does at each season's end. */
+    trouble: {
+      /** Asses a steward takes. */
+      stewardTake: 25,
+      /** Chance a spymaster sells a secret of the house. */
+      leakChance: 0.5,
+      /** Loyalty the relative they serve loses. */
+      chargeLoyalty: 5,
+    },
     /** Loyalty won for each season's wage paid. */
     paidLoyalty: 5,
     /** Each season's end every one of the staff not on leave has their strain

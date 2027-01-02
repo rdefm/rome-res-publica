@@ -1,0 +1,88 @@
+{
+  "id": "evt-staff-leak",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "cast": [
+    {
+      "role": "man",
+      "from": "staff",
+      "staffRole": "spymaster",
+      "loyalty": "estranged"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Someone Has Been Talking",
+      "body": "A man who wishes you no good let something slip at the baths, then thought better of it. It concerned your own affairs, and it was true. Somebody who knows this house has sold it.",
+      "image": "atrium-night",
+      "choices": [
+        {
+          "id": "trace",
+          "label": "Find out who has been selling",
+          "check": {
+            "base": 50,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "intrigus",
+                "perPoint": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Every trail ends at a doorkeeper who saw nothing. Whoever it is will know you have been looking."
+          },
+          "success": {
+            "next": "found",
+            "effects": "uncoverLeak:{man}"
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Let it be",
+          "success": {
+            "text": "You say nothing, and watch your tongue at table."
+          }
+        }
+      ]
+    },
+    {
+      "id": "found",
+      "title": "{man}",
+      "body": "It was {man}, whom you keep to guard your secrets. The buyer's name is yours now too, and what they bought. {man} waits in the tablinum and does not trouble to deny it.",
+      "image": "tablinum-desk",
+      "choices": [
+        {
+          "id": "win",
+          "label": "Give {man} back their place in your counsel",
+          "cost": {
+            "denarii": 60
+          },
+          "success": {
+            "text": "You ask what it would have taken to stop this, and then you give it. {man} is quiet for a long time.",
+            "effects": "loyalty:{man}:+30"
+          }
+        },
+        {
+          "id": "dismiss",
+          "label": "Dismiss {man}",
+          "success": {
+            "text": "{man} leaves before dark. What they have already sold stays sold.",
+            "effects": "dismissStaff:{man}"
+          }
+        },
+        {
+          "id": "keep",
+          "label": "Keep {man}, and let them know you know",
+          "success": {
+            "text": "It is an uneasy house that night.",
+            "effects": "loyalty:{man}:+5"
+          }
+        }
+      ]
+    }
+  ]
+}

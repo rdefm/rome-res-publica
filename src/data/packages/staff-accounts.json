@@ -1,0 +1,73 @@
+{
+  "id": "evt-staff-accounts",
+  "trigger": "queued",
+  "conditions": [],
+  "weight": 0,
+  "cast": [
+    {
+      "role": "man",
+      "from": "staff",
+      "staffRole": "steward",
+      "loyalty": "estranged"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Accounts Do Not Add Up",
+      "body": "You count the strongbox yourself and count it again. It is short. {man} holds the keys and writes up the tablets, and the tablets say nothing is missing.",
+      "image": "tablinum-desk",
+      "choices": [
+        {
+          "id": "confront",
+          "label": "Confront {man} with the tablets",
+          "check": {
+            "base": 45,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "{man} has an answer for every line, and resents being asked for one.",
+            "effects": "loyalty:{man}:-5"
+          },
+          "success": {
+            "text": "Line by line, the excuses run out. Some of the money comes back, and with it the grievance behind it. You hear it out.",
+            "effects": "denarii+15|loyalty:{man}:+25"
+          }
+        },
+        {
+          "id": "settle",
+          "label": "Raise {man} in the house, with a gift to seal it",
+          "cost": {
+            "denarii": 60
+          },
+          "success": {
+            "text": "A man with something to lose keeps better accounts.",
+            "effects": "loyalty:{man}:+30"
+          }
+        },
+        {
+          "id": "dismiss",
+          "label": "Dismiss {man}",
+          "success": {
+            "text": "{man} hands back the keys. What was taken goes out of the door with them.",
+            "effects": "dismissStaff:{man}"
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Say nothing for now",
+          "success": {
+            "text": "You lock the box and keep your own count, for what that is worth."
+          }
+        }
+      ]
+    }
+  ]
+}

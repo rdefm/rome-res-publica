@@ -104,6 +104,7 @@ import { getRegionRelationship } from './theatreEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 import { settleWages, wageNotices } from './staffPay';
 import { passStaffStrain } from './staffCare';
+import { causeStaffTrouble } from './staffTrouble';
 import { ageStaff, attendFamily, releaseAssignments, revealTraits, tutorHelp } from './staffAssign';
 import type { Army } from '../models/army';
 import { tickCommands } from './commandEngine';
@@ -2378,6 +2379,10 @@ export function processSeason(state: GameState): {
   // A pupil who has grown or gone leaves the tutor with nobody, and so on.
   const released = releaseAssignments(s.staff ?? [], s.family, state.family);
   const revealed = revealTraits(released.staff, stream('staffReveal'));
+  // What the Estranged among them do. Read before this season's time off ends:
+  // one who was away did nothing.
+  const trouble = causeStaffTrouble({ ...s, staff: revealed.staff }, stream('staffTrouble'));
+  s = { ...s, ...trouble.patch };
   // Their strain comes last, so that time off lasts through all the above.
   const rested = passStaffStrain(revealed.staff, s.turnNumber - 1, stream('staffStrain'));
   s = { ...s, staff: rested.staff, family: attendFamily(s.family, rested.staff) };
@@ -2390,6 +2395,6 @@ export function processSeason(state: GameState): {
   // that no long season buries it. One who has died or retired since the wages
   // fell due is not also told of as unpaid.
   const unpaid = pay.stayed.filter(p => rested.staff.some(x => x.id === p.id));
-  events.unshift(...departed, ...wageNotices(pay.gone, unpaid), ...revealed.notices);
+  events.unshift(...departed, ...wageNotices(pay.gone, unpaid), ...trouble.notices, ...revealed.notices);
   return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitNews, staffPay };
 }

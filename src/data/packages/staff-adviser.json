@@ -1,0 +1,74 @@
+{
+  "id": "evt-staff-adviser",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 8,
+  "cast": [
+    {
+      "role": "man",
+      "from": "staff",
+      "staffRole": "adviser",
+      "loyalty": "estranged"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Counsel Sold Twice",
+      "body": "A rival answered your argument in the Forum before you had finished making it, in very nearly your own words. You had tried them on one listener only. {man} does not meet your eye.",
+      "image": "forum-idle-tongues",
+      "choices": [
+        {
+          "id": "heed",
+          "label": "Ask {man}'s counsel, and this time take it",
+          "cost": {
+            "denarii": 40
+          },
+          "success": {
+            "text": "It was being ignored that galled. You give the old advice its due, and pay something for the slight.",
+            "effects": "loyalty:{man}:+28"
+          }
+        },
+        {
+          "id": "press",
+          "label": "Press {man} for the truth",
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "intrigus",
+                "perPoint": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "{man} is wounded that you could think it, or says so very well.",
+            "effects": "fides-5|loyalty:{man}:-5"
+          },
+          "success": {
+            "text": "The truth comes out, with an apology you had not looked for.",
+            "effects": "loyalty:{man}:+22"
+          }
+        },
+        {
+          "id": "dismiss",
+          "label": "Dismiss {man}",
+          "success": {
+            "text": "{man} bows and takes their counsel to whoever will have it.",
+            "effects": "dismissStaff:{man}"
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Say nothing and argue it worse",
+          "success": {
+            "text": "The Forum remembers who spoke first.",
+            "effects": "fides-5"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "evt-staff-tutor",
+  "trigger": "season",
+  "conditions": [],
+  "weight": 8,
+  "cast": [
+    {
+      "role": "man",
+      "from": "staff",
+      "staffRole": "tutor",
+      "loyalty": "estranged"
+    }
+  ],
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "Lessons in Contempt",
+      "body": "You hear your own household mocked in good Greek, and then repeated, less well, by a young voice. {man} has been teaching what a boorish house this is, and how much better things are done elsewhere.",
+      "image": "tablinum-desk",
+      "choices": [
+        {
+          "id": "honour",
+          "label": "Honour {man}'s learning before your guests",
+          "cost": {
+            "denarii": 40
+          },
+          "success": {
+            "text": "To be shown off as a treasure is not nothing. The mockery stops.",
+            "effects": "loyalty:{man}:+28"
+          }
+        },
+        {
+          "id": "rebuke",
+          "label": "Have it out with {man}",
+          "check": {
+            "base": 40,
+            "modifiers": [
+              {
+                "type": "skill",
+                "skill": "rhetoric",
+                "perPoint": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "{man} turns your own sentence against you, and the young ones laugh.",
+            "effects": "fides-3|loyalty:{man}:-5"
+          },
+          "success": {
+            "text": "You answer in plainer words than the Greek has for it, and are heard.",
+            "effects": "loyalty:{man}:+20"
+          }
+        },
+        {
+          "id": "dismiss",
+          "label": "Dismiss {man}",
+          "success": {
+            "text": "The scrolls go out of the door. The phrases linger a while.",
+            "effects": "dismissStaff:{man}"
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Let it pass",
+          "success": {
+            "text": "Boys grow out of things. Not always.",
+            "effects": "fides-2"
+          }
+        }
+      ]
+    }
+  ]
+}

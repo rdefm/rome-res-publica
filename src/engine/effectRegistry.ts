@@ -383,6 +383,15 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
     ];
   }),
 
+  // uncoverLeak:who — what that member of staff sold is found out.
+  uncoverLeak: colon([text('who', 'staff')], (ctx, [who]) => {
+    const person = staffNamed(ctx, who);
+    if (!person) return;
+    ctx.patch.secrets = (ctx.patch.secrets ?? ctx.state.secrets).map(
+      s => (s.leakedBy === person.id ? { ...s, discovered: true } : s),
+    );
+  }),
+
   // ── Cadet branch ──────────────────────────────────────────────────────────
   cadetStanding: delta(({ state, patch }, amount) => {
     const cadet = patch.cadetBranch ?? state.cadetBranch;
