@@ -1,6 +1,7 @@
 // The staff who serve one relative (tutor, bodyguard, adviser): whom they can be
 // given to, what a tutor adds, and letting go of one who is grown or gone. Also
-// which staff go with each relative, and what comes out about them. Kept
+// which staff go with each relative, and what comes out about them. Also the
+// yearly ageing of all staff, with death and retirement. Kept
 // apart from staffEngine so that the day and growth rules can read it. Pure.
 
 import type { Character } from '../models/character';
@@ -11,7 +12,7 @@ import { effectiveSkill } from './skillEngine';
 import { getTrait, hasHiddenTrait } from './traitEngine';
 import type { RngFn } from '../utils/seededRng';
 import { houseSpymaster } from './spymasterEngine';
-import { isYoung } from './inheritanceEngine';
+import { chanceAtAge, isYoung, rollsDead } from './inheritanceEngine';
 
 export const staffRole = (id: HouseholdRoleId): StaffRoleDef | undefined => STAFF_ROLES.find(r => r.id === id);
 
@@ -52,6 +53,22 @@ export function tutorHelp(staff: Staff[]): { pupilId: string; chance: number } |
     pupilId: tutor.assignedTo!,
     chance: effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorGrowthPerRhetoric,
   };
+}
+
+/** The yearly rollover. Each grows a year older, and may die, as a relative
+ *  may, or retire. One who goes takes their bonus and wage with them. */
+export function ageStaff(staff: Staff[], rng: RngFn): { staff: Staff[]; notices: string[] } {
+  const notices: string[] = [];
+  const kept = staff.flatMap((person): Staff[] => {
+    const older = { ...person, age: person.age + 1 };
+    const how = rollsDead(older, rng) ? 'died'
+      : rng() < chanceAtAge(BALANCE.staff.retirementByAge, older.age) ? 'retired' : null;
+    if (!how) return [older];
+    const role = staffRole(person.role)!.name.toLowerCase();
+    notices.push(`${person.name}, your ${role}, has ${how}, aged ${older.age}. The place is free.`);
+    return [];
+  });
+  return { staff: kept, notices };
 }
 
 /** Season's end. Whoever served one who has died or left the house, or taught

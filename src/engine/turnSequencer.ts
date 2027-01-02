@@ -104,7 +104,7 @@ import { getRegionRelationship } from './theatreEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 import { settleWages } from './staffPay';
 import { passStaffStrain } from './staffCare';
-import { attendFamily, releaseAssignments, revealTraits, tutorHelp } from './staffAssign';
+import { ageStaff, attendFamily, releaseAssignments, revealTraits, tutorHelp } from './staffAssign';
 import type { Army } from '../models/army';
 import { tickCommands } from './commandEngine';
 import {
@@ -1777,6 +1777,14 @@ export function processSeason(state: GameState): {
     s = { ...s, cadetBranch: rollsDead(aged, stream('cadet')) ? { ...aged, alive: false } : aged };
   }
 
+  // 10d. The staff grow older with the family, and some die or retire.
+  let departed: string[] = [];
+  if (crossedNewYear && s.staff?.length) {
+    const aged = ageStaff(s.staff, stream('staffAge'));
+    departed = aged.notices;
+    s = { ...s, staff: aged.staff, family: attendFamily(s.family, aged.staff) };
+  }
+
   // 10e. The censors: a warning when a scandal threatens the pater's seat, and
   // at each review a move up the speaking order or a striking off. After the
   // deaths, so a new pater is the one judged.
@@ -2373,8 +2381,8 @@ export function processSeason(state: GameState): {
   // Traits changed by event choices during the season are told first.
   const traitNews = [...(s.pendingTraitReports ?? []), ...traitReports];
   s = { ...s, pendingTraitReports: [] };
-  // Unpaid staff, and what has come clear about one, are told first, so that
-  // no long season buries it.
-  events.unshift(...pay.notices, ...revealed.notices);
+  // Staff lost or unpaid, and what has come clear about one, are told first, so
+  // that no long season buries it.
+  events.unshift(...departed, ...pay.notices, ...revealed.notices);
   return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitNews, staffPay };
 }

@@ -52,6 +52,11 @@ export function buildInheritanceBody(i: InheritanceList): string {
   addLine('Favours the house owes', i.houseOwes.map(favour));
   addLine('Friendships', [...i.friendlyClans.map(clan), ...i.friends.map(person)]);
   addLine('Feuds', [...i.hostileClans.map(clan), ...i.foes.map(person)]);
+  addLine(
+    'Your household staff stay on, a little less loyal to a new head of the house',
+    i.staff.map(s => `${s.name} (${s.role})`),
+  );
+  for (const s of i.idleStaff) lines.push(`${s.name} has nobody to ${s.infinitive}. Choose someone under Household.`);
 
   return lines.join('\n\n');
 }

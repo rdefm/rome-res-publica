@@ -930,6 +930,9 @@ export const BALANCE = {
       { minAge: 80, annualChance: 0.18 },
       { minAge: 90, annualChance: 0.35 },
     ],
+    /** Loyalty every one of the household staff loses to a new head of the
+     *  house. PLACEHOLDER. */
+    staffLoyaltyLoss: 5,
     /** Heir confirmed under this age triggers a regency. */
     regencyMinorAge: 18,
     /** Fides income multiplier while a regency is active (resourceEngine.ts). */
@@ -1970,6 +1973,16 @@ export const BALANCE = {
   // ─── Household staff (engine/staffEngine.ts) ───────────────────────────────
   // ALL PLACEHOLDERS.
   staff: {
+    /** The yearly chance one of the staff who lives through the year gives up
+     *  their work, by age, read as `succession.mortalityByAge` is (which is
+     *  also their chance of dying). Nobody works past the last. */
+    retirementByAge: [
+      { minAge: 0,  annualChance: 0 },
+      { minAge: 60, annualChance: 0.1 },
+      { minAge: 65, annualChance: 0.25 },
+      { minAge: 70, annualChance: 0.5 },
+      { minAge: 75, annualChance: 1 },
+    ],
     /** Asses for one search. It also takes a block. */
     searchCost: 20,
     candidates: 3,

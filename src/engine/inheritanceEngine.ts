@@ -1,4 +1,4 @@
-import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
+import { changeLoyalty, changeLoyaltyOf, changeRegard } from './loyaltyEngine';
 import { actedFor } from './ambitionActEngine';
 import { heirSeat } from './censorEngine';
 import { clearEffort } from './campaignMovesEngine';
@@ -9,6 +9,8 @@ import type { GameState } from '../state/gameStore';
 import { TRAIT_DEFINITIONS } from '../data/traits';
 import { getTrait, heldTraits, traitIds, traitsExclude } from './traitEngine';
 import { BALANCE } from '../data/balance';
+import { STAFF_ROLES } from '../data/staffRoles';
+import type { HouseholdRoleId } from '../models/staff';
 import { OFFICES } from '../data/offices';
 import { getHighestOffice } from './electionEngine';
 import { getClanStanding } from './reputationEngine';
@@ -255,7 +257,11 @@ export function applyChildPassiveGrowth(
 /** Annual death chance for a character of the given age, from
  *  BALANCE.succession.mortalityByAge's lower-bound-inclusive bands. */
 export function mortalityChance(age: number): number {
-  const bands = BALANCE.succession.mortalityByAge;
+  return chanceAtAge(BALANCE.succession.mortalityByAge, age);
+}
+
+/** The chance of the last band the age has reached. */
+export function chanceAtAge(bands: readonly { minAge: number; annualChance: number }[], age: number): number {
   let chance = bands[0].annualChance;
   for (const band of bands) {
     if (age >= band.minAge) chance = band.annualChance;
@@ -440,13 +446,13 @@ export function applySuccession(state: GameState, heirId: string, isAlternative:
 // Character.
 
 export interface Inheritance {
-  patch: Pick<GameState, 'clans' | 'obligations' | 'clients' | 'summonses'> & Partial<Pick<GameState, 'senate'>>;
+  patch: Pick<GameState, 'clans' | 'obligations' | 'clients' | 'summonses'> & Partial<Pick<GameState, 'senate' | 'staff'>>;
   /** Ids of the clients who must be received before they will stay. */
   waveringIds: string[];
 }
 
 export function inheritTies(state: GameState, rng: RngFn): Inheritance {
-  const { inheritedRegardShare, clientWaverChance } = BALANCE.succession;
+  const { inheritedRegardShare, clientWaverChance, staffLoyaltyLoss } = BALANCE.succession;
   const { max, warnAt } = BALANCE.clients.attention;
   const waveringIds: string[] = [];
 
@@ -456,9 +462,18 @@ export function inheritTies(state: GameState, rng: RngFn): Inheritance {
     return { ...c, attention: Math.min(c.attention ?? max, warnAt) };
   });
 
+  // The staff stay with the house. One who served someone no longer in it is
+  // left with nobody.
+  const staff = (state.staff ?? []).map(person => {
+    const { assignedTo, ...free } = person;
+    const stays = !assignedTo || state.family.some(c => c.id === assignedTo);
+    return changeLoyalty(stays ? person : free, -staffLoyaltyLoss, 'A new head of your house', state.turnNumber);
+  });
+
   return {
     waveringIds,
     patch: {
+      ...(staff.length ? { staff } : {}),
       clients,
       clans: (state.clans ?? []).map(clan => ({
         ...clan,
@@ -490,6 +505,9 @@ export interface InheritanceList {
   /** Leaders whose regard is warm or cold enough to be worth naming. */
   friends: { name: string; regard: string }[];
   foes: { name: string; regard: string }[];
+  staff: { name: string; role: string }[];
+  /** Those who serve one relative and now have nobody, and what they did. */
+  idleStaff: { name: string; infinitive: string }[];
 }
 
 /** Read from the game after inheritTies has been applied. */
@@ -523,8 +541,15 @@ export function listInheritance(state: GameState, waveringIds: string[]): Inheri
     hostileClans: clansStanding(['hostile', 'rival']),
     friends: leaders(true),
     foes: leaders(false),
+    staff: (state.staff ?? []).map(s => ({ name: s.name, role: staffRoleDef(s.role).name.toLowerCase() })),
+    idleStaff: (state.staff ?? []).flatMap(s => {
+      const { one } = staffRoleDef(s.role);
+      return one && !s.assignedTo ? [{ name: s.name, infinitive: one.infinitive }] : [];
+    }),
   };
 }
+
+const staffRoleDef = (id: HouseholdRoleId) => STAFF_ROLES.find(r => r.id === id)!;
 
 // ─── Phase 3, Chunk P3-D — Cadet Branch ─────────────────────────────────────
 
