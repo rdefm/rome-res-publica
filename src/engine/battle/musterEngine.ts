@@ -74,6 +74,7 @@
 import { effectiveSkill } from '../skillEngine';
 import type { RngFn } from '../../utils/seededRng';
 import type { Character, CaptivityState } from '../../models/character';
+import type { Staff } from '../../models/staff';
 import type { TroopUnit, TroopType } from '../../models/troop';
 import type { Clan } from '../../models/clan';
 import type { GameState } from '../../state/gameStore';
@@ -223,7 +224,8 @@ export interface CaptainCandidate {
   characterId: string;
   name: string;
   martial: number;
-  isFamily: true;
+  /** False for one of the household staff. */
+  isFamily: boolean;
 }
 
 /** Family members age >= 16, excluding the army's own commander. Effective
@@ -244,9 +246,24 @@ export function getEligibleFamilyCaptains(
     }));
 }
 
+/** Who may captain a wing under this commander: the family, and the staff who
+ *  hold an officer post in their consul's army. */
+export function battleCaptains(
+  state: Pick<GameState, 'family' | 'staff' | 'commands' | 'flags'>, commanderId: string,
+): CaptainCandidate[] {
+  const posted = new Set((state.commands ?? []).filter(c => c.holderId === commanderId)
+    .flatMap(c => c.posts).filter(p => p.side === 'staff').map(p => p.personId));
+  return [
+    ...getEligibleFamilyCaptains(state.family, commanderId, state.flags),
+    ...(state.staff ?? []).filter(s => posted.has(s.id) && !s.captivity).map(s => ({
+      characterId: s.id, name: s.name, martial: effectiveMartial(s, state.flags), isFamily: false,
+    })),
+  ];
+}
+
 /** Wounded characters fight (and captain) at reduced effect — see baseline
  *  note 4. Floors at 0, never negative. */
-export function effectiveMartial(character: Character, flags: Record<string, boolean | number>): number {
+export function effectiveMartial(character: Character | Staff, flags: Record<string, boolean | number>): number {
   const wounded = !!flags[`wounded-cooldown-${character.id}`];
   const martial = effectiveSkill(character, 'martial');
   return wounded ? Math.max(0, martial - BALANCE.battle.wounds.martialPenalty) : martial;
@@ -332,22 +349,24 @@ export function applyCharacterDeath(family: Character[], deadCharacterId: string
 // resolved via a dedicated action — not the generic event-effect pipeline.
 // See baseline note 5.
 
-export interface RansomResolution {
-  family: Character[];
+export interface RansomResolution<T = Character> {
+  /** The list it was drawn from, as it now stands: relatives
+   *  or staff. */
+  family: T[];
   denariiDelta: number;
   fidesDelta: number;
   lifetimeDignitasDelta: number;
   logMessage: string;
 }
 
-export function resolveRansomChoice(
-  family: Character[],
+export function resolveRansomChoice<T extends Pick<Character, 'id' | 'name' | 'captivity'>>(
+  people: T[],
   characterId: string,
   choice: 'pay' | 'negotiate' | 'refuse',
   playerIntrigus: number,
-): RansomResolution {
-  const character = family.find(c => c.id === characterId);
-  const noop: RansomResolution = { family, denariiDelta: 0, fidesDelta: 0, lifetimeDignitasDelta: 0, logMessage: '' };
+): RansomResolution<T> {
+  const character = people.find(c => c.id === characterId);
+  const noop: RansomResolution<T> = { family: people, denariiDelta: 0, fidesDelta: 0, lifetimeDignitasDelta: 0, logMessage: '' };
   if (!character || !character.captivity || character.captivity.status !== 'awaiting_ransom') return noop;
 
   const demand = character.captivity.demandDenarii;
@@ -355,7 +374,7 @@ export function resolveRansomChoice(
 
   if (choice === 'pay') {
     return {
-      family: family.map(c => c.id === characterId ? { ...c, captivity: null } : c),
+      family: people.map(c => c.id === characterId ? { ...c, captivity: null } : c),
       denariiDelta: -demand, fidesDelta: 0, lifetimeDignitasDelta: 0,
       logMessage: `${character.name} is ransomed home for ${demand} ${MONEY.title}.`,
     };
@@ -365,7 +384,7 @@ export function resolveRansomChoice(
     const succeeded = playerIntrigus >= r.negotiateIntrigusDifficulty;
     const paidDenarii = succeeded ? Math.round(demand * r.negotiateSuccessMult) : demand;
     return {
-      family: family.map(c => c.id === characterId ? { ...c, captivity: null } : c),
+      family: people.map(c => c.id === characterId ? { ...c, captivity: null } : c),
       denariiDelta: -paidDenarii, fidesDelta: -r.negotiateFidesCost, lifetimeDignitasDelta: 0,
       logMessage: succeeded
         ? `Skilled negotiation halves the ransom — ${character.name} comes home for ${paidDenarii} ${MONEY.title}.`
@@ -377,10 +396,47 @@ export function resolveRansomChoice(
   // not implemented yet, see baseline note 6's sibling concern).
   const capt: CaptivityState = { ...character.captivity, status: 'imprisoned' };
   return {
-    family: family.map(c => c.id === characterId ? { ...c, captivity: capt } : c),
+    family: people.map(c => c.id === characterId ? { ...c, captivity: capt } : c),
     denariiDelta: 0, fidesDelta: 0, lifetimeDignitasDelta: r.refuseLifetimeDignitasPenalty,
     logMessage: `${character.name} is left to rot in a Carthaginian cell. Word of it costs you dignitas.`,
   };
+}
+
+// ─── Staff fates ─────────────────────────────────────────────────────────────
+
+/** What battle does to the staff who captained: by an officer's rules, save that
+ *  the dead simply leave the household (their post is freed with them). */
+export function applyStaffFates(
+  input: {
+    staff: Staff[]; flags: Record<string, boolean | number>; pendingEvents: EventInstance[];
+  },
+  outcomes: { characterId: string; result: string }[],
+  playerCharacterId: string,
+  turnNumber: number,
+): { staff: Staff[]; flags: Record<string, boolean | number>; pendingEvents: EventInstance[]; ledgerNotes: string[] } {
+  let { staff, flags, pendingEvents } = input;
+  const ledgerNotes: string[] = [];
+  for (const co of outcomes) {
+    const person = staff?.find(s => s.id === co.characterId);
+    if (!person) continue;
+    if (co.result === 'wounded') {
+      flags = { ...flags, [`wounded-cooldown-${person.id}`]: BALANCE.battle.wounds.durationTurns };
+      pendingEvents = [...pendingEvents, buildWoundedNotice(playerCharacterId, turnNumber, person.name)];
+      ledgerNotes.push(`${person.name} is wounded in battle.`);
+    } else if (co.result === 'captured') {
+      const demandDenarii = BALANCE.war.ransom.baseDenarii;
+      staff = staff.map(s => (s.id === person.id
+        ? { ...s, captivity: { status: 'awaiting_ransom' as const, demandDenarii, capturedTurn: turnNumber } }
+        : s));
+      pendingEvents = [...pendingEvents, buildRansomDemandNotice(playerCharacterId, turnNumber, person.name, demandDenarii)];
+      ledgerNotes.push(`${person.name} has been captured.`);
+    } else if (co.result === 'killed') {
+      staff = staff.filter(s => s.id !== person.id);
+      pendingEvents = [...pendingEvents, buildBattleDeathNotice(playerCharacterId, turnNumber, person.name)];
+      ledgerNotes.push(`${person.name} has fallen in battle.`);
+    }
+  }
+  return { staff, flags, pendingEvents, ledgerNotes };
 }
 
 // ─── Notice event builders ───────────────────────────────────────────────────
@@ -607,6 +663,13 @@ export function applyBattleOutcome(
     }
   }
 
+  const ofStaff = applyStaffFates(
+    { staff: state.staff, flags, pendingEvents }, outcome.captainOutcomes, playerId, ctx.turnNumber,
+  );
+  flags = ofStaff.flags;
+  pendingEvents = ofStaff.pendingEvents;
+  ledgerNotes.push(...ofStaff.ledgerNotes);
+
   // Legates on the winning side of a crushing victory share the glory —
   // independent of captainOutcomes (the victorious side isn't risk-rolled
   // unless its own lane broke, so a legate who fought well may never appear
@@ -659,7 +722,7 @@ export function applyBattleOutcome(
   ledgerNotes.unshift(battleHeadline(outcome, commanderName));
 
   return {
-    state: { ...state, family, flags, familyReputations, lifetimeDignitas, denarii, fides, pendingEvents, cities: provinces, pendingSuccession, cadetBranch, honouredDead, pendingEpilogue },
+    state: { ...state, family, staff: ofStaff.staff, flags, familyReputations, lifetimeDignitas, denarii, fides, pendingEvents, cities: provinces, pendingSuccession, cadetBranch, honouredDead, pendingEpilogue },
     ledgerNotes,
   };
 }

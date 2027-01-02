@@ -21,6 +21,8 @@ export interface StaffRoleDef {
     /** To "teach". */
     infinitive: string;
   };
+  /** Any number may be kept; the role has no place in the household. */
+  many?: boolean;
   /** The skill they add to the one they serve. */
   adds?: keyof CharacterSkills;
   /** The skill the work turns on: a better candidate is better at this. */
@@ -30,6 +32,9 @@ export interface StaffRoleDef {
   names: string[];
   origins: string[];
 }
+
+/** A candidate of this origin has served with the legions. */
+export const VETERAN_ORIGIN = 'A veteran of the legions';
 
 export const STAFF_ROLES: StaffRoleDef[] = [
   {
@@ -98,7 +103,28 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     names: ['Syrus', 'Geta', 'Davus', 'Tiro', 'Lucrio', 'Phormio', 'Sannio', 'Milphio', 'Sagaristio', 'Toxilus'],
     origins: ['A freedman', 'A Campanian', 'A Greek from Tarentum', 'A Greek from Rhegion'],
   },
+  {
+    id: 'lieutenant',
+    name: 'Lieutenant',
+    icon: '⚔️',
+    does: 'A soldier in your service who can take an officer’s post.',
+    intro: 'An old soldier who can take an officer’s post in a consul’s army.',
+    serves: 'Waits for a post',
+    many: true,
+    mainSkill: 'martial',
+    skills: { rhetoric: [1, 4], martial: [5, 9], intrigus: [1, 4] },
+    names: [
+      'Aulus Caedicius', 'Manius Otacilius', 'Spurius Carvilius', 'Titus Mamilius', 'Gaius Duilius',
+      'Lucius Siccius', 'Quintus Petronius', 'Marcus Calpurnius', 'Publius Decius', 'Sextus Digitius',
+      'Gnaeus Marcius', 'Decimus Laetorius',
+    ],
+    origins: [VETERAN_ORIGIN, 'A Samnite', 'A Campanian', 'A Latin from Praeneste'],
+  },
 ];
+
+/** The roles a house keeps one of. */
+export const HOUSEHOLD_ROLES = STAFF_ROLES.filter(r => !r.many);
+
 
 /** The traits a candidate can arrive with. */
 export const STAFF_TRAITS = [

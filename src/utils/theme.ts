@@ -38,6 +38,8 @@ export const COLORS = {
   senatBlue:     '#a8c4d4',   // original (typo preserved — do not rename, breaks other files)
   senateBlue:    '#a8c4d4',   // alias used by redesign plan
   purple:        '#6a3d8f',
+  awayEdge:      '#5a6a78',   // one of the staff away at war
+  awayFill:      '#d3d6d3',
   amber:         '#d4a017',
   // Resource colours
   denariiColor:  '#d4a017',

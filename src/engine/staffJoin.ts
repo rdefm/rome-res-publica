@@ -10,7 +10,9 @@ import { staffRole } from './staffRoleLookup';
 import { assignStaffAmbitions } from './personalAmbitionEngine';
 import { STAFF_OFFERS } from '../data/staffOffers';
 
-export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(s => s.role === role);
+/** Who fills a household role; never anyone for one that takes no place. */
+export const roleHolder = (staff: Staff[], role: HouseholdRoleId) =>
+  (staffRole(role)?.many ? undefined : staff.find(s => s.role === role));
 
 /** A season's wage, by how able they are. */
 export function wageFor({ rhetoric, martial, intrigus }: Staff['skills']): number {

@@ -5,7 +5,8 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
-import { assignOptions, dismissalLoss, moveOdds, ON_LEAVE, staffRole, staffServes } from '../../engine/staffEngine';
+import { assignOptions, dismissalLoss, HELD_CAPTIVE, moveOdds, ON_LEAVE, staffRole, staffServes } from '../../engine/staffEngine';
+import { postLine, ransomOptions } from '../../engine/characterViewEngine';
 import { staffAtHome } from '../../engine/dayEngine';
 import { giftBarrier } from '../../engine/staffCare';
 import { recentCauses } from '../../engine/strainEngine';
@@ -26,7 +27,10 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
     s.giftStaff, s.grantStaffLeave, s.denarii,
     // Redrawn too when the lesson odds could change.
     s.house, s.staff,
+    // And when a post or a ransom could change.
+    s.commands, s.fides, s.clans,
   ] as const));
+  const [refusing, setRefusing] = useState(false);
   const { replyTo, setReply } = useReply();
   const [confirming, setConfirming] = useState(false);
   const [assigning, setAssigning] = useState(false);
@@ -36,6 +40,9 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
   const served = role.one && family.find(c => c.id === person.assignedTo);
   const { gift, leaveStrain } = BALANCE.staff;
   const noGift = giftBarrier({ denarii });
+  const state = useGameStore.getState();
+  const post = postLine(state, person.id);
+  const ransom = ransomOptions(state, person);
 
   if (assigning && role.one) {
     return (
@@ -78,8 +85,12 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
             <Text style={styles.line}>{staffServes(person, family)} · wage {person.wage} a season</Text>
           </InfoTap>,
         ]}
-        status={person.wageState
+        status={person.captivity
+          ? { label: HELD_CAPTIVE, alert: true }
+          : person.wageState
           ? { label: person.wageState === 'leaving' ? 'About to leave · stays if paid' : 'Went unpaid', alert: true }
+          : person.away
+            ? { label: `Away · ${post}`, alert: true }
           : person.onLeave
             ? { label: ON_LEAVE, alert: false }
             : person.leaveBooked
@@ -100,12 +111,32 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
           canStudy={staffAtHome(useGameStore.getState()).some(s => s.id === person.id)}
           pater={family.find(c => c.isPlayer)}
         />
-        <SectionHeading title="WHAT YOU CAN DO" termId="household-staff" />
+        <SectionHeading title="WHAT YOU CAN DO" termId={person.captivity ? 'captivity' : 'household-staff'} />
+        {ransom.map(({ choice, ...row }) => (
+          <ActionRow
+            key={choice}
+            {...row}
+            onPress={() => {
+              if (choice === 'refuse') setRefusing(true);
+              else (choice === 'pay' ? state.payRansom : state.negotiateRansom)(person.id);
+            }}
+          />
+        ))}
+        <ConfirmModal
+          visible={refusing}
+          title="Refuse the ransom?"
+          message={`${ransom.find(r => r.choice === 'refuse')?.detail ?? ''} This cannot be undone.`}
+          confirmLabel="Refuse"
+          cancelLabel="Not yet"
+          destructive
+          onCancel={() => setRefusing(false)}
+          onConfirm={() => { setRefusing(false); state.refuseRansom(person.id); }}
+        />
         <ActionRow
           title="Give a gift"
-          detail={noGift ?? `Loyalty +${gift.loyalty} · strain −${gift.strain}`}
+          detail={person.captivity ? 'Nothing can reach them.' : noGift ?? `Loyalty +${gift.loyalty} · strain −${gift.strain}`}
           cost={`${gift.cost} ${MONEY.title}`}
-          disabled={noGift !== null}
+          disabled={noGift !== null || !!person.captivity}
           onPress={() => giftStaff(person.id)}
         />
         <InfoTap termId="staff-gift"><Text style={styles.line}>What a gift does</Text></InfoTap>
@@ -113,12 +144,14 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
           title="Give time off"
           detail={person.leaveBooked
             ? 'Already given: they take it next season.'
+            : person.away || person.captivity
+              ? 'Not while they are away.'
             : `Strain −${leaveStrain} now. Brings nothing next season, and is still paid.`}
-          disabled={!!person.leaveBooked}
+          disabled={!!person.leaveBooked || !!person.away || !!person.captivity}
           onPress={() => grantStaffLeave(person.id)}
         />
         <InfoTap termId="staff-leave"><Text style={styles.line}>What time off costs</Text></InfoTap>
-        {role.one && (
+        {role.one && !person.captivity && (
           <ActionRow
             title={`Change whom they ${role.one.infinitive}`}
             detail={`Now: ${served?.name ?? 'nobody'} · free`}

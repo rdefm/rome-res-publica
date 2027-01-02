@@ -10,13 +10,13 @@ import type { Agreement, Request } from '../models/request';
 import type { AmbitionAct } from '../models/ambition';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
-import { STAFF_ROLES, STAFF_TRAITS, type StaffRoleDef } from '../data/staffRoles';
+import { HOUSEHOLD_ROLES, STAFF_TRAITS, type StaffRoleDef } from '../data/staffRoles';
 import { rngInt, type RngFn } from '../utils/seededRng';
 import {
   caseWorkOn, freeCaseBlocks, freePater, lessonOdds, middayHeld, paterAtHome, paterAway, plannedAsses,
 } from './dayEngine';
 import { assignBarrier, tutorLessonBonus } from './staffAssign';
-import { roleNoun, staffRole } from './staffRoleLookup';
+import { isAbsent, roleNoun, staffRole } from './staffRoleLookup';
 import { traitsExclude } from './traitEngine';
 import { regardFor } from './relationshipEngine';
 import { clientStanding } from './clientEngine';
@@ -53,10 +53,25 @@ export function shortfallText({ due, purse, paid, unpaid }: NonNullable<ReturnTy
 export const SEARCH_BLOCKS: BlockId[] = ['afternoon', 'morning', 'midday'];
 
 export const ON_LEAVE = 'On leave until the season’s end';
+export const HELD_CAPTIVE = 'Held captive';
+
+/** What the house would go without while they are on a post, or ''. */
+export function awayCost(state: Pick<GameState, 'family'>, person: Staff): string {
+  const role = staffRole(person.role)!;
+  const gain = stewardGain(person);
+  if (gain) return `While away, the house goes without +${gain} ${MONEY.title} a season.`;
+  const served = state.family.find(c => (role.one ? c.id === person.assignedTo : role.adds && c.isPlayer));
+  if (!served) return '';
+  if (person.role === 'tutor') return `While away, ${served.name} has no tutor.`;
+  const bonus = staffSkillBonus(person, role.adds!);
+  return bonus ? `While away they give ${served.name} no +${bonus} ${skillName(role.adds!)}.` : '';
+}
 
 /** Whom or what this one serves, with what it brings. */
 export function staffServes(person: Staff, family: Character[]): string {
   const { serves, one, adds } = staffRole(person.role)!;
+  // A lieutenant has nothing at home to be struck from.
+  if (staffRole(person.role)!.many && isAbsent(person)) return person.captivity ? HELD_CAPTIVE : 'Serves with the army';
   if (person.onLeave) return ON_LEAVE;
   const pupil = one && family.find(c => c.id === person.assignedTo);
   if (pupil) {
@@ -169,7 +184,7 @@ export function assignStaff(
   state: GameState, staffId: string, characterId: string | null,
 ): { staff: Staff[] } | { refused: string } | null {
   const person = state.staff.find(s => s.id === staffId);
-  if (!person || !staffRole(person.role)?.one) return null;
+  if (!person || person.captivity || !staffRole(person.role)?.one) return null;
   const target = state.family.find(c => c.id === characterId);
   if (characterId !== null && (!target || assignBarrier(person.role, target) !== null)) return null;
   const request = moveRequest(person, characterId);
@@ -246,7 +261,9 @@ function candidateTraits(rng: RngFn): HeldTrait[] {
  *  not who comes. */
 function candidates(role: StaffRoleDef, taken: string[], bonus: number, rng: RngFn): Staff[] {
   const b = BALANCE.staff;
-  const names = role.names.filter(n => !taken.includes(n));
+  const free = role.names.filter(n => !taken.includes(n));
+  // A house with many lieutenants may meet a name twice.
+  const names = free.length >= b.candidates ? free : [...role.names];
   return Array.from({ length: b.candidates }, () => {
     const name = draw(names, rng);
     const skill = ([lo, hi]: [number, number]) => rngInt(rng, lo, hi);
@@ -332,9 +349,14 @@ export function describeHousehold(state: Pick<GameState, 'staff' | 'staffSearche
     return { summary: `${count(waiting.candidates.length, roleNoun(waiting.role))} waiting · gone at season’s end`, hot: true };
   }
   if (!staff.length) return { summary: 'No staff', hot: false };
-  const total = STAFF_ROLES.length;
+  const lieutenants = staff.filter(s => s.role === 'lieutenant').length;
+  const parts = [
+    `${staff.length - lieutenants} of ${count(HOUSEHOLD_ROLES.length, 'role')}`,
+    ...(lieutenants ? [count(lieutenants, 'lieutenant')] : []),
+    `wages ${wagesDue(staff)}`,
+  ];
   return {
-    summary: `${staff.length} of ${count(total, 'role')} · wages ${wagesDue(staff)}`,
+    summary: parts.join(' · '),
     hot: false,
   };
 }

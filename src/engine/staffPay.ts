@@ -6,6 +6,7 @@ import { BALANCE } from '../data/balance';
 import { effectiveSkill } from './skillEngine';
 import { changeLoyalty, loyaltyStage } from './loyaltyEngine';
 import { feelsAbout } from './ambitionActEngine';
+import { isIdle } from './staffRoleLookup';
 
 export const wagesDue = (staff: Staff[]) => staff.reduce((sum, s) => sum + s.wage, 0);
 
@@ -67,6 +68,6 @@ export function settleWages(
 
 /** The Asses a season this one adds to the house's income as its steward: by
  *  Intrigus, so traits and loyalty tell. Nothing in any other role. */
-export const stewardGain = (person: Staff) => (person.role === 'steward' && !person.onLeave
+export const stewardGain = (person: Staff) => (person.role === 'steward' && !isIdle(person)
   ? effectiveSkill(person, 'intrigus') * BALANCE.staff.stewardGainPerIntrigus
   : 0);

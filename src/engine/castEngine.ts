@@ -3,6 +3,7 @@
 // that have come due. Pure, like the card runner.
 
 import type { GameState } from '../state/gameStore';
+import { isAbsent } from './staffRoleLookup';
 import type { CastMember, EventCast, EventInstance, ScheduledFollowUp } from '../models/event';
 import type { LoyaltyStage } from '../models/character';
 import type { CastRole, CastTraits } from '../models/eventPackage';
@@ -49,6 +50,8 @@ function candidates(role: CastRole, state: GameState): CastMember[] {
         .filter(s => (!role.staffRole || s.role === role.staffRole)
           // One who is on leave is not there to make trouble.
           && !(role.loyalty === 'estranged' && s.onLeave)
+          // One away at war or held captive is not there at all.
+          && !isAbsent(s)
           && loyaltyFits(role.loyalty, s.loyalty)
           && traitsFit(role, { traits: knownTraits(s.traits) }))
         .map(s => ({ source: 'staff', id: s.id, name: s.name }));

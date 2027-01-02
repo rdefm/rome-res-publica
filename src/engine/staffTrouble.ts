@@ -12,6 +12,7 @@ import { BALANCE } from '../data/balance';
 import type { RngFn } from '../utils/seededRng';
 import { changeLoyaltyOf, loyaltyStage } from './loyaltyEngine';
 import { generateSecret } from './secretEngine';
+import { isIdle } from './staffRoleLookup';
 
 const ACCOUNTS_EVENT = 'evt-staff-accounts';
 const LEAK_EVENT = 'evt-staff-leak';
@@ -57,7 +58,7 @@ export function causeStaffTrouble(
   };
 
   for (const person of state.staff) {
-    if (person.onLeave || loyaltyStage(person.loyalty) !== 'estranged') continue;
+    if (isIdle(person) || loyaltyStage(person.loyalty) !== 'estranged') continue;
 
     const charge = family.find(c => c.id === person.assignedTo && !c.isPlayer);
     if (charge) {

@@ -306,7 +306,11 @@ export function tickCommands(state: GameState, rng: RngFn): { state: GameState; 
     ...(s.armies ?? []).map(a => a.commanderId ?? ''),
     ...s.commands.flatMap(c => [c.holderId, ...c.posts.filter(p => p.side === 'family').map(p => p.personId)]),
   ];
-  s = { ...s, family: recordService(s.family, served, s.year) };
+  // A member of staff on a post has served the year too.
+  const staff = (s.staff ?? []).map(x => (x.away && !(x.warService ?? []).includes(s.year)
+    ? { ...x, warService: [...(x.warService ?? []), s.year] }
+    : x));
+  s = { ...s, family: recordService(s.family, served, s.year), ...(s.staff ? { staff } : {}) };
 
   return { state: s, events };
 }

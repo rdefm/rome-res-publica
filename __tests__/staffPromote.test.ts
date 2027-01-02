@@ -161,3 +161,13 @@ describe('promoting', () => {
     expect(loaded.clients).toEqual([expect.objectContaining({ attendedSeasons: 2, giftedOnTurn: 3 })]);
   });
 });
+
+describe('taken on as a lieutenant', () => {
+  it('leaves the client list and can take a post, replacing no one', () => {
+    useGameStore.setState({ clients: [eligible(), eligible({ id: 'c2', name: 'Varro' })] });
+    expect(store().promoteClient('c1', 'lieutenant')).toBe(true);
+    expect(store().promoteClient('c2', 'lieutenant')).toBe(true);
+    expect(store().clients).toEqual([]);
+    expect(store().staff.map(s => s.role)).toEqual(['lieutenant', 'lieutenant']);
+  });
+});

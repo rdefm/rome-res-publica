@@ -18,7 +18,7 @@ import OrdersPanel from '../components/battle/OrdersPanel';
 import LaneCard from '../components/battle/LaneCard';
 import BattlefieldView from '../components/battle/BattlefieldView';
 import { formatBattleLog } from '../engine/battle/battleEngine';
-import { getEligibleFamilyCaptains } from '../engine/battle/musterEngine';
+import { battleCaptains } from '../engine/battle/musterEngine';
 import { chooseOrders, chooseBreakDecision, deriveAiRng } from '../engine/battle/battleAi';
 import { ENEMY_GENERALS } from '../data/enemyGenerals';
 import type { LaneId, BattleState } from '../models/battle';
@@ -36,6 +36,8 @@ export default function BattleScreen() {
   const activeBattleSetup = useGameStore(s => s.activeBattleSetup);
   const activeBattle = useGameStore(s => s.activeBattle);
   const family = useGameStore(s => s.family);
+  const staff = useGameStore(s => s.staff);
+  const commands = useGameStore(s => s.commands);
   const flags = useGameStore(s => s.flags);
   const commitDeployment = useGameStore(s => s.commitDeployment);
   const cancelDeployment = useGameStore(s => s.cancelDeployment);
@@ -45,15 +47,15 @@ export default function BattleScreen() {
 
   const captainOptions = useMemo(() => {
     if (!activeBattleSetup) return [];
-    return getEligibleFamilyCaptains(family, activeBattleSetup.attackerInput.commanderId ?? '', flags);
-  }, [activeBattleSetup, family, flags]);
+    return battleCaptains({ family, staff, commands, flags }, activeBattleSetup.attackerInput.commanderId ?? '');
+  }, [activeBattleSetup, family, staff, commands, flags]);
 
   const isOpen = !!activeBattleSetup || !!activeBattle;
   if (!isOpen) return null;
 
   const characterName = (id: string | null): string => {
     if (!id) return 'Unknown';
-    return family.find(c => c.id === id)?.name ?? id;
+    return (family.find(c => c.id === id) ?? staff.find(s => s.id === id))?.name ?? id;
   };
 
   return (

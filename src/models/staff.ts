@@ -3,8 +3,11 @@
 
 import type { BehaviourCounts, CharacterSkills, HeldTrait, StandingCause, StrainCause } from './character';
 import type { LapsedAmbition, PersonalAmbition } from './ambition';
+import type { CaptivityState } from './character';
 
-export type HouseholdRoleId = 'tutor' | 'bodyguard' | 'steward' | 'adviser' | 'spymaster';
+/** `lieutenant` holds no household role: any number may be kept, to fill the
+ *  army's officer posts. */
+export type HouseholdRoleId = 'tutor' | 'bodyguard' | 'steward' | 'adviser' | 'spymaster' | 'lieutenant';
 
 export interface Staff {
   id: string;
@@ -38,6 +41,12 @@ export interface Staff {
   onLeave?: boolean;
   /** Given time off, which they take the season after this one. */
   leaveBooked?: boolean;
+  /** Years in which they held an officer post. */
+  warService?: number[];
+  captivity?: CaptivityState | null;
+  /** Holding an officer post, so absent from the house. Worked out from the
+   *  commands on every write to the store (officerEngine.syncStaffPosts). */
+  away?: boolean;
 }
 
 /** The candidates a search turned up. They leave at the season's end. */

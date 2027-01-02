@@ -88,14 +88,21 @@ export function characterStatus(state: GameState, c: Character): PersonStatus {
   const posting = postingText(state, c)
     ?? ((state.commands ?? []).some(x => x.holderId === c.id) ? 'holds a consul\'s command' : null);
   if (posting) return { label: `Away · ${posting}`, alert: true };
-  const post = postOf(state.commands ?? [], c.id);
-  if (post) {
-    const command = state.commands.find(x => x.posts.includes(post))!;
-    const holder = state.family.find(f => f.id === command.holderId)?.name
-      ?? findLeader(state.clans, command.holderId)?.name ?? 'a consul';
-    return { label: `Serving · ${OFFICER_POSTS[post.kind].name} under ${holder}`, alert: false };
-  }
+  const post = postLine(state, c.id);
+  if (post) return { label: `Serving · ${post}`, alert: false };
   return { label: 'At home · free', alert: false };
+}
+
+/** The officer post they hold and under whom, or null. */
+export function postLine(
+  state: Pick<GameState, 'commands' | 'family' | 'clans'>, personId: string,
+): string | null {
+  const post = postOf(state.commands ?? [], personId);
+  if (!post) return null;
+  const command = state.commands.find(x => x.posts.includes(post))!;
+  const holder = state.family.find(f => f.id === command.holderId)?.name
+    ?? findLeader(state.clans, command.holderId)?.name ?? 'a consul';
+  return `${OFFICER_POSTS[post.kind].name} under ${holder}`;
 }
 
 export function leaderStatus(state: Pick<GameState, 'commands'>, leader: ClanLeader): PersonStatus {
@@ -161,7 +168,7 @@ export interface RansomOption {
 }
 
 /** The choices for a captive whose ransom is still asked; none otherwise. */
-export function ransomOptions(state: GameState, c: Character): RansomOption[] {
+export function ransomOptions(state: GameState, c: Pick<Character, 'captivity'>): RansomOption[] {
   if (c.captivity?.status !== 'awaiting_ransom') return [];
   const demand = c.captivity.demandDenarii;
   const r = BALANCE.war.ransom;

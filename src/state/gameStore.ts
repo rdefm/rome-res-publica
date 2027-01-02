@@ -1,6 +1,6 @@
 import { changeLoyaltyOf, changeRegard, convertFamilyLoyalty } from '../engine/loyaltyEngine';
 import { assignAmbitions, assignStaffAmbitions, convertAmbitions } from '../engine/personalAmbitionEngine';
-import { actedFor } from '../engine/ambitionActEngine';
+import { actedFor, feelsAbout } from '../engine/ambitionActEngine';
 import { effectiveSkill } from '../engine/skillEngine';
 import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
 import { deriveRng, newRunSeed, type RngFn } from '../utils/seededRng';
@@ -88,7 +88,7 @@ import {
 import type { Command, OfficerPostKind } from '../models/command';
 import { spendWarChest, houseChest, recordService } from '../engine/commandEngine';
 import { nameDictator, sittingDictator, syncDictatorPower, syncRefusal } from '../engine/dictatorEngine';
-import { petitionForPost, petitionOpen, appointFamily, answerPetition, canServeInRanks } from '../engine/officerEngine';
+import { findOfficer, petitionForPost, petitionOpen, appointFamily, answerPetition, canServeInRanks, syncStaffPosts } from '../engine/officerEngine';
 import { trainingOptions } from '../engine/characterViewEngine';
 import { processSeason, buildTriumphBill } from '../engine/turnSequencer';
 import { grantMilestoneTraits, incrementLegacy, initLegacyObjectives } from '../engine/legacyEngine';
@@ -178,7 +178,7 @@ import {
   initBattle, submitOrders, submitBreakDecision, drawStratagemHand,
   type DeploySideInput,
 } from '../engine/battle/battleEngine';
-import { musterArmy, getEligibleFamilyCaptains } from '../engine/battle/musterEngine';
+import { musterArmy, battleCaptains } from '../engine/battle/musterEngine';
 // Military Overhaul M7 — enemy general AI (sandbox deployment only; per-round
 // orders/break decisions are computed in BattleScreen.tsx, which already
 // owns the live battleState and the store's thin submit* wrappers).
@@ -1205,9 +1205,21 @@ export interface GameActions {
   tickLastActive: () => void;
 }
 
-/** The reply if this relative refuses what is asked, or null. */
+/** A ransom choice for a captive relative or one of the staff, with whichever
+ *  of the two lists it changes. */
+const ransom = (s: GameState, id: string, choice: 'pay' | 'negotiate' | 'refuse', intrigus: number) => {
+  const ofStaff = s.staff.some(x => x.id === id);
+  if (ofStaff) {
+    const { family: staff, ...rest } = resolveRansomChoice(s.staff, id, choice, intrigus);
+    return { ...rest, people: { staff } };
+  }
+  const { family, ...rest } = resolveRansomChoice(s.family, id, choice, intrigus);
+  return { ...rest, people: { family } };
+};
+
+/** The reply if this relative or one of the staff refuses what is asked, or null. */
 const refusalFrom = (s: GameState, characterId: string | null | undefined, request: Request): string | null => {
-  const person = s.family.find(c => c.id === characterId);
+  const person = s.family.find(c => c.id === characterId) ?? s.staff.find(x => x.id === characterId);
   return person ? refusalOf(s, person, request) : null;
 };
 
@@ -1781,8 +1793,17 @@ const attending = (update: StoreUpdate) => (s: GameState & GameActions) => {
   const patch = typeof update === 'function' ? update(s) : update;
   if (patch === s) return s;
   const next = { ...s, ...patch };
-  const family = attendFamily(next.family, next.staff ?? []);
-  return family === next.family ? patch : { ...patch, family };
+  const staff = next.staff ?? [];
+  const posted = syncStaffPosts(staff, next.commands ?? []);
+  const family = attendFamily(next.family, posted.staff);
+  const moved = posted.staff !== staff;
+  const freed = next.commands !== undefined && posted.commands !== next.commands;
+  if (family === next.family && !moved && !freed) return patch;
+  return {
+    ...patch, family,
+    ...(moved ? { staff: posted.staff } : {}),
+    ...(freed ? { commands: posted.commands } : {}),
+  };
 };
 
 export const useGameStore = create<GameState & GameActions>()((rawSet, get, api) => {
@@ -1986,7 +2007,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
     };
     const fatigueMult = romeArmy.fatigued ? BALANCE.campaign.abstract.fatiguePenaltyMult : 1;
     const romeUnits = deploy(romeArmy, fatigueMult);
-    const captains = getEligibleFamilyCaptains(s.family, romeArmy.commanderId!, s.flags);
+    const captains = battleCaptains(s, romeArmy.commanderId!);
     const romeRoster: Record<string, number> = {};
     const romeCommanderCharacter = s.family.find(c => c.id === romeArmy.commanderId);
     // A plan laid in camp counts as martial here as it does when delegated.
@@ -4896,7 +4917,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
       army: romeArmy, battleState, romeSide: 'attacker', outcome,
       turnNumber: ctx.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName,
       enemyFieldedElephants: ctx.enemyFieldedElephants, command: s.commands.find(c => c.holderId === romeArmy.commanderId) ?? null,
-      family: s.family, flags: s.flags, pendingEvents: s.pendingEvents,
+      family: s.family, staff: s.staff, flags: s.flags, pendingEvents: s.pendingEvents,
       pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
     });
 
@@ -4983,7 +5004,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
       family: recordService(romeResult.family, [
         romeArmy.commanderId ?? '',
         ...Object.values(battleState.attacker.wings).map(w => w.captainId ?? ''),
-      ], s.year), flags: romeResult.flags, pendingEvents: romeResult.pendingEvents,
+      ], s.year), staff: romeResult.staff, flags: romeResult.flags, pendingEvents: romeResult.pendingEvents,
       pendingSuccession: romeResult.pendingSuccession, cadetBranch: romeResult.cadetBranch, pendingEpilogue: romeResult.pendingEpilogue, honouredDead: romeResult.honouredDead,
       commands: s.commands.map(c => (c.id === romeResult.command?.id ? romeResult.command : c)),
       bills: triumphBills,
@@ -5153,14 +5174,14 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
 
   payRansom: (characterId) => {
     const s = get();
-    const character = s.family.find(c => c.id === characterId);
+    const character = findOfficer(s, characterId);
     if (!character?.captivity || character.captivity.status !== 'awaiting_ransom') return;
     if (s.denarii < character.captivity.demandDenarii) return;
 
-    const result = resolveRansomChoice(s.family, characterId, 'pay', 0);
+    const result = ransom(s, characterId, 'pay', 0);
     const label = turnLabel(s);
     set({
-      family: result.family,
+      ...result.people,
       denarii: s.denarii + result.denariiDelta,
       log: [...s.log, mkLog(label, result.logMessage, 'neutral')],
     });
@@ -5168,17 +5189,17 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
 
   negotiateRansom: (characterId) => {
     const s = get();
-    const character = s.family.find(c => c.id === characterId);
+    const character = findOfficer(s, characterId);
     if (!character?.captivity || character.captivity.status !== 'awaiting_ransom') return;
     if (s.fides < BALANCE.war.ransom.negotiateFidesCost) return;
 
     const player = s.family.find(c => c.isPlayer);
-    const result = resolveRansomChoice(s.family, characterId, 'negotiate', effectiveSkill(player, 'intrigus'));
+    const result = ransom(s, characterId, 'negotiate', effectiveSkill(player, 'intrigus'));
     if (s.denarii + result.denariiDelta < 0) return; // can't afford even the (possibly halved) ransom
 
     const label = turnLabel(s);
     set({
-      family: result.family,
+      ...result.people,
       denarii: s.denarii + result.denariiDelta,
       fides: s.fides + result.fidesDelta,
       log: [...s.log, mkLog(label, result.logMessage, 'neutral')],
@@ -5187,13 +5208,13 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
 
   refuseRansom: (characterId) => {
     const s = get();
-    const character = s.family.find(c => c.id === characterId);
+    const character = findOfficer(s, characterId);
     if (!character?.captivity || character.captivity.status !== 'awaiting_ransom') return;
 
-    const result = resolveRansomChoice(s.family, characterId, 'refuse', 0);
+    const result = ransom(s, characterId, 'refuse', 0);
     const label = turnLabel(s);
     set({
-      family: result.family,
+      ...result.people,
       lifetimeDignitas: Math.max(0, s.lifetimeDignitas + result.lifetimeDignitasDelta),
       log: [...s.log, mkLog(label, result.logMessage, 'bad')],
     });
@@ -5230,7 +5251,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
     }
 
     const attackerUnits = musterArmy(attackerCharacter);
-    const captains = getEligibleFamilyCaptains(s.family, player.id, s.flags);
+    const captains = battleCaptains(s, player.id);
     const attackerRoster: Record<string, number> = { [player.id]: effectiveSkill(player, 'martial') };
     for (const c of captains) attackerRoster[c.characterId] = c.martial;
 
@@ -5353,7 +5374,12 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
           actedFor(house, captainId, 'command', s.turnNumber, BALANCE.loyalty.wingShare),
         s.family,
       );
-      set({ family, activeBattle: battleState, activeBattleSetup: null, activeBattleBridgeCtx: bridgeCtx });
+      // A lieutenant on a wing feels it as a relative does.
+      const captains = Object.values(attackerDeployment.lanes).map(lane => lane.captainId);
+      const staff = s.staff.map(x => (captains.includes(x.id)
+        ? feelsAbout(x, 'command', s.turnNumber, BALANCE.loyalty.wingShare)
+        : x));
+      set({ family, staff, activeBattle: battleState, activeBattleSetup: null, activeBattleBridgeCtx: bridgeCtx });
     } catch (e) {
       const label = turnLabel(s);
       set({ log: [...s.log, mkLog(label, `Invalid deployment: ${(e as Error).message}`, 'bad')] });

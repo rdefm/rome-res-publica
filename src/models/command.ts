@@ -12,11 +12,11 @@ export type OfficerPostKind = 'military-tribune' | 'prefect' | 'legate';
 
 export interface OfficerPost {
   kind: OfficerPostKind;
-  /** Character id for a man of the house; otherwise the id of the leader
+  /** Character or staff id for a man of the house; otherwise the id of the leader
    *  whose kinsman holds it. */
   personId: string;
   name: string;
-  side: 'family' | 'leader';
+  side: 'family' | 'staff' | 'leader';
 }
 
 /** A clan leader asking a consul of the house for a post for his kin. */

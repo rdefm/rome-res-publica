@@ -62,13 +62,16 @@ function partnerFactors(person: Asked, partnerTraits: HeldTrait[]): Agreement['f
 type Asked = Pick<Character, 'id' | 'name' | 'loyalty' | 'traits' | 'personalAmbition'>
   & Partial<Pick<Character, 'isPlayer'>>;
 
-/** Null for the pater, who is never asked, and for a move asked of one who is
- *  not yet Defiant. */
+/** Null for the pater, who is never asked, and for a move, or a post asked of
+ *  one of the staff, where they are not yet Defiant. */
 export function agreementOdds(person: Asked, request: Request): Agreement | null {
   if (person.isPlayer) return null;
   const stage = loyaltyStage(person.loyalty);
   const defiant = stage === 'defiant' || stage === 'estranged';
-  if (request.kind === 'move' && !defiant) return null;
+  const ofStaff = 'wage' in person;
+  // A wing is part of an officer's post.
+  const ofPost = request.kind === 'post' || request.kind === 'command';
+  if ((request.kind === 'move' || (ofPost && ofStaff)) && !defiant) return null;
   const base = BALANCE.requests.baseByStage[stage];
   const type = requestType(request);
   const factors = traitIds(person).flatMap(id => {

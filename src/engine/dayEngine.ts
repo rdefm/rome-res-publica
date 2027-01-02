@@ -31,6 +31,7 @@ import {
 } from './campEngine';
 import { getLessonBonus, getRestRelief } from './houseEngine';
 import { tutorLessonBonus, tutorOf } from './staffAssign';
+import { isAbsent, isIdle } from './staffRoleLookup';
 import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
 import { feelsAbout } from './ambitionActEngine';
 import type { Staff } from '../models/staff';
@@ -78,7 +79,7 @@ export function tutorLessonPart(state: GameState, pupilId: string): number {
 /** The odds as shown, naming the tutor's part in them. */
 function lessonOddsText(state: GameState, pupilId: string): string {
   const tutor = tutorOf(state.staff, pupilId);
-  const part = tutor && !tutor.onLeave ? `; ${tutor.name}, tutor +${percentOf(tutorLessonPart(state, pupilId))}` : '';
+  const part = tutor && !isIdle(tutor) ? `; ${tutor.name}, tutor +${percentOf(tutorLessonPart(state, pupilId))}` : '';
   return `${percentOf(lessonOdds(state, pupilId))}% chance${part}`;
 }
 
@@ -223,6 +224,7 @@ export function middayAttendance(state: GameState): Attendance | null {
 
 /** The staff who are in Rome: all but those serving a relative who is not. */
 export const staffAtHome = (state: GameState) => state.staff.filter(s => {
+  if (isAbsent(s)) return false;
   const charge = s.assignedTo && state.family.find(c => c.id === s.assignedTo);
   return !charge || isAtHome(state, charge);
 });
@@ -303,7 +305,7 @@ const percent = (share: number) => `${Number((share * 100).toFixed(1))}%`;
 /** A letter about the accounts is written to the steward by name, if there is
  *  one. */
 function accountsTitle(state: GameState, id: DayOptionId): string {
-  const steward = id === 'letter-accounts' && state.staff.find(x => x.role === 'steward');
+  const steward = id === 'letter-accounts' && state.staff.find(x => x.role === 'steward' && !isAbsent(x));
   return steward ? `Instruct ${steward.name}` : DAY_OPTION_TITLES[id];
 }
 

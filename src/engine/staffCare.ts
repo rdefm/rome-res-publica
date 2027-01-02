@@ -12,6 +12,7 @@ import { changeStrain, strainNotice } from './strainEngine';
 import { passBehaviourOf } from './behaviourEngine';
 import { changeLoyalty } from './loyaltyEngine';
 import { feelsAbout } from './ambitionActEngine';
+import { isAbsent } from './staffRoleLookup';
 
 /** Why no present can be given just now, or null. */
 export function giftBarrier(state: Pick<GameState, 'denarii'>): string | null {
@@ -24,7 +25,8 @@ export function giftBarrier(state: Pick<GameState, 'denarii'>): string | null {
 export function giveGift(
   state: Pick<GameState, 'staff' | 'denarii' | 'turnNumber'>, staffId: string,
 ): { staff: Staff[]; denarii: number } | null {
-  if (giftBarrier(state) || !state.staff.some(s => s.id === staffId)) return null;
+  // Nothing reaches a captive.
+  if (giftBarrier(state) || !state.staff.some(s => s.id === staffId && !s.captivity)) return null;
   const { cost, loyalty, strain } = BALANCE.staff.gift;
   const turn = state.turnNumber;
   return {
@@ -40,7 +42,8 @@ export function giveGift(
  *  Null when some is already booked. */
 export function grantLeave(state: Pick<GameState, 'staff' | 'turnNumber'>, staffId: string): Staff[] | null {
   const person = state.staff.find(s => s.id === staffId);
-  if (!person || person.leaveBooked) return null;
+  // One who is away cannot be given the time.
+  if (!person || person.leaveBooked || isAbsent(person)) return null;
   return state.staff.map(s => (s === person
     ? { ...changeStrain(s, [], state.turnNumber, BALANCE.staff.leaveStrain), leaveBooked: true }
     : s));
@@ -59,6 +62,9 @@ export function passStaffStrain(
     const next = changeStrain(person, [
       { text: 'A hard season', amount: rngInt(rng, b.strainRoll.min, b.strainRoll.max) },
       { text: 'Wages unpaid', amount: person.wageState ? b.unpaidStrain : 0 },
+      person.captivity
+        ? { text: 'Captivity', amount: BALANCE.strain.relative.captive }
+        : { text: 'War service', amount: person.away ? BALANCE.strain.relative.war : 0 },
     ], turn, BALANCE.strain.ease);
     notices.push(...strainNotice(next.name, person.strain ?? 0, next.strain ?? 0));
     return next;

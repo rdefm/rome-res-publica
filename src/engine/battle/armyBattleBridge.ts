@@ -33,6 +33,7 @@
 import type { RngFn } from '../../utils/seededRng';
 import type { Army, ArmyUnit } from '../../models/army';
 import type { TroopUnit, TroopType } from '../../models/troop';
+import type { Staff } from '../../models/staff';
 import type { Character, PendingSuccession, CadetBranch } from '../../models/character';
 import type { EpilogueOutcome } from '../../models/epilogue';
 import type { EventInstance } from '../../models/event';
@@ -44,6 +45,7 @@ import { detectPaterfamiliasDeath, withMask } from '../inheritanceEngine';
 import type { HonouredDead } from '../../models/house';
 import { resolveDeathNotice } from '../../data/cadetEvents';
 import {
+  applyStaffFates,
   buildWoundedNotice, buildRansomDemandNotice, buildBattleDeathNotice, buildCapturedElephantNotice,
   applyCharacterDeath, computeElephantLanes,
 } from './musterEngine';
@@ -249,6 +251,8 @@ export function applyCommanderFate(
 // ─── Full tactical write-back ───────────────────────────────────────────────
 
 export interface ArmyBattleOutcomeInput extends CommanderFateSlice {
+  /** The household staff, among whom a captain may be. */
+  staff?: Staff[];
   /** Drives the captured-elephant roll and any cadet regeneration on death. */
   rng: RngFn;
   army: Army;
@@ -278,6 +282,7 @@ export interface ArmyBattleOutcomeResult {
   /** null = every unit in the Army was destroyed. */
   army: Army | null;
   family: Character[];
+  staff: Staff[];
   flags: Record<string, boolean | number>;
   pendingEvents: EventInstance[];
   pendingSuccession: PendingSuccession | null;
@@ -367,6 +372,13 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
     ledgerNotes.push(...fate.ledgerNotes);
   }
 
+  const ofStaff = applyStaffFates(
+    { staff: input.staff ?? [], flags, pendingEvents }, outcome.captainOutcomes, playerCharacterId, turnNumber,
+  );
+  flags = ofStaff.flags;
+  pendingEvents = ofStaff.pendingEvents;
+  ledgerNotes.push(...ofStaff.ledgerNotes);
+
   // 3. Captured elephants (M8 parity) — crushing victory over an
   // elephant-fielding enemy, once per battle.
   let finalUnits = updatedUnits;
@@ -409,7 +421,7 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
 
   return {
     army: survivingArmy,
-    family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
+    family, staff: ofStaff.staff, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
     command: newCommand,
     crushingWinByCommandHolder,
     ledgerNotes,

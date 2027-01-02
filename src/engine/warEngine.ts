@@ -415,6 +415,9 @@ export function applyTreatyEffects(
   if (terms.some(t => t.warEndFlags?.prisonerReturn)) {
     const family = patch.family ?? working.family;
     patch.family = family.map(c => (c.captivity ? { ...c, captivity: null } : c));
+    if (working.staff?.some(s => s.captivity)) {
+      patch.staff = working.staff.map(s => (s.captivity ? { ...s, captivity: null } : s));
+    }
   }
 
   return patch;

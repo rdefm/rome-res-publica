@@ -125,11 +125,12 @@ export default function DeploymentBoard({
 
   const defenderDeployment = defenderInput.deployment;
   const family = useGameStore(s => s.family);
+  const staff = useGameStore(s => s.staff);
   const askCaptain = useGameStore(s => s.askCaptain);
   const { replyTo, setReply } = useReply();
   /** The relatives who may say no to a wing, each with their chance. */
   const asked = captainOptions.flatMap(c => {
-    const person = family.find(f => f.id === c.characterId);
+    const person = family.find(f => f.id === c.characterId) ?? staff.find(s => s.id === c.characterId);
     const agreement = person && agreementOdds(person, { kind: 'command' });
     return agreement ? [{ ...c, agreement }] : [];
   });

@@ -13,7 +13,7 @@
 import type { CharacterSkills, HeldTrait } from '../models/character';
 import type { Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
-import { staffRole } from './staffRoleLookup';
+import { isAbsent, isIdle, staffRole } from './staffRoleLookup';
 import type { SkillName } from '../models/event';
 import { getTrait, hasHiddenTrait, knownTraits, UNCLEAR } from './traitEngine';
 import { LOYALTY_STAGE_NAMES, LOYALTY_STAGES, loyaltyPenalty, loyaltyStage } from './loyaltyEngine';
@@ -52,7 +52,7 @@ const MAX_SKILL = 10;
  *  each stage of loyalty below Loyal. Their loyalty counts here and not also in
  *  their own skill, so that every stage tells. */
 export function staffSkillBonus(member: Staff, skill: SkillName): number {
-  if (member.onLeave || staffRole(member.role)?.adds !== skill) return 0;
+  if (isIdle(member) || staffRole(member.role)?.adds !== skill) return 0;
   const own = effectiveSkill({ skills: member.skills, traits: member.traits }, skill);
   const stagesDown = LOYALTY_STAGES.indexOf(loyaltyStage(member.loyalty));
   return Math.max(0, Math.round(own / BALANCE.staff.skillBonusDivisor) - stagesDown);
@@ -81,7 +81,12 @@ export function skillBreakdown(person: SkillHolder | null | undefined, skill: Sk
   }
   for (const member of person?.attendants ?? []) {
     const value = staffSkillBonus(member, skill);
-    if (value) parts.push({ source: 'staff', label: `${member.name}, ${member.role}`, value });
+    const label = `${member.name}, ${member.role}`;
+    if (value) parts.push({ source: 'staff', label, value });
+    // One who would add it but is not here is still named, adding nothing.
+    else if (isAbsent(member) && staffRole(member.role)?.adds === skill) {
+      parts.push({ source: 'staff', label: `${label}: ${member.captivity ? 'held captive' : 'away with the army'}`, value: 0 });
+    }
   }
   const sum = parts.reduce((total, part) => total + part.value, 0);
   return { total: Math.max(MIN_SKILL, Math.min(MAX_SKILL, sum)), parts };

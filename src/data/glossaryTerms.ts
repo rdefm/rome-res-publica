@@ -100,7 +100,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'household-staff',
     term: 'Household staff',
-    definition: 'Named people who serve your house, one to a role, each with skills, traits, loyalty and a wage. Find them by searching: a search costs a block of your season and some Asses, and the candidates leave when the season ends. A client you have looked after well can also be taken on, and now and then an event brings someone to your door, sends one away or changes them. Some who come to your door have a past, or a trait that a search would not turn up. Staff are neither family nor clients: they take no client place and cannot inherit. Like your relatives they have loyalty, strain and an ambition of their own. A Defiant one may refuse to be moved to serve another. They grow a year older each year, and in time die or retire, which frees the role and ends the wage. When the head of the house dies they stay to serve the heir, a little less loyal, and whoever served the dead man alone waits to be given to someone else. One who is badly looked after works worse, then refuses, and once Estranged works against you: the relative they serve grows colder towards the house, a steward takes money, a spymaster sells your secrets to an enemy, and others make trouble of their own. Watch the season report for what does not seem right. Win them back, or dismiss them.',
+    definition: 'Named people who serve your house, one to a role, besides any number of lieutenants, each with skills, traits, loyalty and a wage. Find them by searching: a search costs a block of your season and some Asses, and the candidates leave when the season ends. A client you have looked after well can also be taken on, and now and then an event brings someone to your door, sends one away or changes them. Some who come to your door have a past, or a trait that a search would not turn up. Staff are neither family nor clients: they take no client place and cannot inherit. Like your relatives they have loyalty, strain and an ambition of their own. A Defiant one may refuse to be moved to serve another. They grow a year older each year, and in time die or retire, which frees the role and ends the wage. When the head of the house dies they stay to serve the heir, a little less loyal, and whoever served the dead man alone waits to be given to someone else. One who is badly looked after works worse, then refuses, and once Estranged works against you: the relative they serve grows colder towards the house, a steward takes money, a spymaster sells your secrets to an enemy, and others make trouble of their own. Watch the season report for what does not seem right. Win them back, or dismiss them.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
+    id: 'lieutenant',
+    term: 'Lieutenant',
+    definition: 'An experienced soldier in your service. He holds no household role, so you may keep as many as you can pay: find them by searching, or take on a client you have looked after well. He can be petitioned for under a rival consul, or named under a consul of your house, as military tribune or prefect, but never legate, which is for senators. Holding a post, he can captain a wing when that consul gives battle, with an officer\u2019s risk of wounds, capture or death. A captive can be ransomed, and a dead man leaves your household. Any other member of your staff who has served with the legions may take a post too, and brings nothing at home while away.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },
@@ -247,7 +254,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'agreement',
     term: 'Agreement',
-    definition: 'A member of your house asked to train, stand for office, serve in the legions, take an officer post, command an army or a wing in battle, go as ambassador, act as your agent in intrigue or marry into a clan may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses. A Defiant or Estranged member of your household staff may likewise refuse to serve someone else.',
+    definition: 'A member of your house asked to train, stand for office, serve in the legions, take an officer post, command an army or a wing in battle, go as ambassador, act as your agent in intrigue or marry into a clan may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses. A Defiant or Estranged member of your household staff may likewise refuse to serve someone else, or to take an officer post.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },
@@ -1038,7 +1045,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'officer-posts',
     term: 'Officer Posts',
-    definition: 'Military tribune and prefect are open to any man who has served; legate to senators. You petition the consul, and his Martial, the consul\'s regard, your family name, past service and favours all count. Asking as a favour improves the odds and calls in a debt he owes you, or leaves you owing him. A consul of your house is petitioned by others, and each post granted puts them in your debt.',
+    definition: 'Military tribune and prefect are open to any man who has served, your lieutenants and other staff among them; legate to senators. You petition the consul, and his Martial, the consul\'s regard, your family name, past service and favours all count. Asking as a favour improves the odds and calls in a debt he owes you, or leaves you owing him. A consul of your house is petitioned by others, and each post granted puts them in your debt.',
     relatedTab: 'Roma',
     relatedSection: 'senate',
   },

@@ -67,7 +67,7 @@ const OpenCaseSchema = z.object({
   targetCharacterId: z.string(),
 });
 
-const RoleSchema = z.enum(['tutor', 'bodyguard', 'steward', 'adviser', 'spymaster']);
+const RoleSchema = z.enum(['tutor', 'bodyguard', 'steward', 'adviser', 'spymaster', 'lieutenant']);
 
 const HeldTraitSchema = z.object({
   id: z.string(),
@@ -116,6 +116,11 @@ const StaffSchema = z.object({
   ambitionLapsed: LapsedAmbitionSchema.optional(),
   onLeave: z.boolean().optional(),
   leaveBooked: z.boolean().optional(),
+  warService: z.array(z.number()).optional(),
+  captivity: z.object({
+    status: z.enum(['awaiting_ransom', 'imprisoned']), demandDenarii: z.number(), capturedTurn: z.number(),
+  }).nullable().optional(),
+  away: z.boolean().optional(),
 });
 
 const EventInstanceSchema = z.object({
@@ -242,7 +247,7 @@ export const SaveSchema = z.object({
       kind: z.enum(['military-tribune', 'prefect', 'legate']),
       personId: z.string(),
       name: z.string(),
-      side: z.enum(['family', 'leader']),
+      side: z.enum(['family', 'staff', 'leader']),
     })),
     petitions: z.array(z.object({
       id: z.string(),

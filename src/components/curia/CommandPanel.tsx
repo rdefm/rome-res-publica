@@ -7,7 +7,10 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 import { useGameStore } from '../../state/gameStore';
 import { commandHolderName, findLeader, isAtWar } from '../../engine/commandEngine';
-import { postBarrier, petitionOdds, canServeInRanks, postsFilled } from '../../engine/officerEngine';
+import {
+  postBarrier, petitionOdds, canServeInRanks, postsFilled, isStaffOfficer, type Officer, type PostState,
+} from '../../engine/officerEngine';
+import { awayCost, roleNoun } from '../../engine/staffEngine';
 import { OFFICER_POSTS, OFFICER_POST_KINDS } from '../../data/officerPosts';
 import { MONEY } from '../../data/terms';
 import type { Command } from '../../models/command';
@@ -26,6 +29,18 @@ function ActionButton({ label, onPress, disabled }: { label: string; onPress: ()
   );
 }
 
+/** Why posts are closed to one of the staff, each reason once. */
+function closedPosts(state: PostState, command: Command, person: Officer): string[] {
+  const reasons = new Map<string, string[]>();
+  for (const kind of OFFICER_POST_KINDS) {
+    const barrier = postBarrier(state, command, person, kind);
+    if (barrier) reasons.set(barrier, [...(reasons.get(barrier) ?? []), OFFICER_POSTS[kind].name]);
+  }
+  return [...reasons].map(([reason, posts]) => (posts.length === OFFICER_POST_KINDS.length
+    ? `${reason}.`
+    : `${posts.join(', ').replace(/^./, c => c.toUpperCase())}: ${reason}.`));
+}
+
 function CommandCard({ command }: { command: Command }) {
   const family = useGameStore(s => s.family);
   const clans = useGameStore(s => s.clans);
@@ -34,6 +49,7 @@ function CommandCard({ command }: { command: Command }) {
   const senate = useGameStore(s => s.senate);
   const tribuneHolder = useGameStore(s => s.tribuneHolder);
   const lifetimeDignitas = useGameStore(s => s.lifetimeDignitas);
+  const staff = useGameStore(s => s.staff);
   const year = useGameStore(s => s.year);
   const turnNumber = useGameStore(s => s.turnNumber);
   const seasonIndex = useGameStore(s => s.seasonIndex);
@@ -42,7 +58,7 @@ function CommandCard({ command }: { command: Command }) {
   const answerPetition = useGameStore(s => s.answerPetition);
   const { replyTo, setReply } = useReply();
 
-  const state = { family, clans, obligations, commands, senate, tribuneHolder, lifetimeDignitas, year, turnNumber, seasonIndex };
+  const state = { family, staff, clans, obligations, commands, senate, tribuneHolder, lifetimeDignitas, year, turnNumber, seasonIndex };
   const ours = command.holderOwner === 'player';
   const seasonsLeft = command.expiresSeason - turnNumber;
 
@@ -57,7 +73,9 @@ function CommandCard({ command }: { command: Command }) {
           : 'held over until the Senate votes'}
       </Text>
       {command.posts.map((post, i) => (
-        <Text key={i} style={styles.rowSub}>{post.name}: {OFFICER_POSTS[post.kind].name}</Text>
+        <Text key={i} style={styles.rowSub}>
+          {post.name}: {OFFICER_POSTS[post.kind].name}{post.side === 'staff' ? ' · away at war' : ''}
+        </Text>
       ))}
 
       {command.petitions.map(petition => {
@@ -74,15 +92,21 @@ function CommandCard({ command }: { command: Command }) {
         );
       })}
 
-      {family.map(man => {
+      {[...family, ...staff].map((man: Officer) => {
         const open = OFFICER_POST_KINDS.filter(kind => postBarrier(state, command, man, kind) === null);
-        if (open.length === 0) return null;
+        // One of the staff is always listed, with why they cannot go.
+        const member = isStaffOfficer(man) ? man : null;
+        if (!member && open.length === 0) return null;
+        const title = member
+          ? `${man.name} · ${member.role === 'lieutenant' ? 'Lieutenant' : `Your ${roleNoun(member.role)}`} · Martial ${effectiveSkill(man, 'martial')}`
+          : `${man.name} · Martial ${effectiveSkill(man, 'martial')}`;
         if (command.refused.includes(man.id)) {
           return <Text key={man.id} style={styles.rowSub}>{man.name} has been refused.</Text>;
         }
+        const cost = member && open.length > 0 ? awayCost(state, member) : '';
         return (
           <View key={man.id} style={styles.man}>
-            <Text style={styles.manName}>{man.name} · Martial {effectiveSkill(man, 'martial')}</Text>
+            <Text style={styles.manName}>{title}</Text>
             {open.map(kind => (
               <View key={kind} style={styles.buttons}>
                 {ours ? (
@@ -101,11 +125,17 @@ function CommandCard({ command }: { command: Command }) {
                 )}
               </View>
             ))}
-            {!ours && adviserOdds(man).map(f => (
+            {member && closedPosts(state, command, member).map(line => (
+              <Text key={line} style={styles.rowSub}>{line}</Text>
+            ))}
+            {!!cost && <Text style={styles.rowSub}>{cost}</Text>}
+            {!ours && !isStaffOfficer(man) && adviserOdds(man).map(f => (
               <Text key={f.label} style={styles.rowSub}>{f.label} +{f.bonus}% to a petition</Text>
             ))}
             {/* The chance is the same for every post; each is still answered on its own. */}
-            <AgreementNote dark agreement={agreementOdds(man, { kind: 'post', post: open[0] })} reply={replyTo(man.id)} />
+            {open.length > 0 && (
+              <AgreementNote dark agreement={agreementOdds(man, { kind: 'post', post: open[0] })} reply={replyTo(man.id)} />
+            )}
           </View>
         );
       })}

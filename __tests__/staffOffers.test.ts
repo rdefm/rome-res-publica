@@ -10,7 +10,7 @@ import { saveProvider } from '../src/state/saveLoad';
 import { EVENT_PACKAGES } from '../src/data/packages';
 import { viewCard } from '../src/engine/cardRunner';
 import { getEventPackage, isEventEligible } from '../src/engine/eventEngine';
-import { STAFF_ROLES } from '../src/data/staffRoles';
+import { HOUSEHOLD_ROLES, STAFF_ROLES } from '../src/data/staffRoles';
 import { STAFF_OFFERS } from '../src/data/staffOffers';
 
 const store = () => useGameStore.getState();
@@ -36,7 +36,7 @@ function open(id: string) {
 }
 
 it('has an offer for each household role, under names no search draws', () => {
-  expect(new Set(STAFF_OFFERS.map(o => o.role))).toEqual(new Set(STAFF_ROLES.map(r => r.id)));
+  expect(new Set(STAFF_OFFERS.map(o => o.role))).toEqual(new Set(HOUSEHOLD_ROLES.map(r => r.id)));
   const searched = STAFF_ROLES.flatMap(r => r.names);
   expect(STAFF_OFFERS.filter(o => searched.includes(o.name))).toEqual([]);
 });

@@ -11,7 +11,7 @@ import { effectiveSkill } from './skillEngine';
 import { getTrait, hasHiddenTrait } from './traitEngine';
 import type { RngFn } from '../utils/seededRng';
 import { houseSpymaster } from './spymasterEngine';
-import { roleNoun, staffRole } from './staffRoleLookup';
+import { isAbsent, isIdle, roleNoun, staffRole } from './staffRoleLookup';
 import { chanceAtAge, isYoung, rollsDead } from './inheritanceEngine';
 
 /** Each relative with the staff who serve them (the spymaster, who serves the
@@ -42,11 +42,11 @@ export const tutorOf = (staff: Staff[], pupilId: string) =>
 
 // By Rhetoric, so that traits and loyalty tell.
 export const tutorLessonBonus = (tutor: Staff) =>
-  (tutor.onLeave ? 0 : effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorLessonPerRhetoric);
+  (isIdle(tutor) ? 0 : effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorLessonPerRhetoric);
 
 /** The tutor's pupil and the chance they add to the pupil's yearly growth. */
 export function tutorHelp(staff: Staff[]): { pupilId: string; chance: number } | undefined {
-  const tutor = staff.find(s => s.role === 'tutor' && s.assignedTo && !s.onLeave);
+  const tutor = staff.find(s => s.role === 'tutor' && s.assignedTo && !isIdle(s));
   return tutor && {
     pupilId: tutor.assignedTo!,
     chance: effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorGrowthPerRhetoric,
@@ -60,9 +60,9 @@ export function ageStaff(staff: Staff[], rng: RngFn): { staff: Staff[]; notices:
   const kept = staff.flatMap((person): Staff[] => {
     const older = { ...person, age: person.age + 1 };
     const how = rollsDead(older, rng) ? 'died'
-      : rng() < chanceAtAge(BALANCE.staff.retirementByAge, older.age) ? 'retired' : null;
+      : !isAbsent(older) && rng() < chanceAtAge(BALANCE.staff.retirementByAge, older.age) ? 'retired' : null;
     if (!how) return [older];
-    notices.push(`${person.name}, your ${roleNoun(person.role)}, has ${how}, aged ${older.age}. The place is free.`);
+    notices.push(`${person.name}, your ${roleNoun(person.role)}, has ${how}, aged ${older.age}.${staffRole(person.role)!.many ? '' : ' The place is free.'}`);
     return [];
   });
   return { staff: kept, notices };

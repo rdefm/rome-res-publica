@@ -8,13 +8,14 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
 import type { HouseholdRoleId, Staff } from '../../models/staff';
 import type { DomusSheetRef } from '../../models/agenda';
-import { STAFF_ROLES, type StaffRoleDef } from '../../data/staffRoles';
+import { HOUSEHOLD_ROLES, type StaffRoleDef } from '../../data/staffRoles';
 import { BALANCE } from '../../data/balance';
 import { MONEY } from '../../data/terms';
 import {
   findCandidate, roleHolder, roleNoun, searchBarrier, searchBlock, shortfallText, staffRole, staffServes,
   searchHelps, tutorBrings, wageShortfall, wagesDue,
 } from '../../engine/staffEngine';
+import { postLine } from '../../engine/characterViewEngine';
 import { stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { effectiveSkill } from '../../engine/skillEngine';
@@ -61,9 +62,12 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
 
   function filled(role: StaffRoleDef, person: Staff) {
     const wageState = person.wageState;
+    const post = postLine(state, person.id);
+    const absent = person.captivity ? 'HELD CAPTIVE' : person.away ? 'AWAY' : null;
     return (
       <TouchableOpacity
-        style={[styles.card, wageState === 'unpaid' && styles.cardUnpaid, wageState === 'leaving' && styles.cardLeaving]}
+        key={person.id}
+        style={[styles.card, absent && styles.cardAway, wageState === 'unpaid' && styles.cardUnpaid, wageState === 'leaving' && styles.cardLeaving]}
         onPress={() => onOpen({ kind: 'staff', id: person.id })}
         accessibilityRole="button"
       >
@@ -71,7 +75,14 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
         <View style={styles.cardText}>
           <Text style={styles.small}>{role.name.toUpperCase()}</Text>
           <Text style={styles.name}>{person.name}</Text>
-          <Text style={styles.small}>{staffServes(person, state.family)}</Text>
+          <Text style={[styles.small, absent && !role.many && styles.struck]}>
+            {staffServes(person, state.family)}
+          </Text>
+          {absent && (
+            <Text style={[styles.tag, styles.tagAway]}>
+              {absent}{post && !person.captivity ? ` · ${post}` : ''}{role.many ? '' : ' · no household bonus'}
+            </Text>
+          )}
           {wageState && (
             <Text style={[styles.tag, wageState === 'leaving' ? styles.tagLeaving : styles.tagUnpaid]}>
               {wageState === 'leaving' ? 'ABOUT TO LEAVE · stays if paid' : 'UNPAID · loyalty fell'}
@@ -98,6 +109,29 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           <TouchableOpacity style={styles.button} onPress={() => setView({ at: 'search', role: role.id })}>
             <Text style={styles.buttonText}>Search</Text>
           </TouchableOpacity>
+        )}
+      </View>
+    );
+  }
+
+  function lieutenants() {
+    const role = staffRole('lieutenant')!;
+    const kept = state.staff.filter(s => s.role === role.id);
+    const count = waiting(role.id)?.length;
+    return (
+      <View style={styles.lieutenants}>
+        <InfoTap termId="lieutenant"><Text style={styles.heading}>LIEUTENANTS</Text></InfoTap>
+        {kept.length === 0 && <Text style={styles.small}>None. {role.does}</Text>}
+        {kept.map(person => filled(role, person))}
+        {count ? (
+          <TouchableOpacity style={styles.ask} onPress={() => setView({ at: 'candidates', role: role.id })}>
+            <Text style={styles.askText}>{count} CANDIDATES WAITING</Text>
+          </TouchableOpacity>
+        ) : (
+          <Plain
+            label={`Search for a lieutenant · a block and ${BALANCE.staff.searchCost} ${MONEY.title}`}
+            onPress={() => setView({ at: 'search', role: role.id })}
+          />
         )}
       </View>
     );
@@ -158,6 +192,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
             <View key={c.id} style={styles.col}>
               <Text style={styles.colName}>{c.name}</Text>
               <Text style={styles.small}>{c.origin} · {c.age}</Text>
+              {c.role === 'lieutenant' && <Text style={styles.value}>Has served</Text>}
               {SKILLS.map(s => <Line key={s.id} label={s.label} value={String(effectiveSkill(c, s.id))} />)}
               <InfoTap termId="wage"><Text style={styles.small}>Wage</Text></InfoTap>
               <Text style={styles.value}>{c.wage} a season</Text>
@@ -240,7 +275,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           Wages {wagesDue(state.staff)} {MONEY.title} a season · a search costs a block and {BALANCE.staff.searchCost} {MONEY.title}
         </Text>
       </InfoTap>
-      {STAFF_ROLES.map(role => {
+      {HOUSEHOLD_ROLES.map(role => {
         const holder = roleHolder(state.staff, role.id);
         const count = waiting(role.id)?.length;
         return (
@@ -255,6 +290,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           </View>
         );
       })}
+      {lieutenants()}
     </>
   ));
 }
@@ -272,6 +308,10 @@ const styles = StyleSheet.create({
   cardUnpaid: { borderLeftWidth: 5, borderLeftColor: COLORS.gold },
   cardLeaving: { borderWidth: 2, borderColor: COLORS.crimson },
   cardText: { flex: 1 },
+  cardAway: { borderColor: COLORS.awayEdge, backgroundColor: COLORS.awayFill },
+  struck: { textDecorationLine: 'line-through' },
+  tagAway: { backgroundColor: COLORS.awayEdge, color: COLORS.marble },
+  lieutenants: { gap: SPACING.xs },
   pay: { alignItems: 'flex-end' },
   tag: {
     alignSelf: 'flex-start', marginTop: SPACING.xs, paddingHorizontal: SPACING.xs, borderRadius: RADIUS.lg,
