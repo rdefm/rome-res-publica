@@ -105,6 +105,20 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'family',
   },
   {
+    id: 'better-candidates',
+    term: 'Better candidates',
+    definition: 'Your standing tells in a search for household staff. A clan leader who thinks well of you, clients who are well looked after, and army service in your house each bring people who are better at the work, and who ask a higher wage. What helped is named above the candidates.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
+    id: 'unclear-trait',
+    term: 'Something is not clear',
+    definition: 'Some who offer to serve have a trait you cannot see. It works from the first day, and the numbers shown already count it. In time it comes out, and the season report tells you what it is.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
     id: 'steward',
     term: 'Steward',
     definition: 'The member of your household staff who looks after the accounts of the house. Each season they add to its income, more the higher their Intrigus; a steward whose loyalty wavers brings less. You keep one at a time.',

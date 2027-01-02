@@ -10,11 +10,12 @@ import { LOYALTY_STAGE_NAMES, loyaltyStage } from '../../engine/loyaltyEngine';
 import type { PersonStatus } from '../../engine/characterViewEngine';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { skillBreakdown, type SkillHolder, type SkillName } from '../../engine/skillEngine';
-import { getTrait, traitBonusText } from '../../engine/traitEngine';
+import { getTrait, hasHiddenTrait, knownTraits, traitBonusText } from '../../engine/traitEngine';
 import { behaviourWarnings } from '../../engine/behaviourEngine';
 import { regardFor } from '../../engine/relationshipEngine';
 import { BALANCE } from '../../data/balance';
 import InfoTap from '../shared/InfoTap';
+import UnclearTrait from '../shared/UnclearTrait';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 const TRAIT_SOURCE_LABELS: Record<TraitSource, string> = {
@@ -77,8 +78,9 @@ function Skills({ person }: { person: SkillHolder }) {
     <>
       <View style={styles.skills}>
         {SKILLS.map(({ id, label }) => {
-          const { total } = skillBreakdown(person, id);
-          const base = person.skills[id];
+          // The base as the breakdown shows it, so the colour gives nothing away.
+          const { total, parts } = skillBreakdown(person, id);
+          const base = parts[0].value;
           return (
             <TouchableOpacity
               key={id}
@@ -234,15 +236,17 @@ function Strain({ value, causes, warnings }: { value: number; causes: string[]; 
 }
 
 /** `ofHouse`: one of the player's house, for whom season bonuses are paid. */
-function Traits({ traits, ofHouse }: { traits: HeldTrait[]; ofHouse: boolean }) {
+function Traits({ traits: all, ofHouse }: { traits: HeldTrait[]; ofHouse: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
+  const traits = knownTraits(all);
+  const unclear = hasHiddenTrait({ traits: all });
   const held = traits.find(t => t.id === open);
   const def = held && getTrait(held.id);
   const mods = Object.entries(def?.skillModifiers ?? {})
     .map(([skill, value]) => `${signed(value as number)} ${SKILLS.find(s => s.id === skill)?.label ?? skill}`)
     .join(' · ');
   const season = ofHouse ? traitBonusText(def?.resourceBonuses ?? {}) : '';
-  if (traits.length === 0) return null;
+  if (all.length === 0) return null;
   return (
     <>
       <View style={styles.chips}>
@@ -266,6 +270,7 @@ function Traits({ traits, ofHouse }: { traits: HeldTrait[]; ofHouse: boolean }) 
             </View>
           );
         })}
+        {unclear && <UnclearTrait />}
         <InfoTap termId="trait"><Text style={styles.small}>Traits</Text></InfoTap>
       </View>
       {held && def && (

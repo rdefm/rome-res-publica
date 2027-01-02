@@ -23,6 +23,8 @@ export interface StaffRoleDef {
   };
   /** The skill they add to the one they serve. */
   adds?: keyof CharacterSkills;
+  /** The skill the work turns on: a better candidate is better at this. */
+  mainSkill: keyof CharacterSkills;
   /** The lowest and highest base skill a candidate can have. */
   skills: Record<keyof CharacterSkills, [number, number]>;
   names: string[];
@@ -38,6 +40,7 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     intro: 'A learned freedman, or a Greek from southern Italy. Few houses in Rome keep such a person, and it is still a novelty.',
     serves: 'Teaches nobody',
     one: { verb: 'Teaches', infinitive: 'teach' },
+    mainSkill: 'rhetoric',
     skills: { rhetoric: [5, 9], martial: [0, 2], intrigus: [1, 5] },
     names: ['Philon', 'Kleon', 'Herakleides', 'Apollonius', 'Zenon', 'Theodoros', 'Diodoros', 'Aristarchos', 'Hermias', 'Livius'],
     origins: ['A freedman', 'A Greek from Tarentum', 'A Greek from Rhegion', 'A Greek from Thurii'],
@@ -51,6 +54,7 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     serves: 'Guards nobody',
     one: { verb: 'Guards', infinitive: 'guard' },
     adds: 'martial',
+    mainSkill: 'martial',
     skills: { rhetoric: [0, 3], martial: [5, 9], intrigus: [1, 4] },
     names: ['Vettius', 'Afer', 'Baculus', 'Ursus', 'Buteo', 'Strabo', 'Naso', 'Pansa', 'Scaeva', 'Brutulus'],
     origins: ['A freedman', 'A veteran of the legions', 'A Samnite', 'A Campanian'],
@@ -62,6 +66,7 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     does: 'Raises income from the house, its shops and investments.',
     intro: 'A man who can keep accounts, manage tenants and be trusted with the keys.',
     serves: 'Serves the house',
+    mainSkill: 'intrigus',
     skills: { rhetoric: [2, 6], martial: [0, 3], intrigus: [4, 8] },
     names: ['Sosias', 'Dama', 'Nicias', 'Strato', 'Menander', 'Dion', 'Damon', 'Lysis', 'Eutychus', 'Philo'],
     origins: ['A freedman', 'A Greek from Tarentum', 'A Greek from Rhegion', 'A Greek from Thurii'],
@@ -75,6 +80,7 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     serves: 'Advises nobody',
     one: { verb: 'Advises', infinitive: 'advise' },
     adds: 'rhetoric',
+    mainSkill: 'rhetoric',
     skills: { rhetoric: [5, 9], martial: [0, 2], intrigus: [3, 7] },
     names: ['Aufidius', 'Cossus', 'Volumnius', 'Numerius', 'Egnatius', 'Statius', 'Cineas', 'Timaeus', 'Lycon', 'Pacuvius'],
     origins: ['A freedman', 'An old envoy from Campania', 'A Greek from Tarentum', 'A Greek from Neapolis'],

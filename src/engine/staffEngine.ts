@@ -15,6 +15,9 @@ import {
 } from './dayEngine';
 import { assignBarrier, staffRole, tutorLessonBonus } from './staffAssign';
 import { traitsExclude } from './traitEngine';
+import { regardFor } from './relationshipEngine';
+import { clientStanding } from './clientEngine';
+import { hasServed } from './officerEngine';
 import { effectiveSkill, staffSkillBonus } from './skillEngine';
 import { SKILLS } from './characterViewEngine';
 import { listNames, paySplit, stewardGain, wagesDue } from './staffPay';
@@ -162,6 +165,29 @@ export function searchBarrier(state: GameState): string | null {
 /** Takes one from the list, so that it is not drawn twice. */
 const draw = <T,>(list: T[], rng: RngFn): T => list.splice(rngInt(rng, 0, list.length - 1), 1)[0];
 
+export interface SearchHelp {
+  /** As it stands in the house now. */
+  text: string;
+  helps: boolean;
+}
+
+/** What brings better candidates to a search, and whether the house has it. */
+export function searchHelps(state: Pick<GameState, 'clans' | 'clients' | 'family'>): SearchHelp[] {
+  const b = BALANCE.staff;
+  const [friend] = state.clans.flatMap(c => c.leaders)
+    .filter(l => l.relationship >= b.helpRegard)
+    .sort((x, y) => y.relationship - x.relationship);
+  const kept = state.clients.filter(c => clientStanding(c).standing === 'attended').length;
+  const clientsHelp = kept >= b.helpClients;
+  return [
+    friend
+      ? { text: `${friend.name} is friendly`, helps: true }
+      : { text: `A leader ${regardFor(b.helpRegard).toLowerCase()} or better`, helps: false },
+    { text: clientsHelp ? `${kept} clients well looked after` : `${b.helpClients} clients well looked after`, helps: clientsHelp },
+    { text: 'Army service in the house', helps: state.family.some(hasServed) },
+  ];
+}
+
 function candidateTraits(rng: RngFn): HeldTrait[] {
   const pool = [...STAFF_TRAITS];
   const ids = [draw(pool, rng)];
@@ -169,10 +195,17 @@ function candidateTraits(rng: RngFn): HeldTrait[] {
     const others = pool.filter(id => !traitsExclude(id, ids[0]));
     ids.push(draw(others, rng));
   }
-  return ids.map(id => ({ id, source: 'birth' as const }));
+  const traits: HeldTrait[] = ids.map(id => ({ id, source: 'birth' }));
+  if (rng() < BALANCE.staff.hiddenTraitChance) {
+    const others = pool.filter(id => !ids.some(held => held === id || traitsExclude(id, held)));
+    traits.push({ id: draw(others, rng), source: 'birth', hidden: true });
+  }
+  return traits;
 }
 
-function candidates(role: StaffRoleDef, taken: string[], rng: RngFn): Staff[] {
+/** `bonus` is added after the draw, so that help changes how good they are and
+ *  not who comes. */
+function candidates(role: StaffRoleDef, taken: string[], bonus: number, rng: RngFn): Staff[] {
   const b = BALANCE.staff;
   const names = role.names.filter(n => !taken.includes(n));
   return Array.from({ length: b.candidates }, () => {
@@ -183,6 +216,7 @@ function candidates(role: StaffRoleDef, taken: string[], rng: RngFn): Staff[] {
       martial: skill(role.skills.martial),
       intrigus: skill(role.skills.intrigus),
     };
+    skills[role.mainSkill] = Math.min(10, skills[role.mainSkill] + bonus);
     return {
       id: `staff-${role.id}-${rngInt(rng, 0, 999_999_999)}`,
       name,
@@ -205,6 +239,7 @@ export function searchStaff(
   const role = staffRole(roleId);
   if (!role || searchBarrier(state) || !freeSearchBlocks(state).includes(block)) return null;
   const taken = state.staff.map(s => s.name);
+  const helped = searchHelps(state).filter(h => h.helps).map(h => h.text);
   return {
     denarii: state.denarii - BALANCE.staff.searchCost,
     caseWork: [
@@ -213,7 +248,7 @@ export function searchStaff(
     ],
     staffSearches: [
       ...state.staffSearches.filter(x => x.role !== roleId),
-      { role: roleId, candidates: candidates(role, taken, rng()) },
+      { role: roleId, candidates: candidates(role, taken, helped.length * BALANCE.staff.helpSkillBonus, rng()), helped },
     ],
   };
 }

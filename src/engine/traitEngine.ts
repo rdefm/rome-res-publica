@@ -17,6 +17,14 @@ export function heldTraits(ids: string[], source: TraitSource): HeldTrait[] {
   return ids.map(id => ({ id, source }));
 }
 
+/** The traits the player knows of. */
+export const knownTraits = (traits: HeldTrait[] = []) => traits.filter(t => !t.hidden);
+
+export const hasHiddenTrait = (person: { traits?: HeldTrait[] }) => !!person.traits?.some(t => t.hidden);
+
+/** What is said of one with a trait that cannot be seen. */
+export const UNCLEAR = 'Something is not clear';
+
 /** True when the two cannot be held together. Either one listing it is enough. */
 export function traitsExclude(a: string, b: string): boolean {
   return !!getTrait(a)?.exclusiveWith?.includes(b) || !!getTrait(b)?.exclusiveWith?.includes(a);

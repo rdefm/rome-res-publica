@@ -73,6 +73,7 @@ const HeldTraitSchema = z.object({
   id: z.string(),
   source: z.enum(['birth', 'event', 'behaviour', 'legacy', 'ambition']),
   from: z.string().optional(),
+  hidden: z.boolean().optional(),
 });
 
 const CaseWorkSchema = z.object({
@@ -175,7 +176,9 @@ export const SaveSchema = z.object({
   cases: z.array(OpenCaseSchema).default([]),
   caseWork: z.array(CaseWorkSchema).default([]),
   staff: z.array(StaffSchema).default([]),
-  staffSearches: z.array(z.object({ role: RoleSchema, candidates: z.array(StaffSchema) })).default([]),
+  staffSearches: z.array(z.object({
+    role: RoleSchema, candidates: z.array(StaffSchema), helped: z.array(z.string()).optional(),
+  })).default([]),
   fides: z.number(),
   denarii: z.number(),
   crisisLevel: z.number().min(0).max(100),

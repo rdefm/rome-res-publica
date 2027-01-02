@@ -13,6 +13,8 @@ export interface HeldTrait {
   source: TraitSource;
   /** What gave it: an event's title, an ambition, a legacy milestone. */
   from?: string;
+  /** The player cannot see it yet. It has its effect all the same. */
+  hidden?: boolean;
 }
 
 /** Something that raised a person's strain, and the turn it did. */

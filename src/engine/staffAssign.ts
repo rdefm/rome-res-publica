@@ -7,6 +7,8 @@ import type { HouseholdRoleId, Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
 import { STAFF_ROLES, type StaffRoleDef } from '../data/staffRoles';
 import { effectiveSkill } from './skillEngine';
+import { getTrait, hasHiddenTrait } from './traitEngine';
+import type { RngFn } from '../utils/seededRng';
 import { isYoung } from './inheritanceEngine';
 
 export const staffRole = (id: HouseholdRoleId): StaffRoleDef | undefined => STAFF_ROLES.find(r => r.id === id);
@@ -68,4 +70,23 @@ export function releaseAssignments(
     return free;
   });
   return { staff: notices.length ? kept : staff, notices };
+}
+
+/** Season's end. A trait that could not be seen may come out, and the player
+ *  is told. */
+export function revealTraits(staff: Staff[], rng: RngFn): { staff: Staff[]; notices: string[] } {
+  const notices: string[] = [];
+  const next = staff.map((person): Staff => {
+    if (!hasHiddenTrait(person) || rng() >= BALANCE.staff.hiddenRevealChance) return person;
+    return {
+      ...person,
+      traits: person.traits.map(t => {
+        if (!t.hidden) return t;
+        notices.push(`Something about ${person.name} has come clear: they have the trait ${getTrait(t.id)?.name}.`);
+        const { hidden: _, ...known } = t;
+        return known;
+      }),
+    };
+  });
+  return { staff: notices.length ? next : staff, notices };
 }

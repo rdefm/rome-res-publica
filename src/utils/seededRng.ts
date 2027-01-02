@@ -38,7 +38,7 @@ export type RngStream =
   | 'leaderMortality' | 'city' | 'war' | 'secretGather' | 'latentSecrets'
   | 'extortion' | 'secretBurn' | 'childGrowth' | 'familyMortality' | 'cadet'
   | 'events' | 'trials' | 'trialFiling' | 'leaderCorruption' | 'marriage'
-  | 'births' | 'patron' | 'portraits' | 'seasonPlan' | 'roof' | 'summons'
+  | 'staffReveal' | 'births' | 'patron' | 'portraits' | 'seasonPlan' | 'roof' | 'summons'
   | 'ambitions' | 'tabernaFire' | 'censure' | 'strain' | 'grain' | 'debate'
   /** Assembly counts, keyed by the vote. */
   | `vote:${string}`

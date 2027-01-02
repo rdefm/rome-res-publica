@@ -13,14 +13,15 @@ import { BALANCE } from '../../data/balance';
 import { MONEY } from '../../data/terms';
 import {
   findCandidate, roleHolder, roleNoun, searchBarrier, searchBlock, shortfallText, staffRole, staffServes,
-  skillName, tutorBrings, wageShortfall, wagesDue,
+  searchHelps, skillName, tutorBrings, wageShortfall, wagesDue,
 } from '../../engine/staffEngine';
 import { stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
 import { effectiveSkill, staffSkillBonus } from '../../engine/skillEngine';
-import { getTrait } from '../../engine/traitEngine';
+import { getTrait, hasHiddenTrait, knownTraits } from '../../engine/traitEngine';
 import SummarySheet from '../shared/SummarySheet';
 import InfoTap from '../shared/InfoTap';
+import UnclearTrait from '../shared/UnclearTrait';
 import { PARCHMENT } from '../shared/ScrollModal';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
@@ -45,7 +46,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
   // Redrawn when anything the sheet reads changes.
   useGameStore(useShallow(s => [
     s.turnNumber, s.theatre, s.legacyObjectives, s.endlessMode,
-    s.staff, s.staffSearches, s.denarii, s.caseWork, s.seasonPlan, s.summonses, s.senateActed, s.family, s.armies, s.cities, s.commands,
+    s.staff, s.staffSearches, s.denarii, s.caseWork, s.seasonPlan, s.summonses, s.senateActed, s.family, s.armies, s.cities, s.commands, s.clans, s.clients,
   ]));
   const state = useGameStore.getState();
   const [view, setView] = useState<SheetStep>({ at: 'places' });
@@ -121,6 +122,12 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           <Line label="You will see" value={`${BALANCE.staff.candidates} candidates`} />
           <Line label="They wait until" value="season’s end" />
         </View>
+        <View style={styles.box}>
+          <InfoTap termId="better-candidates"><Text style={styles.small}>Would bring better candidates:</Text></InfoTap>
+          {searchHelps(state).map(h => (
+            <Line key={h.text} label={h.text} value={h.helps ? 'helps' : 'not yet'} />
+          ))}
+        </View>
         {planned && (
           <Text style={styles.small}>What you planned for your {block} is set aside this season.</Text>
         )}
@@ -143,9 +150,14 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
 
   if (view.at === 'candidates' && waiting(view.role)) {
     const open = openTrait ? getTrait(openTrait) : undefined;
+    const helped = state.staffSearches.find(x => x.role === view.role)?.helped;
     return sheet(`Candidates for ${roleNoun(view.role)}`, (
       <>
-        <Text style={styles.small}>Gone at season’s end.</Text>
+        <InfoTap termId="better-candidates">
+          <Text style={styles.small}>
+            {helped?.length ? `Better for: ${helped.join(', ')}. ` : ''}Gone at season’s end.
+          </Text>
+        </InfoTap>
         <View style={styles.cols}>
           {waiting(view.role)!.map(c => (
             <View key={c.id} style={styles.col}>
@@ -172,7 +184,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
                   <Text style={styles.value}>{tutorBrings(c)}</Text>
                 </>
               )}
-              {c.traits.map(t => (
+              {knownTraits(c.traits).map(t => (
                 <TouchableOpacity
                   key={t.id}
                   style={[styles.trait, openTrait === t.id && styles.traitOn]}
@@ -183,6 +195,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
                   <Text style={styles.traitText}>{getTrait(t.id)?.name} ⓘ</Text>
                 </TouchableOpacity>
               ))}
+              {hasHiddenTrait(c) && <UnclearTrait />}
               <TouchableOpacity style={[styles.button, styles.colButton]} onPress={() => hire(c)}>
                 <Text style={styles.buttonText}>Hire</Text>
               </TouchableOpacity>
@@ -216,6 +229,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           {staffRole(person.role)!.adds && <Line label="Adds" value={addsText(person)} />}
           {person.role === 'tutor' && <Line label="Lessons" value={tutorBrings(person)} />}
           <Line label="Loyalty" value={String(person.loyalty)} />
+          {hasHiddenTrait(person) && <UnclearTrait />}
         </View>
       );
       const verb = staffRole(next.role)!.one?.infinitive;

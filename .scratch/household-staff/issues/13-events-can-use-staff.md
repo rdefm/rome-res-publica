@@ -22,3 +22,5 @@ Prove it on a real event: engaging the tutor in the existing tutor event can now
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 **From ticket 06:** the store refreshes each relative's `attendants` on every write. An effect that hires, dismisses or changes staff and then reads a relative's skill in the same pass, before the write, must call `staffAssign.attendFamily` itself.
+
+**From ticket 08:** the spec also has a hidden trait (`HeldTrait.hidden`) come out through an event. Nothing does that yet: a staff effect that reveals one belongs here. Casting or naming staff traits in event text must skip hidden ones (`traitEngine.knownTraits`).

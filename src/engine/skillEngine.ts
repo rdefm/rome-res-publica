@@ -15,7 +15,7 @@ import type { Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
 import { STAFF_ROLES } from '../data/staffRoles';
 import type { SkillName } from '../models/event';
-import { getTrait } from './traitEngine';
+import { getTrait, hasHiddenTrait, knownTraits, UNCLEAR } from './traitEngine';
 import { LOYALTY_STAGE_NAMES, LOYALTY_STAGES, loyaltyPenalty, loyaltyStage } from './loyaltyEngine';
 
 export type { SkillName };
@@ -60,10 +60,18 @@ export function staffSkillBonus(member: Staff, skill: SkillName): number {
 
 /** No one (an empty post, a commander not found) has a total of 0. */
 export function skillBreakdown(person: SkillHolder | null | undefined, skill: SkillName): SkillBreakdown {
-  const parts: SkillPart[] = person ? [{ source: 'base', label: 'Base', value: person.skills[skill] ?? 0 }] : [];
-  for (const held of person?.traits ?? []) {
+  const change = (held: HeldTrait) => getTrait(held.id)?.skillModifiers[skill] ?? 0;
+  // A trait that cannot be seen counts inside the base, which is marked on
+  // every skill so as not to show which ones it touches.
+  const parts: SkillPart[] = [];
+  if (person) {
+    const unseen = (person.traits ?? []).filter(t => t.hidden).reduce((sum, t) => sum + change(t), 0);
+    const label = hasHiddenTrait(person) ? `Base · ${UNCLEAR.toLowerCase()}` : 'Base';
+    parts.push({ source: 'base', label, value: (person.skills[skill] ?? 0) + unseen });
+  }
+  for (const held of knownTraits(person?.traits)) {
     const trait = getTrait(held.id);
-    const value = trait?.skillModifiers[skill];
+    const value = change(held);
     if (trait && value) parts.push({ source: 'trait', label: trait.name, value });
   }
   if (person && person.loyalty !== undefined && !person.isPlayer) {

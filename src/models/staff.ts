@@ -31,4 +31,6 @@ export interface Staff {
 export interface StaffSearch {
   role: HouseholdRoleId;
   candidates: Staff[];
+  /** What brought better ones, as it is told above them. */
+  helped?: string[];
 }

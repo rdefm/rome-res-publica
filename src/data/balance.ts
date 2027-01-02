@@ -1978,6 +1978,17 @@ export const BALANCE = {
     startLoyalty: 75,
     age: { min: 25, max: 55 },
     secondTraitChance: 0.4,
+    /** Added to the role's main skill for each kind of help a search has: a
+     *  friendly leader, well-kept clients, army service in the house. */
+    helpSkillBonus: 1,
+    /** The regard at which a leader's goodwill helps a search. */
+    helpRegard: 15,
+    /** How many clients must be fully attended for them to help one. */
+    helpClients: 2,
+    /** Chance a candidate has one more trait, which cannot be seen. */
+    hiddenTraitChance: 0.3,
+    /** Chance each season that a hired one's hidden trait comes out. */
+    hiddenRevealChance: 0.25,
     /** A season's wage is the three base skills added up, plus the offset. */
     wage: { offset: -5, min: 3 },
     /** Asses a season a steward adds for each point of his Intrigus. */
