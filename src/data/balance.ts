@@ -637,6 +637,8 @@ export const BALANCE = {
     risk: {
       wingRouted:       { killed: 10, captured: 20, wounded: 30, unharmed: 40 },
       battleLostNoRout: { killed: 3,  captured: 5,  wounded: 15, unharmed: 77 },
+      /** Won, drawn or withdrawn in good order: about half the beaten's risk. */
+      notBeaten:        { killed: 1,  captured: 0,  wounded: 7,  unharmed: 92 },
       cavalryWingKilledWeightBonus: 5,
       enemyPursuedCapturedWeightBonus: 15,
       /** Commander (vs a mere captain) is a bigger prize. */

@@ -8,8 +8,8 @@
 
 **Spec:** none; found during household staff ticket 16
 
-**Status:** needs-triage
+**Status:** done
 
-- [ ] A wound wears off after its stated seasons
-- [ ] Wounds already in a save wear off too
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] A wound wears off after its stated seasons
+- [x] Wounds already in a save wear off too
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors

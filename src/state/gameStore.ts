@@ -83,7 +83,7 @@ import type { CampaignLog, CampaignLogEntry, Engagement } from '../models/campai
 import { resolveEngagement, applyPostBattleContinuation } from '../engine/campaignResolver';
 import { profileForCarthageArmy } from '../engine/campaignAi';
 import {
-  armyUnitToBattleUnit, applyArmyBattleOutcome, applyCommanderFate, armyUnitToTroop,
+  armyUnitToBattleUnit, applyArmyBattleOutcome, applyBattleFates, armyUnitToTroop,
 } from '../engine/battle/armyBattleBridge';
 import type { Command, OfficerPostKind } from '../models/command';
 import { spendWarChest, houseChest, recordService } from '../engine/commandEngine';
@@ -1794,7 +1794,7 @@ const attending = (update: StoreUpdate) => (s: GameState & GameActions) => {
   if (patch === s) return s;
   const next = { ...s, ...patch };
   const staff = next.staff ?? [];
-  const posted = syncStaffPosts(staff, next.commands ?? []);
+  const posted = syncStaffPosts(staff, next.commands ?? [], next.family);
   const family = attendFamily(next.family, posted.staff);
   const moved = posted.staff !== staff;
   const freed = next.commands !== undefined && posted.commands !== next.commands;
@@ -1892,28 +1892,27 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
 
     let result = resolveEngagement(
       engagement, s.armies, s.theatre, s.family, s.clans,
-      actionRng(`engagement:${engagement.regionId}`),
+      actionRng(`engagement:${engagement.regionId}`), s.commands,
     );
     const label = turnLabel(s);
     const playerId = s.family.find(c => c.isPlayer)?.id ?? '';
 
-    let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = s;
+    // Each of the house rolls from his own stream, and the commander first.
+    let slice = {
+      family: s.family, staff: s.staff, flags: s.flags, pendingEvents: s.pendingEvents,
+      pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch,
+      pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
+    };
     const fateNotes: string[] = [];
     for (const roll of result.commanderFateRolls) {
-      const fate = applyCommanderFate(
-        roll.characterId, roll.result,
-        { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead },
-        { turnNumber: s.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName, rng: actionRng(`fate:${roll.characterId}`) },
-      );
-      family = fate.slice.family;
-      flags = fate.slice.flags;
-      pendingEvents = fate.slice.pendingEvents;
-      pendingSuccession = fate.slice.pendingSuccession;
-      cadetBranch = fate.slice.cadetBranch;
-      pendingEpilogue = fate.slice.pendingEpilogue;
-      honouredDead = fate.slice.honouredDead;
+      const fate = applyBattleFates(slice, [roll], {
+        turnNumber: s.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices,
+        gensName: s.gensName, rng: actionRng(`fate:${roll.characterId}`),
+      });
+      slice = fate.slice;
       fateNotes.push(...fate.ledgerNotes);
     }
+    const { family, staff, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = slice;
 
     // Chunk C9 — this engagement may have resolved LATER than the season it
     // was created in (the interstitial waited on the player), so the season's
@@ -1941,7 +1940,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
     set({
       ...(award && { house: award.house, lifetimeDignitas: s.lifetimeDignitas + award.dignitasGained }),
       armies: result.armies,
-      family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
+      family, staff, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
       pendingEngagements: s.pendingEngagements.filter(e => e.id !== engagementId),
       log: [...s.log, ...[...result.logEntries.map(e => e.text), ...fateNotes].map(text => mkLog(label, text, 'neutral'))],
       wars,
@@ -4917,7 +4916,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
       army: romeArmy, battleState, romeSide: 'attacker', outcome,
       turnNumber: ctx.turnNumber, playerCharacterId: playerId, heldOffices: s.heldOffices, gensName: s.gensName,
       enemyFieldedElephants: ctx.enemyFieldedElephants, command: s.commands.find(c => c.holderId === romeArmy.commanderId) ?? null,
-      family: s.family, staff: s.staff, flags: s.flags, pendingEvents: s.pendingEvents,
+      family: s.family, staff: s.staff, commands: s.commands, flags: s.flags, pendingEvents: s.pendingEvents,
       pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch, pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
     });
 

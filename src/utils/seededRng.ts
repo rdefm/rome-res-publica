@@ -39,7 +39,7 @@ export type RngStream =
   | 'extortion' | 'secretBurn' | 'childGrowth' | 'familyMortality' | 'cadet'
   | 'events' | 'trials' | 'trialFiling' | 'leaderCorruption' | 'marriage'
   | 'staffReveal' | 'staffStrain' | 'staffAge' | 'staffTrouble' | 'births' | 'patron' | 'portraits' | 'seasonPlan' | 'roof' | 'summons'
-  | 'ambitions' | 'tabernaFire' | 'censure' | 'strain' | 'grain' | 'debate'
+  | 'battleFates' | 'ambitions' | 'tabernaFire' | 'censure' | 'strain' | 'grain' | 'debate'
   /** Assembly counts, keyed by the vote. */
   | `vote:${string}`
   /** An omen, keyed by the decision it comes before. */

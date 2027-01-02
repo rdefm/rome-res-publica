@@ -54,6 +54,7 @@ import type {
   CaptainOutcome, PendingBreakDecision, CasualtyDelta, PreBattleStratagemPick,
 } from '../../models/battle';
 import { BALANCE } from '../../data/balance';
+import { fateWeights, rollFate } from './fates';
 import { makeSeededRng, rngPercent, type RngFn } from '../../utils/seededRng';
 import {
   resolveLaneClash, isFeintGated, applyAmokDamage,
@@ -951,19 +952,9 @@ function anyPursueChosen(log: RoundLogEntry[]): boolean {
   return log.some(e => e.type === 'pursue');
 }
 
-function rollWeighted(weights: { killed: number; captured: number; wounded: number; unharmed: number }, rng: RngFn): CaptainOutcome['result'] {
-  const total = weights.killed + weights.captured + weights.wounded + weights.unharmed;
-  const roll = rng() * total;
-  let acc = weights.killed;
-  if (roll < acc) return 'killed';
-  acc += weights.captured;
-  if (roll < acc) return 'captured';
-  acc += weights.wounded;
-  if (roll < acc) return 'wounded';
-  return 'unharmed';
-}
-
-function rollCaptainOutcomes(state: BattleState, loserSide: BattleSide | null, rng: RngFn): CaptainOutcome[] {
+function rollCaptainOutcomes(
+  state: BattleState, loserSide: BattleSide | null, routed: boolean, rng: RngFn,
+): CaptainOutcome[] {
   const outcomes: CaptainOutcome[] = [];
   const risk = BALANCE.battle.risk;
   for (const sideKey of ['attacker', 'defender'] as const) {
@@ -973,34 +964,38 @@ function rollCaptainOutcomes(state: BattleState, loserSide: BattleSide | null, r
       const wing = side.wings[laneId];
       const leaderId = side.commanderStation === laneId ? side.commanderId : wing.captainId;
       if (!leaderId) continue;
-      if (!wing.broken && !sideLost) continue; // victorious side + unbroken wing: no roll
-      const weights = { ...(wing.broken ? risk.wingRouted : risk.battleLostNoRout) };
-      if (isCavalryDominant(wing.units.length > 0 ? wing.units : [])) weights.killed += risk.cavalryWingKilledWeightBonus;
-      if (wing.broken && wasPursued(state.log, laneId, sideKey)) weights.captured += risk.enemyPursuedCapturedWeightBonus;
-      if (leaderId === side.commanderId) weights.captured += risk.commanderCapturedWeightBonus;
-      outcomes.push({ characterId: leaderId, result: rollWeighted(weights, rng) });
+      const weights = { ...fateWeights(sideLost, wing.broken || (sideLost && routed)) };
+      // The added dangers are those of a wing that broke or a battle lost.
+      if (wing.broken || sideLost) {
+        if (isCavalryDominant(wing.units.length > 0 ? wing.units : [])) weights.killed += risk.cavalryWingKilledWeightBonus;
+        if (wing.broken && wasPursued(state.log, laneId, sideKey)) weights.captured += risk.enemyPursuedCapturedWeightBonus;
+        if (leaderId === side.commanderId) weights.captured += risk.commanderCapturedWeightBonus;
+      }
+      outcomes.push({ characterId: leaderId, result: rollFate(weights, rng) });
     }
-    if (side.commanderStation === 'reserve' && side.commanderId && sideLost) {
-      outcomes.push({ characterId: side.commanderId, result: rollWeighted(risk.battleLostNoRout, rng) });
+    if (side.commanderStation === 'reserve' && side.commanderId) {
+      outcomes.push({ characterId: side.commanderId, result: rollFate(fateWeights(sideLost, sideLost && routed), rng) });
     }
   }
   return outcomes;
 }
 
 function computeWithdrawalOutcome(state: BattleState, withdrawerSide: BattleSide | null, rng: RngFn): BattleOutcome {
-  // Only wings that were already routed take risk rolls (per the plan).
+  // A routed wing takes its rout's risk; everyone else left in good order.
   const captainOutcomes: CaptainOutcome[] = [];
   const risk = BALANCE.battle.risk;
   for (const sideKey of ['attacker', 'defender'] as const) {
     const side = state[sideKey];
     for (const laneId of LANES) {
       const wing = side.wings[laneId];
-      if (!wing.broken) continue;
       const leaderId = side.commanderStation === laneId ? side.commanderId : wing.captainId;
       if (!leaderId) continue;
-      const weights = { ...risk.wingRouted };
-      if (leaderId === side.commanderId) weights.captured += risk.commanderCapturedWeightBonus;
-      captainOutcomes.push({ characterId: leaderId, result: rollWeighted(weights, rng) });
+      const weights = { ...fateWeights(false, wing.broken) };
+      if (wing.broken && leaderId === side.commanderId) weights.captured += risk.commanderCapturedWeightBonus;
+      captainOutcomes.push({ characterId: leaderId, result: rollFate(weights, rng) });
+    }
+    if (side.commanderStation === 'reserve' && side.commanderId) {
+      captainOutcomes.push({ characterId: side.commanderId, result: rollFate(fateWeights(false, false), rng) });
     }
   }
 
@@ -1047,7 +1042,7 @@ function computeOutcome(state: BattleState, loserSide: BattleSide, rng: RngFn): 
     defender: { strengthLost: state.startingStrength.defender - totalArmyStrength(state.defender), unitsLost: 0 },
   };
 
-  const captainOutcomes = rollCaptainOutcomes(state, loserSide, rng);
+  const captainOutcomes = rollCaptainOutcomes(state, loserSide, tier === 'crushing', rng);
 
   return { victor, tier, casualties, captainOutcomes, warScoreDelta };
 }

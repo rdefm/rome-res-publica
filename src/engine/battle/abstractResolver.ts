@@ -15,6 +15,7 @@
 import type { Army } from '../../models/army';
 import type { TerrainMod } from '../../models/battle';
 import { BALANCE } from '../../data/balance';
+import { fateWeights, rollFate, type BattleFate } from './fates';
 import { armyStrength } from '../armyEngine';
 import type { RngFn } from '../../utils/seededRng';
 
@@ -38,7 +39,7 @@ export interface AbstractBattleContext {
   defenderSurprised: boolean;
 }
 
-export type AbstractCommanderFateResult = 'unharmed' | 'wounded' | 'captured' | 'killed';
+export type AbstractCommanderFateResult = BattleFate;
 
 export interface CommanderFateRoll {
   side: 'A' | 'B';
@@ -91,18 +92,6 @@ function computePower(
   return base * terrainMult * martialMult * fatigueMult * surpriseMult;
 }
 
-function rollWeighted(weights: Record<AbstractCommanderFateResult, number>, rng: RngFn): AbstractCommanderFateResult {
-  const total = weights.killed + weights.captured + weights.wounded + weights.unharmed;
-  if (total <= 0) return 'unharmed';
-  const roll = rng() * total;
-  let acc = 0;
-  for (const key of ['killed', 'captured', 'wounded', 'unharmed'] as const) {
-    acc += weights[key];
-    if (roll < acc) return key;
-  }
-  return 'unharmed';
-}
-
 /**
  * The abstract battle resolver — armyA (attacker role) vs armyB (defender
  * role). Power = armyStrength × terrain fit × (1 + martial × martialFactor)
@@ -110,7 +99,7 @@ function rollWeighted(weights: Record<AbstractCommanderFateResult, number>, rng:
  * logistic curve (BALANCE.campaign.abstract.logisticSteepness); tier from
  * how decisive that probability was; casualties by tier (the plan's own
  * spec-table seeds — crushing 25/8, clear 15/10, marginal 12/12); the
- * losing side's commander (if any) risk-rolls a fate via the SAME
+ * each side's commander (if any) risk-rolls a fate (engine/battle/fates) via the SAME
  * BALANCE.battle.risk weighting tactical battles use (wingRouted for a
  * crushing loss, battleLostNoRout otherwise — the abstract battle has no
  * literal "wing" to rout, but the crushing/non-crushing split is the closest
@@ -140,10 +129,11 @@ export function abstractResolver(
 
   const commanderFateRolls: CommanderFateRoll[] = [];
   const loserSide: 'A' | 'B' = winner === 'A' ? 'B' : 'A';
-  const loserArmy = loserSide === 'A' ? armyA : armyB;
-  if (loserArmy.commanderId) {
-    const weights = tier === 'crushing' ? BALANCE.battle.risk.wingRouted : BALANCE.battle.risk.battleLostNoRout;
-    commanderFateRolls.push({ side: loserSide, result: rollWeighted(weights, rng) });
+  // The loser's first, then the winner's.
+  for (const side of [loserSide, winner]) {
+    if (!(side === 'A' ? armyA : armyB).commanderId) continue;
+    const lost = side === loserSide;
+    commanderFateRolls.push({ side, result: rollFate(fateWeights(lost, lost && tier === 'crushing'), rng) });
   }
 
   return { winner, tier, casualtyPctA, casualtyPctB, commanderFateRolls };

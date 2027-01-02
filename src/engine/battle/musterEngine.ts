@@ -418,7 +418,7 @@ export function applyStaffFates(
   const ledgerNotes: string[] = [];
   for (const co of outcomes) {
     const person = staff?.find(s => s.id === co.characterId);
-    if (!person) continue;
+    if (!person || person.captivity) continue;
     if (co.result === 'wounded') {
       flags = { ...flags, [`wounded-cooldown-${person.id}`]: BALANCE.battle.wounds.durationTurns };
       pendingEvents = [...pendingEvents, buildWoundedNotice(playerCharacterId, turnNumber, person.name)];

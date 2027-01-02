@@ -41,6 +41,7 @@ import type { Command } from '../../models/command';
 import type { BattleUnit, BattleOutcome, BattleState, BattleSide, LaneId, Veterancy } from '../../models/battle';
 import type { AbstractCommanderFateResult } from './abstractResolver';
 import { BALANCE } from '../../data/balance';
+import { fateWeights, houseOfficers, rollFate } from './fates';
 import { detectPaterfamiliasDeath, withMask } from '../inheritanceEngine';
 import type { HonouredDead } from '../../models/house';
 import { resolveDeathNotice } from '../../data/cadetEvents';
@@ -204,7 +205,8 @@ export function applyCommanderFate(
   ctx: CommanderFateContext,
 ): CommanderFateResult {
   const character = slice.family.find(c => c.id === characterId);
-  if (!character || result === 'unharmed') return { slice, ledgerNotes: [] };
+  // A captive is not on the field.
+  if (!character || character.captivity || result === 'unharmed') return { slice, ledgerNotes: [] };
 
   const ledgerNotes: string[] = [];
   let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = slice;
@@ -248,11 +250,40 @@ export function applyCommanderFate(
   return { slice: { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead }, ledgerNotes };
 }
 
+// ─── All of a battle's fates ────────────────────────────────────────────────
+
+export type BattleFateSlice = CommanderFateSlice & { staff: Staff[] };
+
+/** Applies every roll, to relatives and staff alike. */
+export function applyBattleFates(
+  input: BattleFateSlice,
+  rolls: { characterId: string; result: AbstractCommanderFateResult }[],
+  ctx: CommanderFateContext,
+): { slice: BattleFateSlice; ledgerNotes: string[] } {
+  const { staff, ...rest } = input;
+  let slice: CommanderFateSlice = rest;
+  const ledgerNotes: string[] = [];
+  for (const roll of rolls) {
+    const fate = applyCommanderFate(roll.characterId, roll.result, slice, ctx);
+    slice = fate.slice;
+    ledgerNotes.push(...fate.ledgerNotes);
+  }
+  const ofStaff = applyStaffFates(
+    { staff, flags: slice.flags, pendingEvents: slice.pendingEvents }, rolls, ctx.playerCharacterId, ctx.turnNumber,
+  );
+  return {
+    slice: { ...slice, staff: ofStaff.staff, flags: ofStaff.flags, pendingEvents: ofStaff.pendingEvents },
+    ledgerNotes: [...ledgerNotes, ...ofStaff.ledgerNotes],
+  };
+}
+
 // ─── Full tactical write-back ───────────────────────────────────────────────
 
 export interface ArmyBattleOutcomeInput extends CommanderFateSlice {
-  /** The household staff, among whom a captain may be. */
+  /** The household staff, among whom a captain or officer may be. */
   staff?: Staff[];
+  /** Whose posts say which officers are in this army. */
+  commands?: Command[];
   /** Drives the captured-elephant roll and any cadet regeneration on death. */
   rng: RngFn;
   army: Army;
@@ -349,35 +380,25 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
     })
     .filter((u): u is ArmyUnit => u !== null);
 
-  let { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = input;
-
-  // 2. Character fates — every captainOutcome that resolves to a real
-  // family Character (the army's commander, or a lane captain drawn from
-  // family via getEligibleFamilyCaptains — same roster source the sandbox
-  // battle flow already uses).
-  for (const co of outcome.captainOutcomes) {
-    const fate = applyCommanderFate(
-      co.characterId,
-      co.result,
-      { family, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead },
-      { turnNumber, playerCharacterId, heldOffices: input.heldOffices, gensName, rng: input.rng },
-    );
-    family = fate.slice.family;
-    flags = fate.slice.flags;
-    pendingEvents = fate.slice.pendingEvents;
-    pendingSuccession = fate.slice.pendingSuccession;
-    cadetBranch = fate.slice.cadetBranch;
-    pendingEpilogue = fate.slice.pendingEpilogue;
-    honouredDead = fate.slice.honouredDead;
-    ledgerNotes.push(...fate.ledgerNotes);
-  }
-
-  const ofStaff = applyStaffFates(
-    { staff: input.staff ?? [], flags, pendingEvents }, outcome.captainOutcomes, playerCharacterId, turnNumber,
+  // 2. Character fates: every captain's roll, and one for each officer of the
+  // house posted under this commander who led no wing.
+  const rolled = new Set(outcome.captainOutcomes.map(co => co.characterId));
+  const weights = fateWeights(isDefeat, isDefeat && outcome.tier === 'crushing');
+  const officerRolls = houseOfficers(input.commands, army.commanderId)
+    .filter(id => !rolled.has(id))
+    .map(characterId => ({ characterId, result: rollFate(weights, input.rng) }));
+  const fates = applyBattleFates(
+    {
+      family: input.family, staff: input.staff ?? [], flags: input.flags, pendingEvents: input.pendingEvents,
+      pendingSuccession: input.pendingSuccession, cadetBranch: input.cadetBranch,
+      pendingEpilogue: input.pendingEpilogue, honouredDead: input.honouredDead,
+    },
+    [...outcome.captainOutcomes, ...officerRolls],
+    { turnNumber, playerCharacterId, heldOffices: input.heldOffices, gensName, rng: input.rng },
   );
-  flags = ofStaff.flags;
-  pendingEvents = ofStaff.pendingEvents;
-  ledgerNotes.push(...ofStaff.ledgerNotes);
+  ledgerNotes.push(...fates.ledgerNotes);
+  const { family, staff, flags, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead } = fates.slice;
+  let { pendingEvents } = fates.slice;
 
   // 3. Captured elephants (M8 parity) — crushing victory over an
   // elephant-fielding enemy, once per battle.
@@ -421,7 +442,7 @@ export function applyArmyBattleOutcome(input: ArmyBattleOutcomeInput): ArmyBattl
 
   return {
     army: survivingArmy,
-    family, staff: ofStaff.staff, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
+    family, staff, flags, pendingEvents, pendingSuccession, cadetBranch, pendingEpilogue, honouredDead,
     command: newCommand,
     crushingWinByCommandHolder,
     ledgerNotes,

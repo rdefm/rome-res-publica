@@ -150,16 +150,16 @@ const taken = (state: PostState, person: Officer, kind: OfficerPostKind): Partia
     ? { staff: state.staff.map(s => (s.id === person.id ? staffWithPost(state, s, kind) : s)) }
     : { family: withPost(state, person.id, kind) });
 
-/** Marks who of the staff is away on a post, and frees the posts of those who
- *  have left the house. The same lists when nothing has changed. */
+/** Marks who of the staff is away on a post, and frees the posts of those of
+ *  the house who have died or left it. The same lists when nothing has changed. */
 export function syncStaffPosts(
-  staff: Staff[], commands: Command[],
+  staff: Staff[], commands: Command[], family: Character[],
 ): { staff: Staff[]; commands: Command[] } {
-  const kept = new Set(staff.map(s => s.id));
+  const kept = new Set([...family, ...staff].map(p => p.id));
   const posted = new Set<string>();
   let freed = false;
   const nextCommands = commands.map(c => {
-    const posts = c.posts.filter(p => p.side !== 'staff' || kept.has(p.personId));
+    const posts = c.posts.filter(p => p.side === 'leader' || kept.has(p.personId));
     for (const p of posts) if (p.side === 'staff') posted.add(p.personId);
     if (posts.length === c.posts.length) return c;
     freed = true;

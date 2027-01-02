@@ -107,7 +107,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'lieutenant',
     term: 'Lieutenant',
-    definition: 'An experienced soldier in your service. He holds no household role, so you may keep as many as you can pay: find them by searching, or take on a client you have looked after well. He can be petitioned for under a rival consul, or named under a consul of your house, as military tribune or prefect, but never legate, which is for senators. Holding a post, he can captain a wing when that consul gives battle, with an officer\u2019s risk of wounds, capture or death. A captive can be ransomed, and a dead man leaves your household. Any other member of your staff who has served with the legions may take a post too, and brings nothing at home while away.',
+    definition: 'An experienced soldier in your service. He holds no household role, so you may keep as many as you can pay: find them by searching, or take on a client you have looked after well. He can be petitioned for under a rival consul, or named under a consul of your house, as military tribune or prefect, but never legate, which is for senators. Holding a post, he shares the risks of every battle that consul\u2019s army fights, and can captain a wing in those you lead yourself. A wound heals after a few seasons, a captive can be ransomed, and a dead man leaves your household. Any other member of your staff who has served with the legions may take a post too, and brings nothing at home while away.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },
@@ -1045,7 +1045,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'officer-posts',
     term: 'Officer Posts',
-    definition: 'Military tribune and prefect are open to any man who has served, your lieutenants and other staff among them; legate to senators. You petition the consul, and his Martial, the consul\'s regard, your family name, past service and favours all count. Asking as a favour improves the odds and calls in a debt he owes you, or leaves you owing him. A consul of your house is petitioned by others, and each post granted puts them in your debt.',
+    definition: 'Military tribune and prefect are open to any man who has served, your lieutenants and other staff among them; legate to senators. You petition the consul, and his Martial, the consul\'s regard, your family name, past service and favours all count. Asking as a favour improves the odds and calls in a debt he owes you, or leaves you owing him. A consul of your house is petitioned by others, and each post granted puts them in your debt. Anyone of yours in a battle may be wounded or killed, win or lose, and the beaten may be captured.',
     relatedTab: 'Roma',
     relatedSection: 'senate',
   },

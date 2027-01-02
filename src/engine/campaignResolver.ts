@@ -39,6 +39,8 @@ import { planBonus } from './campEngine';
 import { applyForcedMarchAttrition, rollSeaLaneStorm, applyStormAttrition } from './movementEngine';
 import { ENEMY_GENERALS } from '../data/enemyGenerals';
 import { abstractResolver, type AbstractCommanderFateResult } from './battle/abstractResolver';
+import { fateWeights, houseOfficers, rollFate } from './battle/fates';
+import type { Command } from '../models/command';
 import {
   computeSicilyControl, computeArmyBalance, applyBattleMomentum, decayMomentum,
   computeWearinessGap, accrueWeariness, computeWarScore,
@@ -183,6 +185,8 @@ export function resolveEngagement(
   family: Character[],
   clans: Clan[],
   rng: () => number,
+  /** The consuls' commands: whose officers are in which army. */
+  commands: Command[] = [],
 ): EngagementResolution {
   const logEntries: CampaignLogEntry[] = [];
   const attacker = armies.find(a => a.id === engagement.attackerArmyId);
@@ -275,11 +279,22 @@ export function resolveEngagement(
       commanderFateRolls.push({ characterId: commanderId, result: roll.result });
     }
   }
+  // The officers of the house in either army roll too, whoever commands them.
+  const commanderTaken = commanderFateRolls.some(
+    r => r.result === 'captured' && r.characterId === loserArmy.commanderId,
+  );
+  for (const army of [winnerArmy, loserArmy]) {
+    const lost = army === loserArmy;
+    const weights = fateWeights(lost, lost && result.tier === 'crushing');
+    for (const characterId of houseOfficers(commands, army.commanderId)) {
+      commanderFateRolls.push({ characterId, result: rollFate(weights, rng) });
+    }
+  }
 
   const continuation = applyPostBattleContinuation(
     engagement, armies, theatre, winnerIsAttacker, winnerAfterCasualties, loserAfterCasualties,
     { id: loserArmy.id, name: loserArmy.name, owner: loserArmy.owner },
-    commanderFateRolls.some(r => r.result === 'captured'), rng,
+    commanderTaken, rng,
   );
   logEntries.push(...continuation.logEntries);
   return { armies: continuation.armies, logEntries, commanderFateRolls };
@@ -396,6 +411,8 @@ export interface CampaignResolutionInput {
   /** Chunk C9 — GameState.crisis.unrest.tier, read-only, for Rome's own
    *  weariness accrual (rises faster while unrest is elevated). */
   unrestTier: number;
+  /** Whose officers are in which army (engine/battle/fates). */
+  commands?: Command[];
   /** Chunk C9 — weariness accrues yearly, not every season (the plan's own
    *  literal wording) — same Winter→Spring gate every other yearly system
    *  in this codebase already uses, computed by the caller (turnSequencer.ts
@@ -414,6 +431,9 @@ export interface CampaignResolutionResult {
   headlines: string[];
   /** Chunk C9 — see CampaignResolutionInput.wars. */
   wars: WarState[];
+  /** Rolls for the house's officers in the fights resolved here, which the
+   *  caller applies. */
+  fateRolls: { characterId: string; result: AbstractCommanderFateResult }[];
 }
 
 interface WorkingOrder {
@@ -560,6 +580,7 @@ export function resolveCampaignSeason(
   // ── Step 4/5: resolve engagements (NPC-vs-NPC inline; player-involving
   // ones queue as pendingEngagements, unresolved — see header comment) ────
   const pendingEngagements: Engagement[] = [];
+  const fateRolls: CampaignResolutionResult['fateRolls'] = [];
   let engagementCounter = 0;
   for (const eng of engagementQueue) {
     const attacker = armyMap.get(eng.attackerArmyId);
@@ -577,12 +598,10 @@ export function resolveCampaignSeason(
     }
 
     // NPC-vs-NPC only reaches here (a player/rome_state-owned side always
-    // routes to pendingEngagements above) — Carthage generals and rome_rival
-    // ClanLeaders are never state.family Characters, so
-    // resolution.commanderFateRolls is always empty in practice here; no
-    // family/flags/pendingEvents surface exists at this layer to apply it to
-    // even if it weren't (see resolveEngagement's own doc comment).
-    const resolution = resolveEngagement(eng, [...armyMap.values()], theatre, family, clans, rng);
+    // routes to pendingEngagements above). Neither commander is of the house,
+    // but its men and staff may hold posts under a rival consul.
+    const resolution = resolveEngagement(eng, [...armyMap.values()], theatre, family, clans, rng, input.commands);
+    fateRolls.push(...resolution.commanderFateRolls);
     const survivingIds = new Set(resolution.armies.map(a => a.id));
     if (!survivingIds.has(eng.attackerArmyId)) armyMap.delete(eng.attackerArmyId);
     if (!survivingIds.has(eng.defenderArmyId)) armyMap.delete(eng.defenderArmyId);
@@ -705,5 +724,6 @@ export function resolveCampaignSeason(
     pendingEngagements,
     headlines: headlines.slice(0, 2),
     wars,
+    fateRolls,
   };
 }

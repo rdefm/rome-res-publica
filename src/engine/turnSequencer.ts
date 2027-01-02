@@ -104,6 +104,7 @@ import { getRegionRelationship } from './theatreEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 import { settleWages, wageNotices } from './staffPay';
 import { passStaffStrain } from './staffCare';
+import { applyBattleFates } from './battle/armyBattleBridge';
 import { causeStaffTrouble } from './staffTrouble';
 import { ageStaff, attendFamily, releaseAssignments, revealTraits, tutorHelp } from './staffAssign';
 import type { Army } from '../models/army';
@@ -795,6 +796,7 @@ export function processSeason(state: GameState): {
       wars: s.wars ?? [],
       unrestTier: s.crisis.unrest.tier,
       crossedNewYear,
+      commands: s.commands,
     }, stream('campaign'));
     s = {
       ...s,
@@ -807,6 +809,24 @@ export function processSeason(state: GameState): {
       wars: resolution.wars,
     };
     events.push(...resolution.headlines);
+
+    // What the rivals' battles did to those of the house serving in them.
+    if (resolution.fateRolls.length) {
+      const fates = applyBattleFates(
+        {
+          family: s.family, staff: s.staff ?? [], flags: s.flags, pendingEvents: s.pendingEvents,
+          pendingSuccession: s.pendingSuccession, cadetBranch: s.cadetBranch,
+          pendingEpilogue: s.pendingEpilogue, honouredDead: s.honouredDead,
+        },
+        resolution.fateRolls,
+        {
+          turnNumber: s.turnNumber, playerCharacterId: s.family.find(c => c.isPlayer)?.id ?? '',
+          heldOffices: s.heldOffices, gensName: s.gensName, rng: stream('battleFates'),
+        },
+      );
+      s = { ...s, ...fates.slice };
+      events.push(...fates.ledgerNotes);
+    }
 
     const upkeep = settleArmyUpkeep(s);
     events.push(...upkeep.notices);
@@ -2287,7 +2307,9 @@ export function processSeason(state: GameState): {
   {
     const updatedFlags = { ...s.flags };
     for (const [key, val] of Object.entries(updatedFlags)) {
-      if (key.endsWith('-cooldown') && typeof val === 'number' && val > 0) {
+      // A wound's key carries the man's id after the word.
+      const counts = key.endsWith('-cooldown') || key.startsWith('wounded-cooldown-');
+      if (counts && typeof val === 'number' && val > 0) {
         const newVal = val - 1;
         if (newVal <= 0) delete updatedFlags[key];
         else updatedFlags[key] = newVal;
