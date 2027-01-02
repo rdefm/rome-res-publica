@@ -52,7 +52,7 @@ const MAX_SKILL = 10;
  *  each stage of loyalty below Loyal. Their loyalty counts here and not also in
  *  their own skill, so that every stage tells. */
 export function staffSkillBonus(member: Staff, skill: SkillName): number {
-  if (STAFF_ROLES.find(r => r.id === member.role)?.adds !== skill) return 0;
+  if (member.onLeave || STAFF_ROLES.find(r => r.id === member.role)?.adds !== skill) return 0;
   const own = effectiveSkill({ skills: member.skills, traits: member.traits }, skill);
   const stagesDown = LOYALTY_STAGES.indexOf(loyaltyStage(member.loyalty));
   return Math.max(0, Math.round(own / BALANCE.staff.skillBonusDivisor) - stagesDown);

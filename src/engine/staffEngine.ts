@@ -6,6 +6,8 @@ import type { GameState } from '../state/gameStore';
 import type { BlockId } from '../models/day';
 import type { Character, HeldTrait } from '../models/character';
 import type { HouseholdRoleId, Staff } from '../models/staff';
+import type { Agreement, Request } from '../models/request';
+import type { AmbitionAct } from '../models/ambition';
 import { BALANCE } from '../data/balance';
 import { MONEY } from '../data/terms';
 import { STAFF_ROLES, STAFF_TRAITS, type StaffRoleDef } from '../data/staffRoles';
@@ -22,6 +24,9 @@ import { effectiveSkill, staffSkillBonus } from './skillEngine';
 import { SKILLS } from './characterViewEngine';
 import { listNames, paySplit, stewardGain, wagesDue } from './staffPay';
 import { calcHouseholdIncome } from './resourceEngine';
+import { agreementOdds, refusalOf } from './requestEngine';
+import { feelsAbout } from './ambitionActEngine';
+import { assignStaffAmbitions } from './personalAmbitionEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 
 export { wagesDue, staffRole };
@@ -51,9 +56,12 @@ export const roleNoun = (id: HouseholdRoleId) => staffRole(id)!.name.toLowerCase
 
 export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(s => s.role === role);
 
+export const ON_LEAVE = 'On leave until the season’s end';
+
 /** Whom or what this one serves, with what it brings. */
 export function staffServes(person: Staff, family: Character[]): string {
   const { serves, one, adds } = staffRole(person.role)!;
+  if (person.onLeave) return ON_LEAVE;
   const pupil = one && family.find(c => c.id === person.assignedTo);
   if (pupil) {
     const bonus = adds ? staffSkillBonus(person, adds) : 0;
@@ -136,13 +144,44 @@ export function dismissalLoss(state: GameState, person: Staff): string {
 /** What a tutor would add to lessons, as shown when they are compared. */
 export const tutorBrings = (person: Staff) => `+${percent(tutorLessonBonus(person))}`;
 
-/** Gives them to a relative, or to nobody. Null when that cannot be done. */
-export function assignStaff(state: GameState, staffId: string, characterId: string | null): Staff[] | null {
+/** What a change of whom they serve is to their ambition; null when it is no
+ *  change. */
+function moveAct(person: Staff, characterId: string | null): AmbitionAct | null {
+  const from = person.assignedTo ?? null;
+  if (from === characterId) return null;
+  if (from === null) return 'given-charge';
+  return characterId === null ? 'charge-taken' : 'moved';
+}
+
+const moveRequest = (
+  person: Staff, characterId: string | null,
+): Extract<Request, { kind: 'move' }> | null => {
+  const act = moveAct(person, characterId);
+  return act && { kind: 'move', act };
+};
+
+/** The chance they agree to serve another, or nobody; null when it is not in
+ *  doubt. */
+export function moveOdds(person: Staff, characterId: string | null): Agreement | null {
+  const request = moveRequest(person, characterId);
+  return request && agreementOdds(person, request);
+}
+
+/** Gives them to a relative, or to nobody. `refused` is their reply when they
+ *  will not be moved, and then nothing changes. Null when it cannot be done. */
+export function assignStaff(
+  state: GameState, staffId: string, characterId: string | null,
+): { staff: Staff[] } | { refused: string } | null {
   const person = state.staff.find(s => s.id === staffId);
   if (!person || !staffRole(person.role)?.one) return null;
   const target = state.family.find(c => c.id === characterId);
   if (characterId !== null && (!target || assignBarrier(person.role, target) !== null)) return null;
-  return state.staff.map(s => (s === person ? { ...s, assignedTo: characterId ?? undefined } : s));
+  const request = moveRequest(person, characterId);
+  if (!request) return null;
+  const refused = refusalOf(state, person, request);
+  if (refused) return { refused };
+  const moved = feelsAbout({ ...person, assignedTo: characterId ?? undefined }, request.act, state.turnNumber);
+  return { staff: state.staff.map(s => (s === person ? moved : s)) };
 }
 
 /** The blocks a search could still take this season. In Rome or away, where it
@@ -271,7 +310,8 @@ export function hireStaff(
   const replaced = roleHolder(state.staff, hired.role);
   if (replaced && !replace) return null;
   // A newcomer takes over whom the last one served.
-  const arrives: Staff = replaced?.assignedTo ? { ...hired, assignedTo: replaced.assignedTo } : hired;
+  const taken: Staff = replaced?.assignedTo ? { ...hired, assignedTo: replaced.assignedTo } : hired;
+  const [arrives] = assignStaffAmbitions([taken], state.rngSeed, state);
   return {
     hired: arrives,
     replaced,

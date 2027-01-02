@@ -43,7 +43,10 @@ function hireAdviser() {
   useGameStore.setState({ caseWork: [] });
   store().searchStaff('adviser', 'morning');
   store().hireStaff(store().staffSearches[0].candidates[0].id);
-  useGameStore.setState({ staff: [{ ...adviser(), traits: [], skills: { ...adviser().skills, rhetoric: 6 } }] });
+  // With no ambition, so that moving them does not move their loyalty.
+  useGameStore.setState({
+    staff: [{ ...adviser(), personalAmbition: null, traits: [], skills: { ...adviser().skills, rhetoric: 6 } }],
+  });
   return adviser();
 }
 

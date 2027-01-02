@@ -124,6 +124,14 @@ function passPerson<T extends BehaviourBearer & { name: string }>(person: T, lin
   return next;
 }
 
+/** One season's count for each of a list of people, such as the staff. */
+export function passBehaviourOf<T extends BehaviourBearer & { name: string }>(
+  people: T[],
+): { people: T[]; reports: string[] } {
+  const reports: string[] = [];
+  return { people: people.map(p => passPerson(p, reports)), reports };
+}
+
 /** The season's end for the pater, every relative and every clan leader. Read
  *  after the season's strain has settled. */
 export function passBehaviour(

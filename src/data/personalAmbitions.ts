@@ -33,6 +33,41 @@ export const PERSONAL_AMBITIONS: PersonalAmbitionDefinition[] = [
     impossible: [{ type: 'age-over', age: 60 }],
   },
 
+  // ─── Household staff ───────────────────────────────────────────────────────
+  {
+    id: 'one-roof', holder: 'staff',
+    want: 'to stay under one roof',
+    hint: 'Has arranged their few things as someone does who means not to move them.',
+    helps: [], hurts: ['moved', 'charge-taken'],
+    completes: [{ type: 'seasons-held', seasons: 12 }],
+    impossible: [],
+  },
+  {
+    // A tutor's pupil is too young for office, and the rest serve the house.
+    id: 'charge-rises', holder: 'staff', roles: ['bodyguard', 'adviser'],
+    want: 'to serve one who rises to office',
+    hint: 'Watches the magistrates go by, and counts their attendants.',
+    helps: ['given-charge'], hurts: ['charge-taken'],
+    completes: [{ type: 'charge-holds-office' }],
+    impossible: [],
+  },
+  {
+    id: 'standing-house', holder: 'staff',
+    want: 'to serve a house of standing',
+    hint: 'Asks the other households’ people what their masters are thought of.',
+    helps: [], hurts: [],
+    completes: [{ type: 'house-dignitas', atLeast: 100 }],
+    impossible: [],
+  },
+  {
+    id: 'money-put-by', holder: 'staff',
+    want: 'to put money by',
+    hint: 'Counts their wage twice, and then once more.',
+    helps: ['gift'], hurts: ['unpaid'],
+    completes: [{ type: 'paid-seasons', seasons: 8 }],
+    impossible: [],
+  },
+
   // ─── Leaders ───────────────────────────────────────────────────────────────
   {
     id: 'no-new-consuls', holder: 'leader',

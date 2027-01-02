@@ -5,6 +5,7 @@ import type { Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
 import { effectiveSkill } from './skillEngine';
 import { changeLoyalty, loyaltyStage } from './loyaltyEngine';
+import { feelsAbout } from './ambitionActEngine';
 
 export const wagesDue = (staff: Staff[]) => staff.reduce((sum, s) => sum + s.wage, 0);
 
@@ -32,7 +33,9 @@ export function settleWages(
   const { paid, unpaid } = paySplit(staff, purse);
   const gone = unpaid.filter(p => p.wageState === 'leaving');
   const stayed = unpaid.filter(p => p.wageState !== 'leaving').map((p): Staff => {
-    const after = changeLoyalty(p, -BALANCE.staff.unpaidLoyalty, 'Wages unpaid', turn);
+    const after = feelsAbout(
+      changeLoyalty({ ...p, paidRun: 0 }, -BALANCE.staff.unpaidLoyalty, 'Wages unpaid', turn), 'unpaid', turn,
+    );
     return { ...after, wageState: loyaltyStage(after.loyalty) === 'estranged' ? 'leaving' : 'unpaid' };
   });
   const notices = gone.map(p => `${p.name} has gone. They said they would unless paid, and were not.`);
@@ -45,7 +48,9 @@ export function settleWages(
   return {
     // Those paid come first in the list already, so the order is kept.
     staff: [
-      ...paid.map(({ wageState: _, ...p }) => changeLoyalty(p, BALANCE.staff.paidLoyalty, 'Wages paid', turn)),
+      ...paid.map(({ wageState: _, ...p }) => changeLoyalty(
+        { ...p, paidRun: (p.paidRun ?? 0) + 1 }, BALANCE.staff.paidLoyalty, 'Wages paid', turn,
+      )),
       ...stayed,
     ],
     wagesPaid: wagesDue(paid),
@@ -55,6 +60,6 @@ export function settleWages(
 
 /** The Asses a season this one adds to the house's income as its steward: by
  *  Intrigus, so traits and loyalty tell. Nothing in any other role. */
-export const stewardGain = (person: Staff) => (person.role === 'steward'
+export const stewardGain = (person: Staff) => (person.role === 'steward' && !person.onLeave
   ? effectiveSkill(person, 'intrigus') * BALANCE.staff.stewardGainPerIntrigus
   : 0);

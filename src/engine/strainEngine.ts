@@ -130,13 +130,20 @@ export function strainSources(
   return sources;
 }
 
+/** The line that tells of one who has newly reached a level worth watching. */
+export function strainNotice(name: string, before: number, after: number): string[] {
+  const { warnAt, dangerAt } = BALANCE.strain;
+  if (before < dangerAt && after >= dangerAt) return [`${name} is under heavy strain.`];
+  return before < warnAt && after >= warnAt ? [`${name} is beginning to feel the strain.`] : [];
+}
+
 /** The season's end for everyone but the pater: what they went through raises
  *  their strain, and it eases. `notices` names relatives who have newly reached
  *  a level worth watching. */
 export function passStrain(
   state: Pick<GameState, 'family' | 'clans' | 'turnNumber'>, sources: Map<string, StrainSource[]>,
 ): { family: Character[]; clans: GameState['clans']; notices: string[] } {
-  const { ease, warnAt, dangerAt } = BALANCE.strain;
+  const { ease } = BALANCE.strain;
   // The turn has already advanced; the causes belong to the season just past.
   const pass = <T extends StrainBearer & { id: string }>(person: T): T =>
     changeStrain(person, sources.get(person.id) ?? [], state.turnNumber - 1, ease);
@@ -144,9 +151,7 @@ export function passStrain(
   const family = state.family.map(c => {
     if (c.isPlayer) return c;
     const next = pass(c);
-    const [before, after] = [c.strain ?? 0, next.strain ?? 0];
-    if (before < dangerAt && after >= dangerAt) notices.push(`${c.name} is under heavy strain.`);
-    else if (before < warnAt && after >= warnAt) notices.push(`${c.name} is beginning to feel the strain.`);
+    notices.push(...strainNotice(c.name, c.strain ?? 0, next.strain ?? 0));
     return next;
   });
   const clans = state.clans.map(clan => ({ ...clan, leaders: clan.leaders.map(pass) }));

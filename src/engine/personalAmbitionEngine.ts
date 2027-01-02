@@ -10,6 +10,7 @@
 import type { AmbitionKnowledge, PersonalAmbition, PersonalAmbitionDefinition } from '../models/ambition';
 import type { Character } from '../models/character';
 import type { Clan, ClanLeader } from '../models/clan';
+import type { Staff } from '../models/staff';
 import { deriveRng, type RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
 import { LEADER_AMBITION_BY_BIAS, PERSONAL_AMBITIONS } from '../data/personalAmbitions';
@@ -100,10 +101,11 @@ export const hasComeOfAge = (person: Character): boolean =>
   !isGrowingUp(person) && person.age >= BALANCE.behaviour.adultAge;
 const WOMEN: ReadonlyArray<Character['role']> = ['spouse', 'daughter', 'sister', 'wife'];
 
-const poolFor = (holder: Holder): PersonalAmbitionDefinition[] => PERSONAL_AMBITIONS.filter(a =>
-  ('leader' in holder
-    ? a.holder === 'leader'
-    : a.holder === 'relative' || (a.holder === 'man' && !WOMEN.includes(holder.relative.role))));
+const poolFor = (holder: Holder): PersonalAmbitionDefinition[] => PERSONAL_AMBITIONS.filter(a => {
+  if ('leader' in holder) return a.holder === 'leader';
+  if ('staff' in holder) return a.holder === 'staff' && (!a.roles || a.roles.includes(holder.staff.role));
+  return a.holder === 'relative' || (a.holder === 'man' && !WOMEN.includes(holder.relative.role));
+});
 
 /** Another in place of one that has lapsed, once long enough has passed, and
  *  not one already met or out of reach. The lapsed one comes back only if there
@@ -163,9 +165,40 @@ export function assignAmbitions(
   };
 }
 
+/** Gives one to each of the staff without: one not already met, and after a
+ *  lapse another once long enough has passed (which needs `world`). */
+export function assignStaffAmbitions(staff: Staff[], seed: number, world?: AmbitionWorld): Staff[] {
+  let changed = false;
+  const next = staff.map((person): Staff => {
+    const holder = { staff: person };
+    let given: Staff = person;
+    if (person.personalAmbition) {
+      if (world && person.personalAmbition.since === undefined) {
+        given = { ...person, personalAmbition: watched(holder, person.personalAmbition, world) };
+      }
+    } else if (person.ambitionLapsed) {
+      const successor = world && successorTo(holder, seed, world);
+      if (successor) {
+        const { ambitionLapsed: _, ...rest } = person;
+        given = { ...rest, personalAmbition: watched(holder, successor, world) };
+      }
+    } else {
+      const all = poolFor(holder);
+      const pool = world ? all.filter(a => !ambitionEnd(a, holder, unlearned(a.id), world)) : all;
+      if (pool.length) {
+        const rng = deriveRng(seed, 0, `action:ambition:${person.id}`);
+        given = { ...person, personalAmbition: fresh(holder, pool[Math.floor(rng() * pool.length)].id, world) };
+      }
+    }
+    if (given !== person) changed = true;
+    return given;
+  });
+  return changed ? next : staff;
+}
+
 /** Ends the ambition if the season fulfilled it or put it out of reach, and
  *  otherwise notes what the season brought. Only a known one is spoken of. */
-function settle<T extends Character | ClanLeader>(
+function settle<T extends Character | ClanLeader | Staff>(
   person: T, holder: Holder, world: AmbitionWorld, notices: string[],
 ): T {
   const held = person.personalAmbition;
@@ -188,8 +221,9 @@ function settle<T extends Character | ClanLeader>(
  *  an ambition for anyone without. */
 export function passAmbitions(
   family: Character[], clans: Clan[], rng: RngFn, seed: number, world?: AmbitionWorld,
-): { family: Character[]; clans: Clan[]; notices: string[] } {
+): { family: Character[]; clans: Clan[]; staff: Staff[]; notices: string[] } {
   const notices: string[] = [];
+  let staff = world?.staff ?? [];
   if (world) {
     const now = { ...world, family };
     family = family.map(c => (c.isPlayer ? c : settle(c, { relative: c }, now, notices)));
@@ -197,6 +231,7 @@ export function passAmbitions(
       ...clan,
       leaders: clan.leaders.map(l => (l.proscribed ? l : settle(l, { leader: l }, now, notices))),
     }));
+    staff = staff.map(s => settle(s, { staff: s }, now, notices));
   }
   const pater = family.find(c => c.isPlayer);
   const intrigus = pater ? effectiveSkill(pater, 'intrigus') : 0;
@@ -220,8 +255,12 @@ export function passAmbitions(
       leaders: clan.leaders.map(l => (l.proscribed ? l : learn(l, { of: 'leader', value: l.relationship }))),
     })),
   };
+  // After the rest, so that theirs are the same draws with staff or without.
+  const staffLearned = staff.map(s => learn(s, { of: 'relative', value: s.loyalty }));
+  const now = world && { ...world, family: learned.family };
   return {
-    ...assignAmbitions(learned.family, learned.clans, seed, world && { ...world, family: learned.family }),
+    ...assignAmbitions(learned.family, learned.clans, seed, now),
+    staff: assignStaffAmbitions(staffLearned, seed, now),
     notices,
   };
 }

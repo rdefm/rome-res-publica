@@ -1,7 +1,8 @@
 // Household staff: named people who serve the house for a wage. They are neither
 // family nor clients: they take no client place and cannot inherit.
 
-import type { CharacterSkills, HeldTrait, StandingCause } from './character';
+import type { BehaviourCounts, CharacterSkills, HeldTrait, StandingCause, StrainCause } from './character';
+import type { LapsedAmbition, PersonalAmbition } from './ambition';
 
 export type HouseholdRoleId = 'tutor' | 'bodyguard' | 'steward' | 'adviser' | 'spymaster';
 
@@ -25,6 +26,16 @@ export interface Staff {
   /** Set when the last wage was not paid. `leaving`: they have said they will
    *  go unless paid at this season's end. */
   wageState?: 'unpaid' | 'leaving';
+  /** Seasons' wages paid in a row. */
+  paidRun?: number;
+  /** As a relative's (strainEngine); staff fall neither ill nor die of it. */
+  strain?: number;
+  strainCauses?: StrainCause[];
+  behaviour?: BehaviourCounts;
+  personalAmbition?: PersonalAmbition | null;
+  ambitionLapsed?: LapsedAmbition;
+  /** Given time off: they bring nothing until the season's end. */
+  onLeave?: boolean;
 }
 
 /** The candidates a search turned up. They leave at the season's end. */

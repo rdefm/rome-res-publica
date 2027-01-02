@@ -1,5 +1,6 @@
 import type { BillType } from './bill';
 import type { OfficeId } from './office';
+import type { HouseholdRoleId } from './staff';
 
 export type AmbitionScope = 'family' | 'character';
 export type AmbitionStatus = 'active' | 'completed' | 'failed' | 'expired';
@@ -96,7 +97,10 @@ export interface LapsedAmbition {
 
 /** Something done to or for a person, which can help or hurt what they want. */
 export type AmbitionAct =
-  | 'training' | 'office' | 'passed-over' | 'marriage' | 'service' | 'command' | 'embassy' | 'intrigue';
+  | 'training' | 'office' | 'passed-over' | 'marriage' | 'service' | 'command' | 'embassy' | 'intrigue'
+  // Household staff: given one to serve when they had none, moved from one to
+  // another, left with nobody, given a present, left unpaid.
+  | 'given-charge' | 'moved' | 'charge-taken' | 'gift' | 'unpaid';
 
 /** A state of affairs that completes an ambition, or makes it impossible. */
 export type AmbitionMilestone =
@@ -109,12 +113,17 @@ export type AmbitionMilestone =
   | { type: 'house-dignitas'; atLeast: number }
   | { type: 'seasons-held'; seasons: number }        // nothing undid it for so long
   | { type: 'death-in-house' }
-  | { type: 'age-over'; age: number };
+  | { type: 'age-over'; age: number }
+  | { type: 'charge-holds-office' }                  // the one they serve holds office
+  | { type: 'paid-seasons'; seasons: number };       // wages paid so many seasons running
 
 export interface PersonalAmbitionDefinition {
   id: string;
-  /** Who can be given it: any relative, only a man of the house, or a leader. */
-  holder: 'relative' | 'man' | 'leader';
+  /** Who can be given it: any relative, only a man of the house, a leader, or
+   *  one of the household staff. */
+  holder: 'relative' | 'man' | 'leader' | 'staff';
+  /** For staff: the only roles that can have it; any role when absent. */
+  roles?: HouseholdRoleId[];
   /** Follows "Wants". */
   want: string;
   /** Shown while only hinted. */

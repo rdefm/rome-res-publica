@@ -7,21 +7,23 @@ import type { AmbitionMilestone, PersonalAmbition, PersonalAmbitionDefinition } 
 import type { Character } from '../models/character';
 import type { ClanLeader } from '../models/clan';
 import type { GameState } from '../state/gameStore';
+import type { Staff } from '../models/staff';
 import { templateOf } from './lawEngine';
 
 export type AmbitionWorld = Pick<GameState,
   'turnNumber' | 'family' | 'familyRank' | 'commands' | 'armies' | 'cities' | 'wars' | 'passedBills'
-  | 'lifetimeDignitas'>;
+  | 'lifetimeDignitas'> & Partial<Pick<GameState, 'staff'>>;
 
-export type Holder = { relative: Character } | { leader: ClanLeader };
+export type Holder = { relative: Character } | { leader: ClanLeader } | { staff: Staff };
 
-export const personOf = (holder: Holder) => ('relative' in holder ? holder.relative : holder.leader);
+export const personOf = (holder: Holder) =>
+  ('relative' in holder ? holder.relative : 'leader' in holder ? holder.leader : holder.staff);
 
 /** The commands they hold now. */
 function heldNow(holder: Holder, world: AmbitionWorld): string[] {
   const { id } = personOf(holder);
   const commands = (world.commands ?? []).filter(c => c.holderId === id).map(c => c.id);
-  if (commands.length > 0 || 'leader' in holder) return commands;
+  if (commands.length > 0 || !('relative' in holder)) return commands;
   const armies = (world.armies ?? []).filter(a => a.commanderId === id).map(a => a.id);
   const campaigns = (world.cities ?? []).map(c => c.activeCampaign)
     .filter(c => c && !c.resolved && c.commanderCharacterId === id).map(c => c!.id);
@@ -45,6 +47,7 @@ function reached(
 ): boolean {
   switch (milestone.type) {
     case 'holds-office': {
+      if ('staff' in holder) return false;
       const held: string[] = 'relative' in holder
         ? [...(holder.relative.heldOffices ?? []), holder.relative.officeId ?? '']
         : [...holder.leader.heldOffices, holder.leader.currentOffice ?? ''];
@@ -70,6 +73,10 @@ function reached(
       return (history.kin ?? []).some(id => !world.family.some(c => c.id === id));
     case 'age-over':
       return personOf(holder).age >= milestone.age;
+    case 'charge-holds-office':
+      return 'staff' in holder && world.family.some(c => c.id === holder.staff.assignedTo && !!c.officeId);
+    case 'paid-seasons':
+      return 'staff' in holder && (holder.staff.paidRun ?? 0) >= milestone.seasons;
   }
 }
 

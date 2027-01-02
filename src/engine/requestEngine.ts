@@ -16,7 +16,7 @@ import { getTrait, traitIds, traitsExclude } from './traitEngine';
 
 const requestType = (r: Request): RequestType => (r.kind === 'train' ? `train-${r.skill}` : r.kind);
 
-const AMBITION_ACT: Record<Request['kind'], AmbitionAct> = {
+const AMBITION_ACT: Record<Exclude<Request['kind'], 'move'>, AmbitionAct> = {
   train: 'training', office: 'office', service: 'service', post: 'service',
   command: 'command', intrigue: 'intrigue', embassy: 'embassy', marriage: 'marriage',
 };
@@ -34,7 +34,7 @@ function rollKey(r: Request): string {
 }
 
 /** Names the ambition only once it is known. */
-function ambitionFactor(person: Character, act: AmbitionAct): Agreement['factors'][number] | null {
+function ambitionFactor(person: Asked, act: AmbitionAct): Agreement['factors'][number] | null {
   const held = person.personalAmbition;
   const def = held && getPersonalAmbition(held.id);
   if (!held || !def) return null;
@@ -48,7 +48,7 @@ function ambitionFactor(person: Character, act: AmbitionAct): Agreement['factors
 }
 
 /** What they share with, and what sets them against, a proposed partner. */
-function partnerFactors(person: Character, partnerTraits: HeldTrait[]): Agreement['factors'] {
+function partnerFactors(person: Asked, partnerTraits: HeldTrait[]): Agreement['factors'] {
   const theirs = partnerTraits.map(t => t.id);
   const { shared, opposed } = BALANCE.requests.partner;
   return traitIds(person).flatMap(id => [
@@ -58,10 +58,17 @@ function partnerFactors(person: Character, partnerTraits: HeldTrait[]): Agreemen
   ]);
 }
 
-/** Null for the pater, who is never asked. */
-export function agreementOdds(person: Character, request: Request): Agreement | null {
+/** Who can be asked: a relative or one of the household staff. */
+type Asked = Pick<Character, 'id' | 'name' | 'loyalty' | 'traits' | 'personalAmbition'>
+  & Partial<Pick<Character, 'isPlayer'>>;
+
+/** Null for the pater, who is never asked, and for a move asked of one who is
+ *  not yet Defiant. */
+export function agreementOdds(person: Asked, request: Request): Agreement | null {
   if (person.isPlayer) return null;
   const stage = loyaltyStage(person.loyalty);
+  const defiant = stage === 'defiant' || stage === 'estranged';
+  if (request.kind === 'move' && !defiant) return null;
   const base = BALANCE.requests.baseByStage[stage];
   const type = requestType(request);
   const factors = traitIds(person).flatMap(id => {
@@ -69,12 +76,12 @@ export function agreementOdds(person: Character, request: Request): Agreement | 
     return bonus ? [{ label: getTrait(id)!.name, bonus }] : [];
   });
   if (request.kind === 'marriage') factors.push(...partnerFactors(person, request.partnerTraits));
-  const ambition = ambitionFactor(person, AMBITION_ACT[request.kind]);
+  const ambition = ambitionFactor(person, request.kind === 'move' ? request.act : AMBITION_ACT[request.kind]);
   if (ambition) factors.push(ambition);
   const total = factors.reduce((sum, f) => sum + f.bonus, base);
   // From Defiant down nothing is certain, whatever draws them on.
   const { minChance, maxRefusableChance } = BALANCE.requests;
-  const ceiling = stage === 'defiant' || stage === 'estranged' ? maxRefusableChance : 100;
+  const ceiling = defiant ? maxRefusableChance : 100;
   return {
     chance: Math.max(minChance, Math.min(ceiling, total)),
     baseLabel: LOYALTY_STAGE_NAMES[stage],
@@ -85,7 +92,7 @@ export function agreementOdds(person: Character, request: Request): Agreement | 
 
 /** The reply if they say no, or null if they agree. */
 export function refusalOf(
-  run: { rngSeed: number; turnNumber: number }, person: Character, request: Request,
+  run: { rngSeed: number; turnNumber: number }, person: Asked, request: Request,
 ): string | null {
   const odds = agreementOdds(person, request);
   if (!odds) return null;

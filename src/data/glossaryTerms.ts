@@ -37,7 +37,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'personal-ambition',
     term: 'Personal ambition',
-    definition: 'The one thing a grown relative or a clan leader wants for themselves. It starts Unknown, is then Hinted, and then Known. You can also spend a morning, midday or afternoon in Rome finding out, with the chance shown before you choose. Each season may show you more: closeness helps (a relative’s loyalty, a leader’s regard), and so does your Intrigus, and your own family is easier to read. A relative who falls to Defiant takes it back one step. What you do for or against a relative’s ambition raises or lowers their loyalty, whether or not you know it. In time one is fulfilled or can no longer happen, and another takes its place, Unknown once more. The ambitions you choose for your house are separate, and always yours to see.',
+    definition: 'The one thing a grown relative, a member of your household staff or a clan leader wants for themselves. It starts Unknown, is then Hinted, and then Known. You can also spend a morning, midday or afternoon in Rome finding out, with the chance shown before you choose. Each season may show you more: closeness helps (a relative’s loyalty, a leader’s regard), and so does your Intrigus, and your own family is easier to read. A relative who falls to Defiant takes it back one step. What you do for or against a relative’s ambition raises or lowers their loyalty, whether or not you know it. In time one is fulfilled or can no longer happen, and another takes its place, Unknown once more. The ambitions you choose for your house are separate, and always yours to see.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },
@@ -100,7 +100,21 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'household-staff',
     term: 'Household staff',
-    definition: 'Named people who serve your house, one to a role, each with skills, traits, loyalty and a wage. Find them by searching: a search costs a block of your season and some Asses, and the candidates leave when the season ends. Staff are neither family nor clients: they take no client place and cannot inherit.',
+    definition: 'Named people who serve your house, one to a role, each with skills, traits, loyalty and a wage. Find them by searching: a search costs a block of your season and some Asses, and the candidates leave when the season ends. Staff are neither family nor clients: they take no client place and cannot inherit. Like your relatives they have loyalty, strain and an ambition of their own. A Defiant one may refuse to be moved to serve another.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
+    id: 'staff-gift',
+    term: 'Gift to staff',
+    definition: 'A present of money to one of your household staff. It wins some loyalty, eases their strain, and pleases one who wants to put money by.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
+    id: 'staff-leave',
+    term: 'Time off',
+    definition: 'Leave for one of your household staff until the season ends. Their strain falls a good deal, but till then they bring the house nothing: no lessons, guard, income or skill. They are still paid.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },
@@ -226,7 +240,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'agreement',
     term: 'Agreement',
-    definition: 'A member of your house asked to train, stand for office, serve in the legions, take an officer post, command an army or a wing in battle, go as ambassador, act as your agent in intrigue or marry into a clan may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses.',
+    definition: 'A member of your house asked to train, stand for office, serve in the legions, take an officer post, command an army or a wing in battle, go as ambassador, act as your agent in intrigue or marry into a clan may say no. The chance they agree starts from their loyalty stage and moves with their traits and with whether the request helps or hurts their ambition; it is shown before you ask. A refusal costs nothing, and the answer stands for the season unless the chance changes. The paterfamilias never refuses. A Defiant or Estranged member of your household staff may likewise refuse to serve someone else.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },
@@ -289,7 +303,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'strain',
     term: 'Strain',
-    definition: 'The toll of what a person goes through. Relatives gain it from events, war, captivity, governing and embassies; clan leaders from events, office, command and trial. It eases each season. Anyone grown who ends season after season in heavy strain takes to drink: you are warned first, and bringing their strain down prevents it. The paterfamilias is different: his follows his day\'s blocks, where rest and empty blocks ease it, and worn down he judges worse, and may fall ill or die.',
+    definition: 'The toll of what a person goes through. Relatives gain it from events, war, captivity, governing and embassies; clan leaders from events, office, command and trial. It eases each season. Anyone grown who ends season after season in heavy strain takes to drink: you are warned first, and bringing their strain down prevents it. Household staff take to drink in the same way; their strain rises and falls season by season, more if their wage goes unpaid, and a gift or time off eases it. They fall neither ill nor die of it. The paterfamilias is different: his follows his day\'s blocks, where rest and empty blocks ease it, and worn down he judges worse, and may fall ill or die.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

@@ -36,7 +36,7 @@ function noted(causes: StandingCause[] | undefined, text: string, amount: number
 }
 
 /** Who has loyalty: a relative or a member of the household staff. */
-type LoyaltyHolder = Pick<Character, 'loyalty' | 'loyaltyCauses'>
+export type LoyaltyHolder = Pick<Character, 'loyalty' | 'loyaltyCauses'>
   & Partial<Pick<Character, 'isPlayer' | 'personalAmbition'>>;
 
 /** Moves the loyalty of a relative or of one of the staff. The pater has none,

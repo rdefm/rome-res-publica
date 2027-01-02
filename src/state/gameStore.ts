@@ -1,5 +1,5 @@
 import { changeLoyaltyOf, changeRegard, convertFamilyLoyalty } from '../engine/loyaltyEngine';
-import { assignAmbitions, convertAmbitions } from '../engine/personalAmbitionEngine';
+import { assignAmbitions, assignStaffAmbitions, convertAmbitions } from '../engine/personalAmbitionEngine';
 import { actedFor } from '../engine/ambitionActEngine';
 import { effectiveSkill } from '../engine/skillEngine';
 import { convertClanTraits, convertFamilyTraits, heldTraits, traitIds } from '../engine/traitEngine';
@@ -17,6 +17,7 @@ import type { Client, ClientType } from '../models/client';
 import type { EventInstance, ScheduledFollowUp, OpenCase, CaseWork } from '../models/event';
 import type { HouseholdRoleId, Staff, StaffSearch } from '../models/staff';
 import { assignStaff, hireStaff, searchStaff, staffRole } from '../engine/staffEngine';
+import { giveGift, grantLeave } from '../engine/staffCare';
 import { attendFamily } from '../engine/staffAssign';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
@@ -818,8 +819,13 @@ export interface GameActions {
   hireStaff: (candidateId: string, replace?: boolean) => boolean;
   turnDownStaff: (role: HouseholdRoleId) => void;
   dismissStaff: (staffId: string) => void;
-  /** Give a tutor, bodyguard or adviser to a relative, or to nobody. Free. */
-  assignStaff: (staffId: string, characterId: string | null) => void;
+  /** Give a tutor, bodyguard or adviser to a relative, or to nobody. Free.
+   *  The reply if they will not be moved, or null. */
+  assignStaff: (staffId: string, characterId: string | null) => string | null;
+  /** A present of money to one of the staff. */
+  giftStaff: (staffId: string) => void;
+  /** Time off until the season's end. */
+  grantStaffLeave: (staffId: string) => void;
   /** Stay away from a refusable summons, or think better of it. */
   setSummonsDeclined: (block: BlockId, declined: boolean) => void;
   /** Take the pater's turn in the Senate. Saying nothing calls nothing. */
@@ -2580,7 +2586,23 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
 
   assignStaff: (staffId, characterId) => {
     const s = get();
-    const staff = assignStaff(s, staffId, characterId);
+    const result = assignStaff(s, staffId, characterId);
+    if (!result) return null;
+    if ('refused' in result) return result.refused;
+    set({ staff: result.staff, ...bumpActions(s) });
+    return null;
+  },
+
+  giftStaff: (staffId) => {
+    const s = get();
+    const patch = giveGift(s, staffId);
+    if (!patch) return;
+    set({ ...patch, ...bumpActions(s), ...bumpSpend(s, { denarii: BALANCE.staff.gift.cost }) });
+  },
+
+  grantStaffLeave: (staffId) => {
+    const s = get();
+    const staff = grantLeave(s, staffId);
     if (staff) set({ staff, ...bumpActions(s) });
   },
 
@@ -4351,7 +4373,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
     cases:         savedState.cases ?? [],
     caseWork:      savedState.caseWork ?? [],
     senateActed:   savedState.senateActed ?? false,
-    staff:         savedState.staff ?? [],
+    staff:         assignStaffAmbitions(savedState.staff ?? [], savedState.rngSeed, savedState),
     staffSearches: savedState.staffSearches ?? [],
     });
 

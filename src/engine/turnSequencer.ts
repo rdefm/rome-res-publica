@@ -103,6 +103,7 @@ import { rollMusteredUnit } from './musterEngine';
 import { getRegionRelationship } from './theatreEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 import { settleWages } from './staffPay';
+import { passStaffStrain } from './staffCare';
 import { attendFamily, releaseAssignments, revealTraits, tutorHelp } from './staffAssign';
 import type { Army } from '../models/army';
 import { tickCommands } from './commandEngine';
@@ -2336,10 +2337,10 @@ export function processSeason(state: GameState): {
 
   // What the pater has found out about what people want.
   {
-    const { family, clans, notices } = passAmbitions(s.family, s.clans, stream('ambitions'), s.rngSeed, s);
+    const { family, clans, staff, notices } = passAmbitions(s.family, s.clans, stream('ambitions'), s.rngSeed, s);
     // What events showed comes first.
     events.push(...(s.pendingAmbitionReports ?? []), ...notices);
-    s = { ...s, family, clans, pendingAmbitionReports: [] };
+    s = { ...s, family, clans, staff, pendingAmbitionReports: [] };
   }
 
   // Follow-up cards come due last, after every death this season.
@@ -2361,14 +2362,17 @@ export function processSeason(state: GameState): {
   // What will take a block of the coming season, known before it is planned.
   s = { ...s, summonses: dealSummonses(s, stream('summons')) };
 
-  // Traits changed by event choices during the season are told first.
-  const traitNews = [...(s.pendingTraitReports ?? []), ...traitReports];
-  s = { ...s, pendingTraitReports: [] };
   // A pupil who has grown or gone leaves the tutor with nobody, and so on.
   const released = releaseAssignments(s.staff ?? [], s.family, state.family);
   const revealed = revealTraits(released.staff, stream('staffReveal'));
-  s = { ...s, staff: revealed.staff, family: attendFamily(s.family, revealed.staff) };
-  events.push(...released.notices);
+  // Their strain comes last, so that time off lasts through all the above.
+  const rested = passStaffStrain(revealed.staff, s.turnNumber - 1, stream('staffStrain'));
+  s = { ...s, staff: rested.staff, family: attendFamily(s.family, rested.staff) };
+  events.push(...released.notices, ...rested.notices);
+  reportTraits(rested.reports);
+  // Traits changed by event choices during the season are told first.
+  const traitNews = [...(s.pendingTraitReports ?? []), ...traitReports];
+  s = { ...s, pendingTraitReports: [] };
   // Unpaid staff, and what has come clear about one, are told first, so that
   // no long season buries it.
   events.unshift(...pay.notices, ...revealed.notices);

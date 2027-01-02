@@ -1,10 +1,19 @@
-// A member of the household staff in the shared character view.
+// A member of the household staff in the shared character view, with what they
+// want, and what can be done for and with them.
 
 import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../state/gameStore';
-import { assignOptions, dismissalLoss, staffRole, staffServes } from '../../engine/staffEngine';
+import { assignOptions, dismissalLoss, moveOdds, ON_LEAVE, staffRole, staffServes } from '../../engine/staffEngine';
+import { staffAtHome } from '../../engine/dayEngine';
+import { giftBarrier } from '../../engine/staffCare';
+import { recentCauses } from '../../engine/strainEngine';
+import { BALANCE } from '../../data/balance';
+import { MONEY } from '../../data/terms';
+import PersonAmbition from '../person/PersonAmbition';
+import AgreementNote from '../shared/AgreementNote';
+import { useReply } from '../shared/useReply';
 import PersonSheet from '../person/PersonSheet';
 import CharacterView, { ActionRow, SectionHeading } from '../person/CharacterView';
 import ConfirmModal from '../shared/ConfirmModal';
@@ -12,31 +21,45 @@ import InfoTap from '../shared/InfoTap';
 import { COLORS, FONTS } from '../../utils/theme';
 
 export default function StaffSheet({ staffId, onClose }: { staffId: string; onClose: () => void }) {
-  const [person, turn, family, dismissStaff, assignStaff] = useGameStore(useShallow(s => [
+  const [person, turn, family, dismissStaff, assignStaff, giftStaff, grantStaffLeave, denarii] = useGameStore(useShallow(s => [
     s.staff.find(x => x.id === staffId), s.turnNumber, s.family, s.dismissStaff, s.assignStaff,
+    s.giftStaff, s.grantStaffLeave, s.denarii,
     // Redrawn too when the lesson odds could change.
     s.house, s.staff,
   ] as const));
+  const { replyTo, setReply } = useReply();
   const [confirming, setConfirming] = useState(false);
   const [assigning, setAssigning] = useState(false);
   // One who has left has no sheet.
   if (!person) return null;
   const role = staffRole(person.role)!;
   const served = role.one && family.find(c => c.id === person.assignedTo);
+  const { gift, leaveStrain } = BALANCE.staff;
+  const noGift = giftBarrier({ denarii });
 
   if (assigning && role.one) {
     return (
       <PersonSheet onClose={onClose}>
         <SectionHeading title={`WHOM SHALL ${person.name.toUpperCase()} ${role.one.infinitive.toUpperCase()}?`} termId={person.role} />
-        {assignOptions(useGameStore.getState(), person).map(o => (
-          <ActionRow
-            key={o.id ?? 'nobody'}
-            title={o.current ? `${o.title} ✓` : o.title}
-            detail={o.detail}
-            disabled={o.disabled}
-            onPress={() => { assignStaff(person.id, o.id); setAssigning(false); }}
-          />
-        ))}
+        {assignOptions(useGameStore.getState(), person).map(o => {
+          const key = `move:${o.id}`;
+          return (
+            <View key={o.id ?? 'nobody'}>
+              <ActionRow
+                title={o.current ? `${o.title} ✓` : o.title}
+                detail={o.detail}
+                disabled={o.disabled}
+                onPress={() => {
+                  if (o.current) { setAssigning(false); return; }
+                  const refused = assignStaff(person.id, o.id);
+                  setReply(key, refused);
+                  if (!refused) setAssigning(false);
+                }}
+              />
+              {!o.disabled && <AgreementNote agreement={moveOdds(person, o.id)} reply={replyTo(key)} />}
+            </View>
+          );
+        })}
         <ActionRow title="Back" detail="Change nothing." onPress={() => setAssigning(false)} />
       </PersonSheet>
     );
@@ -57,17 +80,42 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
         ]}
         status={person.wageState
           ? { label: person.wageState === 'leaving' ? 'About to leave · stays if paid' : 'Went unpaid', alert: true }
-          : { label: 'At home · free', alert: false }}
+          : person.onLeave
+            ? { label: ON_LEAVE, alert: false }
+            : { label: 'At home · free', alert: false }}
         person={person}
         ofHouse={false}
         loyalty={person.loyalty}
         standingCauses={person.loyaltyCauses}
         turn={turn}
-        strain={0}
-        strainCauses={[]}
+        strain={person.strain ?? 0}
+        strainCauses={recentCauses(person, turn)}
         onClose={onClose}
       >
+        <PersonAmbition
+          person={person}
+          closeness={{ of: 'relative', value: person.loyalty }}
+          canStudy={staffAtHome(useGameStore.getState()).some(s => s.id === person.id)}
+          pater={family.find(c => c.isPlayer)}
+        />
         <SectionHeading title="WHAT YOU CAN DO" termId="household-staff" />
+        <ActionRow
+          title="Give a gift"
+          detail={noGift ?? `Loyalty +${gift.loyalty} · strain −${gift.strain}`}
+          cost={`${gift.cost} ${MONEY.title}`}
+          disabled={noGift !== null}
+          onPress={() => giftStaff(person.id)}
+        />
+        <InfoTap termId="staff-gift"><Text style={styles.line}>What a gift does</Text></InfoTap>
+        <ActionRow
+          title="Give time off"
+          detail={person.onLeave
+            ? `${ON_LEAVE}.`
+            : `Strain −${leaveStrain}. Brings nothing this season, and is still paid.`}
+          disabled={!!person.onLeave}
+          onPress={() => grantStaffLeave(person.id)}
+        />
+        <InfoTap termId="staff-leave"><Text style={styles.line}>What time off costs</Text></InfoTap>
         {role.one && (
           <ActionRow
             title={`Change whom they ${role.one.infinitive}`}

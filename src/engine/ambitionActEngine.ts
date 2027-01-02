@@ -4,11 +4,11 @@
 // cause names only the act, so it gives nothing away. Leaders' regard is not
 // touched. Pure.
 
-import type { AmbitionAct } from '../models/ambition';
+import type { AmbitionAct, PersonalAmbition } from '../models/ambition';
 import type { Character } from '../models/character';
 import { BALANCE } from '../data/balance';
 import { PERSONAL_AMBITIONS } from '../data/personalAmbitions';
-import { changeLoyalty } from './loyaltyEngine';
+import { changeLoyalty, type LoyaltyHolder } from './loyaltyEngine';
 
 const THE_ACT: Record<AmbitionAct, string> = {
   training: 'the training',
@@ -19,10 +19,17 @@ const THE_ACT: Record<AmbitionAct, string> = {
   command: 'the command',
   embassy: 'the embassy',
   intrigue: 'the secret errand',
+  'given-charge': 'having someone to serve',
+  moved: 'being moved',
+  'charge-taken': 'being left with nobody to serve',
+  gift: 'the gift',
+  unpaid: 'going unpaid',
 };
 
 /** `share` scales the change for a lesser form of the act. */
-export function feelsAbout(person: Character, act: AmbitionAct, turn: number, share = 1): Character {
+export function feelsAbout<T extends LoyaltyHolder & { personalAmbition?: PersonalAmbition | null }>(
+  person: T, act: AmbitionAct, turn: number, share = 1,
+): T {
   const held = person.personalAmbition;
   const def = held && PERSONAL_AMBITIONS.find(a => a.id === held.id);
   if (def?.helps.includes(act)) {

@@ -1859,13 +1859,13 @@ export const BALANCE = {
       },
       content: {
         'train-rhetoric': -10, 'train-martial': -10, 'train-intrigus': -10, office: -35, embassy: -35,
-        service: -10, post: -35, command: -35, intrigue: -10,
+        service: -10, post: -35, command: -35, intrigue: -10, move: -20,
       },
       ambitious: {
         'train-rhetoric': 10, 'train-martial': 10, 'train-intrigus': 10, office: 20, embassy: 20,
-        service: 10, post: 20, command: 20, intrigue: 10,
+        service: 10, post: 20, command: 20, intrigue: 10, move: 10,
       },
-      cautious: { 'train-martial': -20, office: -20, service: -20, post: -20, command: -20, embassy: -20 },
+      cautious: { 'train-martial': -20, office: -20, service: -20, post: -20, command: -20, embassy: -20, move: -15 },
     } as Record<string, Partial<Record<RequestType, number>>>,
     /** Marriage only: for each trait shared with the proposed partner, and for
      *  each opposed to one of theirs. */
@@ -1997,6 +1997,15 @@ export const BALANCE = {
     unpaidLoyalty: 20,
     /** Loyalty won for each season's wage paid. */
     paidLoyalty: 5,
+    /** Each season's end every one of the staff not on leave has their strain
+     *  moved by a roll between these, less `strain.ease`. */
+    strainRoll: { min: -5, max: 15 },
+    /** Strain added by a season's end with the wage unpaid. */
+    unpaidStrain: 10,
+    /** A present: Asses it costs, loyalty won and strain taken off. */
+    gift: { cost: 30, loyalty: 5, strain: 10 },
+    /** Strain taken off by time off, which costs what they bring that season. */
+    leaveStrain: 25,
     /** Added to the chance a lesson with the tutor's pupil takes, for each
      *  point of the tutor's Rhetoric. */
     tutorLessonPerRhetoric: 0.02,

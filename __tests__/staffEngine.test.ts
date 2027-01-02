@@ -153,7 +153,8 @@ describe('hiring', () => {
     search();
     const pick = candidates()[0];
     expect(store().hireStaff(pick.id)).toBe(true);
-    return pick;
+    // A newcomer brings an ambition of their own.
+    return { ...pick, personalAmbition: expect.anything() };
   };
 
   it('puts one in the household and sends the others away', () => {
@@ -175,7 +176,7 @@ describe('hiring', () => {
     expect(store().staff).toEqual([old]);
     expect(candidates()).toHaveLength(S.candidates);
     expect(store().hireStaff(next.id, true)).toBe(true);
-    expect(store().staff).toEqual([next]);
+    expect(store().staff).toEqual([{ ...next, personalAmbition: expect.anything() }]);
   });
 
   it('dismisses', () => {

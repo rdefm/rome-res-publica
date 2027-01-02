@@ -2,6 +2,7 @@
 
 import type { CharacterSkills, HeldTrait } from './character';
 import type { OfficeId } from './office';
+import type { AmbitionAct } from './ambition';
 import type { OfficerPostKind } from './command';
 
 export type Request =
@@ -17,7 +18,10 @@ export type Request =
    *  opposed to, the proposed partner's. */
   | { kind: 'marriage'; partnerTraits: HeldTrait[] }
   /** Acting as the agent in intrigue. */
-  | { kind: 'intrigue' };
+  | { kind: 'intrigue' }
+  /** Asked of one of the household staff: a change of whom they serve. `act` is
+   *  what that change is to their ambition. */
+  | { kind: 'move'; act: AmbitionAct };
 
 /** What a trait can make someone keen or unwilling to do. */
 export type RequestType = `train-${keyof CharacterSkills}` | Exclude<Request['kind'], 'train'>;

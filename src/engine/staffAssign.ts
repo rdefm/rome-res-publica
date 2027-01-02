@@ -43,11 +43,11 @@ export const tutorOf = (staff: Staff[], pupilId: string) =>
 
 // By Rhetoric, so that traits and loyalty tell.
 export const tutorLessonBonus = (tutor: Staff) =>
-  effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorLessonPerRhetoric;
+  (tutor.onLeave ? 0 : effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorLessonPerRhetoric);
 
 /** The tutor's pupil and the chance they add to the pupil's yearly growth. */
 export function tutorHelp(staff: Staff[]): { pupilId: string; chance: number } | undefined {
-  const tutor = staff.find(s => s.role === 'tutor' && s.assignedTo);
+  const tutor = staff.find(s => s.role === 'tutor' && s.assignedTo && !s.onLeave);
   return tutor && {
     pupilId: tutor.assignedTo!,
     chance: effectiveSkill(tutor, 'rhetoric') * BALANCE.staff.tutorGrowthPerRhetoric,

@@ -24,3 +24,8 @@ Agreed with the design lead on 2027-01-01: Defiant staff may refuse a change of 
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 **Left by ticket 04:** staff loyalty lost to unpaid wages (20 a season, placeholder) comes back at 5 a paid season (placeholder; design lead asked for a steady gain "for now"). Revisit the rate, or replace it, once ambitions and refusals move loyalty too.
+
+**Decided with the user while building:** strain moves by a random roll each season, more when unpaid; a gift (no limit) and time off ease it; time off costs what they bring for the season; four new staff ambitions; paid loyalty stays 5.
+
+**Open, needs a design decision:** time off is nearly free if given just before ending a season, once a bodyguard, adviser or spymaster has already helped with that season's actions.
+

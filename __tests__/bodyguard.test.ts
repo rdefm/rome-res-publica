@@ -31,6 +31,8 @@ function hireGuard() {
   useGameStore.setState({ caseWork: [] });
   store().searchStaff('bodyguard', 'morning');
   store().hireStaff(store().staffSearches[0].candidates[0].id);
+  // With no ambition, so that moving them does not move their loyalty.
+  useGameStore.setState({ staff: [{ ...guard(), personalAmbition: null }] });
   return guard();
 }
 

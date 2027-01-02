@@ -33,6 +33,7 @@ import { getLessonBonus, getRestRelief } from './houseEngine';
 import { tutorLessonBonus, tutorOf } from './staffAssign';
 import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
 import { feelsAbout } from './ambitionActEngine';
+import type { Staff } from '../models/staff';
 import { KNOWLEDGE_NAMES, getPersonalAmbition, moveKnowledge, studyChance } from './personalAmbitionEngine';
 import { learningHelps } from './spymasterEngine';
 import { calcHouseholdIncome } from './resourceEngine';
@@ -77,7 +78,7 @@ export function tutorLessonPart(state: GameState, pupilId: string): number {
 /** The odds as shown, naming the tutor's part in them. */
 function lessonOddsText(state: GameState, pupilId: string): string {
   const tutor = tutorOf(state.staff, pupilId);
-  const part = tutor ? `; ${tutor.name}, tutor +${percentOf(tutorLessonPart(state, pupilId))}` : '';
+  const part = tutor && !tutor.onLeave ? `; ${tutor.name}, tutor +${percentOf(tutorLessonPart(state, pupilId))}` : '';
   return `${percentOf(lessonOdds(state, pupilId))}% chance${part}`;
 }
 
@@ -220,8 +221,14 @@ export function middayAttendance(state: GameState): Attendance | null {
   return { option, title: DAY_OPTION_TITLES[option], chosen };
 }
 
-/** Whoever still has something to be found out: relatives in Rome and clan
- *  leaders, with the chance a block spent on each would have. */
+/** The staff who are in Rome: all but those serving a relative who is not. */
+export const staffAtHome = (state: GameState) => state.staff.filter(s => {
+  const charge = s.assignedTo && state.family.find(c => c.id === s.assignedTo);
+  return !charge || isAtHome(state, charge);
+});
+
+/** Whoever still has something to be found out: relatives and staff in Rome and
+ *  clan leaders, with the chance a block spent on each would have. */
 function studyTargets(state: GameState, pater: Character) {
   const intrigus = effectiveSkill(pater, 'intrigus');
   const helps = learningHelps(pater);
@@ -244,6 +251,7 @@ function studyTargets(state: GameState, pater: Character) {
       .map(person => ({ person, ...chances({ of: 'relative', value: person.loyalty }) })),
     ...state.clans.flatMap(c => c.leaders).filter(l => !l.proscribed)
       .map(person => ({ person, ...chances({ of: 'leader', value: person.relationship }) })),
+    ...staffAtHome(state).map(person => ({ person, ...chances({ of: 'relative', value: person.loyalty }) })),
   ];
   return people.filter(({ person }) => {
     const held = person.personalAmbition;
@@ -420,7 +428,8 @@ export function findOption(state: GameState, block: BlockId, choice: BlockChoice
 /** A name for a choice that can no longer be looked up among the options. */
 function lostTitle(state: GameState, choice: BlockChoice): string {
   const relative = state.family.find(c => c.id === choice.targetId);
-  const person = relative ?? state.clans.flatMap(c => c.leaders).find(l => l.id === choice.targetId);
+  const person = relative ?? state.clans.flatMap(c => c.leaders).find(l => l.id === choice.targetId)
+    ?? state.staff.find(s => s.id === choice.targetId);
   return accountsTitle(state, choice.option)
     .replace('{son}', relative?.name ?? 'your son')
     .replace('{block}', 'a voter block')
@@ -431,7 +440,7 @@ function lostTitle(state: GameState, choice: BlockChoice): string {
 /** A block spent finding out what is by now known. */
 function learnedAll(state: GameState, choice: BlockChoice): boolean {
   if (choice.option !== 'study-ambition') return false;
-  return [...state.family, ...state.clans.flatMap(c => c.leaders)]
+  return [...state.family, ...state.clans.flatMap(c => c.leaders), ...state.staff]
     .some(p => p.id === choice.targetId && p.personalAmbition?.knowledge === 'known');
 }
 
@@ -536,12 +545,13 @@ function study(state: GameState, pater: Character, targetId: string, rng: RngFn)
   if (!target) return { state, outcome: 'There was nothing more to learn.' };
   const moved = rng() < target.chance ? moveKnowledge(target.person, 1) : null;
   if (!moved) return { state, outcome: `You learned nothing new of ${target.person.name}.` };
-  const move = <T extends Character | ClanLeader>(p: T): T => (p.id === targetId ? moveKnowledge(p, 1).person : p);
+  const move = <T extends Character | ClanLeader | Staff>(p: T): T => (p.id === targetId ? moveKnowledge(p, 1).person : p);
   return {
     state: {
       ...state,
       family: state.family.map(move),
       clans: state.clans.map(clan => ({ ...clan, leaders: clan.leaders.map(move) })),
+      staff: state.staff.map(move),
     },
     outcome: moved.notice!,
   };

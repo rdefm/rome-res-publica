@@ -83,6 +83,18 @@ const CaseWorkSchema = z.object({
   search: RoleSchema.optional(),
 });
 
+const StrainCausesSchema = z.array(z.object({ text: z.string(), turn: z.number() }));
+const BehaviourSchema = z.record(z.string(), z.number());
+const PersonalAmbitionSchema = z.object({
+  id: z.string(),
+  knowledge: z.enum(['unknown', 'hinted', 'known']),
+  since: z.number().optional(),
+  kin: z.array(z.string()).optional(),
+  wars: z.array(z.string()).optional(),
+  commands: z.array(z.string()).optional(),
+});
+const LapsedAmbitionSchema = z.object({ id: z.string(), turn: z.number() });
+
 const StaffSchema = z.object({
   id: z.string(),
   assignedTo: z.string().optional(),
@@ -96,6 +108,13 @@ const StaffSchema = z.object({
   loyaltyCauses: z.array(z.object({ text: z.string(), amount: z.number(), turn: z.number() })).optional(),
   wage: z.number(),
   wageState: z.enum(['unpaid', 'leaving']).optional(),
+  paidRun: z.number().optional(),
+  strain: z.number().optional(),
+  strainCauses: StrainCausesSchema.optional(),
+  behaviour: BehaviourSchema.optional(),
+  personalAmbition: PersonalAmbitionSchema.nullable().optional(),
+  ambitionLapsed: LapsedAmbitionSchema.optional(),
+  onLeave: z.boolean().optional(),
 });
 
 const EventInstanceSchema = z.object({
@@ -186,19 +205,12 @@ export const SaveSchema = z.object({
     id: z.string(),
     name: z.string(),
     strain: z.number().optional(),
-    strainCauses: z.array(z.object({ text: z.string(), turn: z.number() })).optional(),
-    behaviour: z.record(z.string(), z.number()).optional(),
+    strainCauses: StrainCausesSchema.optional(),
+    behaviour: BehaviourSchema.optional(),
     illSeasons: z.number().optional(),
     warService: z.array(z.number()).optional(),
-    personalAmbition: z.object({
-      id: z.string(),
-      knowledge: z.enum(['unknown', 'hinted', 'known']),
-      since: z.number().optional(),
-      kin: z.array(z.string()).optional(),
-      wars: z.array(z.string()).optional(),
-      commands: z.array(z.string()).optional(),
-    }).nullable().optional(),
-    ambitionLapsed: z.object({ id: z.string(), turn: z.number() }).optional(),
+    personalAmbition: PersonalAmbitionSchema.nullable().optional(),
+    ambitionLapsed: LapsedAmbitionSchema.optional(),
     loyalty: z.number().optional(),
     loyaltyCauses: z.array(z.object({ text: z.string(), amount: z.number(), turn: z.number() })).optional(),
     marriage: z.object({ clanId: z.string(), partnerId: z.string() }).optional(),
