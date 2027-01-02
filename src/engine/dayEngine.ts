@@ -34,7 +34,7 @@ import { tutorLessonBonus, tutorOf } from './staffAssign';
 import { canvass, canvassTargetId, canvassTargets } from './campaignMovesEngine';
 import { feelsAbout } from './ambitionActEngine';
 import { KNOWLEDGE_NAMES, getPersonalAmbition, moveKnowledge, studyChance } from './personalAmbitionEngine';
-import { adviserLearning } from './adviserEngine';
+import { learningHelps } from './spymasterEngine';
 import { calcHouseholdIncome } from './resourceEngine';
 import { estimateProvincialGold } from './cityEngine';
 
@@ -224,12 +224,20 @@ export function middayAttendance(state: GameState): Attendance | null {
  *  leaders, with the chance a block spent on each would have. */
 function studyTargets(state: GameState, pater: Character) {
   const intrigus = effectiveSkill(pater, 'intrigus');
-  const help = adviserLearning(pater);
-  // The adviser's part is what it truly adds, which the cap can trim.
+  const helps = learningHelps(pater);
+  // Each helper's part is what they truly add, which the cap can trim.
   const chances = (closeness: Parameters<typeof studyChance>[0]) => {
-    const chance = studyChance(closeness, intrigus, help?.chance);
-    const points = Math.round(chance * 100) - Math.round(studyChance(closeness, intrigus) * 100);
-    return { chance, why: help && points ? `${help.label} +${points}` : null };
+    let help = 0;
+    let chance = studyChance(closeness, intrigus);
+    const why: string[] = [];
+    for (const helper of helps) {
+      help += helper.chance;
+      const helped = studyChance(closeness, intrigus, help);
+      const points = Math.round(helped * 100) - Math.round(chance * 100);
+      if (points) why.push(`${helper.label} +${points}`);
+      chance = helped;
+    }
+    return { chance, why: why.join(' · ') || null };
   };
   const people = [
     ...state.family.filter(c => !c.isPlayer && isAtHome(state, c))

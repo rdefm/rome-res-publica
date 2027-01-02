@@ -7,7 +7,7 @@ import { leavesTheHouse, marriageCandidates, noMarriageReason, proposedPartner }
 import { getTrait } from '../../engine/traitEngine';
 import { useGameStore } from '../../state/gameStore';
 import { getUnlockedReputationActions, computeReputationDelta } from '../../engine/reputationEngine';
-import { gatherChance, isDeterred } from '../../engine/secretEngine';
+import { gatherOdds, isDeterred } from '../../engine/secretEngine';
 import { FileProsecutionPickerModal } from './DossierPanel';
 import { BALANCE } from '../../data/balance';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
@@ -44,6 +44,7 @@ function IntelPickerModal({
   onPick: (agentId: string) => string | null;
 }) {
   const family = useGameStore(s => s.family);
+  const staff = useGameStore(s => s.staff);
   const eligible = family.filter(c => c.age >= 18);
   const groundwork = leader.intelGroundwork ?? 0;
   const { replyTo, setReply } = useReply();
@@ -58,7 +59,7 @@ function IntelPickerModal({
           )}
           <ScrollView>
           {eligible.map(c => {
-            const chance = gatherChance(effectiveSkill(c, 'intrigus'), groundwork);
+            const { chance, why } = gatherOdds(staff, c, groundwork);
             return (
               <View key={c.id}>
                 <TouchableOpacity
@@ -72,6 +73,7 @@ function IntelPickerModal({
                   <View style={ip.rowInner}>
                     <Text style={ip.rowName}>{c.isPlayer ? '⭐ ' : ''}{c.name}</Text>
                     <Text style={ip.rowSub}>Intrigus {effectiveSkill(c, 'intrigus')}</Text>
+                    {!!why && <Text style={ip.rowSub}>{why}</Text>}
                   </View>
                   <Text style={ip.rowChance}>{Math.round(chance * 100)}%</Text>
                 </TouchableOpacity>

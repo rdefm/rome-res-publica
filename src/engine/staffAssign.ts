@@ -1,5 +1,6 @@
 // The staff who serve one relative (tutor, bodyguard, adviser): whom they can be
-// given to, what a tutor adds, and letting go of one who is grown or gone. Kept
+// given to, what a tutor adds, and letting go of one who is grown or gone. Also
+// which staff go with each relative, and what comes out about them. Kept
 // apart from staffEngine so that the day and growth rules can read it. Pure.
 
 import type { Character } from '../models/character';
@@ -9,17 +10,19 @@ import { STAFF_ROLES, type StaffRoleDef } from '../data/staffRoles';
 import { effectiveSkill } from './skillEngine';
 import { getTrait, hasHiddenTrait } from './traitEngine';
 import type { RngFn } from '../utils/seededRng';
+import { houseSpymaster } from './spymasterEngine';
 import { isYoung } from './inheritanceEngine';
 
 export const staffRole = (id: HouseholdRoleId): StaffRoleDef | undefined => STAFF_ROLES.find(r => r.id === id);
 
-/** Each relative with the staff who serve them, which is how a skill bonus
+/** Each relative with the staff who serve them (the spymaster, who serves the
+ *  house, going with the pater), which is how a skill bonus
  *  reaches every rule (skillEngine). Worked out afresh from the assignments and
  *  never trusted from before; the same array when nothing has changed. */
 export function attendFamily(family: Character[], staff: Staff[]): Character[] {
   let changed = false;
   const next = family.map(c => {
-    const serving = staff.filter(s => s.assignedTo === c.id);
+    const serving = staff.filter(s => s.assignedTo === c.id || (s.role === 'spymaster' && c.isPlayer));
     const held = c.attendants ?? [];
     if (held.length === serving.length && serving.every((s, i) => held[i] === s)) return c;
     changed = true;
@@ -76,8 +79,12 @@ export function releaseAssignments(
  *  is told. */
 export function revealTraits(staff: Staff[], rng: RngFn): { staff: Staff[]; notices: string[] } {
   const notices: string[] = [];
+  const spymaster = staff.find(s => s.role === 'spymaster');
+  // He helps to see through the others, not himself.
+  const help = (houseSpymaster(staff)?.intrigus ?? 0) * BALANCE.staff.spymasterRevealPerIntrigus;
   const next = staff.map((person): Staff => {
-    if (!hasHiddenTrait(person) || rng() >= BALANCE.staff.hiddenRevealChance) return person;
+    const chance = BALANCE.staff.hiddenRevealChance + (person === spymaster ? 0 : help);
+    if (!hasHiddenTrait(person) || rng() >= chance) return person;
     return {
       ...person,
       traits: person.traits.map(t => {

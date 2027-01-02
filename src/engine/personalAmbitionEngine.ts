@@ -14,7 +14,7 @@ import { deriveRng, type RngFn } from '../utils/seededRng';
 import { BALANCE } from '../data/balance';
 import { LEADER_AMBITION_BY_BIAS, PERSONAL_AMBITIONS } from '../data/personalAmbitions';
 import { effectiveSkill } from './skillEngine';
-import { adviserLearning } from './adviserEngine';
+import { learningHelp } from './spymasterEngine';
 import { isGrowingUp } from './inheritanceEngine';
 import { ambitionEnd, personOf, watched, type AmbitionWorld, type Holder } from './ambitionMilestoneEngine';
 
@@ -200,7 +200,7 @@ export function passAmbitions(
   }
   const pater = family.find(c => c.isPlayer);
   const intrigus = pater ? effectiveSkill(pater, 'intrigus') : 0;
-  const help = adviserLearning(pater)?.chance;
+  const help = learningHelp(pater);
 
   const learn = <T extends { name: string; personalAmbition?: PersonalAmbition | null }>(
     person: T, closeness: Closeness,

@@ -140,6 +140,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'family',
   },
   {
+    id: 'spymaster',
+    term: 'Spymaster',
+    definition: 'The member of your household staff who runs its eyes and ears. He serves the house: you, its head, have higher Intrigus; anyone you send to gather intelligence is more likely to succeed; rivals who set out to learn your family\u2019s secrets succeed less often, and when he uncovers an attempt you are told who made it and they must start over; you learn others\u2019 ambitions sooner, and what your other staff hide comes out sooner. Every part grows with his own Intrigus and shrinks as his loyalty falls. Gathering needs no spymaster. You keep one at a time.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
     id: 'tutor',
     term: 'Tutor',
     definition: 'A learned freedman, or a Greek from southern Italy, kept to teach: a novelty in Rome. A tutor teaches one relative under eighteen at a time, and can be moved at any time at no cost. A son they teach is more likely to learn from a lesson, and any pupil is more likely to grow in skill with each year, more so the higher the tutor\u2019s Rhetoric. Once the pupil is grown, the tutor has nobody to teach. You keep one at a time.',

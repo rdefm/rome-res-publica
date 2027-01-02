@@ -60,7 +60,9 @@ export function staffServes(person: Staff, family: Character[]): string {
     return `${one.verb} ${pupil.name}${bonus ? ` · +${bonus} ${skillName(adds!)}` : ''}`;
   }
   const gain = stewardGain(person);
-  return gain ? `${serves} · +${gain} ${MONEY.title} a season` : serves;
+  if (gain) return `${serves} · +${gain} ${MONEY.title} a season`;
+  const bonus = adds && !one ? staffSkillBonus(person, adds) : 0;
+  return bonus ? `${serves} · +${bonus} ${skillName(adds!)}` : serves;
 }
 
 export interface AssignOption {
@@ -121,7 +123,9 @@ function skillWith(person: Character, member: Staff, losing = false): string {
 
 /** What dismissing them would take from the one they serve, or ''. */
 export function dismissalLoss(state: GameState, person: Staff): string {
-  const served = staffRole(person.role)?.adds && state.family.find(c => c.id === person.assignedTo);
+  const role = staffRole(person.role);
+  // One who adds a skill and serves the house adds it to the pater.
+  const served = role?.adds && state.family.find(c => (role.one ? c.id === person.assignedTo : c.isPlayer));
   if (served) return `${served.name}, ${skillWith(served, person, true)}. `;
   const pupil = person.role === 'tutor' && state.family.find(c => c.id === person.assignedTo);
   if (!pupil || pupil.role !== 'son' || pupil.isPlayer || pupil.age < BALANCE.childGrowth.minTrainingAge) return '';

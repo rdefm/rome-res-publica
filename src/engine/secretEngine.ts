@@ -10,6 +10,8 @@
 
 import { changeRegard } from './loyaltyEngine';
 import { effectiveSkill } from './skillEngine';
+import { houseSpymaster } from './spymasterEngine';
+import type { Staff } from '../models/staff';
 import type { RngFn } from '../utils/seededRng';
 import type { GameState } from '../state/gameStore';
 import type { Secret, SecretType, SecretSubject, SecretHolder, PendingSecretDemand, LatentSecret } from '../models/secret';
@@ -26,12 +28,31 @@ import { buildTrialState } from './trialEngine';
 // ─── Gather chance ────────────────────────────────────────────────────────────
 
 /** The number the family-member picker UI shows per candidate. */
-export function gatherChance(agentIntrigus: number, groundwork: number): number {
+export function gatherChance(agentIntrigus: number, groundwork: number, help = 0): number {
   const raw =
     BALANCE.secrets.gatherBaseChance +
     agentIntrigus * BALANCE.secrets.gatherPerIntrigus +
-    groundwork;
+    groundwork +
+    help;
   return Math.min(BALANCE.secrets.gatherChanceCap, raw);
+}
+
+/** The chance with this one sent, and the spymaster's part in it: his help to
+ *  whoever goes, plus, for the pater, the Intrigus he adds. The part is what he
+ *  truly adds, which the cap can trim; `why` is null when that is nothing. */
+export function gatherOdds(
+  staff: Staff[] | undefined, agent: Character, groundwork: number,
+): { chance: number; why: string | null } {
+  const spymaster = houseSpymaster(staff);
+  const chance = gatherChance(
+    effectiveSkill(agent, 'intrigus'), groundwork,
+    (spymaster?.intrigus ?? 0) * BALANCE.staff.spymasterGatherPerIntrigus,
+  );
+  if (!spymaster) return { chance, why: null };
+  const alone = { ...agent, attendants: agent.attendants?.filter(s => s.role !== 'spymaster') };
+  const without = gatherChance(effectiveSkill(alone, 'intrigus'), groundwork);
+  const points = Math.round(chance * 100) - Math.round(without * 100);
+  return { chance, why: points ? `${spymaster.label} +${points}%` : null };
 }
 
 /**
@@ -204,7 +225,7 @@ export function attemptGather(
     return { success: false, secret: null, groundwork: currentGroundwork, revealedSecretId: null };
   }
 
-  const chance = gatherChance(effectiveSkill(agent, 'intrigus'), currentGroundwork);
+  const { chance } = gatherOdds(state.staff, agent, currentGroundwork);
   if (roll >= chance) {
     const groundwork = Math.min(
       BALANCE.secrets.groundworkCap,
@@ -251,6 +272,8 @@ export interface NpcGatherTickResult {
    *  rolled this season. Caller (turnSequencer) writes this back wholesale
    *  onto state.clans, same pattern as every other clans-mapping step. */
   clans: GameState['clans'];
+  /** One notice for each attempt that only the spymaster stopped. */
+  uncovered: string[];
 }
 
 /** Weighted-random pick among eligible kin for npcGatherTick's target. Base
@@ -300,7 +323,7 @@ function pickBlackmailTarget(candidates: Character[], rng: () => number): Charac
  * maxHeldAgainstFamily per leader.
  */
 export function npcGatherTick(state: GameState, rng: () => number): NpcGatherTickResult {
-  if (state.family.length === 0) return { secrets: [], clans: state.clans };
+  if (state.family.length === 0) return { secrets: [], clans: state.clans, uncovered: [] };
 
   const highestFamilyCorruption = state.family.reduce(
     (max, c) => Math.max(max, c.corruptionScore ?? 0),
@@ -310,7 +333,7 @@ export function npcGatherTick(state: GameState, rng: () => number): NpcGatherTic
   const eligibleTargets = state.family.filter(
     c => !c.isPlayer && c.age >= BALANCE.succession.regencyMinorAge
   );
-  if (eligibleTargets.length === 0) return { secrets: [], clans: state.clans };
+  if (eligibleTargets.length === 0) return { secrets: [], clans: state.clans, uncovered: [] };
 
   const heldAgainstFamilyByLeader = new Map<string, number>();
   for (const s of state.secrets ?? []) {
@@ -326,6 +349,9 @@ export function npcGatherTick(state: GameState, rng: () => number): NpcGatherTic
   const officeHistoryEligible = (target.heldOffices?.length ?? 0) > 0 || target.officeId !== null;
 
   const newSecrets: Secret[] = [];
+  const uncovered: string[] = [];
+  const spymaster = houseSpymaster(state.staff);
+  const defence = (spymaster?.intrigus ?? 0) * BALANCE.staff.spymasterDefencePerIntrigus;
 
   const clans = state.clans.map(clan => ({
     ...clan,
@@ -340,7 +366,18 @@ export function npcGatherTick(state: GameState, rng: () => number): NpcGatherTic
         BALANCE.secrets.npcGatherBase + BALANCE.secrets.npcGatherPerCorruption * highestFamilyCorruption + familyGroundwork
       );
 
-      if (rng() < chance) {
+      // One draw either way, so a spymaster only ever turns a success into a
+      // failure on the same seed.
+      const roll = rng();
+      const guarded = Math.max(0, chance - defence);
+      if (spymaster && roll >= guarded && roll < chance) {
+        uncovered.push(`${spymaster.label}, uncovered an attempt by ${leader.name} to learn your family's secrets.`);
+        // Found out, they start over, as they would have on success. Were this
+        // to count as a failure, a guarded house would build up their odds.
+        return { ...leader, familyGroundwork: 0 };
+      }
+
+      if (roll < guarded) {
         const secret = generateSecret(
           { kind: 'family', characterId: target.id },
           leader.id,
@@ -365,7 +402,7 @@ export function npcGatherTick(state: GameState, rng: () => number): NpcGatherTic
     }),
   }));
 
-  return { secrets: newSecrets, clans };
+  return { secrets: newSecrets, clans, uncovered };
 }
 
 // ─── Player-choice blackmail — latent secrets ────────────────────────────────

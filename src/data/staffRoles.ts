@@ -85,6 +85,19 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     names: ['Aufidius', 'Cossus', 'Volumnius', 'Numerius', 'Egnatius', 'Statius', 'Cineas', 'Timaeus', 'Lycon', 'Pacuvius'],
     origins: ['A freedman', 'An old envoy from Campania', 'A Greek from Tarentum', 'A Greek from Neapolis'],
   },
+  {
+    id: 'spymaster',
+    name: 'Spymaster',
+    icon: '👁️',
+    does: 'Adds to your Intrigus, sharpens the house’s spying and guards it against others’.',
+    intro: 'A man who knows which doorkeepers can be bought, and notices when someone has been buying yours.',
+    serves: 'Serves the house',
+    adds: 'intrigus',
+    mainSkill: 'intrigus',
+    skills: { rhetoric: [2, 6], martial: [0, 3], intrigus: [5, 9] },
+    names: ['Syrus', 'Geta', 'Davus', 'Tiro', 'Lucrio', 'Phormio', 'Sannio', 'Milphio', 'Sagaristio', 'Toxilus'],
+    origins: ['A freedman', 'A Campanian', 'A Greek from Tarentum', 'A Greek from Rhegion'],
+  },
 ];
 
 /** The traits a candidate can arrive with. */

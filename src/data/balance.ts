@@ -2015,6 +2015,15 @@ export const BALANCE = {
     /** Points of percent added to every check of an attack on the one guarded,
      *  for each point of Martial the bodyguard adds. */
     bodyguardOddsPerMartial: 5,
+    /** A spymaster adds their Intrigus (by skillBonusDivisor) to the pater's.
+     *  Each for a point of it, as a chance (0–1): added to gathering by anyone
+     *  of the house; taken from a rival's gathering against it; added to the
+     *  pater learning an ambition; and added to each season's chance that
+     *  another's hidden trait comes out. */
+    spymasterGatherPerIntrigus: 0.04,
+    spymasterDefencePerIntrigus: 0.05,
+    spymasterLearnPerIntrigus: 0.05,
+    spymasterRevealPerIntrigus: 0.1,
   },
 
   // ─── The season's events ────────────────────────────────────────────────────

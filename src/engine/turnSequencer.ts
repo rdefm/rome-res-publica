@@ -1428,6 +1428,7 @@ export function processSeason(state: GameState): {
     // ── P4-A: NPC-side reverse gather ─────────────────────────────────────
     const gatherResult = npcGatherTick(s, stream('secretGather'));
     s = { ...s, clans: gatherResult.clans, secrets: [...(s.secrets ?? []), ...gatherResult.secrets] };
+    events.push(...gatherResult.uncovered);
 
     // ── Player-choice blackmail: latent-secret discovery ───────────────────
     // Compromising choices the player knowingly made (the data/packages/compromise-*.json cards's
