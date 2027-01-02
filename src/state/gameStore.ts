@@ -16,7 +16,7 @@ import type { OfficeId, ElectionRival } from '../models/office';
 import type { Client, ClientType } from '../models/client';
 import type { EventInstance, ScheduledFollowUp, OpenCase, CaseWork } from '../models/event';
 import type { HouseholdRoleId, Staff, StaffSearch } from '../models/staff';
-import { assignStaff, hireStaff, searchStaff, staffRole } from '../engine/staffEngine';
+import { assignStaff, hireStaff, roleNoun, searchStaff, staffRole } from '../engine/staffEngine';
 import { giveGift, grantLeave } from '../engine/staffCare';
 import { attendFamily } from '../engine/staffAssign';
 import type { ChoiceView } from '../engine/cardRunner';
@@ -2574,7 +2574,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
     const result = hireStaff(s, candidateId, replace);
     if (!result) return false;
     const { hired, replaced } = result;
-    const role = staffRole(hired.role)!.name.toLowerCase();
+    const role = roleNoun(hired.role);
     const report = replaced
       ? `${hired.name} takes the place of ${replaced.name} as your ${role}.`
       : `${hired.name} joins your household as ${role}.`;

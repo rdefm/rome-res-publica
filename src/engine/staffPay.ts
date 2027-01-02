@@ -24,12 +24,24 @@ export const listNames = (people: Staff[]) => {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 };
 
+/** What the season report says of wages not paid. */
+export function wageNotices(gone: Staff[], stayed: Staff[]): string[] {
+  const notices = gone.map(p => `${p.name} has gone. They said they would unless paid, and were not.`);
+  if (stayed.length) {
+    notices.push(`${listNames(stayed)} went unpaid. Their loyalty falls.`);
+  }
+  for (const p of stayed.filter(x => x.wageState === 'leaving')) {
+    notices.push(`${p.name} says they will go unless paid next season.`);
+  }
+  return notices;
+}
+
 /** Season's end. Those paid win a little loyalty; those not lose it, and at the
  *  lowest stage say they will go. One who has said so and is not paid goes.
  *  Missed wages are not owed later. */
 export function settleWages(
   staff: Staff[], purse: number, turn: number,
-): { staff: Staff[]; wagesPaid: number; notices: string[] } {
+): { staff: Staff[]; wagesPaid: number; gone: Staff[]; stayed: Staff[]; notices: string[] } {
   const { paid, unpaid } = paySplit(staff, purse);
   const gone = unpaid.filter(p => p.wageState === 'leaving');
   const stayed = unpaid.filter(p => p.wageState !== 'leaving').map((p): Staff => {
@@ -38,13 +50,6 @@ export function settleWages(
     );
     return { ...after, wageState: loyaltyStage(after.loyalty) === 'estranged' ? 'leaving' : 'unpaid' };
   });
-  const notices = gone.map(p => `${p.name} has gone. They said they would unless paid, and were not.`);
-  if (stayed.length) {
-    notices.push(`${listNames(stayed)} went unpaid. Their loyalty falls.`);
-  }
-  for (const p of stayed.filter(x => x.wageState === 'leaving')) {
-    notices.push(`${p.name} says they will go unless paid next season.`);
-  }
   return {
     // Those paid come first in the list already, so the order is kept.
     staff: [
@@ -54,7 +59,9 @@ export function settleWages(
       ...stayed,
     ],
     wagesPaid: wagesDue(paid),
-    notices,
+    gone,
+    stayed,
+    notices: wageNotices(gone, stayed),
   };
 }
 

@@ -9,8 +9,7 @@ import type { GameState } from '../state/gameStore';
 import { TRAIT_DEFINITIONS } from '../data/traits';
 import { getTrait, heldTraits, traitIds, traitsExclude } from './traitEngine';
 import { BALANCE } from '../data/balance';
-import { STAFF_ROLES } from '../data/staffRoles';
-import type { HouseholdRoleId } from '../models/staff';
+import { roleNoun, staffRole } from './staffRoleLookup';
 import { OFFICES } from '../data/offices';
 import { getHighestOffice } from './electionEngine';
 import { getClanStanding } from './reputationEngine';
@@ -541,15 +540,13 @@ export function listInheritance(state: GameState, waveringIds: string[]): Inheri
     hostileClans: clansStanding(['hostile', 'rival']),
     friends: leaders(true),
     foes: leaders(false),
-    staff: (state.staff ?? []).map(s => ({ name: s.name, role: staffRoleDef(s.role).name.toLowerCase() })),
+    staff: (state.staff ?? []).map(s => ({ name: s.name, role: roleNoun(s.role) })),
     idleStaff: (state.staff ?? []).flatMap(s => {
-      const { one } = staffRoleDef(s.role);
+      const { one } = staffRole(s.role)!;
       return one && !s.assignedTo ? [{ name: s.name, infinitive: one.infinitive }] : [];
     }),
   };
 }
-
-const staffRoleDef = (id: HouseholdRoleId) => STAFF_ROLES.find(r => r.id === id)!;
 
 // ─── Phase 3, Chunk P3-D — Cadet Branch ─────────────────────────────────────
 

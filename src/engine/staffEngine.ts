@@ -15,7 +15,8 @@ import { rngInt, type RngFn } from '../utils/seededRng';
 import {
   caseWorkOn, freeCaseBlocks, freePater, lessonOdds, middayHeld, paterAtHome, paterAway, plannedAsses,
 } from './dayEngine';
-import { assignBarrier, staffRole, tutorLessonBonus } from './staffAssign';
+import { assignBarrier, tutorLessonBonus } from './staffAssign';
+import { roleNoun, staffRole } from './staffRoleLookup';
 import { traitsExclude } from './traitEngine';
 import { regardFor } from './relationshipEngine';
 import { clientStanding } from './clientEngine';
@@ -29,7 +30,7 @@ import { feelsAbout } from './ambitionActEngine';
 import { assignStaffAmbitions } from './personalAmbitionEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 
-export { wagesDue, staffRole };
+export { wagesDue, staffRole, roleNoun };
 
 /** When the coming wages cannot all be paid: what is due, what the purse is
  *  looked to hold after upkeep and income, and who the money reaches. */
@@ -50,9 +51,6 @@ export function shortfallText({ due, purse, paid, unpaid }: NonNullable<ReturnTy
 
 /** The blocks a search can be made in, the first preferred. */
 export const SEARCH_BLOCKS: BlockId[] = ['afternoon', 'morning', 'midday'];
-
-/** A role as it reads mid-sentence. */
-export const roleNoun = (id: HouseholdRoleId) => staffRole(id)!.name.toLowerCase();
 
 export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(s => s.role === role);
 

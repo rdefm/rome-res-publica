@@ -102,7 +102,7 @@ import type { RegionId } from '../models/theatre';
 import { rollMusteredUnit } from './musterEngine';
 import { getRegionRelationship } from './theatreEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
-import { settleWages } from './staffPay';
+import { settleWages, wageNotices } from './staffPay';
 import { passStaffStrain } from './staffCare';
 import { ageStaff, attendFamily, releaseAssignments, revealTraits, tutorHelp } from './staffAssign';
 import type { Army } from '../models/army';
@@ -2382,7 +2382,9 @@ export function processSeason(state: GameState): {
   const traitNews = [...(s.pendingTraitReports ?? []), ...traitReports];
   s = { ...s, pendingTraitReports: [] };
   // Staff lost or unpaid, and what has come clear about one, are told first, so
-  // that no long season buries it.
-  events.unshift(...departed, ...pay.notices, ...revealed.notices);
+  // that no long season buries it. One who has died or retired since the wages
+  // fell due is not also told of as unpaid.
+  const unpaid = pay.stayed.filter(p => rested.staff.some(x => x.id === p.id));
+  events.unshift(...departed, ...wageNotices(pay.gone, unpaid), ...revealed.notices);
   return { nextState: s, events, blockResults: spent.results, censors: census.reports, traits: traitNews, staffPay };
 }

@@ -7,14 +7,12 @@
 import type { Character } from '../models/character';
 import type { HouseholdRoleId, Staff } from '../models/staff';
 import { BALANCE } from '../data/balance';
-import { STAFF_ROLES, type StaffRoleDef } from '../data/staffRoles';
 import { effectiveSkill } from './skillEngine';
 import { getTrait, hasHiddenTrait } from './traitEngine';
 import type { RngFn } from '../utils/seededRng';
 import { houseSpymaster } from './spymasterEngine';
+import { roleNoun, staffRole } from './staffRoleLookup';
 import { chanceAtAge, isYoung, rollsDead } from './inheritanceEngine';
-
-export const staffRole = (id: HouseholdRoleId): StaffRoleDef | undefined => STAFF_ROLES.find(r => r.id === id);
 
 /** Each relative with the staff who serve them (the spymaster, who serves the
  *  house, going with the pater), which is how a skill bonus
@@ -64,8 +62,7 @@ export function ageStaff(staff: Staff[], rng: RngFn): { staff: Staff[]; notices:
     const how = rollsDead(older, rng) ? 'died'
       : rng() < chanceAtAge(BALANCE.staff.retirementByAge, older.age) ? 'retired' : null;
     if (!how) return [older];
-    const role = staffRole(person.role)!.name.toLowerCase();
-    notices.push(`${person.name}, your ${role}, has ${how}, aged ${older.age}. The place is free.`);
+    notices.push(`${person.name}, your ${roleNoun(person.role)}, has ${how}, aged ${older.age}. The place is free.`);
     return [];
   });
   return { staff: kept, notices };

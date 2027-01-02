@@ -76,6 +76,19 @@ describe('the yearly rollover', () => {
     expect(reports.join()).toMatch(/Ursus, your bodyguard, has (retired|died)/);
   });
 
+  it('says nothing of unpaid wages for one who goes the same season', () => {
+    useGameStore.setState({ staff: [member({ age: 90, wage: 100_000 })] });
+    for (let i = 0; i < 4 && store().staff.length; i++) {
+      useGameStore.setState({ staff: store().staff.map(s => ({ ...s, wageState: undefined })) });
+      endYears(1);
+    }
+    expect(store().staff).toEqual([]);
+    const report = store().lastSeasonLedger!.headlines.join();
+    expect(report).toMatch(/Ursus, your bodyguard, has (retired|died)/);
+    expect(report).not.toContain('unpaid');
+    expect(report).not.toContain('will go unless paid');
+  });
+
   it('ages the hired by one in four seasons', () => {
     useGameStore.setState({ staff: [member()] });
     endYears(4);
