@@ -5,7 +5,7 @@
 // is accepted and deliberately changes nothing.
 
 import { getCityDefinition } from '../data/cityDefinitions';
-import { changeLoyaltyOf, changeRegard } from './loyaltyEngine';
+import { changeLoyalty, changeLoyaltyOf, changeRegard } from './loyaltyEngine';
 import { MAMERTINE_QUESTION_ID, MAMERTINE_QUESTION_NAME } from '../data/senateDebate';
 import { debateTally } from './senateDebateEngine';
 import { failedThisYear, sideFixed } from './assemblyEngine';
@@ -32,7 +32,11 @@ import { addObligation, settleObligation } from './relationshipEngine';
 import { tokenizeSegment } from './effectTokens';
 import type { EffectToken, TokenForm } from './effectTokens';
 import { BALANCE } from '../data/balance';
-import { changeTrait, describeTraitChange, findPerson } from './traitEngine';
+import { changeTrait, describeTraitChange, findPerson, knownChanges } from './traitEngine';
+import { attendFamily, revealHidden } from './staffAssign';
+import { offeredStaff, takeRole } from './staffJoin';
+import { STAFF_ROLES } from '../data/staffRoles';
+import type { HouseholdRoleId, Staff } from '../models/staff';
 import { changeStrain } from './strainEngine';
 import { moveKnowledge } from './personalAmbitionEngine';
 import { actedFor } from './ambitionActEngine';
@@ -61,7 +65,10 @@ interface EffectContext extends ApplyEffectOptions {
 
 /** What an argument names, for the content lint to resolve. Not checked at
  *  runtime: successor leaders and the like have generated ids. */
-export type EffectRef = 'event' | 'leader' | 'city' | 'enemy' | 'client' | 'character' | 'person' | 'trait';
+export type EffectRef =
+  | 'event' | 'leader' | 'city' | 'enemy' | 'client' | 'character' | 'person' | 'trait'
+  /** One of the household staff, and a relative or one of them. */
+  | 'staff' | 'loyal';
 
 export interface ParamSpec {
   name: string;
@@ -204,22 +211,38 @@ function updateLeader(
   }));
 }
 
-/** The relatives and leaders as earlier segments have left them. */
-const peopleOf = ({ state, patch }: EffectContext) =>
-  ({ family: patch.family ?? state.family, clans: patch.clans ?? state.clans });
+/** The relatives, leaders and staff as earlier segments have left them. */
+const peopleOf = ({ state, patch }: EffectContext) => ({
+  family: patch.family ?? state.family, clans: patch.clans ?? state.clans, staff: patch.staff ?? state.staff,
+});
 
-/** Writes one of them back, whichever he is. */
-function replacePerson(ctx: EffectContext, person: Character | ClanLeader) {
-  const { family } = peopleOf(ctx);
+/** The member of staff named by id or by the role they hold. */
+const staffNamed = (ctx: EffectContext, who: string) => findPerson({ staff: peopleOf(ctx).staff }, who) as Staff | undefined;
+
+/** Writes the staff, and hands each relative those who now serve them. */
+function putStaff(ctx: EffectContext, staff: Staff[]) {
+  ctx.patch.staff = staff;
+  ctx.patch.family = attendFamily(peopleOf(ctx).family, staff);
+}
+
+function replaceStaff(ctx: EffectContext, person: Staff) {
+  putStaff(ctx, peopleOf(ctx).staff.map(s => (s.id === person.id ? person : s)));
+}
+
+/** Writes one of them back, whichever they are. */
+function replacePerson(ctx: EffectContext, person: Character | ClanLeader | Staff) {
+  const { family, staff } = peopleOf(ctx);
   if (family.some(c => c.id === person.id)) {
     ctx.patch.family = family.map(c => (c.id === person.id ? person as Character : c));
+  } else if (staff?.some(s => s.id === person.id)) {
+    replaceStaff(ctx, person as Staff);
   } else {
     updateLeader(ctx, person.id, () => person as ClanLeader);
   }
 }
 
-/** Gives or takes a trait, for a relative ('pater' included) or a clan leader,
- *  and notes it for the season ledger. */
+/** Gives or takes a trait, for a relative ('pater' included), a clan leader or
+ *  one of the staff, and notes it for the season ledger. */
 function traitToken(change: 'gain' | 'lose'): EffectTokenSpec {
   return colon([text('who', 'person'), text('traitId', 'trait')], (ctx, [who, traitId]) => {
     const { state, patch, reason } = ctx;
@@ -232,7 +255,7 @@ function traitToken(change: 'gain' | 'lose'): EffectTokenSpec {
     replacePerson(ctx, person);
     patch.pendingTraitReports = [
       ...(patch.pendingTraitReports ?? state.pendingTraitReports ?? []),
-      ...changes.map(c => describeTraitChange(target.name, c, reason)),
+      ...knownChanges(target, changes).map(c => describeTraitChange(target.name, c, reason)),
     ];
   });
 }
@@ -331,6 +354,35 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   // ambition:who:±N — steps of knowledge; a relative or a clan leader.
   ambition: ambitionToken,
 
+  // ── Household staff ───────────────────────────────────────────────────────
+  // hireStaff:role:name — a named newcomer takes the role, and whoever held it
+  // goes. The card says so before the choice is made.
+  hireStaff: colon(
+    [oneOf('role', STAFF_ROLES.map(r => r.id)), text('name')],
+    (ctx, [role, name]) => {
+      const now = { ...ctx.state, ...ctx.patch } as GameState;
+      const newcomer = offeredStaff(now, role as HouseholdRoleId, name);
+      putStaff(ctx, takeRole(now, newcomer, true)!.staff);
+    },
+  ),
+  // dismissStaff:who — a household role, or a cast member of staff.
+  dismissStaff: colon([text('who', 'staff')], (ctx, [who]) => {
+    const person = staffNamed(ctx, who);
+    if (person) putStaff(ctx, peopleOf(ctx).staff.filter(s => s !== person));
+  }),
+  // revealTrait:who — what was not clear about one of the staff comes out.
+  revealTrait: colon([text('who', 'staff')], (ctx, [who]) => {
+    const person = staffNamed(ctx, who);
+    if (!person) return;
+    const revealed = revealHidden(person);
+    if (!revealed.notices.length) return;
+    replaceStaff(ctx, revealed.person);
+    ctx.patch.pendingTraitReports = [
+      ...(ctx.patch.pendingTraitReports ?? ctx.state.pendingTraitReports ?? []),
+      ...revealed.notices,
+    ];
+  }),
+
   // ── Cadet branch ──────────────────────────────────────────────────────────
   cadetStanding: delta(({ state, patch }, amount) => {
     const cadet = patch.cadetBranch ?? state.cadetBranch;
@@ -413,8 +465,14 @@ export const EFFECT_TOKENS: Record<string, EffectTokenSpec> = {
   loseClient: colon([text('clientId', 'client')], ({ patch }, [clientId]) => {
     patch._removeClient = clientId;
   }),
-  // loyalty:characterId:±N — a relative's; the pater has none.
-  loyalty: colon([text('characterId', 'character'), int('delta')], ({ state, patch, reason }, [id, amount]) => {
+  // loyalty:who:±N — a relative's or one of the staff's; the pater has none.
+  loyalty: colon([text('who', 'loyal'), int('delta')], (ctx, [id, amount]) => {
+    const { state, patch, reason } = ctx;
+    const member = staffNamed(ctx, id);
+    if (member) {
+      replaceStaff(ctx, changeLoyalty(member, parseInt(amount, 10), reason ?? 'Events', state.turnNumber));
+      return;
+    }
     patch.family = changeLoyaltyOf(
       patch.family ?? state.family, id, parseInt(amount, 10), reason ?? 'Events', state.turnNumber,
     );

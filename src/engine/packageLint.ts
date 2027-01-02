@@ -19,6 +19,8 @@ import { CITY_EVENT_TOKEN, isCityEvent, splitCityEffect } from './cityEventToken
 import { CODE_EVENTS } from '../data/codeEvents';
 import type { CodeEvent } from '../data/codeEvents';
 import { DAY_OPTION_IDS } from '../data/dayBlocks';
+import { STAFF_ROLES } from '../data/staffRoles';
+import type { HouseholdRoleId } from '../models/staff';
 
 export interface LintRefs {
   /** What each kind of effect argument may name. */
@@ -30,8 +32,10 @@ export interface LintRefs {
 const PLACEHOLDER = /\{(\w+)\}/g;
 /** Which kind of effect argument each kind of cast member can stand in for. */
 const ROLE_REFS: Record<CastRole['from'], EffectRef[]> = {
-  family: ['character', 'person'], client: ['client'], leader: ['leader', 'person'],
+  family: ['character', 'person', 'loyal'], client: ['client'], leader: ['leader', 'person'],
+  staff: ['staff', 'person', 'loyal'],
 };
+const REF_NOUNS: Partial<Record<EffectRef, string>> = { loyal: 'character', staff: 'member of staff' };
 
 /** Unknown tokens, bad arguments and references to things that don't exist.
  *  `roles` are the cast a package may name as {role}. */
@@ -50,13 +54,15 @@ export function lintEffectString(
       if (!param.ref || value === undefined) return;
       const role = value.match(/^\{(\w+)\}$/)?.[1];
       if (role === undefined) {
-        if (!refs[param.ref].has(value)) problems.push(`${where}: '${segment}': no such ${param.ref} '${value}'`);
+        if (!refs[param.ref].has(value)) {
+          problems.push(`${where}: '${segment}': no such ${REF_NOUNS[param.ref] ?? param.ref} '${value}'`);
+        }
         return;
       }
       // An undeclared role is reported with the other unfilled roles.
       const from = roles.find(r => r.role === role)?.from;
       if (from && !ROLE_REFS[from].includes(param.ref)) {
-        problems.push(`${where}: '${segment}': '${role}' is a ${from} role, not a ${param.ref}`);
+        problems.push(`${where}: '${segment}': '${role}' is a ${from} role, not a ${REF_NOUNS[param.ref] ?? param.ref}`);
       }
     });
   }
@@ -71,6 +77,7 @@ const clientType = z.enum(['muscle', 'publicSupport', 'votingSway']);
 const track = z.enum(['war', 'unrest', 'constitution', 'economy']);
 const obj = <T extends z.ZodRawShape>(shape: T) => z.object(shape).strict();
 const loyaltyStageName = z.enum(LOYALTY_STAGES as [LoyaltyStage, ...LoyaltyStage[]]);
+const staffRoleId = z.enum(STAFF_ROLES.map(r => r.id) as [HouseholdRoleId, ...HouseholdRoleId[]]);
 const traitId = z.string().refine(id => !!getTrait(id), id => ({ message: `no such trait '${id}'` }));
 
 const condition = z.discriminatedUnion('type', [
@@ -98,6 +105,7 @@ const condition = z.discriminatedUnion('type', [
     type: z.literal('loyalty'), stage: loyaltyStageName,
     orWorse: z.boolean().optional(), who: z.string().min(1).optional(),
   }),
+  obj({ type: z.literal('staff'), role: staffRoleId, filled: z.boolean() }),
 ]);
 
 const caseValue = z.union([z.boolean(), z.number(), z.string()]);
@@ -159,6 +167,10 @@ const castRole = z.discriminatedUnion('from', [
   obj({ role, from: z.literal('client'), clientType: clientType.optional() }),
   obj({
     role, from: z.literal('leader'), minRelationship: z.number().optional(), maxRelationship: z.number().optional(),
+    trait: traitId.optional(), withoutTrait: traitId.optional(),
+  }),
+  obj({
+    role, from: z.literal('staff'), staffRole: staffRoleId.optional(), loyalty: loyaltyStageName.optional(),
     trait: traitId.optional(), withoutTrait: traitId.optional(),
   }),
 ]);
@@ -370,6 +382,35 @@ function lintCityEvent(pkg: EventPackage, cities: Set<string>): string[] {
   return problems;
 }
 
+/** The cast staff an outcome sends away: dismissed by name or by role, or
+ *  replaced by a newcomer. */
+function sentAway(effects: string, cast: CastRole[]): string[] {
+  const staff = cast.flatMap(r => (r.from === 'staff' ? [r] : []));
+  return splitEffect(effects).flatMap(segment => {
+    const [name, who] = segment.split(':');
+    if (name !== 'dismissStaff' && name !== 'hireStaff') return [];
+    return staff.filter(r => who === `{${r.role}}` || who === r.staffRole).map(r => r.role);
+  });
+}
+
+/** No later card may go on with someone the choice has sent away; their parting
+ *  belongs in the outcome's text. */
+function lintDepartures(pkg: EventPackage): string[] {
+  const cards = new Map(pkg.cards.map(c => [c.id, c]));
+  return pkg.cards.flatMap(card => card.choices.flatMap(c => [c.success, c.failure].flatMap(out => {
+    const gone = sentAway(out?.effects ?? '', pkg.cast ?? []);
+    if (!gone.length || out?.next === undefined) return [];
+    const later = new Set([out.next]);
+    for (const id of later) {
+      const next = cards.get(id);
+      if (next) links(next).forEach(link => later.add(link));
+    }
+    const text = JSON.stringify([...later].map(id => cards.get(id)));
+    return gone.filter(role => text.includes(`{${role}}`))
+      .map(role => `${pkg.id} › ${card.id} › ${c.id}: a later card goes on with '${role}', who has been sent away`);
+  })));
+}
+
 /** An attack falls on the pater or a cast relative, who may have a bodyguard. A
  *  fixed check would take no account of one. */
 function lintAttack(pkg: EventPackage): string[] {
@@ -384,16 +425,18 @@ function lintAttack(pkg: EventPackage): string[] {
   ];
 }
 
-/** A trait or strain condition may only ask about 'pater' or, on a card, a cast relative
- *  or leader; a loyalty condition only about a cast relative. The event's own
- *  conditions are read before anyone is cast. */
+/** A trait or strain condition may only ask about 'pater', a household role or,
+ *  on a card, a cast relative, leader or member of staff; a loyalty condition not
+ *  about the pater or a leader. The event's own conditions are read before anyone
+ *  is cast. */
 function lintWho(pkg: EventPackage): string[] {
   const roles = (pkg.cast ?? []).filter(r => r.from !== 'client').map(r => r.role);
-  const relatives = (pkg.cast ?? []).filter(r => r.from === 'family').map(r => r.role);
+  const loyal = (pkg.cast ?? []).filter(r => r.from === 'family' || r.from === 'staff').map(r => r.role);
+  const household: string[] = STAFF_ROLES.map(r => r.id);
   const check = (where: string, condition: PackageCondition, onCard: boolean) => {
     if (condition.type !== 'trait' && condition.type !== 'strain' && condition.type !== 'loyalty') return [];
-    const cast = !onCard ? [] : condition.type === 'loyalty' ? relatives : roles;
-    const allowed = condition.type === 'loyalty' ? cast : ['pater', ...cast];
+    const cast = !onCard ? [] : condition.type === 'loyalty' ? loyal : roles;
+    const allowed = [...(condition.type === 'loyalty' ? [] : ['pater']), ...household, ...cast];
     return condition.who !== undefined && !allowed.includes(condition.who)
       ? [`${where}: a ${condition.type} condition cannot ask about '${condition.who}'`] : [];
   };
@@ -453,6 +496,7 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
 
   problems.push(...lintWho(pkg));
   problems.push(...lintAttack(pkg));
+  problems.push(...lintDepartures(pkg));
   problems.push(...lintCaseFile(pkg));
   problems.push(...lintCityEvent(pkg, refs.effects.city));
 

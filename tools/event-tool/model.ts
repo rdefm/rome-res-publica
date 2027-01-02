@@ -16,6 +16,9 @@ import type { EventCondition } from '../../src/models/event';
 import { TRAIT_DEFINITIONS } from '../../src/data/traits';
 import { getTrait } from '../../src/engine/traitEngine';
 import { BALANCE } from '../../src/data/balance';
+import { STAFF_ROLES } from '../../src/data/staffRoles';
+import { roleNoun } from '../../src/engine/staffRoleLookup';
+import type { HouseholdRoleId } from '../../src/models/staff';
 
 /** A name for a new event's file. */
 export const NEW_FILE_NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -302,6 +305,9 @@ export function describeEffect(segment: string, name: (id: string) => string): s
   if (token === 'strain') return `${name(who)} strain ${second}`;
   if (token === 'loyalty') return `${name(who)} loyalty ${second}`;
   if (token === 'ambition') return `${name(who)} ambition knowledge ${second}`;
+  if (token === 'hireStaff') return `Hire ${second} as ${roleNoun(who as HouseholdRoleId)}`;
+  if (token === 'dismissStaff') return `${name(who)} is dismissed`;
+  if (token === 'revealTrait') return `${name(who)}: what was not clear comes out`;
   if (token === 'leaveHouse') return `${name(who)} leaves the house`;
   if (token === 'loseClient') return `${name(who)} stops being your client`;
   return segment;
@@ -316,18 +322,35 @@ export const changeLoyaltyEffect = (who: string, amount: number) => `loyalty:${w
 
 export const changeAmbitionEffect = (who: string, steps: number) => `ambition:${who}:${steps}`;
 
-/** The relative roles of this event: only relatives have loyalty. */
-export const loyaltyPeople = (pkg: EventPackage): Array<{ id: string; name: string }> =>
-  (pkg.cast ?? []).filter(r => r.from === 'family').map(r => ({ id: `{${r.role}}`, name: `{${r.role}} (cast)` }));
+/** Whoever holds a household role, as a person an effect can name. */
+const HOLDERS = STAFF_ROLES.map(r => ({ id: r.id as string, name: `The ${roleNoun(r.id)}` }));
+
+/** The relative and staff roles of this event, and the household roles: who has
+ *  loyalty. */
+export const loyaltyPeople = (pkg: EventPackage): Array<{ id: string; name: string }> => [
+  ...(pkg.cast ?? []).filter(r => r.from === 'family' || r.from === 'staff')
+    .map(r => ({ id: `{${r.role}}`, name: `{${r.role}} (cast)` })),
+  ...HOLDERS,
+];
+
+/** Whom of the household an effect can dismiss or reveal. */
+export const staffPeople = (pkg: EventPackage): Array<{ id: string; name: string }> => [
+  ...(pkg.cast ?? []).filter(r => r.from === 'staff').map(r => ({ id: `{${r.role}}`, name: `{${r.role}} (cast)` })),
+  ...HOLDERS,
+];
+
+export const hireStaffEffect = (role: string, name: string) => `hireStaff:${role}:${cleanReason(name)}`;
+export const dismissStaffEffect = (who: string) => `dismissStaff:${who}`;
+export const revealTraitEffect = (who: string) => `revealTrait:${who}`;
 
 /** Whose traits and strain this event can change or ask about: the paterfamilias, its
- *  relative and leader roles, and any clan leader. */
+ *  relative, leader and staff roles, the household roles and any clan leader. */
 export function eventPeople(
   pkg: EventPackage, leaders: Array<{ id: string; name: string }>,
 ): Array<{ id: string; name: string }> {
   const roles = (pkg.cast ?? []).filter(r => r.from !== 'client')
     .map(r => ({ id: `{${r.role}}`, name: `{${r.role}} (cast)` }));
-  return [{ id: 'pater', name: 'The paterfamilias' }, ...roles, ...leaders];
+  return [{ id: 'pater', name: 'The paterfamilias' }, ...roles, ...HOLDERS, ...leaders];
 }
 
 /** Who a favour can be with: any clan leader, or a leader role of this event. */
@@ -423,7 +446,8 @@ export const CONDITION_TYPES: Record<EventCondition['type'], string> = {
   dayChoice: 'The pater spent the day',
   trait: 'Someone has a trait',
   strain: 'Someone’s strain',
-  loyalty: 'A relative’s loyalty',
+  loyalty: 'A relative’s or staff member’s loyalty',
+  staff: 'A household role',
 };
 
 /** A filled-in condition of a kind, for the writer to change. */
@@ -446,6 +470,7 @@ export function newCondition(type: EventCondition['type']): EventCondition {
     trait: { type: 'trait', id: TRAIT_DEFINITIONS[0].id, equals: true },
     strain: { type: 'strain', op: 'gte', value: BALANCE.strain.warnAt },
     loyalty: { type: 'loyalty', stage: 'wavering', orWorse: true },
+    staff: { type: 'staff', role: 'steward', filled: true },
   };
   return all[type];
 }

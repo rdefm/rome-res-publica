@@ -1,22 +1,22 @@
 {
   "id": "evt-dom-tutor",
   "trigger": "season",
-  "conditions": [],
+  "conditions": [{ "type": "staff", "role": "tutor", "filled": false }],
   "weight": 4,
   "start": "start",
   "cards": [
     {
       "id": "start",
       "title": "A Greek Offers Lessons",
-      "body": "A Greek tutor named Philocrates presents himself at the door with letters of recommendation from a household two streets over and a proposal: while he is in Rome, and for a modest fee, he will give the youngest of the family an hour each morning in the Greek manner of arguing a case. Such lessons are still a curiosity here. He speaks well. He also, your steward notes quietly, speaks well of himself rather a lot.",
+      "body": "A Greek tutor named Philocrates presents himself at the door with letters of recommendation from a household two streets over and a proposal: for a fee now and a wage each season, he will join the household and give one of the young an hour each morning in the Greek manner of arguing a case. Such lessons are still a curiosity here. He speaks well. He also, your steward notes quietly, speaks well of himself rather a lot.",
       "image": "portrait-paterfamilias",
       "choices": [
         {
           "id": "engage-tutor",
-          "label": "Engage him for the season",
+          "label": "Engage him as the household’s tutor",
           "success": {
-            "text": "Philocrates turns out to be exactly as good as his letters claimed, once the self-regard is discounted for. The youngest of the household can now argue a point properly — an accomplishment the rest of the family finds considerably less charming than you do.",
-            "effects": "denarii-20|rhetoric+1"
+            "text": "Philocrates moves his scrolls in before you have finished agreeing. He is very likely as good as his letters claim, once the self-regard is discounted for. Choose his pupil from the Household in Domus.",
+            "effects": "denarii-20|hireStaff:tutor:Philocrates"
           }
         },
         {

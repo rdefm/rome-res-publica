@@ -89,6 +89,19 @@ export function releaseAssignments(
   return { staff: notices.length ? kept : staff, notices };
 }
 
+/** Brings out what could not be seen of one of the staff, with the lines that
+ *  tell it; none when nothing was hidden. */
+export function revealHidden(person: Staff): { person: Staff; notices: string[] } {
+  const notices: string[] = [];
+  const traits = person.traits.map(t => {
+    if (!t.hidden) return t;
+    notices.push(`Something about ${person.name} has come clear: they have the trait ${getTrait(t.id)?.name}.`);
+    const { hidden: _, ...known } = t;
+    return known;
+  });
+  return notices.length ? { person: { ...person, traits }, notices } : { person, notices };
+}
+
 /** Season's end. A trait that could not be seen may come out, and the player
  *  is told. */
 export function revealTraits(staff: Staff[], rng: RngFn): { staff: Staff[]; notices: string[] } {
@@ -99,15 +112,9 @@ export function revealTraits(staff: Staff[], rng: RngFn): { staff: Staff[]; noti
   const next = staff.map((person): Staff => {
     const chance = BALANCE.staff.hiddenRevealChance + (person === spymaster ? 0 : help);
     if (!hasHiddenTrait(person) || rng() >= chance) return person;
-    return {
-      ...person,
-      traits: person.traits.map(t => {
-        if (!t.hidden) return t;
-        notices.push(`Something about ${person.name} has come clear: they have the trait ${getTrait(t.id)?.name}.`);
-        const { hidden: _, ...known } = t;
-        return known;
-      }),
-    };
+    const revealed = revealHidden(person);
+    notices.push(...revealed.notices);
+    return revealed.person;
   });
   return { staff: notices.length ? next : staff, notices };
 }

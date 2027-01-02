@@ -12,7 +12,7 @@ import { fillCast } from './castEngine';
 import { furnishingsInUse } from './houseEngine';
 import { BALANCE } from '../data/balance';
 import { familyHolds } from './officeTerms';
-import { findPerson, traitIds } from './traitEngine';
+import { findPerson, knownTraits, traitIds } from './traitEngine';
 import type { EventCast } from '../models/event';
 
 // ─── Event check skill (July 2026 fixes, Chunk D) ────────────────────────────
@@ -140,17 +140,20 @@ export function evalCondition(cond: EventCondition, state: GameState, cast?: Eve
       return state.seasonPlan?.[cond.block]?.option === cond.option;
     }
     case 'trait':
-      return askedPeople(cond.who, state, cast).some(p => traitIds(p).includes(cond.id)) === cond.equals;
+      return askedPeople(cond.who, state, cast)
+        .some(p => traitIds({ traits: knownTraits(p.traits) }).includes(cond.id)) === cond.equals;
     case 'strain':
       return askedPeople(cond.who, state, cast).some(p => evalOp(p.strain ?? 0, cond.op, cond.value));
     case 'loyalty':
       return askedPeople(cond.who, state, cast).some(p => {
         // Clan leaders keep regard, and the pater has no loyalty.
-        if (!('loyalty' in p) || p.isPlayer) return false;
+        if (!('loyalty' in p) || ('isPlayer' in p && p.isPlayer)) return false;
         const at = LOYALTY_STAGES.indexOf(loyaltyStage(p.loyalty));
         const wanted = LOYALTY_STAGES.indexOf(cond.stage);
         return cond.orWorse ? at >= wanted : at === wanted;
       });
+    case 'staff':
+      return (state.staff ?? []).some(s => s.role === cond.role) === cond.filled;
   }
 }
 

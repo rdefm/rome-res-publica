@@ -15,7 +15,10 @@ import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
 import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { lawIdOf } from './lawEngine';
 import { splitEffect, tokenizeSegment } from './effectTokens';
-import { changeTrait, describeTraitChange, findPerson, getTrait } from './traitEngine';
+import { changeTrait, describeTraitChange, findPerson, getTrait, hasHiddenTrait, knownChanges } from './traitEngine';
+import { offeredStaff } from './staffJoin';
+import { roleNoun, staffRole } from './staffRoleLookup';
+import type { HouseholdRoleId } from '../models/staff';
 import { moveKnowledge } from './personalAmbitionEngine';
 import type { EffectToken } from './effectTokens';
 
@@ -50,7 +53,7 @@ const DELTA_LABELS: Record<string, string> = {
 };
 
 /** Whatever of the save the describer needs to put names to ids. */
-export type ImpactNames = Partial<Pick<GameState, 'clans' | 'family' | 'clients'>>;
+export type ImpactNames = Partial<Pick<GameState, 'clans' | 'family' | 'clients' | 'staff' | 'rngSeed'>>;
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -71,6 +74,11 @@ const BAD_WHEN_UP = new Set([
 export const toneOf = (amount: number, badWhenUp = false): Tone =>
   amount === 0 ? 'neutral' : (amount > 0) !== badWhenUp ? 'good' : 'bad';
 
+/** Tokens whose first argument can be a household role. */
+const ABOUT_A_PERSON = new Set([
+  'dismissStaff', 'revealTrait', 'loyalty', 'strain', 'ambition', 'addTrait', 'removeTrait',
+]);
+
 function toneOfToken({ form, name, args }: EffectToken): Tone {
   if (form === 'delta') return toneOf(parseInt(args[0], 10), BAD_WHEN_UP.has(name));
   const [a, b] = args;
@@ -84,7 +92,10 @@ function toneOfToken({ form, name, args }: EffectToken): Tone {
     case 'loseClient':
     case 'leaveHouse':
     case 'createLatentSecret':
+    case 'dismissStaff':
       return 'bad';
+    case 'hireStaff':
+      return 'good';
     case 'loyalty':
     case 'ambition':
     case 'leaderRel':
@@ -111,6 +122,8 @@ function toneOfToken({ form, name, args }: EffectToken): Tone {
  *  Bookkeeping tokens say nothing; no token is ever shown as written. Shared by
  *  bills, laws and event cards. */
 export function describeEffectLines(effectStr: string | undefined, names: ImpactNames = {}): EffectLine[] {
+  // Followed through the string, so that a later segment speaks of a newcomer.
+  let staff = names.staff;
   const leader = (id: string) =>
     names.clans?.flatMap(c => c.leaders).find(l => l.id === id)?.name ?? 'a clan leader';
   const person = (id: string) => names.family?.find(c => c.id === id)?.name ?? 'your kinsman';
@@ -118,12 +131,13 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
   const city = (id: string) => getCityDefinition(id)?.name ?? 'the city';
   /** One line for the trait, and one for any it pushes out. */
   const traitText = (who: string, traitId: string, gain: boolean) => {
-    const found = findPerson(names, who);
+    const found = findPerson({ ...names, staff }, who);
     const name = found?.name ?? (who === 'pater' ? 'The paterfamilias' : 'Your kinsman');
     const changes = found
       ? changeTrait(found, gain ? { gain: traitId, source: 'event' } : { lose: traitId }).changes
       : [{ traitId, change: gain ? 'gained' as const : 'lost' as const }];
-    return changes.map(c => describeTraitChange(name, c).replace(/\.$/, '')).join('; ') || null;
+    const told = found ? knownChanges(found, changes) : changes;
+    return told.map(c => describeTraitChange(name, c).replace(/\.$/, '')).join('; ') || null;
   };
 
   const describe = ({ form, name, args }: EffectToken): string | null => {
@@ -132,7 +146,29 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
       return label ? `${signed(parseInt(args[0], 10))} ${label}` : null;
     }
     const [a, b] = args;
+    // A household role nobody holds: nothing would happen to anyone.
+    if (staff && ABOUT_A_PERSON.has(name) && staffRole(a as HouseholdRoleId) && !staff.some(s => s.role === a)) return null;
+    const who = (id: string) => findPerson({ ...names, staff }, id);
     switch (name) {
+      case 'hireStaff': {
+        const role = a as HouseholdRoleId;
+        if (!staffRole(role)) return null;
+        const newcomer = offeredStaff({ rngSeed: names.rngSeed ?? 0, turnNumber: 0 }, role, b);
+        const old = staff?.find(s => s.role === role);
+        if (staff) staff = [...staff.filter(s => s !== old), newcomer];
+        const wage = names.rngSeed === undefined ? '' : `, ${newcomer.wage} ${MONEY.title} a season`;
+        return `${b} joins as your ${roleNoun(role)}${wage}${old ? `, replacing ${old.name}` : ''}`;
+      }
+      case 'dismissStaff': {
+        const person = findPerson({ staff }, a);
+        if (person) staff = staff!.filter(s => s !== person);
+        return `${person?.name ?? 'One of your staff'} is dismissed`;
+      }
+      case 'revealTrait': {
+        const person = findPerson({ staff }, a);
+        if (person && !hasHiddenTrait(person)) return null;
+        return `You learn what was not clear about ${person?.name ?? 'one of your staff'}`;
+      }
       case 'setFlag':
         if (b === 'false') return null;
         if (a === 'messanaJoinsRome') return 'Messana joins Rome';
@@ -149,14 +185,14 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
       case 'addTrait': return traitText(a, b, true);
       case 'removeTrait': return traitText(a, b, false);
       case 'strain': {
-        const name = findPerson(names, a)?.name ?? (a === 'pater' ? 'the paterfamilias' : 'your kinsman');
+        const name = who(a)?.name ?? (a === 'pater' ? 'the paterfamilias' : 'your kinsman');
         return `${signed(parseInt(b, 10))} strain for ${name}`;
       }
       case 'leaveHouse': return `${capitalize(person(a))} leaves the house for good`;
-      case 'loyalty': return `${signed(parseInt(b, 10))} loyalty from ${person(a)}`;
+      case 'loyalty': return `${signed(parseInt(b, 10))} loyalty from ${who(a)?.name ?? 'your kinsman'}`;
       case 'ambition': {
         // Says only that knowledge moves, never what the ambition is.
-        const found = findPerson(names, a);
+        const found = who(a);
         const steps = parseInt(b, 10);
         if (found && !moveKnowledge(found, steps).notice) return null;
         const name = found?.name ?? 'your kinsman';

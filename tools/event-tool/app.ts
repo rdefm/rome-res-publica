@@ -2,6 +2,8 @@
 // `change`, which keeps the undo history.
 
 import { LOYALTY_STAGE_NAMES } from '../../src/engine/loyaltyEngine';
+import { STAFF_ROLES } from '../../src/data/staffRoles';
+import type { HouseholdRoleId } from '../../src/models/staff';
 import { COLORS } from '../../src/utils/theme';
 import { STARTING_CLANS } from '../../src/data/startingClans';
 import { OFFICES, TRIBUNE_OFFICE } from '../../src/data/offices';
@@ -28,7 +30,7 @@ import { checkPackage } from './check';
 import {
   NEW_FILE_NAME, SETTLEMENTS, addCard, addEffect, cardOfProblem, deleteCard, describeEffect, favourPeople, flowOf, formatPackage, freeId,
   newPackage, plainProblem, removeEffect, CONDITION_TYPES, newCondition, renameCard, setDinnerFavour, settleFavour, winFavour,
-  changeTraitEffect, changeStrainEffect, changeLoyaltyEffect, changeAmbitionEffect, loyaltyPeople, eventPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
+  changeTraitEffect, changeStrainEffect, changeLoyaltyEffect, staffPeople, hireStaffEffect, dismissStaffEffect, revealTraitEffect, changeAmbitionEffect, loyaltyPeople, eventPeople, addStateVar, deleteStateVar, newStateChange, newStateCondition, previewCaseState, renameStateVar, retypeStateVar,
 } from './model';
 import type { Settlement } from './model';
 import { publishEvent, saveDraft } from './files';
@@ -108,6 +110,7 @@ const CRISES: Array<[string, string]> = CRISIS_TRACKS.map(t => [t, t]);
 const OFFICE_OPTIONS: Array<[string, string]> = [...OFFICES, TRIBUNE_OFFICE].map(o => [o.id, o.name]);
 const ASSET_OPTIONS: Array<[string, string]> = ALL_ASSET_DEFINITIONS.map(a => [a.id, a.name]);
 const FURNISHING_OPTIONS: Array<[string, string]> = HOUSE_FURNISHINGS.map(f => [f.id, f.name]);
+const STAFF_ROLE_OPTIONS: Array<[string, string]> = STAFF_ROLES.map(r => [r.id, r.name]);
 const CITY_OPTIONS: Array<[string, string]> = ALL_CITIES.map(c => [c.id, c.name]);
 const BLOCK_OPTIONS: Array<[string, string]> = DAY_BLOCKS.map(b => [b.id, b.label]);
 const DAY_OPTIONS: Array<[string, string]> = Object.entries(DAY_OPTION_TITLES)
@@ -154,7 +157,8 @@ function whoSelect(
 ): HTMLElement {
   const roles = (open!.pkg.cast ?? []).filter(r => r.from !== 'client').map(r => r.role);
   return select(`${key}.who`, c.who ?? '', [['', 'anyone in the house'], ['pater', 'the paterfamilias'],
-    ...roles.map(r => [r, `{${r}}`] as [string, string])],
+    ...roles.map(r => [r, `{${r}}`] as [string, string]),
+    ...STAFF_ROLE_OPTIONS.map(([id, name]) => [id, `the ${name.toLowerCase()}`] as [string, string])],
   who => {
     const { who: _was, ...rest } = c;
     set(who ? { ...rest, who } : rest);
@@ -210,6 +214,11 @@ function conditionEditor(
         select(`${key}.equals`, String(c.equals), [['true', 'is there'], ['false', 'is not there']],
           v => set({ ...c, equals: v === 'true' }))];
       case 'dayChoice': return [pick('block', BLOCK_OPTIONS), pick('option', DAY_OPTIONS)];
+      case 'staff': return [
+        pick('role', STAFF_ROLE_OPTIONS),
+        select(`${key}.filled`, String(c.filled), [['true', 'is filled'], ['false', 'is empty']],
+          v => set({ ...c, filled: v === 'true' })),
+      ];
       case 'trait': return [
         whoSelect(key, c, set),
         select(`${key}.equals`, String(c.equals), [['true', 'has'], ['false', 'does not have']],
@@ -219,7 +228,7 @@ function conditionEditor(
       case 'strain': return [whoSelect(key, c, set), pick('op', OPERATORS), amount()];
       case 'loyalty': return [
         select(`${key}.who`, c.who ?? '',
-          [['', 'any relative'], ...loyaltyPeople(open!.pkg).map(p => [p.id.slice(1, -1), p.id] as [string, string])],
+          [['', 'any relative'], ...loyaltyPeople(open!.pkg).map(p => [p.id.replace(/[{}]/g, ''), p.name] as [string, string])],
           who => {
             const { who: _was, ...rest } = c;
             set(who ? { ...rest, who } : rest);
@@ -247,6 +256,7 @@ function fits(role: CastRole): string {
         family: state.family.filter(c => !taken.has(c.id)),
         clients: state.clients.filter(c => !taken.has(c.id)),
         clans: state.clans.map(clan => ({ ...clan, leaders: clan.leaders.filter(l => !taken.has(l.id)) })),
+        staff: state.staff.filter(s => !taken.has(s.id)),
       } as GameState;
       const member = fillCast([role], without, () => 0)?.[role.role];
       if (!member) break;
@@ -274,6 +284,15 @@ function castLimits(key: string, role: CastRole, set: (role: CastRole) => void):
   const byTrait = el('div', { className: 'row' },
     traits('trait', 'Who has the trait', role.trait),
     traits('withoutTrait', 'and does not have', role.withoutTrait));
+  const loyalty = (value: string | undefined) =>
+    field('Loyalty this bad or worse', select(`${key}.loyalty`, value ?? '',
+      [['', 'any'], ...Object.entries(LOYALTY_STAGE_NAMES)], v => limit('loyalty', v || undefined)));
+  if (role.from === 'staff') {
+    return [el('div', { className: 'row' },
+      field('Holding the role', select(`${key}.staffRole`, role.staffRole ?? '',
+        [['', 'any'], ...STAFF_ROLE_OPTIONS], v => limit('staffRole', v || undefined))),
+      loyalty(role.loyalty)), byTrait];
+  }
   if (role.from === 'leader') {
     return [el('div', { className: 'row' },
       number('minRelationship', 'Regard for you at least (−100 to 100)', role.minRelationship),
@@ -288,8 +307,7 @@ function castLimits(key: string, role: CastRole, set: (role: CastRole) => void):
     el('div', { className: 'row' },
       number('minAge', 'Age at least', role.minAge),
       number('maxAge', 'and at most', role.maxAge),
-      field('Loyalty this bad or worse', select(`${key}.loyalty`, role.loyalty ?? '',
-        [['', 'any'], ...Object.entries(LOYALTY_STAGE_NAMES)], v => limit('loyalty', v || undefined)))),
+      loyalty(role.loyalty)),
     byTrait,
   ];
 }
@@ -318,8 +336,11 @@ const otherIds = () => events.filter(e => e.live && e.name !== open?.name).map(e
 const problems = () => (open ? checkPackage(open.pkg, otherIds(), images, open.publishedId) : []);
 const TRAIT_OPTIONS: Array<[string, string]> = TRAIT_DEFINITIONS.map(t => [t.id, t.name]);
 
-const personName = (id: string) =>
-  (id === 'pater' ? 'The paterfamilias' : LEADERS.find(l => l.id === id)?.name ?? id);
+const personName = (id: string) => {
+  const holder = STAFF_ROLES.find(r => r.id === id);
+  if (holder) return `The ${holder.name.toLowerCase()}`;
+  return id === 'pater' ? 'The paterfamilias' : LEADERS.find(l => l.id === id)?.name ?? id;
+};
 
 async function reload() {
   const state = await loadState();
@@ -557,10 +578,41 @@ function strainForm(key: string, out: Outcome) {
     }, { className: 'small' }));
 }
 
-/** Writes loyalty effects, for the event's relatives. */
+/** Writes effects on the household staff. */
+function staffForm(key: string, out: Outcome) {
+  const id = `${cardId}.${key}.staff`;
+  const form = forms.get(id) ?? { role: '', name: '', who: '' };
+  forms.set(id, form);
+  const add = (effect: string) => change(() => {
+    addEffect(out, effect);
+    forms.delete(id);
+  });
+  const act = (label: string, effect: (who: string) => string) => button(label, () => {
+    if (!form.who) return alert('Choose whom.');
+    add(effect(form.who));
+  }, { className: 'small' });
+  const people = staffPeople(open!.pkg).map(p => [p.id, p.name] as [string, string]);
+  return [
+    el('div', { className: 'row' },
+      select(`${key}.hrole`, form.role, [['', 'which role?'], ...STAFF_ROLE_OPTIONS], v => { form.role = v; }),
+      el('input', {
+        placeholder: 'name of the newcomer', value: form.name, 'data-key': `${key}.hname`,
+        oninput: (e: any) => { form.name = e.target.value; },
+      }),
+      button('Hire', () => {
+        if (!form.role || !form.name.trim()) return alert('Choose a role and give a name.');
+        add(hireStaffEffect(form.role, form.name));
+      }, { className: 'small' })),
+    el('div', { className: 'row' },
+      select(`${key}.dwho`, form.who, [['', 'who of the household?'], ...people], v => { form.who = v; }),
+      act('Dismiss', dismissStaffEffect),
+      act('Bring out a hidden trait', revealTraitEffect)),
+  ];
+}
+
+/** Writes loyalty effects, for the event's relatives and the staff. */
 function loyaltyForm(key: string, out: Outcome) {
   const roles = loyaltyPeople(open!.pkg);
-  if (!roles.length) return null;
   const id = `${cardId}.${key}.loyalty`;
   const form = forms.get(id) ?? { who: '', amount: '-10' };
   forms.set(id, form);
@@ -646,6 +698,7 @@ function outcomeEditor(key: string, title: string, out: Outcome) {
     traitForm(key, out),
     strainForm(key, out),
     loyaltyForm(key, out),
+    staffForm(key, out),
     ambitionForm(key, out),
     stateChanges(key, out),
     el('div', { className: 'row' },
@@ -958,7 +1011,7 @@ function eventEditor(pkg: EventPackage) {
         el('div', { className: 'row' },
           field('Role', input(`cast${i}.role`, role.role, v => change(() => { role.role = v.trim(); }))),
           field('Filled by', select(`cast${i}.from`, role.from,
-            [['family', 'Family'], ['client', 'A client'], ['leader', 'A clan leader']],
+            [['family', 'Family'], ['client', 'A client'], ['leader', 'A clan leader'], ['staff', 'Household staff']],
             v => change(() => { cast[i] = { role: role.role, from: v } as CastRole; }))),
           button('×', () => change(() => {
             cast.splice(i, 1);
@@ -1096,7 +1149,7 @@ function wholeState(pkg: EventPackage) {
     el('div', { className: 'row' },
       startNumber('Pater’s strain', 'st.strain', setup.strain, 0, strain => set({ strain })),
       startNumber('Everyone else’s strain', 'st.others', setup.otherStrain, 0, otherStrain => set({ otherStrain })),
-      startNumber('Relatives’ loyalty', 'st.loyalty', setup.loyalty, 100, loyalty => set({ loyalty })),
+      startNumber('Relatives’ and staff loyalty', 'st.loyalty', setup.loyalty, 100, loyalty => set({ loyalty })),
       startNumber('Seasons ill', 'st.ill', setup.illSeasons, 0, illSeasons => set({ illSeasons }))),
     field('Office held', select('st.office', setup.office ?? '', [['', 'none'], ...OFFICE_OPTIONS],
       v => set({ office: v || undefined }))),
@@ -1108,6 +1161,13 @@ function wholeState(pkg: EventPackage) {
         v => set({ day: { ...setup.day, [b.id]: v || undefined } }))))),
     field(`Flags set, separated by commas${flags.length ? ` (this event reads: ${flags.join(', ')})` : ''}`,
       input('st.flags', setup.flags?.join(', '), v => set({ flags: listOf(v) }))),
+    el('div', { className: 'row' }, el('span', {}, 'Household staff: '), STAFF_ROLE_OPTIONS.map(([id, label]) =>
+      checkbox(label, setup.staff?.includes(id as HouseholdRoleId) ?? false, on => {
+        const others = (setup.staff ?? []).filter(r => r !== id);
+        set({ staff: on ? [...others, id as HouseholdRoleId] : others });
+      }))),
+    field('Trait every member of staff has', select('st.staffTrait', setup.staffTrait ?? '',
+      [['', 'none'], ...TRAIT_OPTIONS], v => set({ staffTrait: v || undefined }))),
     group('Assets owned',
       (setup.assets ?? []).map(id => el('div', { className: 'row' },
         el('span', {}, ASSET_OPTIONS.find(a => a[0] === id)?.[1] ?? id),

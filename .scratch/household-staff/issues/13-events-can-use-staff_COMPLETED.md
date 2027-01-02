@@ -12,14 +12,14 @@
 
 Prove it on a real event: engaging the tutor in the existing tutor event can now hire him.
 
-- [ ] Each new condition, casting rule and effect works in play from a fixed seed
-- [ ] An event whose cast member has left or died does not go on with them
-- [ ] Hiring into a filled role says who is replaced before the player chooses
-- [ ] The choice-impact text, content check and event tool handle all of them
-- [ ] Engaging the tutor in his event puts him in the household
-- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
-- [ ] A save made before this ticket still loads; new save fields are in the schema
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Each new condition, casting rule and effect works in play from a fixed seed
+- [x] An event whose cast member has left or died does not go on with them
+- [x] Hiring into a filled role says who is replaced before the player chooses
+- [x] The choice-impact text, content check and event tool handle all of them
+- [x] Engaging the tutor in his event puts him in the household
+- [x] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [x] A save made before this ticket still loads; new save fields are in the schema
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
 
 **From ticket 06:** the store refreshes each relative's `attendants` on every write. An effect that hires, dismisses or changes staff and then reads a relative's skill in the same pass, before the write, must call `staffAssign.attendFamily` itself.
 

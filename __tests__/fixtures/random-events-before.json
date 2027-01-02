@@ -245,10 +245,10 @@
   }
  },
  "evt-dom-tutor": {
-  "conditions": [],
+  "conditions": [{ "type": "staff", "role": "tutor", "filled": false }],
   "weight": 4,
   "choices": {
-   "engage-tutor": "||denarii-20|rhetoric+1||",
+   "engage-tutor": "||denarii-20|hireStaff:tutor:Philocrates||",
    "decline-tutor": "||||"
   }
  },

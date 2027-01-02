@@ -14,6 +14,11 @@ import type { BlockId, DayOptionId } from '../../src/models/day';
 import type { Client, ClientType } from '../../src/models/client';
 import type { EventPackage } from '../../src/models/eventPackage';
 import type { EventCast } from '../../src/models/event';
+import type { HouseholdRoleId } from '../../src/models/staff';
+import { offeredStaff } from '../../src/engine/staffJoin';
+import { staffRole } from '../../src/engine/staffRoleLookup';
+import { STAFF_ROLES } from '../../src/data/staffRoles';
+import { heldTraits } from '../../src/engine/traitEngine';
 
 export const FAMILIES = { standard: 'Brutii', sergii: 'Sergii' } as const;
 export type FamilyId = keyof typeof FAMILIES;
@@ -51,8 +56,12 @@ export interface SampleOptions {
   illSeasons?: number;
   /** Strain on every relative and clan leader. */
   otherStrain?: number;
-  /** Loyalty of every relative. */
+  /** Loyalty of every relative and member of staff. */
   loyalty?: number;
+  /** Household roles that are filled. */
+  staff?: HouseholdRoleId[];
+  /** A trait every one of them has. */
+  staffTrait?: string;
 }
 
 /** The game's own new-game values (INITIAL_STATE in the store, which cannot be
@@ -107,6 +116,14 @@ export function sampleState(options: SampleOptions = {}): GameState {
       })),
     })),
     clients: clientsFor(base.clients, options.clients),
+    staff: (options.staff ?? []).map(role => {
+      const person = offeredStaff({ rngSeed: 0, turnNumber: 1 }, role, staffRole(role)!.names[0]);
+      return {
+        ...person,
+        loyalty: options.loyalty ?? person.loyalty,
+        traits: options.staffTrait ? heldTraits([options.staffTrait], 'birth') : [],
+      };
+    }),
     denarii: options.denarii ?? base.denarii,
     fides: options.fides ?? base.fides,
     imperium: options.imperium ?? base.imperium,
@@ -149,7 +166,8 @@ export function sampleCast(pkg: EventPackage, options: SampleOptions = {}): Even
   // A new family may hold nobody with the trait asked for; the preview still
   // needs names.
   const anyone = (pkg.cast ?? []).map(r => (r.from === 'client' ? r : { ...r, trait: undefined, withoutTrait: undefined, loyalty: undefined }));
-  return fillCast(pkg.cast ?? [], state, () => 0) ?? fillCast(anyone, state, () => 0) ?? {};
+  const staffed = sampleState({ ...options, staff: STAFF_ROLES.map(r => r.id) });
+  return fillCast(pkg.cast ?? [], state, () => 0) ?? fillCast(anyone, staffed, () => 0) ?? {};
 }
 
 export interface FamilyOdds {

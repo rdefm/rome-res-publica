@@ -4,9 +4,10 @@
 
 import type { GameState } from '../state/gameStore';
 import type { CastMember, EventCast, EventInstance, ScheduledFollowUp } from '../models/event';
+import type { LoyaltyStage } from '../models/character';
 import type { CastRole, CastTraits } from '../models/eventPackage';
 import type { RngFn } from '../utils/seededRng';
-import { traitIds } from './traitEngine';
+import { knownTraits, traitIds } from './traitEngine';
 import { LOYALTY_STAGES, loyaltyStage } from './loyaltyEngine';
 import { EVENT_PACKAGES } from '../data/packages';
 
@@ -14,6 +15,10 @@ function traitsFit(role: CastTraits, person: Parameters<typeof traitIds>[0]) {
   const held = traitIds(person);
   return (!role.trait || held.includes(role.trait)) && !(role.withoutTrait && held.includes(role.withoutTrait));
 }
+
+/** At this stage or a worse one; any, when none is asked for. */
+const loyaltyFits = (wanted: LoyaltyStage | undefined, loyalty: number) =>
+  !wanted || LOYALTY_STAGES.indexOf(loyaltyStage(loyalty)) >= LOYALTY_STAGES.indexOf(wanted);
 
 /** Everyone who could take the role. The player is never cast: they are "you". */
 function candidates(role: CastRole, state: GameState): CastMember[] {
@@ -24,8 +29,7 @@ function candidates(role: CastRole, state: GameState): CastMember[] {
           && (!role.relation || role.relation.includes(c.role))
           && c.age >= (role.minAge ?? 0)
           && c.age <= (role.maxAge ?? Infinity)
-          && (!role.loyalty
-            || LOYALTY_STAGES.indexOf(loyaltyStage(c.loyalty)) >= LOYALTY_STAGES.indexOf(role.loyalty))
+          && loyaltyFits(role.loyalty, c.loyalty)
           && traitsFit(role, c))
         .map(c => ({ source: 'family', id: c.id, name: c.name }));
     case 'client':
@@ -40,6 +44,12 @@ function candidates(role: CastRole, state: GameState): CastMember[] {
           && l.relationship <= (role.maxRelationship ?? 100)
           && traitsFit(role, l))
         .map(l => ({ source: 'leader', id: l.id, name: l.name }));
+    case 'staff':
+      return state.staff
+        .filter(s => (!role.staffRole || s.role === role.staffRole)
+          && loyaltyFits(role.loyalty, s.loyalty)
+          && traitsFit(role, { traits: knownTraits(s.traits) }))
+        .map(s => ({ source: 'staff', id: s.id, name: s.name }));
   }
 }
 
@@ -101,12 +111,18 @@ function isGone(member: CastMember, state: GameState): boolean {
     case 'family': return !state.family.some(c => c.id === member.id && !c.isPlayer);
     case 'client': return !state.clients.some(c => c.id === member.id);
     case 'leader': return !state.clans.some(c => c.leaders.some(l => l.id === member.id && !l.proscribed));
+    case 'staff': return !state.staff.some(s => s.id === member.id);
   }
 }
 
 /** Whether everyone in a cast is still there to be shown. */
 export function castIntact(cast: EventCast | undefined, state: GameState): boolean {
   return !Object.values(cast ?? {}).some(m => isGone(m, state));
+}
+
+/** Whether a member of staff in a cast has since left the house or died. */
+export function staffGone(cast: EventCast | undefined, state: GameState): boolean {
+  return Object.values(cast ?? {}).some(m => m.source === 'staff' && isGone(m, state));
 }
 
 /** Splits the schedule into the cards due now and those still waiting. A due

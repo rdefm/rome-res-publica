@@ -4,6 +4,7 @@
 import { TRAIT_DEFINITIONS, type TraitDefinition } from '../data/traits';
 import type { Character, CharacterSkills, HeldTrait, TraitSource } from '../models/character';
 import type { Clan, ClanLeader } from '../models/clan';
+import type { Staff } from '../models/staff';
 
 export function getTrait(id: string): TraitDefinition | undefined {
   return TRAIT_DEFINITIONS.find(t => t.id === id);
@@ -71,12 +72,20 @@ export function describeTraitChange(name: string, { traitId, change }: TraitChan
   return `${name} ${change === 'gained' ? 'gains' : 'loses'} the trait ${trait}${reason ? ` (${reason})` : ''}.`;
 }
 
-/** A relative or clan leader by id; 'pater' is the head of the house. */
+/** A relative, clan leader or member of staff by id; 'pater' is the head of
+ *  the house, and a household role is whoever holds it. */
 export function findPerson(
-  people: { family?: Character[]; clans?: Clan[] }, who: string,
-): Character | ClanLeader | undefined {
+  people: { family?: Character[]; clans?: Clan[]; staff?: Staff[] }, who: string,
+): Character | ClanLeader | Staff | undefined {
   return people.family?.find(c => (who === 'pater' ? c.isPlayer : c.id === who))
-    ?? people.clans?.flatMap(c => c.leaders).find(l => l.id === who);
+    ?? people.clans?.flatMap(c => c.leaders).find(l => l.id === who)
+    ?? people.staff?.find(s => s.id === who || s.role === who);
+}
+
+/** The changes that may be told of: none to a trait that could not be seen. */
+export function knownChanges(before: { traits?: HeldTrait[] }, changes: TraitChange[]): TraitChange[] {
+  const hidden = (before.traits ?? []).filter(t => t.hidden).map(t => t.id);
+  return changes.filter(c => !(c.change === 'lost' && hidden.includes(c.traitId)));
 }
 
 /** Gives one relative a trait, with the lines that report it. */

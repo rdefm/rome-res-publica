@@ -40,7 +40,7 @@ function parseSave(raw: string): GameState {
 }
 
 const EventCastSchema = z.record(z.string(), z.object({
-  source: z.enum(['family', 'client', 'leader']),
+  source: z.enum(['family', 'client', 'leader', 'staff']),
   id: z.string(),
   name: z.string(),
 }));

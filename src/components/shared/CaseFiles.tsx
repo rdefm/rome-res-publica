@@ -27,8 +27,8 @@ function titleOf(open: OpenCase): string {
 
 export default function CaseFiles() {
   const all = useGameStore(s => s.cases);
-  // A case whose client has gone lapses at the season's end; its file is shut now.
-  const gone = useGameStore(s => s.cases.filter(c => caseLapsed(s, getEventPackage(c.defId)!)).map(c => c.defId).join());
+  // A case whose client or cast staff have gone lapses at the season's end; its file is shut now.
+  const gone = useGameStore(s => s.cases.filter(c => caseLapsed(s, getEventPackage(c.defId)!, c.cast)).map(c => c.defId).join());
   const cases = all.filter(c => !gone.split(',').includes(c.defId));
   const [openId, setOpenId] = useState<string | null>(null);
   const open = cases.find(c => c.defId === openId);

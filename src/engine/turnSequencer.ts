@@ -28,7 +28,7 @@ import { tickNpcCareers, resolveElection, describeDefeat, dignitasAfterDefeat } 
 import { clearEffort, takeCount, effortOf, withEffort } from './campaignMovesEngine';
 import { scheduleSeasonEvents, evalCondition, injectNoticeEvent, getEventPackage, officeHolderFor } from './eventEngine';
 import type { Schedulable } from './eventEngine';
-import { fillCast, dueFollowUps, castIntact } from './castEngine';
+import { fillCast, dueFollowUps, castIntact, staffGone } from './castEngine';
 import { EVENT_PACKAGES } from '../data/packages';
 import { applyYearlyRelationshipDecay, ageAndProcessMortality } from './reputationEngine';
 import { genderForCharacter, genderForLeader } from './portraitEngine';
@@ -1838,10 +1838,11 @@ export function processSeason(state: GameState): {
   }
 
   // A favour's card is queued at dinner; drop it if its man has since gone.
+  // Any card is dropped whose cast holds staff who have left or died.
   s = {
     ...s,
-    pendingEvents: s.pendingEvents.filter(e =>
-      !EVENT_PACKAGES.some(p => p.id === e.defId && p.favour) || castIntact(e.cast, s)),
+    pendingEvents: s.pendingEvents.filter(e => !staffGone(e.cast, s)
+      && (!EVENT_PACKAGES.some(p => p.id === e.defId && p.favour) || castIntact(e.cast, s))),
   };
 
   // 12. Deal the season's events — one or two, counting follow-up cards due.

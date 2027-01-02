@@ -123,7 +123,7 @@ function houseRoomNeedsPlayer(state: GameState): boolean {
 /** A case with a lead that can still be followed this season. */
 function caseNeedsPlayer(state: GameState): boolean {
   return state.cases.some(c =>
-    !caseLapsed(state, getEventPackage(c.defId)!) && caseTimeLeft(state, c).now > 0);
+    !caseLapsed(state, getEventPackage(c.defId)!, c.cast) && caseTimeLeft(state, c).now > 0);
 }
 
 export function describeDomus(state: GameState): DomusView {

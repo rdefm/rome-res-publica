@@ -7,6 +7,7 @@ import type { CaseValue, ConditionOperator, EventCondition, SkillName } from './
 import type { Character, LoyaltyStage } from './character';
 import type { BlockId } from './day';
 import type { ClientType } from './client';
+import type { HouseholdRoleId } from './staff';
 
 /** A part someone real must fill. `role` is used as {role} in text and effects. */
 export type CastRole = { role: string } & (
@@ -17,6 +18,9 @@ export type CastRole = { role: string } & (
     } & CastTraits)
   | { from: 'client'; clientType?: ClientType }
   | ({ from: 'leader'; minRelationship?: number; maxRelationship?: number } & CastTraits)
+  /** One of the household staff. `staffRole` asks for the holder of that role;
+   *  hidden traits do not count. */
+  | ({ from: 'staff'; staffRole?: HouseholdRoleId; loyalty?: LoyaltyStage } & CastTraits)
 );
 
 /** Traits a person must hold, or must not, to take a role. */

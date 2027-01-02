@@ -33,6 +33,8 @@ export type EventCondition =
   | { type: 'strain'; op: ConditionOperator; value: number; who?: string }
   /** A relative at that loyalty stage, or a worse one if `orWorse`. */
   | { type: 'loyalty'; stage: LoyaltyStage; orWorse?: boolean; who?: string }
+  /** The household role is filled (or, `filled: false`, is empty). */
+  | { type: 'staff'; role: HouseholdRoleId; filled: boolean }
   /** The pater spent this block of the season on this. */
   | { type: 'dayChoice'; block: BlockId; option: DayOptionId };
 
@@ -51,7 +53,7 @@ export type SkillName = 'rhetoric' | 'martial' | 'intrigus';
 /** A real person filling a package role. The name is kept so a card can still
  *  speak of someone who has since gone. */
 export interface CastMember {
-  source: 'family' | 'client' | 'leader';
+  source: 'family' | 'client' | 'leader' | 'staff';
   id: string;
   name: string;
 }

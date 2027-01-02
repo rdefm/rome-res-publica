@@ -27,10 +27,10 @@ import { listNames, paySplit, stewardGain, wagesDue } from './staffPay';
 import { calcHouseholdIncome } from './resourceEngine';
 import { agreementOdds, refusalOf } from './requestEngine';
 import { feelsAbout } from './ambitionActEngine';
-import { assignStaffAmbitions } from './personalAmbitionEngine';
+import { roleHolder, takeRole, wageFor } from './staffJoin';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 
-export { wagesDue, staffRole, roleNoun };
+export { wagesDue, staffRole, roleNoun, roleHolder, takeRole, wageFor };
 
 /** When the coming wages cannot all be paid: what is due, what the purse is
  *  looked to hold after upkeep and income, and who the money reaches. */
@@ -51,8 +51,6 @@ export function shortfallText({ due, purse, paid, unpaid }: NonNullable<ReturnTy
 
 /** The blocks a search can be made in, the first preferred. */
 export const SEARCH_BLOCKS: BlockId[] = ['afternoon', 'morning', 'midday'];
-
-export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(s => s.role === role);
 
 export const ON_LEAVE = 'On leave until the season’s end';
 
@@ -311,25 +309,6 @@ export function hireStaff(
     replaced,
     patch: { staff, staffSearches: state.staffSearches.filter(x => x.role !== hired.role) },
   };
-}
-
-/** Puts a newcomer in their role. A filled one is only taken over when `replace`
- *  says the player has agreed. */
-export function takeRole(
-  state: GameState, newcomer: Staff, replace: boolean,
-): { staff: Staff[]; hired: Staff; replaced?: Staff } | null {
-  const replaced = roleHolder(state.staff, newcomer.role);
-  if (replaced && !replace) return null;
-  // A newcomer takes over whom the last one served.
-  const taken: Staff = replaced?.assignedTo ? { ...newcomer, assignedTo: replaced.assignedTo } : newcomer;
-  const [hired] = assignStaffAmbitions([taken], state.rngSeed, state);
-  return { hired, replaced, staff: [...state.staff.filter(s => s !== replaced), hired] };
-}
-
-/** A season's wage, by how able they are. */
-export function wageFor({ rhetoric, martial, intrigus }: Staff['skills']): number {
-  const { min, offset } = BALANCE.staff.wage;
-  return Math.max(min, rhetoric + martial + intrigus + offset);
 }
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;

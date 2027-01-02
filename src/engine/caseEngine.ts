@@ -5,7 +5,8 @@
 
 import type { GameState } from '../state/gameStore';
 import type { EventPackage } from '../models/eventPackage';
-import type { EventInstance, OpenCase } from '../models/event';
+import type { EventCast, EventInstance, OpenCase } from '../models/event';
+import { staffGone } from './castEngine';
 import { freeCaseBlocks } from './dayEngine';
 import { getEventPackage } from './eventEngine';
 import { stepPackage } from './packageStep';
@@ -13,9 +14,10 @@ import type { PackageStep } from './packageStep';
 import type { RngFn } from '../utils/seededRng';
 
 /** Whether the client a case is for has stopped being one. */
-export function caseLapsed(state: GameState, pkg: EventPackage): boolean {
+export function caseLapsed(state: GameState, pkg: EventPackage, cast?: EventCast): boolean {
   const client = pkg.caseFile?.client;
-  return !!client && !state.clients.some(c => c.name === client.name && c.type === client.type);
+  return staffGone(cast, state)
+    || (!!client && !state.clients.some(c => c.name === client.name && c.type === client.type));
 }
 
 /** A card of an open case, as the card runner reads it. */
@@ -58,7 +60,7 @@ export function stepCase(
 ): PackageStep | null {
   const open = state.cases.find(c => c.defId === pkg.id);
   const file = pkg.caseFile;
-  if (!open || !file || state.activeEvent || caseLapsed(state, pkg)) return null;
+  if (!open || !file || state.activeEvent || caseLapsed(state, pkg, open.cast)) return null;
   const choice = pkg.cards.find(c => c.id === file.card)?.choices.find(c => c.id === choiceId);
   if (!choice) return null;
   const step = stepPackage(pkg, caseInstance(pkg, open), choiceId, state, effectRng);
@@ -96,8 +98,10 @@ export function closeCaseSeason(
   for (const open of state.cases ?? []) {
     const pkg = getEventPackage(open.defId);
     if (!pkg?.caseFile) continue;
-    if (caseLapsed(state, pkg)) {
-      notices.push(`${pkg.caseFile.client!.name} is no longer your client, so the case is no longer yours.`);
+    if (caseLapsed(state, pkg, open.cast)) {
+      notices.push(staffGone(open.cast, state)
+        ? 'One it turned on has left your household, so the case is dropped.'
+        : `${pkg.caseFile.client!.name} is no longer your client, so the case is no longer yours.`);
     } else if (state.turnNumber >= open.hearingTurn) {
       hearings.push(caseInstance(pkg, open, pkg.caseFile.hearing));
     } else {

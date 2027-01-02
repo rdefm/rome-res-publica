@@ -9,6 +9,7 @@ import type { Client } from '../models/client';
 import { deriveRng } from '../utils/seededRng';
 import type { RngFn } from '../utils/seededRng';
 import { resolveChoice, runContext } from './cardRunner';
+import { staffGone } from './castEngine';
 import { caseStateOf } from './caseState';
 import type { CardResult } from './cardRunner';
 import { applyEffectString } from './resourceEngine';
@@ -65,8 +66,10 @@ export function stepPackage(
         reason: fillEventText(result.title, state),
       })
     : {} as EffectPatch;
-  // A nextEvent: patch already holds the whole queue.
-  const queue = effects.pendingEvents ?? state.pendingEvents;
+  // A nextEvent: patch already holds the whole queue. None goes on with staff
+  // this choice has sent away.
+  const after = { ...state, ...effects };
+  const queue = (effects.pendingEvents ?? state.pendingEvents).filter(e => !staffGone(e.cast, after));
   const later = result.followUp;
 
   // A choice leading to the case file puts the case away for the player to

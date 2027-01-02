@@ -1,5 +1,6 @@
 // v2 revisions 09: the season draw's older events as packages, with the same
 // ids, conditions, weights, checks and effects as the definitions they replaced.
+// The tutor event has changed since: household staff ticket 13 made it hire him.
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
