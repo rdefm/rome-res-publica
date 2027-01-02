@@ -80,9 +80,10 @@ export function causeStaffTrouble(
       if (secret) {
         secrets = [...secrets, secret];
         notices.push('Someone outside the house knows more than they should.');
-        raise(LEAK_EVENT, person);
       }
     }
+    // Asked again each season, so that one failed search does not end it.
+    if (secrets.some(s => s.leakedBy === person.id && !s.discovered)) raise(LEAK_EVENT, person);
   }
 
   return { patch: { family, denarii, secrets, pendingEvents }, notices };

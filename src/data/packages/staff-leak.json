@@ -41,6 +41,17 @@
           }
         },
         {
+          "id": "presents",
+          "label": "Give everyone who serves you cause to be content",
+          "cost": {
+            "denarii": 60
+          },
+          "success": {
+            "text": "Money and kind words go round the house. Whoever it was has less reason to do it again.",
+            "effects": "loyalty:{man}:+25"
+          }
+        },
+        {
           "id": "leave",
           "label": "Let it be",
           "success": {
@@ -52,7 +63,7 @@
     {
       "id": "found",
       "title": "{man}",
-      "body": "It was {man}, whom you keep to guard your secrets. The buyer's name is yours now too, and what they bought. {man} waits in the tablinum and does not trouble to deny it.",
+      "body": "It was {man}, whom you keep to guard your secrets. Who bought it, and what, you can now read among the things held against your house. {man} waits in the tablinum and does not trouble to deny it.",
       "image": "tablinum-desk",
       "choices": [
         {

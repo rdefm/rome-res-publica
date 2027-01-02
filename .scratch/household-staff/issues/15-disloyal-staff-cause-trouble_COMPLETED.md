@@ -12,11 +12,11 @@
 
 Follow the rule for relatives: worse work from Wavering, refusals from Defiant, trouble from Estranged. A loss the player cannot see must leave a trace they can notice.
 
-- [ ] A steward at the lowest stage takes money; the report hints that the accounts do not add up, and the player can confront him
-- [ ] A spymaster at the lowest stage can give a rival a real secret about the house, and the player can find out who did it
-- [ ] Tutor, bodyguard and adviser each have at least one trouble event
-- [ ] Every one has a way to respond, including winning the person back or dismissing them
-- [ ] Loyal staff never do any of this
-- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
-- [ ] A save made before this ticket still loads; new save fields are in the schema
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] A steward at the lowest stage takes money; the report hints that the accounts do not add up, and the player can confront him
+- [x] A spymaster at the lowest stage can give a rival a real secret about the house, and the player can find out who did it
+- [x] Tutor, bodyguard and adviser each have at least one trouble event
+- [x] Every one has a way to respond, including winning the person back or dismissing them
+- [x] Loyal staff never do any of this
+- [x] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [x] A save made before this ticket still loads; new save fields are in the schema
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors

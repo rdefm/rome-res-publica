@@ -120,6 +120,23 @@ describe('a spymaster who is Estranged', () => {
     expect(sold()[0].holder).not.toBe('player');
   });
 
+  it('can be asked after again when nothing new is sold', () => {
+    untilLeak();
+    const trouble = BALANCE.staff.trouble as { leakChance: number };
+    const chance = trouble.leakChance;
+    trouble.leakChance = 0;
+    season([member('spymaster', ESTRANGED)]);
+    trouble.leakChance = chance;
+    expect(queued(LEAK)).toBeTruthy();
+  });
+
+  it('can be won back before he is found', () => {
+    untilLeak();
+    read(LEAK);
+    store().resolveEvent('presents');
+    expect(store().staff[0].loyalty).toBeGreaterThan(ESTRANGED);
+  });
+
   it('can be found out, and then dealt with', () => {
     untilLeak();
     read(LEAK);
@@ -165,6 +182,11 @@ describe('trouble events', () => {
     for (const role of ['tutor', 'bodyguard', 'adviser']) {
       expect(EVENTS.some(([r]) => r === role)).toBe(true);
     }
+  });
+
+  it('leave alone one who is on leave', () => {
+    useGameStore.setState({ staff: [member('bodyguard', ESTRANGED, { onLeave: true })] });
+    expect(castFor('evt-staff-bodyguard', store(), () => 0)).toBeNull();
   });
 
   it.each(EVENTS)('%s: %s happens only to an Estranged one, who can be won back or dismissed', (role, defId) => {

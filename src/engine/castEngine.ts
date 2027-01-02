@@ -47,6 +47,8 @@ function candidates(role: CastRole, state: GameState): CastMember[] {
     case 'staff':
       return (state.staff ?? [])
         .filter(s => (!role.staffRole || s.role === role.staffRole)
+          // One who is on leave is not there to make trouble.
+          && !(role.loyalty === 'estranged' && s.onLeave)
           && loyaltyFits(role.loyalty, s.loyalty)
           && traitsFit(role, { traits: knownTraits(s.traits) }))
         .map(s => ({ source: 'staff', id: s.id, name: s.name }));
