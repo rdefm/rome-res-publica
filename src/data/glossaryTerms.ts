@@ -535,7 +535,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'grain-jars',
     term: 'Grain jars',
-    definition: 'Great earthenware jars in the stores. In some seasons grain is dear and the house pays to feed itself, much less if the jars still hold some. A measure can be given to a client who is waiting on you, which meets their need and earns Fides. The harvest fills the jars each autumn.',
+    definition: 'Great earthenware jars in the stores. In some seasons grain is dear and the house pays to feed itself, much less if the jars still hold some. A measure can be given to a client who is waiting on you, which meets their need and earns Fides. A client in Rome not yet proven enough to join your household can be given one even when they are not waiting, once a season, and it counts the season as one you looked after them. The harvest fills the jars each autumn.',
     relatedTab: 'Domus',
     relatedSection: 'house',
   },

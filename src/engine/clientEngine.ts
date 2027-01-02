@@ -131,6 +131,14 @@ export function creditGifts(clients: Client[], turn: number): Client[] {
     : c));
 }
 
+/** Whether a measure of grain would do them any good: it meets the need of one
+ *  waiting, and it counts the season for one in Rome not yet proven. */
+export function canGiveGrain(client: Client, turn: number): boolean {
+  if (client.isProvincialClient) return false;
+  const unproven = (client.attendedSeasons ?? 0) < BALANCE.clients.promoteSeasons;
+  return isWaitingOnHouse(client) || (unproven && client.giftedOnTurn !== turn);
+}
+
 /** One season at the door: receiving keeps every client, neglect wears them
  *  down by `wear`. A season received, or given a gift in, counts towards
  *  promotion; any other starts the count again. `warned` are those now close to

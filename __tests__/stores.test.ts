@@ -115,7 +115,7 @@ describe('handing grain to a client', () => {
   });
 
   test.each<[string, Partial<Client>, Partial<OwnedHouse> | null]>([
-    ['one already attended', { attention: BALANCE.clients.attention.max }, null],
+    ['one proven and already attended', { attention: BALANCE.clients.attention.max, attendedSeasons: BALANCE.clients.promoteSeasons }, null],
     ['one in a province', { attention: 1, isProvincialClient: true }, null],
     ['with the jars empty', { attention: 1 }, { grain: 0 }],
   ])('is refused for %s', (_name, extra, house) => {

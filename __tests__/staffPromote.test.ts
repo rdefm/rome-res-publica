@@ -61,6 +61,17 @@ describe('seasons looked after', () => {
     expect(season([tended], false, store().turnNumber + 1)[0].attendedSeasons).toBe(0);
   });
 
+  it('lets grain stand in for receiving an unproven client, once a season', () => {
+    useGameStore.setState({
+      clients: [client({ attention: max, attendedSeasons: NEEDED - 1 })],
+      house: { ...store().house, grain: 3 },
+    });
+    store().giveGrain('c1');
+    store().giveGrain('c1');
+    expect(store().house.grain).toBe(2);
+    expect(season(store().clients, false, store().turnNumber)[0].attendedSeasons).toBe(NEEDED);
+  });
+
   it('counts grain given while the pater is held captive, and otherwise stands still', () => {
     useGameStore.setState({
       clients: [

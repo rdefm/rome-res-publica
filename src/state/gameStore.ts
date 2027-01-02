@@ -148,7 +148,7 @@ import {
 import { getHouseLocationDefinition } from '../data/houseLocations';
 import { getFurnishingDefinition } from '../data/houseFurnishings';
 import { getAncestorArgumentBonus, getClientLimit, awardSpoils, earnsSpoils, putAway, bringOut, dismiss, lacksMask } from '../engine/houseEngine';
-import { isWaitingOnHouse } from '../engine/clientEngine';
+import { canGiveGrain } from '../engine/clientEngine';
 import { getCityClientDef } from '../data/cityClients';
 import { BALANCE } from '../data/balance';
 import { calcTrainingCost } from '../engine/resourceEngine';
@@ -3571,7 +3571,7 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
   giveGrain: (clientId) => {
     const s = get();
     const client = s.clients.find(c => c.id === clientId);
-    if (!client || s.house.grain <= 0 || !isWaitingOnHouse(client)) return;
+    if (!client || s.house.grain <= 0 || !canGiveGrain(client, s.turnNumber)) return;
     const { handoutFides } = BALANCE.house.grain;
 
     set({

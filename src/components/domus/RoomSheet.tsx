@@ -14,7 +14,7 @@ import { domusAssets } from '../../utils/domusAssets';
 import { BIAS_LABELS, MONEY } from '../../data/terms';
 import { BALANCE } from '../../data/balance';
 import { getGrainCapacity, getSpoilsValue, isHeavyDisplay, lacksMask } from '../../engine/houseEngine';
-import { isWaitingOnHouse, clientNeed } from '../../engine/clientEngine';
+import { canGiveGrain, clientNeed } from '../../engine/clientEngine';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/theme';
 
 /** Where each room leads. Rooms with nothing to do yet have no entry. */
@@ -81,6 +81,7 @@ function GrainStores() {
   const house = useGameStore(s => s.house);
   const clients = useGameStore(s => s.clients);
   const giveGrain = useGameStore(s => s.giveGrain);
+  const turn = useGameStore(s => s.turnNumber);
   const capacity = getGrainCapacity(house);
   if (capacity === 0) return null;
   const { lowAt, handoutFides } = BALANCE.house.grain;
@@ -97,8 +98,8 @@ function GrainStores() {
         </Text>
       )}
       {inRome.map(c => {
-        const waiting = isWaitingOnHouse(c);
-        const enabled = waiting && house.grain > 0;
+        const wanted = canGiveGrain(c, turn);
+        const enabled = wanted && house.grain > 0;
         return (
           <TouchableOpacity
             key={c.id}
@@ -109,7 +110,7 @@ function GrainStores() {
             <Text style={styles.rowTitle}>{c.name}</Text>
             <Text style={styles.body}>{clientNeed(c)}</Text>
             <Text style={styles.link}>
-              {!waiting ? 'Attended' : enabled ? `Give a measure (+${handoutFides} Fides)` : 'No grain to give'}
+              {!wanted ? 'Attended' : enabled ? `Give a measure (+${handoutFides} Fides)` : 'No grain to give'}
             </Text>
           </TouchableOpacity>
         );

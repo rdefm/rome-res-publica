@@ -30,8 +30,8 @@ The brainstorm in `.scratch/elections/issues/01-clans-people-and-spheres-of-infl
 - Provincial clients cannot be promoted.
 - Every client in Rome shows "2 of 4 seasons attended" on their own sheet only.
 
-**Open for the design lead** (found in review):
+**Settled by the design lead after review:**
 
-- A gift only reaches a client who is waiting to be received, so after a season of receiving him no gift can keep the count going.
-- The count carries over to an heir, so a client who must be received before they will stay can still be promoted.
-- Settled by the design lead: grain given while the pater is captive counts. Otherwise the count is frozen.
+- Grain can be given to a client in Rome who is not yet proven even when they are not waiting, once a season.
+- The count carries over to an heir: the pater's death does not reset it.
+- Grain given while the pater is captive counts. Otherwise the count is frozen.
