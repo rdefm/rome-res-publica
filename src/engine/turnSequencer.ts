@@ -103,7 +103,7 @@ import { rollMusteredUnit } from './musterEngine';
 import { getRegionRelationship } from './theatreEngine';
 import { settleArmyUpkeep, upkeepFalls } from './upkeepEngine';
 import { settleWages } from './staffPay';
-import { releaseAssignments, tutorHelp } from './staffAssign';
+import { attendFamily, releaseAssignments, tutorHelp } from './staffAssign';
 import type { Army } from '../models/army';
 import { tickCommands } from './commandEngine';
 import {
@@ -828,6 +828,7 @@ export function processSeason(state: GameState): {
     fides:   s.fides   + finalFides,
     denarii: s.denarii + finalDenarii - pay.wagesPaid,
     staff: pay.staff,
+    family: attendFamily(s.family, pay.staff),
     imperium: s.imperium + traits.imperium,
     lifetimeDignitas: s.lifetimeDignitas + traits.lifetimeDignitas,
   };
@@ -2364,7 +2365,7 @@ export function processSeason(state: GameState): {
   s = { ...s, pendingTraitReports: [] };
   // A pupil who has grown or gone leaves the tutor with nobody, and so on.
   const released = releaseAssignments(s.staff ?? [], s.family, state.family);
-  s = { ...s, staff: released.staff };
+  s = { ...s, staff: released.staff, family: attendFamily(s.family, released.staff) };
   events.push(...released.notices);
   // Unpaid staff are told first, so that no long season buries it.
   events.unshift(...pay.notices);

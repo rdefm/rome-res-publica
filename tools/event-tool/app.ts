@@ -920,6 +920,7 @@ function eventEditor(pkg: EventPackage) {
       setDinnerFavour(pkg, v === 'favour');
       if (v !== 'favour') pkg.trigger = v as EventPackage['trigger'];
       if (!isCityEvent(pkg)) delete pkg.city;
+      else delete pkg.attackOn;
     }))),
     isCityEvent(pkg) && cityLimits(pkg),
     offer && group('Favour at dinner',
@@ -935,6 +936,11 @@ function eventEditor(pkg: EventPackage) {
           put(pkg, 'seasons', next.length ? next : undefined);
         },
       }), season)))),
+    !isCityEvent(pkg) && field('An attack on (a bodyguard raises every check)', select('ev.attackOn', pkg.attackOn ?? '', [
+      ['', 'Nobody: not an attack'],
+      ['pater', 'The paterfamilias'],
+      ...cast.filter(r => r.from === 'family').map(r => [r.role, `{${r.role}}`] as [string, string]),
+    ], v => put(pkg, 'attackOn', v))),
     group('Only if (all must hold)',
       pkg.conditions.map((condition, i) => el('div', { className: 'row' },
         conditionEditor(`ev.cond${i}`, condition, v => change(() => { pkg.conditions[i] = v; })),

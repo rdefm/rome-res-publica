@@ -11,6 +11,22 @@ import { isYoung } from './inheritanceEngine';
 
 export const staffRole = (id: HouseholdRoleId): StaffRoleDef | undefined => STAFF_ROLES.find(r => r.id === id);
 
+/** Each relative with the staff who serve them, which is how a skill bonus
+ *  reaches every rule (skillEngine). Worked out afresh from the assignments and
+ *  never trusted from before; the same array when nothing has changed. */
+export function attendFamily(family: Character[], staff: Staff[]): Character[] {
+  let changed = false;
+  const next = family.map(c => {
+    const serving = staff.filter(s => s.assignedTo === c.id);
+    const held = c.attendants ?? [];
+    if (held.length === serving.length && serving.every((s, i) => held[i] === s)) return c;
+    changed = true;
+    const { attendants: _, ...alone } = c;
+    return serving.length ? { ...alone, attendants: serving } : alone;
+  });
+  return changed ? next : family;
+}
+
 /** Why this relative cannot be given to one in this role, or null. */
 export function assignBarrier(role: HouseholdRoleId, person: Character): string | null {
   if (person.captivity) return 'Captive';

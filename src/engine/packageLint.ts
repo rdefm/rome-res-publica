@@ -188,6 +188,7 @@ export const EventPackageSchema = obj({
     minLocalSupport: z.number().optional(),
   }).optional(),
   favour: obj({ label: z.string().min(1), gains: z.string().min(1), base: z.number().optional() }).optional(),
+  attackOn: z.string().min(1).optional(),
   conditions: z.array(condition),
   weight: z.number().min(0),
   seasons: z.array(z.number().int().min(0).max(3)).optional(),
@@ -339,7 +340,7 @@ function lintCodeEvent(pkg: EventPackage, code: CodeEvent): string[] {
 function lintCityEvent(pkg: EventPackage, cities: Set<string>): string[] {
   if (!isCityEvent(pkg)) return pkg.city ? [`${pkg.id}: city limits need a governor or ambassador trigger`] : [];
   const problems: string[] = [];
-  const unused = (['seasons', 'cast', 'state', 'caseFile'] as const).filter(field => pkg[field] !== undefined);
+  const unused = (['seasons', 'cast', 'state', 'caseFile', 'attackOn'] as const).filter(field => pkg[field] !== undefined);
   for (const field of unused) problems.push(`${pkg.id}: a city event cannot have '${field}'`);
   if (pkg.conditions.length) problems.push(`${pkg.id}: a city event is limited by city, not by conditions`);
   const region = pkg.city?.region;
@@ -367,6 +368,20 @@ function lintCityEvent(pkg: EventPackage, cities: Set<string>): string[] {
     }
   }
   return problems;
+}
+
+/** An attack falls on the pater or a cast relative, who may have a bodyguard. A
+ *  fixed check would take no account of one. */
+function lintAttack(pkg: EventPackage): string[] {
+  const who = pkg.attackOn;
+  if (who === undefined) return [];
+  const known = who === 'pater' || (pkg.cast ?? []).some(r => r.role === who && r.from === 'family');
+  return [
+    ...(known ? [] : [`${pkg.id}: an attack cannot fall on '${who}'`]),
+    ...pkg.cards.flatMap(card => card.choices
+      .filter(c => c.check && 'atLeast' in c.check)
+      .map(c => `${pkg.id} › ${card.id} › ${c.id}: an attack's check must be a chance, so that a bodyguard counts`)),
+  ];
 }
 
 /** A trait or strain condition may only ask about 'pater' or, on a card, a cast relative
@@ -437,6 +452,7 @@ export function lintPackage(raw: unknown, refs: LintRefs): string[] {
   }
 
   problems.push(...lintWho(pkg));
+  problems.push(...lintAttack(pkg));
   problems.push(...lintCaseFile(pkg));
   problems.push(...lintCityEvent(pkg, refs.effects.city));
 

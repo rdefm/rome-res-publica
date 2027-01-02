@@ -3,6 +3,7 @@
   "trigger": "queued",
   "conditions": [],
   "weight": 0,
+  "attackOn": "pater",
   "start": "start",
   "cards": [
     {
@@ -13,10 +14,10 @@
       "choices": [
         {
           "id": "face-them",
-          "label": "Face them directly — the Dictator does not flee (Martial check, difficulty 7)",
+          "label": "Face them directly — the Dictator does not flee",
           "check": {
-            "skill": "martial",
-            "atLeast": 7
+            "base": 5,
+            "modifiers": [{ "type": "skill", "skill": "martial", "perPoint": 10 }]
           },
           "success": {
             "effects": "fides+10|lifetimeDignitas+5|setFlag:assassination-survived:true"
@@ -27,10 +28,10 @@
         },
         {
           "id": "use-agents",
-          "label": "Turn your intelligence network against them before they reach the house (Intrigus check)",
+          "label": "Turn your intelligence network against them before they reach the house",
           "check": {
-            "skill": "intrigus",
-            "atLeast": 6
+            "base": 15,
+            "modifiers": [{ "type": "skill", "skill": "intrigus", "perPoint": 10 }]
           },
           "success": {
             "effects": "fides+6|setFlag:assassination-survived:true|setFlag:assassins-turned:true"

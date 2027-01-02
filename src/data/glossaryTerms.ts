@@ -112,6 +112,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     relatedSection: 'family',
   },
   {
+    id: 'bodyguard',
+    term: 'Bodyguard',
+    definition: 'The member of your household staff who guards one relative, or you, and can be moved at any time at no cost. While they guard someone, that person\u2019s Martial is higher, more so the higher the bodyguard\u2019s own; the bonus shrinks as their loyalty falls, and no skill rises above 10. An attack on the one they guard is also less likely to succeed. You keep one at a time.',
+    relatedTab: 'Domus',
+    relatedSection: 'family',
+  },
+  {
     id: 'tutor',
     term: 'Tutor',
     definition: 'A learned freedman, or a Greek from southern Italy, kept to teach: a novelty in Rome. A tutor teaches one relative under eighteen at a time, and can be moved at any time at no cost. A son they teach is more likely to learn from a lesson, and any pupil is more likely to grow in skill with each year, more so the higher the tutor\u2019s Rhetoric. Once the pupil is grown, the tutor has nobody to teach. You keep one at a time.',

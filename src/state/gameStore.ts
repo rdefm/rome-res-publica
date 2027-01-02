@@ -17,6 +17,7 @@ import type { Client, ClientType } from '../models/client';
 import type { EventInstance, ScheduledFollowUp, OpenCase, CaseWork } from '../models/event';
 import type { HouseholdRoleId, Staff, StaffSearch } from '../models/staff';
 import { assignStaff, hireStaff, searchStaff, staffRole } from '../engine/staffEngine';
+import { attendFamily } from '../engine/staffAssign';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
 import type { OwnedHouse, BusinessType, HonouredDead } from '../models/house';
@@ -1761,7 +1762,23 @@ const backfillParents = (family: Character[]): Character[] => family.map(c => (
     : c
 ));
 
-export const useGameStore = create<GameState & GameActions>()((set, get) => {
+type StoreUpdate = Partial<GameState & GameActions>
+  | ((s: GameState & GameActions) => Partial<GameState & GameActions>);
+
+/** Whatever is written, each relative is left holding the staff who serve them,
+ *  so that their skill bonuses are never out of date. */
+const attending = (update: StoreUpdate) => (s: GameState & GameActions) => {
+  const patch = typeof update === 'function' ? update(s) : update;
+  if (patch === s) return s;
+  const next = { ...s, ...patch };
+  const family = attendFamily(next.family, next.staff ?? []);
+  return family === next.family ? patch : { ...patch, family };
+};
+
+export const useGameStore = create<GameState & GameActions>()((rawSet, get, api) => {
+  const set = (update: StoreUpdate) => rawSet(attending(update));
+  const rawSetState = api.setState;
+  api.setState = (update, replace) => rawSetState(attending(update), replace);
   /** Seeded RNG for a chance outcome of a player action: reloading a save gives
    *  the same result, a repeat of the same action rolls afresh, and doing
    *  something else first does not change it. */

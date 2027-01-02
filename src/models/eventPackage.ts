@@ -201,6 +201,9 @@ export interface EventPackage {
   /** Present exactly when trigger is 'favour'. The cast must hold a leader
    *  role called 'guest', filled with the man asked. */
   favour?: FavourOffer;
+  /** Marks the event as an attack on a person: 'pater' or a family role of the
+   *  cast. Their bodyguard raises the odds of every check. */
+  attackOn?: string;
   conditions: EventCondition[];
   weight: number;
   /** 0=Spring 1=Summer 2=Autumn 3=Winter; absent = season-neutral. */

@@ -450,6 +450,10 @@ export interface SaveProvider {
   load(): Promise<GameState | null>;
 }
 
+/** `attendants` is worked out from `staff` on every write to the store, so the
+ *  save leaves it out. */
+const withoutAttendants = (family: GameState['family']) => family.map(({ attendants: _, ...c }) => c);
+
 export class LocalSaveProvider implements SaveProvider {
   async save(state: GameState): Promise<void> {
     // Strip UI-only fields that should never persist across sessions.
@@ -476,7 +480,9 @@ export class LocalSaveProvider implements SaveProvider {
       voteCountPending: _vcp,
       ...persistedState
     } = state as any;
-    const json = JSON.stringify({ ...persistedState, saveVersion: CURRENT_SAVE_VERSION });
+    const json = JSON.stringify({
+      ...persistedState, family: withoutAttendants(state.family), saveVersion: CURRENT_SAVE_VERSION,
+    });
     await AsyncStorage.setItem(SAVE_KEY, json);
   }
 
@@ -508,7 +514,9 @@ export async function hasSave(): Promise<boolean> {
 
 export async function exportSave(state: GameState): Promise<void> {
   try {
-    const json = JSON.stringify({ ...state, saveVersion: CURRENT_SAVE_VERSION }, null, 2);
+    const json = JSON.stringify(
+      { ...state, family: withoutAttendants(state.family), saveVersion: CURRENT_SAVE_VERSION }, null, 2,
+    );
     const filename = `rome-save-${Date.now()}.json`;
     const uri = FileSystem.documentDirectory + filename;
     await FileSystem.writeAsStringAsync(uri, json, { encoding: FileSystem.EncodingType.UTF8 });

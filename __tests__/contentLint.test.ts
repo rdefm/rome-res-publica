@@ -119,6 +119,24 @@ describe('content lint — event packages', () => {
     expect(lintPackage(content, selfRefs)).toEqual(['pkg-x › a › go.success: loop: the event queues itself']);
   });
 
+  const attack = (attackOn: string, check: object) => ({
+    ...pkg(card('a', undefined, { choices: [{ id: 'go', label: 'Go', check, success: {}, failure: {} }] })),
+    attackOn,
+  });
+  const chance = { base: 50, modifiers: [] };
+
+  test('accepts an attack on the pater with a chance check', () => {
+    expect(lintPackage(attack('pater', chance), refs)).toEqual([]);
+  });
+
+  test.each([
+    ['on no one known', attack('friend', chance), "pkg-x: an attack cannot fall on 'friend'"],
+    ['with a fixed check', attack('pater', { skill: 'martial', atLeast: 5 }),
+      "pkg-x › a › go: an attack's check must be a chance, so that a bodyguard counts"],
+  ])('reports an attack %s', (_name, content, problem) => {
+    expect(lintPackage(content, refs)).toEqual([problem]);
+  });
+
   const casting = (body: string, effects?: string) => ({
     ...pkg(card('a', undefined, { body, choices: [{ id: 'go', label: 'Go', success: effects ? { effects } : {} }] })),
     cast: [{ role: 'friend', from: 'client' }],

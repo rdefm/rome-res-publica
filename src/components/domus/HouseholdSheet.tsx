@@ -17,7 +17,7 @@ import {
 } from '../../engine/staffEngine';
 import { stewardGain } from '../../engine/staffPay';
 import { SKILLS } from '../../engine/characterViewEngine';
-import { effectiveSkill } from '../../engine/skillEngine';
+import { effectiveSkill, staffSkillBonus } from '../../engine/skillEngine';
 import { getTrait } from '../../engine/traitEngine';
 import SummarySheet from '../shared/SummarySheet';
 import InfoTap from '../shared/InfoTap';
@@ -154,6 +154,12 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
                   <Text style={styles.value}>+{stewardGain(c)} a season</Text>
                 </>
               )}
+              {c.role === 'bodyguard' && (
+                <>
+                  <Text style={styles.small}>Would add</Text>
+                  <Text style={styles.value}>+{staffSkillBonus(c, 'martial')} Martial</Text>
+                </>
+              )}
               {c.role === 'tutor' && (
                 <>
                   <Text style={styles.small}>Lessons</Text>
@@ -201,6 +207,7 @@ export default function HouseholdSheet({ onOpen, onClose }: Props) {
           {SKILLS.map(s => <Line key={s.id} label={s.label} value={String(effectiveSkill(person, s.id))} />)}
           <Line label="Wage" value={String(person.wage)} />
           {person.role === 'steward' && <Line label="Income" value={`+${stewardGain(person)}`} />}
+          {person.role === 'bodyguard' && <Line label="Adds Martial" value={`+${staffSkillBonus(person, 'martial')}`} />}
           {person.role === 'tutor' && <Line label="Lessons" value={tutorBrings(person)} />}
           <Line label="Loyalty" value={String(person.loyalty)} />
         </View>

@@ -41,6 +41,18 @@ export const STAFF_ROLES: StaffRoleDef[] = [
     origins: ['A freedman', 'A Greek from Tarentum', 'A Greek from Rhegion', 'A Greek from Thurii'],
   },
   {
+    id: 'bodyguard',
+    name: 'Bodyguard',
+    icon: '🛡️',
+    does: 'Adds Martial to one relative and makes attacks on them less likely to succeed.',
+    intro: 'A man who has used a blade, to walk beside one of your house and sleep across their door.',
+    serves: 'Guards nobody',
+    one: { verb: 'Guards', infinitive: 'guard' },
+    skills: { rhetoric: [0, 3], martial: [5, 9], intrigus: [1, 4] },
+    names: ['Vettius', 'Afer', 'Baculus', 'Ursus', 'Buteo', 'Strabo', 'Naso', 'Pansa', 'Scaeva', 'Brutulus'],
+    origins: ['A freedman', 'A veteran of the legions', 'A Samnite', 'A Campanian'],
+  },
+  {
     id: 'steward',
     name: 'Steward',
     icon: '🔑',

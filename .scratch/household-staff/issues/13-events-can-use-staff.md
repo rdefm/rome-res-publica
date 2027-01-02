@@ -20,3 +20,5 @@ Prove it on a real event: engaging the tutor in the existing tutor event can now
 - [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
 - [ ] A save made before this ticket still loads; new save fields are in the schema
 - [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+
+**From ticket 06:** the store refreshes each relative's `attendants` on every write. An effect that hires, dismisses or changes staff and then reads a relative's skill in the same pass, before the write, must call `staffAssign.attendFamily` itself.

@@ -4,13 +4,18 @@
  * inheritance, which keep reading the base skill (`person.skills`).
  *
  * The result is the base skill plus the change from each trait held, kept
- * less the loyalty penalty of a relative, kept between 0 and 10. Household
- * staff are to join as a further part of the breakdown.
+ * less the loyalty penalty of a relative, plus what the household staff who
+ * serve them add, kept between 0 and 10.
+ *
+ * The staff come with the person (`attendants`), so that a rule need pass only
+ * the person. The store keeps that list in step (staffAssign.attendFamily).
  */
 import type { CharacterSkills, HeldTrait } from '../models/character';
+import type { Staff } from '../models/staff';
+import { BALANCE } from '../data/balance';
 import type { SkillName } from '../models/event';
 import { getTrait } from './traitEngine';
-import { LOYALTY_STAGE_NAMES, loyaltyPenalty, loyaltyStage } from './loyaltyEngine';
+import { LOYALTY_STAGE_NAMES, LOYALTY_STAGES, loyaltyPenalty, loyaltyStage } from './loyaltyEngine';
 
 export type { SkillName };
 
@@ -22,10 +27,12 @@ export interface SkillHolder {
   loyalty?: number;
   /** The pater pays no loyalty penalty. */
   isPlayer?: boolean;
+  /** The household staff who serve this one relative. */
+  attendants?: Staff[];
 }
 
 export interface SkillPart {
-  source: 'base' | 'trait' | 'loyalty';
+  source: 'base' | 'trait' | 'loyalty' | 'staff';
   label: string;
   value: number;
 }
@@ -39,6 +46,17 @@ export interface SkillBreakdown {
 const MIN_SKILL = 0;
 const MAX_SKILL = 10;
 
+/** What one of the staff adds to a skill of the person they serve. A bodyguard:
+ *  a share of their own Martial, traits included, less a step for each stage of
+ *  loyalty below Loyal. Their loyalty counts here and not also in that Martial,
+ *  so that every stage tells. */
+export function staffSkillBonus(member: Staff, skill: SkillName): number {
+  if (member.role !== 'bodyguard' || skill !== 'martial') return 0;
+  const own = effectiveSkill({ skills: member.skills, traits: member.traits }, skill);
+  const stagesDown = LOYALTY_STAGES.indexOf(loyaltyStage(member.loyalty));
+  return Math.max(0, Math.round(own / BALANCE.staff.bodyguardMartialDivisor) - stagesDown);
+}
+
 /** No one (an empty post, a commander not found) has a total of 0. */
 export function skillBreakdown(person: SkillHolder | null | undefined, skill: SkillName): SkillBreakdown {
   const parts: SkillPart[] = person ? [{ source: 'base', label: 'Base', value: person.skills[skill] ?? 0 }] : [];
@@ -51,6 +69,10 @@ export function skillBreakdown(person: SkillHolder | null | undefined, skill: Sk
     const penalty = loyaltyPenalty(person.loyalty);
     const label = `Loyalty: ${LOYALTY_STAGE_NAMES[loyaltyStage(person.loyalty)]}`;
     if (penalty) parts.push({ source: 'loyalty', label, value: -penalty });
+  }
+  for (const member of person?.attendants ?? []) {
+    const value = staffSkillBonus(member, skill);
+    if (value) parts.push({ source: 'staff', label: `${member.name}, ${member.role}`, value });
   }
   const sum = parts.reduce((total, part) => total + part.value, 0);
   return { total: Math.max(MIN_SKILL, Math.min(MAX_SKILL, sum)), parts };

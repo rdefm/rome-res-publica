@@ -29,3 +29,5 @@ A post today belongs to a man of the family or a leader's kinsman; staff are a t
 **Settled with the mockup** (`plans/v2/mockups/15-household.html`, approved 2027-01-01):
 
 - Hiring a lieutenant sends the other candidates away. No one is replaced, as a lieutenant takes no role place.
+
+**From ticket 06:** a bodyguard away on a post must add nothing. Leave him out in `staffAssign.attendFamily` (or `skillEngine.staffSkillBonus`), which also removes his odds in an attack. The mockup still names him in the breakdown with +0.

@@ -1990,6 +1990,12 @@ export const BALANCE = {
     tutorLessonPerRhetoric: 0.02,
     /** Added to the pupil's yearly chance of growing, for each point. */
     tutorGrowthPerRhetoric: 0.04,
+    /** A bodyguard adds their Martial divided by this, rounded, less 1 for
+     *  each stage of loyalty below Loyal. */
+    bodyguardMartialDivisor: 3,
+    /** Points of percent added to every check of an attack on the one guarded,
+     *  for each point of Martial the bodyguard adds. */
+    bodyguardOddsPerMartial: 5,
   },
 
   // ─── The season's events ────────────────────────────────────────────────────

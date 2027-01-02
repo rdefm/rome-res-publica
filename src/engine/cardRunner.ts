@@ -12,6 +12,8 @@ import type { CaseState, EventCast, EventInstance } from '../models/event';
 import type { Character } from '../models/character';
 import type { RngFn } from '../utils/seededRng';
 import { evalCondition, getEventCheckSkill, officeEventMan } from './eventEngine';
+import { staffSkillBonus } from './skillEngine';
+import { BALANCE } from '../data/balance';
 import { CODE_EVENTS } from '../data/codeEvents';
 import { applyChanges, isStateCondition, startState, stateHolds } from './caseState';
 import { fillRoles } from './castEngine';
@@ -141,12 +143,26 @@ function assessThreshold(check: ThresholdCheck, state: GameState, rollerId?: str
 
 const assess = (
   check: PackageCheck, state: GameState, caseState: CaseState, rollerId?: string, cast?: EventCast,
+  attacked?: string,
 ): Assessment =>
-  ('atLeast' in check ? assessThreshold(check, state, rollerId) : assessChance(check, state, caseState, cast));
+  ('atLeast' in check ? assessThreshold(check, state, rollerId) : assessChance(check, state, caseState, cast, attacked));
 
-function assessChance(check: ChanceCheck, state: GameState, caseState: CaseState, cast?: EventCast): Assessment {
+/** The bodyguard of the one an attack falls on, if they have one worth noting. */
+function guardFactor(attacked: string | undefined, state: GameState, cast?: EventCast): OddsFactor | null {
+  if (!attacked) return null;
+  const target = state.family.find(c => (attacked === 'pater' ? c.isPlayer : c.id === cast?.[attacked]?.id));
+  const guard = target?.attendants?.find(s => s.role === 'bodyguard');
+  if (!target || !guard) return null;
+  const bonus = staffSkillBonus(guard, 'martial') * BALANCE.staff.bodyguardOddsPerMartial;
+  return bonus ? { label: `${guard.name} guards ${target.isPlayer ? 'you' : target.name}`, bonus } : null;
+}
+
+function assessChance(
+  check: ChanceCheck, state: GameState, caseState: CaseState, cast?: EventCast, attacked?: string,
+): Assessment {
   const factors = [
-    ...check.modifiers.map(m => factor(m, state, caseState, cast)).filter((f): f is OddsFactor => f !== null),
+    ...[...check.modifiers.map(m => factor(m, state, caseState, cast)), guardFactor(attacked, state, cast)]
+      .filter((f): f is OddsFactor => f !== null),
     ...judgementPenalties(state.family.find(c => c.isPlayer)),
   ];
   const total = factors.reduce((sum, f) => sum + f.bonus, check.base);
@@ -237,7 +253,7 @@ export function viewCard(
     meter: meterView(pkg, card, caseState),
     card: { ...card, title: named(card.title), body: named(body) },
     choices: choiceTerms(pkg, card, state, caseState, cast).map(({ choice, paid, locked }) => {
-      const assessed = choice.check ? assess(choice.check, state, caseState, rollerId, cast) : undefined;
+      const assessed = choice.check ? assess(choice.check, state, caseState, rollerId, cast, pkg.attackOn) : undefined;
       return {
         id: choice.id,
         label: named(choice.label),
@@ -271,7 +287,7 @@ export function resolveChoice(
   if (!terms || terms.locked) return null;
   const { choice } = terms;
 
-  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState, rollerId, cast).odds;
+  const succeeded = !choice.check || rng() * 100 < assess(choice.check, state, caseState, rollerId, cast, pkg.attackOn).odds;
   const outcome = succeeded ? choice.success : choice.failure ?? {};
   // The other cost keys are effect token names, so a cost is just a negative amount.
   const { favour, ...amounts } = choice.cost ?? {};

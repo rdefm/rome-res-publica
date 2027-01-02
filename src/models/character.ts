@@ -1,3 +1,4 @@
+import type { Staff } from './staff';
 import { TroopUnit } from './troop';
 import type { OfficeId } from './office';
 import type { LapsedAmbition, PersonalAmbition } from './ambition';
@@ -148,6 +149,9 @@ export interface Character {
   // snapshotted) so a parent training up later raises the live target —
   // see inheritanceEngine.computeChildSkillTargets.
   parentIds?: [string, string];
+  /** The household staff who serve them. Worked out from `staff` on every
+   *  write to the store (staffAssign.attendFamily); the save does not keep it. */
+  attendants?: Staff[];
 }
 
 // ─── Phase 3, Chunk P3-C — Succession ────────────────────────────────────────
