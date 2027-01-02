@@ -93,14 +93,17 @@ describe('looking after them', () => {
     expect(only()).toBe(before);
   });
 
-  it('time off eases strain and costs what they bring till the season ends', () => {
+  it('time off eases strain and costs what they bring the following season', () => {
     hold({ strain: 60, assignedTo: pater().id });
     store().grantStaffLeave(only().id);
     expect(only().strain).toBe(60 - S.leaveStrain);
-    expect(staffSkillBonus(only(), 'martial')).toBe(0);
+    expect(staffSkillBonus(only(), 'martial')).toBeGreaterThan(0);
     expect(stewardGain(member({ role: 'steward', onLeave: true }))).toBe(0);
     store().grantStaffLeave(only().id);
     expect(only().strain).toBe(60 - S.leaveStrain);
+    store().endSeason();
+    expect(only().leaveBooked).toBeUndefined();
+    expect(staffSkillBonus(only(), 'martial')).toBe(0);
     store().endSeason();
     expect(only().onLeave).toBeUndefined();
     expect(staffSkillBonus(only(), 'martial')).toBeGreaterThan(0);
@@ -200,7 +203,7 @@ describe('saves', () => {
   it('keeps what is new about a member of staff', async () => {
     hold({
       strain: 20, strainCauses: [{ text: 'A hard season', turn: 1 }], behaviour: { drink: 1 }, paidRun: 3,
-      onLeave: true, personalAmbition: { id: 'one-roof', knowledge: 'hinted', since: 1 },
+      onLeave: true, leaveBooked: true, personalAmbition: { id: 'one-roof', knowledge: 'hinted', since: 1 },
     });
     const before = only();
     await saveProvider.save(store());

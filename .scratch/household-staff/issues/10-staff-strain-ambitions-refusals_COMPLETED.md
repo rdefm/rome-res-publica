@@ -27,5 +27,4 @@ Agreed with the design lead on 2027-01-01: Defiant staff may refuse a change of 
 
 **Decided with the user while building:** strain moves by a random roll each season, more when unpaid; a gift (no limit) and time off ease it; time off costs what they bring for the season; four new staff ambitions; paid loyalty stays 5.
 
-**Open, needs a design decision:** time off is nearly free if given just before ending a season, once a bodyguard, adviser or spymaster has already helped with that season's actions.
-
+**Decided after review:** time off covers the following season, so that leave given at the end of a season is not free. Strain falls when it is given.

@@ -82,6 +82,8 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
           ? { label: person.wageState === 'leaving' ? 'About to leave · stays if paid' : 'Went unpaid', alert: true }
           : person.onLeave
             ? { label: ON_LEAVE, alert: false }
+            : person.leaveBooked
+              ? { label: 'Takes time off next season', alert: false }
             : { label: 'At home · free', alert: false }}
         person={person}
         ofHouse={false}
@@ -109,10 +111,10 @@ export default function StaffSheet({ staffId, onClose }: { staffId: string; onCl
         <InfoTap termId="staff-gift"><Text style={styles.line}>What a gift does</Text></InfoTap>
         <ActionRow
           title="Give time off"
-          detail={person.onLeave
-            ? `${ON_LEAVE}.`
-            : `Strain −${leaveStrain}. Brings nothing this season, and is still paid.`}
-          disabled={!!person.onLeave}
+          detail={person.leaveBooked
+            ? 'Already given: they take it next season.'
+            : `Strain −${leaveStrain} now. Brings nothing next season, and is still paid.`}
+          disabled={!!person.leaveBooked}
           onPress={() => grantStaffLeave(person.id)}
         />
         <InfoTap termId="staff-leave"><Text style={styles.line}>What time off costs</Text></InfoTap>

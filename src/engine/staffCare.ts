@@ -35,25 +35,27 @@ export function giveGift(
   };
 }
 
-/** Time off until the season's end: strain eases, and they bring nothing till
- *  then. Null when they cannot be given it. */
+/** Time off for the coming season: strain eases now, and they bring nothing
+ *  through that season, so that what they did in this one is not free of it.
+ *  Null when some is already booked. */
 export function grantLeave(state: Pick<GameState, 'staff' | 'turnNumber'>, staffId: string): Staff[] | null {
   const person = state.staff.find(s => s.id === staffId);
-  if (!person || person.onLeave) return null;
+  if (!person || person.leaveBooked) return null;
   return state.staff.map(s => (s === person
-    ? { ...changeStrain(s, [], state.turnNumber, BALANCE.staff.leaveStrain), onLeave: true }
+    ? { ...changeStrain(s, [], state.turnNumber, BALANCE.staff.leaveStrain), leaveBooked: true }
     : s));
 }
 
 /** The season's end: a roll and any unpaid wage move each one's strain, long
- *  heavy strain tells, and time off is over. Read after the wages are settled
- *  and after whatever their leave should withhold. */
+ *  heavy strain tells, time off just taken is over and any booked begins. Read
+ *  after the wages are settled and after whatever leave should withhold. */
 export function passStaffStrain(
   staff: Staff[], turn: number, rng: RngFn,
 ): { staff: Staff[]; notices: string[]; reports: string[] } {
   const notices: string[] = [];
   const b = BALANCE.staff;
-  const strained = staff.map(({ onLeave: _, ...person }): Staff => {
+  const strained = staff.map(({ onLeave: _, leaveBooked, ...rest }): Staff => {
+    const person: Staff = leaveBooked ? { ...rest, onLeave: true } : rest;
     const next = changeStrain(person, [
       { text: 'A hard season', amount: rngInt(rng, b.strainRoll.min, b.strainRoll.max) },
       { text: 'Wages unpaid', amount: person.wageState ? b.unpaidStrain : 0 },

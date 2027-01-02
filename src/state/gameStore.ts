@@ -824,7 +824,7 @@ export interface GameActions {
   assignStaff: (staffId: string, characterId: string | null) => string | null;
   /** A present of money to one of the staff. */
   giftStaff: (staffId: string) => void;
-  /** Time off until the season's end. */
+  /** Time off, taken the season after this one. */
   grantStaffLeave: (staffId: string) => void;
   /** Stay away from a refusable summons, or think better of it. */
   setSummonsDeclined: (block: BlockId, declined: boolean) => void;

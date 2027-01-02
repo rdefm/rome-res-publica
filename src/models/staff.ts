@@ -34,8 +34,10 @@ export interface Staff {
   behaviour?: BehaviourCounts;
   personalAmbition?: PersonalAmbition | null;
   ambitionLapsed?: LapsedAmbition;
-  /** Given time off: they bring nothing until the season's end. */
+  /** On time off this season: they bring nothing until its end. */
   onLeave?: boolean;
+  /** Given time off, which they take the season after this one. */
+  leaveBooked?: boolean;
 }
 
 /** The candidates a search turned up. They leave at the season's end. */

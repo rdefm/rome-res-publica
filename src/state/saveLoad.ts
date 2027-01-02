@@ -115,6 +115,7 @@ const StaffSchema = z.object({
   personalAmbition: PersonalAmbitionSchema.nullable().optional(),
   ambitionLapsed: LapsedAmbitionSchema.optional(),
   onLeave: z.boolean().optional(),
+  leaveBooked: z.boolean().optional(),
 });
 
 const EventInstanceSchema = z.object({

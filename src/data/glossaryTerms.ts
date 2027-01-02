@@ -114,7 +114,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'staff-leave',
     term: 'Time off',
-    definition: 'Leave for one of your household staff until the season ends. Their strain falls a good deal, but till then they bring the house nothing: no lessons, guard, income or skill. They are still paid.',
+    definition: 'Leave for one of your household staff, taken the season after you give it. Their strain falls a good deal at once, and through that next season they bring the house nothing: no lessons, guard, income or skill. They are still paid.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },
