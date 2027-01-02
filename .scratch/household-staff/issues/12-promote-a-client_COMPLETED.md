@@ -34,4 +34,4 @@ The brainstorm in `.scratch/elections/issues/01-clans-people-and-spheres-of-infl
 
 - A gift only reaches a client who is waiting to be received, so after a season of receiving him no gift can keep the count going.
 - The count carries over to an heir, so a client who must be received before they will stay can still be promoted.
-- While the pater is captive the count is frozen, and grain given then counts for nothing towards it.
+- Settled by the design lead: grain given while the pater is captive counts. Otherwise the count is frozen.

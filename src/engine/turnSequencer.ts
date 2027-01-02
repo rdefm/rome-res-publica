@@ -116,7 +116,7 @@ import {
 import { resolveCampaignSeason } from './campaignResolver';
 import { resolveSeasonPlan, dealSummonses, strainForecast, paterAtHome, freePater, LETTER_BLOCKS } from './dayEngine';
 import { closeCaseSeason } from './caseEngine';
-import { tendClients } from './clientEngine';
+import { creditGifts, tendClients } from './clientEngine';
 import type { Character } from '../models/character';
 import { rollStrain, strainSources, passStrain } from './strainEngine';
 import { passBehaviour } from './behaviourEngine';
@@ -231,7 +231,8 @@ export function processSeason(state: GameState): {
 
   // 0b. Clients — kept by a morning received, worn down by one that was not.
   // Away from Rome a letter keeps them, and neglect tells more slowly. Nothing
-  // moves while he is a captive, since he could not have reached them.
+  // is lost while he is a captive, since he could not have reached them; grain
+  // given then still counts towards promotion.
   const clientNotices: string[] = [];
   if (free) {
     const tended = tendClients(
@@ -246,6 +247,8 @@ export function processSeason(state: GameState): {
       ...tended.left.map(c => `${c.name} has stopped calling and found another patron.`),
       ...tended.warned.map(c => `${c.name} has waited too long to be received, and will soon look elsewhere.`),
     );
+  } else {
+    s = { ...s, clients: creditGifts(s.clients, s.turnNumber) };
   }
 
   // 1. Advance season / year

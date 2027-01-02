@@ -121,6 +121,16 @@ export function isWaitingOnHouse(client: Client): boolean {
   return standing === 'waiting' || standing === 'warned';
 }
 
+const oneMore = (c: Client) => Math.min(BALANCE.clients.promoteSeasons, (c.attendedSeasons ?? 0) + 1);
+
+/** A season with nobody to receive them, the pater being captive: nothing is
+ *  worn or lost, but a gift given in it still counts. */
+export function creditGifts(clients: Client[], turn: number): Client[] {
+  return clients.map(c => (c.giftedOnTurn === turn && !c.isProvincialClient
+    ? { ...c, attendedSeasons: oneMore(c) }
+    : c));
+}
+
 /** One season at the door: receiving keeps every client, neglect wears them
  *  down by `wear`. A season received, or given a gift in, counts towards
  *  promotion; any other starts the count again. `warned` are those now close to
@@ -135,9 +145,7 @@ export function tendClients(
     return {
       ...c,
       attention: received ? max : (c.attention ?? max) - wear,
-      attendedSeasons: attended
-        ? Math.min(BALANCE.clients.promoteSeasons, (c.attendedSeasons ?? 0) + 1)
-        : 0,
+      attendedSeasons: attended ? oneMore(c) : 0,
     };
   });
   // Provincial clients are never worn down, so they never reach 0.

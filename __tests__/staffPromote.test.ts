@@ -61,6 +61,22 @@ describe('seasons looked after', () => {
     expect(season([tended], false, store().turnNumber + 1)[0].attendedSeasons).toBe(0);
   });
 
+  it('counts grain given while the pater is held captive, and otherwise stands still', () => {
+    useGameStore.setState({
+      clients: [
+        client({ attention: max - 1, attendedSeasons: 1 }),
+        client({ id: 'c2', attention: max - 1, attendedSeasons: 1 }),
+      ],
+      house: { ...store().house, grain: 2 },
+      family: store().family.map(c => (c.isPlayer ? { ...c, captivity: { captor: 'Carthage' } as never } : c)),
+    });
+    store().giveGrain('c1');
+    store().endSeason();
+    const count = (id: string) => store().clients.find(c => c.id === id)!.attendedSeasons;
+    expect(count('c1')).toBe(2);
+    expect(count('c2')).toBe(1);
+  });
+
   it('is counted at the season’s end', () => {
     useGameStore.setState({
       clients: [client()],
