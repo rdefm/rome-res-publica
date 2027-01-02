@@ -12,11 +12,11 @@
 
 Write at least one for each of the five roles. Check names, origins and trades against the period, and show the texts to the design lead before closing.
 
-- [ ] Each of the five roles has at least one offer
-- [ ] Each person has something a searched candidate would not: a rare trait, a past or a follow-up
-- [ ] The player can always decline
-- [ ] Anything hidden about them is flagged as in a search
-- [ ] The design lead has read the texts
-- [ ] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
-- [ ] A save made before this ticket still loads; new save fields are in the schema
-- [ ] `npm test` and `npx tsc --noEmit` pass with zero errors
+- [x] Each of the five roles has at least one offer
+- [x] Each person has something a searched candidate would not: a rare trait, a past or a follow-up
+- [x] The player can always decline
+- [x] Anything hidden about them is flagged as in a search
+- [x] The design lead has read the texts
+- [x] Glossary entries cover any new player-facing term, and `SITEMAP.md` is current
+- [x] A save made before this ticket still loads; new save fields are in the schema
+- [x] `npm test` and `npx tsc --noEmit` pass with zero errors
