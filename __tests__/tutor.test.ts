@@ -136,9 +136,14 @@ describe('growth with a tutor', () => {
     expect(grown(family, 'born', 'born')).toBeGreaterThan(grown(family, 'born'));
   });
 
-  it('comes to a starting child only with one', () => {
-    const { id } = daughter();
-    expect(grown(store().family, id, id)).toBeGreaterThan(grown(store().family, id));
+  it('treats the starting children as those born in play, old saves too', async () => {
+    const parents = store().family.slice(0, 2).map(c => c.id);
+    for (const c of [son(), daughter()]) expect(c.parentIds).toEqual(parents);
+
+    useGameStore.setState({ family: store().family.map(({ parentIds: _, ...c }) => c) });
+    await saveProvider.save(store());
+    store().loadGame((await saveProvider.load())!);
+    for (const c of [son(), daughter()]) expect(c.parentIds).toEqual(parents);
   });
 
   it('comes at the turn of the year to the pupil', () => {

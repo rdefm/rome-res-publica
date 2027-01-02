@@ -46,7 +46,7 @@ describe('who has one', () => {
 
   test('a child gains one on coming of age, unknown', () => {
     const family = store().family.map(c =>
-      (c.id === 'npc-daughter' ? { ...c, age: BALANCE.behaviour.adultAge } : c));
+      (c.id === 'npc-daughter' ? { ...c, age: 18 } : c));
     const next = passAmbitions(family, store().clans, never, store().rngSeed);
     expect(next.family.find(c => c.id === 'npc-daughter')!.personalAmbition?.knowledge).toBe('unknown');
   });

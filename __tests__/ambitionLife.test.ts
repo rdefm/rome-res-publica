@@ -99,7 +99,8 @@ describe('done with and replaced', () => {
   const gap = BALANCE.ambitions.replaceAfter;
 
   test('a fulfilled one is said only if known, and a new unknown one follows in time', () => {
-    give(wanting('own-power', 'known'));
+    // Grown, so that a new one can follow.
+    give({ ...wanting('own-power', 'known'), age: 18 });
     const family = store().family.map(c => (c.id === 'npc-son' ? { ...c, officeId: 'consul' } : c));
     expect(pass(5, { family }).join(' ')).toContain(son().name);
     expect(son().personalAmbition).toBeNull();

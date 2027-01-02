@@ -1753,6 +1753,14 @@ function applyPackageStep(
 const toCurrentEvent = (e: EventInstance): EventInstance =>
   FORMER_EVENTS[e.defId] ? { ...e, ...FORMER_EVENTS[e.defId] } : e;
 
+/** The starting son and daughter were once saved with no parents, and so did
+ *  not grow as children born in play do. */
+const backfillParents = (family: Character[]): Character[] => family.map(c => (
+  (c.id === 'npc-son' || c.id === 'npc-daughter') && !c.parentIds
+    ? { ...c, parentIds: ['pc-1', 'npc-wife'] }
+    : c
+));
+
 export const useGameStore = create<GameState & GameActions>()((set, get) => {
   /** Seeded RNG for a chance outcome of a player action: reloading a save gives
    *  the same result, a repeat of the same action rolls afresh, and doing
@@ -4193,7 +4201,7 @@ export const useGameStore = create<GameState & GameActions>()((set, get) => {
     );
 
     const converted = convertAmbitions(
-      convertFamilyLoyalty(convertFamilyTraits(backfilledFamily)), convertClanTraits(backfilledClans),
+      convertFamilyLoyalty(convertFamilyTraits(backfillParents(backfilledFamily))), convertClanTraits(backfilledClans),
     );
     const people = assignAmbitions(converted.family, converted.clans, savedState.rngSeed);
 

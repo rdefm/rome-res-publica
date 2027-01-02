@@ -202,9 +202,9 @@ export const BALANCE = {
   // A newborn previously started with a full parent-average roll (effectively
   // adult-level stats at age 0 — e.g. a baby could show Rhetoric 7). Now a
   // NEW child starts at a fixed floor and grows toward a live parent-derived
-  // target over childhood, gated by age brackets. Only ever applies to a
-  // Character with `parentIds` set (models/character.ts) — every existing
-  // character predating this feature is fully exempt, no migration needed.
+  // target over childhood, gated by age brackets. Applies to every Character
+  // with `parentIds` set (models/character.ts), the starting children
+  // included.
   // See engine/inheritanceEngine.ts's isGrowingUp/getChildSkillCap/
   // computeChildSkillTargets/applyChildPassiveGrowth for the logic.
   childGrowth: {
@@ -1988,8 +1988,7 @@ export const BALANCE = {
     /** Added to the chance a lesson with the tutor's pupil takes, for each
      *  point of the tutor's Rhetoric. */
     tutorLessonPerRhetoric: 0.02,
-    /** Added to the pupil's yearly chance of growing, for each point. One who
-     *  does not grow of their own accord has this chance alone. */
+    /** Added to the pupil's yearly chance of growing, for each point. */
     tutorGrowthPerRhetoric: 0.04,
   },
 

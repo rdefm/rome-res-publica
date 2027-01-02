@@ -217,19 +217,16 @@ export function computeChildSkillTargets(
  *  climbing) as an emergent effect of the two brackets, no separate curve
  *  formula needed.
  *
- *  A tutor's pupil (`taught`) has that much more chance. A young pupil who does
- *  not grow of their own accord grows by the tutor's chance alone, toward the
- *  age cap. */
+ *  A tutor's pupil (`taught`) has that much more chance. */
 export function applyChildPassiveGrowth(
   family: Character[], rng: () => number, taught?: { pupilId: string; chance: number },
 ): Character[] {
   return family.map(c => {
-    const own = isGrowingUp(c);
-    const extra = taught && c.id === taught.pupilId && isYoung(c) && !c.captivity ? taught.chance : 0;
-    if (!own && !extra) return c;
+    if (!isGrowingUp(c)) return c;
     const cap = getChildSkillCap(c.age);
-    const target = own ? computeChildSkillTargets(c, family, rng) : { rhetoric: cap, martial: cap, intrigus: cap };
-    const chance = (own ? BALANCE.childGrowth.passiveGrowthChancePerYear : 0) + extra;
+    const target = computeChildSkillTargets(c, family, rng);
+    const extra = taught && c.id === taught.pupilId && !c.captivity ? taught.chance : 0;
+    const chance = BALANCE.childGrowth.passiveGrowthChancePerYear + extra;
     const grow = (current: number, targetVal: number): number => {
       const ceiling = Math.min(cap, targetVal);
       if (current >= ceiling) return current;

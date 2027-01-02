@@ -140,11 +140,9 @@ export interface Character {
   /** Seasons of illness still to pass. */
   illSeasons?: number;
 
-  // Child growth curve (2026-07) — set once at birth for a NEW-system child;
-  // absent for every character that predates this feature (the player,
-  // starting family, any child already born before this shipped) — those
-  // are fully exempt, keeping whatever skills they already have, with no
-  // age-bracket cap or training gate applied. inheritanceEngine.isGrowingUp
+  // Child growth curve (2026-07) — set at birth, and on the starting son and
+  // daughter; absent for everyone else (the player, those married in), who
+  // have no age-bracket cap or training gate. inheritanceEngine.isGrowingUp
   // is the single check everywhere that reads this field. The two ids are
   // this character's parents at birth, looked up fresh each time (not
   // snapshotted) so a parent training up later raises the live target —
