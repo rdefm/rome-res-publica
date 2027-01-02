@@ -219,6 +219,10 @@ function conditionEditor(
         select(`${key}.filled`, String(c.filled), [['true', 'is filled'], ['false', 'is empty']],
           v => set({ ...c, filled: v === 'true' })),
       ];
+      case 'until': return [
+        input(`${key}.yearBC`, c.yearBC, v => set({ ...c, yearBC: Number(v) }), 'number'),
+        el('span', {}, 'BC'),
+      ];
       case 'trait': return [
         whoSelect(key, c, set),
         select(`${key}.equals`, String(c.equals), [['true', 'has'], ['false', 'does not have']],

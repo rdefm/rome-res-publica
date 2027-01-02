@@ -106,6 +106,7 @@ const condition = z.discriminatedUnion('type', [
     orWorse: z.boolean().optional(), who: z.string().min(1).optional(),
   }),
   obj({ type: z.literal('staff'), role: staffRoleId, filled: z.boolean() }),
+  obj({ type: z.literal('until'), yearBC: z.number().int().positive() }),
 ]);
 
 const caseValue = z.union([z.boolean(), z.number(), z.string()]);

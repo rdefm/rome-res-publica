@@ -1,0 +1,52 @@
+{
+  "id": "evt-offer-steward",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "staff",
+      "role": "steward",
+      "filled": false
+    },
+    {
+      "type": "until",
+      "yearBC": 260
+    },
+    {
+      "type": "flag",
+      "key": "offer-steward-made",
+      "equals": false
+    }
+  ],
+  "weight": 2,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Ledger-Keeper from Carthage",
+      "body": "Abibaal was born at Carthage and kept the books of a trading house at Panormus until pirates took his ship. He was sold at Neapolis and has since paid for his own freedom, which says something for his accounts. He offers to run yours. He reckons faster than anyone you know, and shows you so unasked. With matters as they stand with Carthage, your neighbours will have views.",
+      "image": "portrait-paterfamilias",
+      "term": "unclear-trait",
+      "choices": [
+        {
+          "id": "take",
+          "label": "Give him the keys and the accounts",
+          "cost": {
+            "denarii": 30
+          },
+          "success": {
+            "text": "By evening Abibaal has found two tenants paying less than they owe. He does not say how long he thinks it has gone on.",
+            "effects": "hireStaff:steward:Abibaal|setFlag:offer-steward-made:true"
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Not a Carthaginian, not now",
+          "success": {
+            "text": "He says he expected as much this year, and leaves with perfect manners.",
+            "effects": "setFlag:offer-steward-made:true"
+          }
+        }
+      ]
+    }
+  ]
+}

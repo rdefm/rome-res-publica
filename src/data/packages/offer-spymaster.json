@@ -1,0 +1,52 @@
+{
+  "id": "evt-offer-spymaster",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "staff",
+      "role": "spymaster",
+      "filled": false
+    },
+    {
+      "type": "until",
+      "yearBC": 260
+    },
+    {
+      "type": "flag",
+      "key": "offer-spymaster-made",
+      "equals": false
+    }
+  ],
+  "weight": 2,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "One Who Got Out of Rhegium",
+      "body": "A Campanian named Minatus asks to speak with you alone. He served in the garrison that seized Rhegium and held it against all comers, until Rome took it back and beheaded the survivors in the Forum, a few hundred paces from your door. He was not among them: he had seen how it would end and gone over the wall in time. He offers to do your listening for you. To shelter him is no crime that anyone has troubled to name, but he would rather you did not use the word Rhegium at dinner.",
+      "image": "portrait-paterfamilias",
+      "term": "unclear-trait",
+      "choices": [
+        {
+          "id": "take",
+          "label": "Take him on, and ask no more about Rhegium",
+          "cost": {
+            "denarii": 30
+          },
+          "success": {
+            "text": "Minatus already knows which of your doorkeepers drinks with whose. He suggests you not ask how.",
+            "effects": "hireStaff:spymaster:Minatus|setFlag:offer-spymaster-made:true"
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Refuse him, and see him to the door",
+          "success": {
+            "text": "He checks the street both ways before he steps into it.",
+            "effects": "setFlag:offer-spymaster-made:true"
+          }
+        }
+      ]
+    }
+  ]
+}

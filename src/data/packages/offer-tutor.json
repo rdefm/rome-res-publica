@@ -1,0 +1,51 @@
+{
+  "id": "evt-offer-tutor",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "staff",
+      "role": "tutor",
+      "filled": false
+    },
+    {
+      "type": "until",
+      "yearBC": 260
+    },
+    {
+      "type": "flag",
+      "key": "offer-tutor-made",
+      "equals": false
+    }
+  ],
+  "weight": 2,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Teacher from a Fallen Court",
+      "body": "An old Greek named Menekrates waits in the atrium with a single case of scrolls. He taught rhetoric at the court of Agathocles, who made himself king of Syracuse, and he left Sicily in some haste when that court fell apart. He has taught in poorer rooms at Tarentum ever since. A learned man to school one child is still an odd thing in Rome, but few who have heard him speak would call it wasted.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "take",
+          "label": "Take him in as tutor",
+          "cost": {
+            "denarii": 40
+          },
+          "success": {
+            "text": "Menekrates asks where the light is best, and moves his scrolls there. Choose his pupil from the Household in Domus.",
+            "effects": "hireStaff:tutor:Menekrates|setFlag:offer-tutor-made:true"
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Send him on with a meal and your good wishes",
+          "success": {
+            "text": "He thanks you for the meal in very fine Greek, and takes up his case again.",
+            "effects": "setFlag:offer-tutor-made:true"
+          }
+        }
+      ]
+    }
+  ]
+}

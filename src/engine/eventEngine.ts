@@ -154,6 +154,8 @@ export function evalCondition(cond: EventCondition, state: GameState, cast?: Eve
       });
     case 'staff':
       return (state.staff ?? []).some(s => s.role === cond.role) === cond.filled;
+    case 'until':
+      return -state.year >= cond.yearBC;
   }
 }
 

@@ -8,6 +8,7 @@ import { BALANCE } from '../data/balance';
 import { deriveRng, rngInt } from '../utils/seededRng';
 import { staffRole } from './staffRoleLookup';
 import { assignStaffAmbitions } from './personalAmbitionEngine';
+import { STAFF_OFFERS } from '../data/staffOffers';
 
 export const roleHolder = (staff: Staff[], role: HouseholdRoleId) => staff.find(s => s.role === role);
 
@@ -44,14 +45,18 @@ export function offeredStaff(
     martial: roll(role.skills.martial),
     intrigus: roll(role.skills.intrigus),
   };
+  const written = STAFF_OFFERS.find(o => o.role === roleId && o.name === name);
+  const age = rngInt(rng, b.age.min, b.age.max);
+  const origin = role.origins[rngInt(rng, 0, role.origins.length - 1)];
   return {
     id: `staff-event-${roleId}-${state.turnNumber}-${name}`,
     name,
-    age: rngInt(rng, b.age.min, b.age.max),
+    age: written?.age ?? age,
     role: roleId,
-    origin: role.origins[rngInt(rng, 0, role.origins.length - 1)],
+    origin: written?.origin ?? origin,
     skills,
-    traits: [],
+    // A copy, so that one who joins never shares the written list.
+    traits: written?.traits.map(t => ({ ...t })) ?? [],
     loyalty: b.startLoyalty,
     wage: wageFor(skills),
   };

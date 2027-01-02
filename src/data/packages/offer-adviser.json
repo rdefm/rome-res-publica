@@ -1,0 +1,51 @@
+{
+  "id": "evt-offer-adviser",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "staff",
+      "role": "adviser",
+      "filled": false
+    },
+    {
+      "type": "until",
+      "yearBC": 260
+    },
+    {
+      "type": "flag",
+      "key": "offer-adviser-made",
+      "equals": false
+    }
+  ],
+  "weight": 2,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "The Man Who Carried the King’s Gifts",
+      "body": "Dexikrates is past sixty. He came to Rome with Cineas, the envoy of King Pyrrhus, carrying presents for the senators and their wives, and he carried every one of them home again. He says that no court he had seen impressed him so much. When the king sailed away he stayed. He knows how an embassy reads a room, and he would rather spend what years he has at the side of someone who must read one daily.",
+      "image": "portrait-paterfamilias",
+      "choices": [
+        {
+          "id": "take",
+          "label": "Take him as adviser",
+          "cost": {
+            "denarii": 40
+          },
+          "success": {
+            "text": "Dexikrates begins by asking who in the Senate owes whom, and listens to the answer for most of an afternoon. Choose whom he advises from the Household in Domus.",
+            "effects": "hireStaff:adviser:Dexikrates|setFlag:offer-adviser-made:true"
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline, with the courtesy due to his years",
+          "success": {
+            "text": "He accepts it as smoothly as any refusal he has ever carried, and goes.",
+            "effects": "setFlag:offer-adviser-made:true"
+          }
+        }
+      ]
+    }
+  ]
+}

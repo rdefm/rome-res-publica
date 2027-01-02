@@ -448,6 +448,7 @@ export const CONDITION_TYPES: Record<EventCondition['type'], string> = {
   strain: 'Someone’s strain',
   loyalty: 'A relative’s or staff member’s loyalty',
   staff: 'A household role',
+  until: 'The year is no later than',
 };
 
 /** A filled-in condition of a kind, for the writer to change. */
@@ -471,6 +472,7 @@ export function newCondition(type: EventCondition['type']): EventCondition {
     strain: { type: 'strain', op: 'gte', value: BALANCE.strain.warnAt },
     loyalty: { type: 'loyalty', stage: 'wavering', orWorse: true },
     staff: { type: 'staff', role: 'steward', filled: true },
+    until: { type: 'until', yearBC: 255 },
   };
   return all[type];
 }

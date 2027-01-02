@@ -1,0 +1,52 @@
+{
+  "id": "evt-offer-bodyguard",
+  "trigger": "season",
+  "conditions": [
+    {
+      "type": "staff",
+      "role": "bodyguard",
+      "filled": false
+    },
+    {
+      "type": "until",
+      "yearBC": 260
+    },
+    {
+      "type": "flag",
+      "key": "offer-bodyguard-made",
+      "equals": false
+    }
+  ],
+  "weight": 2,
+  "start": "start",
+  "cards": [
+    {
+      "id": "start",
+      "title": "A Soldier Pyrrhus Left Behind",
+      "body": "Lykos came to Italy in the army of King Pyrrhus and was left on the field at Beneventum with a Roman spear wound in his side. He was sold, worked years at a mill, and in the end bought his freedom. He asks for work at the only trade he was raised to. He answers every question readily, except how the money for his freedom was come by so fast at the end.",
+      "image": "portrait-paterfamilias",
+      "term": "unclear-trait",
+      "choices": [
+        {
+          "id": "take",
+          "label": "Take him on to guard your house",
+          "cost": {
+            "denarii": 30
+          },
+          "success": {
+            "text": "Lykos looks over your doors and shutters before he looks at his bed. Choose whom he guards from the Household in Domus.",
+            "effects": "hireStaff:bodyguard:Lykos|setFlag:offer-bodyguard-made:true"
+          }
+        },
+        {
+          "id": "decline",
+          "label": "A man who fought against Rome is not wanted here",
+          "success": {
+            "text": "He shrugs, as though he has heard it at other doors, and goes.",
+            "effects": "setFlag:offer-bodyguard-made:true"
+          }
+        }
+      ]
+    }
+  ]
+}

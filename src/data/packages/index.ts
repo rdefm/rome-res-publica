@@ -164,6 +164,11 @@ import loyQuarrel from './loy-quarrel.json';
 import loyPortion from './loy-portion.json';
 import loyLevee from './loy-levee.json';
 import loyMisgiving from './loy-misgiving.json';
+import offerTutor from './offer-tutor.json';
+import offerBodyguard from './offer-bodyguard.json';
+import offerSteward from './offer-steward.json';
+import offerAdviser from './offer-adviser.json';
+import offerSpymaster from './offer-spymaster.json';
 
 // JSON imports widen string unions, so the cast goes through unknown;
 // __tests__/contentLint.test.ts validates every file against the schema.
@@ -196,4 +201,6 @@ export const EVENT_PACKAGES = [
   corruptQuartermaster, infrastructurePetition, banditRaids, wealthyLocalFeast, grainSurplus, soldiersUnrest, rivalEnvoyArrives, localFestival,
   drinkLateNights, drinkRivalCups, drinkTroubleKin, drinkCureKin, drinkCurePater, drinkTroubleLeader, drinkTroublePater,
   loyScandal, loyLeak, loyBreak, loyQuarrel, loyPortion, loyLevee, loyMisgiving,
+  // Unusual people who offer to serve.
+  offerTutor, offerBodyguard, offerSteward, offerAdviser, offerSpymaster,
 ] as unknown as EventPackage[];

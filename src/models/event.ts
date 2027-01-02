@@ -35,6 +35,8 @@ export type EventCondition =
   | { type: 'loyalty'; stage: LoyaltyStage; orWorse?: boolean; who?: string }
   /** The household role is filled (or, `filled: false`, is empty). */
   | { type: 'staff'; role: HouseholdRoleId; filled: boolean }
+  /** It is still `yearBC` BC or earlier. */
+  | { type: 'until'; yearBC: number }
   /** The pater spent this block of the season on this. */
   | { type: 'dayChoice'; block: BlockId; option: DayOptionId };
 

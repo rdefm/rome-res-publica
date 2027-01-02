@@ -15,7 +15,7 @@ import { MAMERTINE_QUESTION_ID } from '../data/senateDebate';
 import { EXTENSION_BILL_PREFIX } from './commandEngine';
 import { lawIdOf } from './lawEngine';
 import { splitEffect, tokenizeSegment } from './effectTokens';
-import { changeTrait, describeTraitChange, findPerson, getTrait, hasHiddenTrait, knownChanges } from './traitEngine';
+import { changeTrait, describeTraitChange, findPerson, getTrait, hasHiddenTrait, knownChanges, knownTraits, UNCLEAR } from './traitEngine';
 import { offeredStaff } from './staffJoin';
 import { roleNoun, staffRole } from './staffRoleLookup';
 import type { HouseholdRoleId } from '../models/staff';
@@ -157,7 +157,13 @@ export function describeEffectLines(effectStr: string | undefined, names: Impact
         const old = staff?.find(s => s.role === role);
         if (staff) staff = [...staff.filter(s => s !== old), newcomer];
         const wage = names.rngSeed === undefined ? '' : `, ${newcomer.wage} ${MONEY.title} a season`;
-        return `${b} joins as your ${roleNoun(role)}${wage}${old ? `, replacing ${old.name}` : ''}`;
+        // What a search would show of them, before they are chosen.
+        const shown = [
+          ...knownTraits(newcomer.traits).map(t => getTrait(t.id)!.name),
+          ...(hasHiddenTrait(newcomer) ? [UNCLEAR] : []),
+        ];
+        const traits = shown.length ? ` (${shown.join(' · ')})` : '';
+        return `${b} joins as your ${roleNoun(role)}${wage}${traits}${old ? `, replacing ${old.name}` : ''}`;
       }
       case 'dismissStaff': {
         const person = findPerson({ staff }, a);
