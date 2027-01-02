@@ -122,15 +122,24 @@ export function isWaitingOnHouse(client: Client): boolean {
 }
 
 /** One season at the door: receiving keeps every client, neglect wears them
- *  down by `wear`. `warned` are those now close to leaving, `left` those who
- *  have gone. */
+ *  down by `wear`. A season received, or given a gift in, counts towards
+ *  promotion; any other starts the count again. `warned` are those now close to
+ *  leaving, `left` those who have gone. */
 export function tendClients(
-  clients: Client[], received: boolean, wear = 1,
+  clients: Client[], received: boolean, wear = 1, turn?: number,
 ): { clients: Client[]; warned: Client[]; left: Client[] } {
   const { max } = BALANCE.clients.attention;
-  const tended = clients.map(c => (c.isProvincialClient
-    ? c
-    : { ...c, attention: received ? max : (c.attention ?? max) - wear }));
+  const tended = clients.map((c): Client => {
+    if (c.isProvincialClient) return c;
+    const attended = received || (turn !== undefined && c.giftedOnTurn === turn);
+    return {
+      ...c,
+      attention: received ? max : (c.attention ?? max) - wear,
+      attendedSeasons: attended
+        ? Math.min(BALANCE.clients.promoteSeasons, (c.attendedSeasons ?? 0) + 1)
+        : 0,
+    };
+  });
   // Provincial clients are never worn down, so they never reach 0.
   const gone = (c: Client) => (c.attention ?? max) <= 0;
   const kept = tended.filter(c => !gone(c));

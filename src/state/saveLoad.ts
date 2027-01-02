@@ -285,6 +285,8 @@ export const SaveSchema = z.object({
     attention: z.number().optional(),
     isProvincialClient: z.boolean().optional(),
     provincialClientDefId: z.string().optional(),
+    attendedSeasons: z.number().optional(),
+    giftedOnTurn: z.number().optional(),
     wealthClass: z.enum(['first', 'second', 'third', 'fourth', 'fifth', 'unarmed']).optional(),
     tribe: z.enum(['city', 'country']).optional(),
   })).default([]),

@@ -100,7 +100,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
     id: 'household-staff',
     term: 'Household staff',
-    definition: 'Named people who serve your house, one to a role, each with skills, traits, loyalty and a wage. Find them by searching: a search costs a block of your season and some Asses, and the candidates leave when the season ends. Staff are neither family nor clients: they take no client place and cannot inherit. Like your relatives they have loyalty, strain and an ambition of their own. A Defiant one may refuse to be moved to serve another. They grow a year older each year, and in time die or retire, which frees the role and ends the wage. When the head of the house dies they stay to serve the heir, a little less loyal, and whoever served the dead man alone waits to be given to someone else.',
+    definition: 'Named people who serve your house, one to a role, each with skills, traits, loyalty and a wage. Find them by searching: a search costs a block of your season and some Asses, and the candidates leave when the season ends. A client you have looked after well can also be taken on. Staff are neither family nor clients: they take no client place and cannot inherit. Like your relatives they have loyalty, strain and an ambition of their own. A Defiant one may refuse to be moved to serve another. They grow a year older each year, and in time die or retire, which frees the role and ends the wage. When the head of the house dies they stay to serve the heir, a little less loyal, and whoever served the dead man alone waits to be given to someone else.',
     relatedTab: 'Domus',
     relatedSection: 'family',
   },
@@ -110,6 +110,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     definition: 'A present of money to one of your household staff. It wins some loyalty, eases their strain, and pleases one who wants to put money by.',
     relatedTab: 'Domus',
     relatedSection: 'family',
+  },
+  {
+    id: 'promote-client',
+    term: 'Taking a client into the household',
+    definition: 'A client in Rome who has been fully attended at four season ends in a row, by receiving your callers or by a gift of grain, can be taken on as household staff. One neglected season starts the count again. You give up their bonus and their vote, and their client place is freed. You gain a member of staff who starts very loyal, with skills that follow the kind of client they were, and who is paid a wage. Provincial clients are too far off to be taken on.',
+    relatedTab: 'Domus',
+    relatedSection: 'clients',
   },
   {
     id: 'staff-leave',

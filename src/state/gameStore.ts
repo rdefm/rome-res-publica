@@ -18,6 +18,7 @@ import type { EventInstance, ScheduledFollowUp, OpenCase, CaseWork } from '../mo
 import type { HouseholdRoleId, Staff, StaffSearch } from '../models/staff';
 import { assignStaff, hireStaff, roleNoun, searchStaff, staffRole } from '../engine/staffEngine';
 import { giveGift, grantLeave } from '../engine/staffCare';
+import { promoteClient } from '../engine/staffPromote';
 import { attendFamily } from '../engine/staffAssign';
 import type { ChoiceView } from '../engine/cardRunner';
 import type { OwnedAsset } from '../models/asset';
@@ -818,6 +819,9 @@ export interface GameActions {
   /** False when nothing was done: a filled role needs `replace`. */
   hireStaff: (candidateId: string, replace?: boolean) => boolean;
   turnDownStaff: (role: HouseholdRoleId) => void;
+  /** Takes a client who has been well looked after into the household. False
+   *  when it cannot be done, or the role is filled and `replace` is not set. */
+  promoteClient: (clientId: string, role: HouseholdRoleId, replace?: boolean) => boolean;
   dismissStaff: (staffId: string) => void;
   /** Give a tutor, bodyguard or adviser to a relative, or to nobody. Free.
    *  The reply if they will not be moved, or null. */
@@ -2584,6 +2588,19 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
 
   turnDownStaff: (role) => set(s => ({ staffSearches: s.staffSearches.filter(x => x.role !== role) })),
 
+  promoteClient: (clientId, role, replace = false) => {
+    const s = get();
+    const result = promoteClient(s, clientId, role, replace);
+    if (!result) return false;
+    const { hired, replaced } = result;
+    const noun = roleNoun(hired.role);
+    const report = replaced
+      ? `${hired.name}, once your client, takes the place of ${replaced.name} as your ${noun}.`
+      : `${hired.name}, once your client, joins your household as ${noun}.`;
+    set({ ...result.patch, log: [...s.log, mkLog(turnLabel(s), report, 'good')], ...bumpActions(s) });
+    return true;
+  },
+
   assignStaff: (staffId, characterId) => {
     const s = get();
     const result = assignStaff(s, staffId, characterId);
@@ -3558,7 +3575,9 @@ export const useGameStore = create<GameState & GameActions>()((rawSet, get, api)
     const { handoutFides } = BALANCE.house.grain;
 
     set({
-      clients: s.clients.map(c => (c.id === clientId ? { ...c, attention: BALANCE.clients.attention.max } : c)),
+      clients: s.clients.map(c => (c.id === clientId
+        ? { ...c, attention: BALANCE.clients.attention.max, giftedOnTurn: s.turnNumber }
+        : c)),
       house: { ...s.house, grain: s.house.grain - 1 },
       fides: s.fides + handoutFides,
       log: [...s.log, mkLog(turnLabel(s), `${client.name} is given grain from your stores: +${handoutFides} Fides.`, 'good')],

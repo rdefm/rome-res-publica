@@ -267,7 +267,7 @@ function candidates(role: StaffRoleDef, taken: string[], bonus: number, rng: Rng
       skills,
       traits: candidateTraits(rng),
       loyalty: b.startLoyalty,
-      wage: Math.max(b.wage.min, skills.rhetoric + skills.martial + skills.intrigus + b.wage.offset),
+      wage: wageFor(skills),
     };
   });
 }
@@ -298,26 +298,38 @@ export function findCandidate(state: Pick<GameState, 'staffSearches'>, id: strin
   return state.staffSearches.flatMap(x => x.candidates).find(c => c.id === id);
 }
 
-/** Hires a waiting candidate and sends the others away. A filled role is only
- *  taken over when `replace` says the player has agreed. */
+/** Hires a waiting candidate and sends the others away. */
 export function hireStaff(
   state: GameState, candidateId: string, replace: boolean,
 ): { patch: Partial<GameState>; hired: Staff; replaced?: Staff } | null {
-  const hired = findCandidate(state, candidateId);
-  if (!hired) return null;
-  const replaced = roleHolder(state.staff, hired.role);
+  const candidate = findCandidate(state, candidateId);
+  const taken = candidate && takeRole(state, candidate, replace);
+  if (!taken) return null;
+  const { hired, replaced, staff } = taken;
+  return {
+    hired,
+    replaced,
+    patch: { staff, staffSearches: state.staffSearches.filter(x => x.role !== hired.role) },
+  };
+}
+
+/** Puts a newcomer in their role. A filled one is only taken over when `replace`
+ *  says the player has agreed. */
+export function takeRole(
+  state: GameState, newcomer: Staff, replace: boolean,
+): { staff: Staff[]; hired: Staff; replaced?: Staff } | null {
+  const replaced = roleHolder(state.staff, newcomer.role);
   if (replaced && !replace) return null;
   // A newcomer takes over whom the last one served.
-  const taken: Staff = replaced?.assignedTo ? { ...hired, assignedTo: replaced.assignedTo } : hired;
-  const [arrives] = assignStaffAmbitions([taken], state.rngSeed, state);
-  return {
-    hired: arrives,
-    replaced,
-    patch: {
-      staff: [...state.staff.filter(s => s !== replaced), arrives],
-      staffSearches: state.staffSearches.filter(x => x.role !== hired.role),
-    },
-  };
+  const taken: Staff = replaced?.assignedTo ? { ...newcomer, assignedTo: replaced.assignedTo } : newcomer;
+  const [hired] = assignStaffAmbitions([taken], state.rngSeed, state);
+  return { hired, replaced, staff: [...state.staff.filter(s => s !== replaced), hired] };
+}
+
+/** A season's wage, by how able they are. */
+export function wageFor({ rhetoric, martial, intrigus }: Staff['skills']): number {
+  const { min, offset } = BALANCE.staff.wage;
+  return Math.max(min, rhetoric + martial + intrigus + offset);
 }
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;

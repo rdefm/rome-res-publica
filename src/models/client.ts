@@ -36,6 +36,11 @@ export interface Client {
   /** Recruited from a province. Too far off to call at the door, so never drifts. */
   isProvincialClient?: boolean;
   provincialClientDefId?: string;
+  /** Season ends in a row fully attended; one fully looked after long enough can
+   *  be taken into the household. Absent = none. */
+  attendedSeasons?: number;
+  /** The turn a gift was last made them, which counts as attending that season. */
+  giftedOnTurn?: number;
   /** Where they vote. Absent for a provincial client, who votes nowhere. */
   wealthClass?: ClientWealthClass;
   tribe?: VoterTribe;

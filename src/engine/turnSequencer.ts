@@ -239,6 +239,7 @@ export function processSeason(state: GameState): {
       spent.carriedOut.morning?.option === 'receive-clients'
         || LETTER_BLOCKS.some(id => spent.carriedOut[id]?.option === 'letter-clients'),
       atHome ? 1 : BALANCE.clients.attention.awayWear,
+      s.turnNumber,
     );
     s = { ...s, clients: tended.clients };
     clientNotices.push(

@@ -237,6 +237,9 @@ export const BALANCE = {
      *  are exempt, matching this codebase's existing narrative-effects-always-
      *  land convention. */
     baseSlots: 8,
+    /** Season ends in a row fully attended before a client in Rome can be taken
+     *  into the household. */
+    promoteSeasons: 4,
     /** PLACEHOLDER upkeep numbers. A client starts at `max`, loses 1 each
      *  season the pater does not receive them, is warned about at `warnAt` or
      *  below, and leaves at 0. */
@@ -1989,6 +1992,14 @@ export const BALANCE = {
     searchStrain: 6,
     /** Loyal, so a new hand's skills are the ones shown before hiring. */
     startLoyalty: 75,
+    /** PLACEHOLDER. A client taken into the household, by the kind of client:
+     *  the lowest and highest base skill. Their age is rolled from `age`. */
+    promotedLoyalty: 85,
+    promotedSkills: {
+      muscle:        { rhetoric: [1, 3], martial: [6, 8], intrigus: [2, 4] },
+      publicSupport: { rhetoric: [4, 6], martial: [2, 4], intrigus: [3, 5] },
+      votingSway:    { rhetoric: [5, 7], martial: [1, 3], intrigus: [4, 6] },
+    },
     age: { min: 25, max: 55 },
     secondTraitChance: 0.4,
     /** Added to the role's main skill for each kind of help a search has: a

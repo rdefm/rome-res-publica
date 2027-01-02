@@ -15,6 +15,7 @@ import { BALANCE } from '../../data/balance';
 import { VOTE_ASSEMBLIES } from '../../data/voteBlocks';
 import type { AssemblyId, VoteBlockId } from '../../models/vote';
 import { clientNeed, clientUse, clientStanding, type ClientStanding } from '../../engine/clientEngine';
+import PromoteClient from './PromoteClient';
 
 // ─── Asset map ───────────────────────────────────────────────────────────────
 
@@ -132,17 +133,28 @@ function ClientDetailCard({ client, borderColor, subtitle }: { client: Client; b
 
 // ─── One client ──────────────────────────────────────────────────────────────
 
-export default function ClientPanel({ clientId }: { clientId: string }) {
+export default function ClientPanel({ clientId, onPromoted }: { clientId: string; onPromoted: () => void }) {
   const client = useGameStore(s => s.clients.find(c => c.id === clientId));
   if (!client) return null;
   const provincial = client.isProvincialClient;
 
+  const bonuses = (Object.entries(client.bonus) as [keyof ClientBonus, number][])
+    .map(([key, value]) => `${BONUS_LABELS[key]} +${value}`);
+  const vote = client.wealthClass && client.tribe
+    ? `${blockName('centuries', client.wealthClass)} · ${blockName('tribes', client.tribe)}`
+    : null;
+
   return (
-    <ClientDetailCard
-      client={client}
-      borderColor={provincial ? COLORS.denariiColor : TYPE_COLORS[client.type]}
-      subtitle={(provincial && getProvincialClientProvinceName(client)) || undefined}
-    />
+    <>
+      <ClientDetailCard
+        client={client}
+        borderColor={provincial ? COLORS.denariiColor : TYPE_COLORS[client.type]}
+        subtitle={(provincial && getProvincialClientProvinceName(client)) || undefined}
+      />
+      {!provincial && (
+        <PromoteClient key={client.id} client={client} bonuses={bonuses} vote={vote} onPromoted={onPromoted} />
+      )}
+    </>
   );
 }
 

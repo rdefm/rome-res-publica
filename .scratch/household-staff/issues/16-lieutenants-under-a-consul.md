@@ -30,4 +30,8 @@ A post today belongs to a man of the family or a leader's kinsman; staff are a t
 
 - Hiring a lieutenant sends the other candidates away. No one is replaced, as a lieutenant takes no role place.
 
+**From ticket 12:** the mockup lets a promoted client become a lieutenant as well as take one of the five roles. Ticket 12 offers the five roles only, as lieutenants did not exist. Add the sixth choice in `components/domus/PromoteClient.tsx` and `engine/staffPromote.ts`.
+
+- [ ] A client eligible for promotion can be taken on as a lieutenant
+
 **From ticket 06:** a bodyguard away on a post must add nothing. Leave him out in `staffAssign.attendFamily` (or `skillEngine.staffSkillBonus`), which also removes his odds in an attack. The mockup still names him in the breakdown with +0.

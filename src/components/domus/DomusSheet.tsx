@@ -105,7 +105,12 @@ export default function DomusSheet({ sheet, onOpen, onClose }: Props) {
     case 'client':
       // A client who has left has no sheet.
       if (!clientName) return null;
-      return <SummarySheet title={clientName} onClose={onClose}><ClientPanel clientId={sheet.id} /></SummarySheet>;
+      return (
+        <SummarySheet title={clientName} onClose={onClose}>
+          {/* Once promoted they are found in the household. */}
+          <ClientPanel clientId={sheet.id} onPromoted={() => onOpen({ kind: 'household' })} />
+        </SummarySheet>
+      );
   }
 }
 
